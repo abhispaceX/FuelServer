@@ -1,0 +1,8 @@
+FROM node:16.14.0-alpine3.15
+
+WORKDIR /fuel-server
+COPY package.json .
+RUN npm install
+COPY . .
+
+# CMD ["sh", "app.sh"]

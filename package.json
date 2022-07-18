@@ -1,0 +1,30 @@
+{
+  "name": "wavefuel-fuel-server",
+  "version": "0.1.0",
+  "description": "Wavefuel IOT Network Management Server, for collecting and processing information. ",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "nodemon index.js"
+  },
+  "author": "Wavefuel",
+  "license": "ISC",
+  "dependencies": {
+    "body-parser": "^1.20.0",
+    "check-internet-connected": "^2.0.6",
+    "compression": "^1.7.4",
+    "cookie-parser": "^1.4.6",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.1",
+    "express": "^4.18.1",
+    "express-rate-limit": "^6.4.0",
+    "fs": "^0.0.1-security",
+    "lodash": "^4.17.21",
+    "mongoose": "^6.4.4",
+    "mqtt": "^4.3.7",
+    "node-schedule": "^2.1.0",
+    "path": "^0.12.7",
+    "util": "^0.12.4",
+    "ws": "^8.8.0"
+  }
+}

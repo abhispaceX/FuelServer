@@ -1,0 +1,22 @@
+version: "3.8"
+services:
+  ws:
+    container_name: ws_server
+    restart: on-failure
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    volumes:
+      - ./src:/src
+    environment:
+      - PORT=3003
+      - MONGODB_LOCAL_URL=mongodb://localhost:27017/Lighthouse_Dev
+      - MONGODB_URI=mongodb+srv://MrPurple:7Purple$amosa@fuelserver.qh3pacz.mongodb.net/?retryWrites=true&w=majority
+      - MONGOUSER=MrPurple
+      - OCPPServer= 'ws://ocpp.wavefuel.in:3080/ocpp/1.6J'
+      - OCPPPORT= 3080
+    ports:
+      - "3003:3003"
+      - "3080:3080"
+    command: >
+      sh -c "node index.js"

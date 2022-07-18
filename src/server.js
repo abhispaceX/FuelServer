@@ -1,0 +1,94 @@
+require('dotenv').config()
+const compression = require('compression')
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const bodyParser = require('body-parser')
+const rateLimit = require("express-rate-limit");
+const cookieParser = require('cookie-parser')
+const { setRoutes } = require('./routes');
+const url = require('url');
+const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100
+});
+const ocpp = require('./controllers/ocpp');
+
+const server = express();
+const port = process.env.PORT || 3001
+server.listen(port, () => console.log(`Server started on port ${port}`));
+server.use(express.static(path.join(__dirname, '../../client/build')));
+server.get('/client/*', function (req, res) {
+    res.sendFile(path.join(__dirname, '../../client/build/index.html'));
+});
+server.use(compression())
+server.use(cookieParser());
+server.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', "*");
+    res.header('Access-Control-Allow-Headers', "x-access-token, Origin, Content-Type, Accept, content-type");
+    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
+    next();
+});
+server.use(cors());
+server.use(limiter);
+server.use(express.json())
+server.use(bodyParser.json({ limit: '1000kb' }));
+server.use(bodyParser.urlencoded({ extended: true }));
+setRoutes(server);
+server.use(function (err, req, res, next) {
+    if (err.name === 'UnauthorizedError') {
+        res.status(430).json({ apiCall: req.originalUrl, message: 'Protected Route: Invalid Web Token.', error: err });
+    }
+});
+
+const db = require("./db");
+
+let socketServer = server.listen(process.env.OCPPPORT | 3080, () => {
+    console.log(`Socket Server started on port 3080`)
+});
+
+socketServer.on('upgrade', function upgrade(request, socket, head) {
+    const pathname = url.parse(request.url).pathname;
+    if (ocpp.pathnames.includes(pathname)) {
+        ocpp.wsDict[pathname].handleUpgrade(request, socket, head, function done(ws) {
+            ocpp.wsDict[pathname].emit('connection', ws, request);
+        });
+    } else {
+        socket.destroy();
+    }
+});
+
+db.once('open', () => {
+    ocpp.intiateOCPPServers();
+})
+
+//const mqtt = require('./controllers/ctr-mqtt');
+
+// handle SIGINT on Windows
+if (process.platform === "win32") {
+    let rl = require("readline").createInterface({
+        input: process.stdin,
+        output: process.stdout
+    });
+
+    rl.on("SIGINT", function () {
+        process.emit("SIGINT");
+        ocpp.cleanup();
+        //mqtt.client.end()
+    });
+}
+
+process.on("SIGINT", async function () {
+    await ocpp.cleanup();
+    //mqtt.client.end()
+    process.exit();
+});
+
+process.on('uncaughtException', async (err) => {
+    console.error('Error', err);
+    await ocpp.cleanup();
+    //mqtt.client.end()
+    process.exit(1);
+});
+
+module.exports = server

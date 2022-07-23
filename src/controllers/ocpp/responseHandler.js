@@ -4,7 +4,6 @@
 
 const util = require('util');
 const requestHandler = require('./requestHandler');
-const CP = require('../../db/test_data/chargepoints');
 const sendLocalList = require('../../utils/ocpp/sendLocalList');
 const triggerMessage = require('../../utils/ocpp/triggerMessage');
 const {
@@ -18,7 +17,7 @@ const {
 const setTimeoutPromise = util.promisify(setTimeout);
 
 function responseHandler(
-    stationId,
+    station,
     chargePointWs,
     {
         ws: wsOcppClient,
@@ -130,7 +129,7 @@ function responseHandler(
             }
                 break;
             case 'GetConfiguration':
-                let configurationKey = CP[stationId].configurationKey;
+                let configurationKey = station._doc.configurationKey;
                 res = composeResponse(messageId, { configurationKey });
                 wsOcppClient.send(JSON.stringify(res), () => {
                     addLog('REQ', res);
@@ -234,8 +233,9 @@ function responseHandler(
 
                     setTimeoutPromise(5000).then(function respondToTrigger() {
                         let action = [payload.requestedMessage];
+                        console.log('resp-then req-test: ' + action);
                         requestHandler(
-                            stationId,
+                            station,
                             action,
                             {
                                 ws: wsOcppClient,
@@ -294,9 +294,7 @@ function responseHandler(
      */
     function handleCallResult(states, setStates) {
         console.log('Handling call result');
-
-        chargePointWs.send(JSON.stringify(['OCPP', getLogs()]));
-
+        //chargePointWs.send(JSON.stringify(['OCPP', getLogs()]));
         const [_, messageId, payload] = response;
         // req action waiting for conf
         const pending = states.queue.find(q => q.messageId === messageId);
@@ -311,7 +309,6 @@ function responseHandler(
         );
 
         handlerFns[pending.action](payload);
-
         setStates.popQueue(messageId.toString());
     }
 
@@ -333,7 +330,7 @@ const callResulthandler = (
     { DEFAULT_AMP, getChargingProfiles, setChargingProfiles, setLimit }
 ) => {
     const { action } = pending;
-
+    console.log(pending);
     return {
         'Authorize': ({ idTagInfo }) => {
             const isAuthorized = idTagInfo.status === 'Accepted';
@@ -346,6 +343,7 @@ const callResulthandler = (
         },
         'BootNotification': ({ currentTime, interval, status }) => {
             console.log('Received BootNotification conf', JSON.stringify({ currentTime, interval, status }));
+            //chargePointWs.send(JSON.stringify({ currentTime, interval, status }));
         },
         'DataTransfer': ({ status, data }) => {
             console.log('Received DataTransfer conf', JSON.stringify({ status, data }));

@@ -12,46 +12,64 @@ const ocppClients = [];  // for cleanup only
 const pathnames = [];
 const port = process.env.OCPPPORT | 3080
 const setTimeoutPromise = util.promisify(setTimeout);
+let ChargePoints;
 
-function intiateOCPPServers() {
+function initiateOCPPServers() {
     OcppChargePoint.find({}).then(cps => {
-        console.log('OCPP ChargePoints: ' + cps);
+        console.log('OCPP ChargePoints: ');
         if (cps.length > 0) {
             cps.forEach((e, i, arr) => {
-                let wss = spawnClient('/v1.6J/'+ e.vendor + '/' + e.name, i, setOcppClient);
-                let name = '/v1.6J/' + e.vendor + '/' + e.name;
+                let wss = spawnClient('/v1.6J/' + e.vendor + '/' + e.boxSerialNumber, e, setOcppClient);
+                let name = '/v1.6J/' + e.vendor + '/' + e.boxSerialNumber;
                 wsDict[name] = wss;
+                console.log(name)
                 pathnames.push(name);
             });
         }
     }).catch(err => {
         console.log(err);
     });
+    OcppChargePoint.watch().on('change', change => {
+        console.log('Reinitiating ocpp servers...');
+        wssKeys = Object.keys(wsDict);
+        cleanup().then(() => {
+            wssKeys.forEach((key, index) => {
+                wsDict[key].close();
+            });
+            reInitiateOCPPServers();
+        })
+    })
+}
+
+function reInitiateOCPPServers() {
+    const wsDict = {};
+    const ocppClients = [];  // for cleanup only
+    const pathnames = [];
+    initiateOCPPServers();
 }
 
 function setOcppClient(occpClient) {
     ocppClients.push(occpClient)
 }
 
-function spawnClient(endpoint, stationId, setOcppClient) {
+function spawnClient(endpoint, station, setOcppClient) {
     const wss = new WebSocket.Server({ noServer: true });
     wss.on('connection', (ws, req) => {
         try {
             console.log(`OCPP Socket Server Connected to ` + req.url);
             // init response handler
-            const resHandler = partial(responseHandler, stationId, ws);
+            const resHandler = partial(responseHandler, station, ws);
 
             // create OCPP client
-            const ocppClient = OCPPClient(CP[stationId], resHandler, ws);
+            const ocppClient = OCPPClient(station, resHandler, ws);
 
             // callback
             setOcppClient(ocppClient);
 
             ws.on('close', () => {
-
-                console.log('closed');
+                console.log('OCPP Client ' + req.url + ' closed');
                 // close the ocpp client if the UI disconnects
-                //ocppClient.ws.close();
+                ocppClient.ws.close();
             });
 
             ws.on('error', (error) => console.log(error));
@@ -60,10 +78,14 @@ function spawnClient(endpoint, stationId, setOcppClient) {
                 let msg;
                 if (Buffer.isBuffer(raw)) {
                     msg = raw.toString();
+                    console.log('Message Received to Server: ', JSON.parse(msg));
                 }
-                console.log(JSON.parse(msg));
+                else {
+                    msg = raw;
+                    console.log('Message Received to Server: ', JSON.parse(msg));
+                }
                 // pass requests from client to the handler
-                requestHandler(stationId, JSON.parse(msg), ocppClient, ws);
+                requestHandler(station, JSON.parse(msg), ocppClient);
             });
         }
         catch (err) {
@@ -119,6 +141,8 @@ module.exports = {
     wsDict,
     ocppClients,
     pathnames,
+    ChargePoints,
     cleanup,
-    intiateOCPPServers
+    initiateOCPPServers,
+    reInitiateOCPPServers
 }

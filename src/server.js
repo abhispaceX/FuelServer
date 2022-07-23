@@ -59,7 +59,7 @@ socketServer.on('upgrade', function upgrade(request, socket, head) {
 });
 
 db.once('open', () => {
-    ocpp.intiateOCPPServers();
+    ocpp.initiateOCPPServers();
 })
 
 //const mqtt = require('./controllers/ctr-mqtt');

@@ -23,7 +23,7 @@ function OCPPClient(CP, responseHandler, ws) {
     let queue = [];
     const authCache = authorizationList({ type: 'cache' });
     const authList = authorizationList({ type: 'list' });
-    let heartbeat = 3600;
+    let heartbeat = 36;
     let chargingProfiles = {
         ChargePointMaxProfile: [],
         TxDefaultProfile: [],
@@ -35,7 +35,6 @@ function OCPPClient(CP, responseHandler, ws) {
 
     let profileScheduler = scheduler();
 
-    const server = `${process.env.OCPPServer}/${CP['name']}`;
     const auth = "Basic " + Buffer.from(`${CP['user']}:${CP['pass']}`).toString('base64');
 
     // getters and setters
@@ -142,53 +141,14 @@ function OCPPClient(CP, responseHandler, ws) {
         return { MAX_AMP, VOLTAGE };
     }
 
-    // ws
-    // const ws = new WebSocket(
-    //     server,
-    //     'ocpp1.6',
-    //     { headers: { Authorization: auth }}
-    // );
-
-    // ocpp client object passed to the handlers
-    const ocppClient = {
-        ws,
-        authCache,
-        authList,
-        getMsgId,
-        getLogs,
-        addLog,
-        getQueue,
-        addToQueue,
-        getActiveTransaction,
-        setActiveTransaction,
-        getChargingProfiles,
-        setChargingProfiles,
-        getLimit,
-        setLimit,
-        meter: {
-            getMeter,
-            initNewMeterSession,
-            finishLastMeterSession,
-            clearMeter
-        },
-        getRatings,
-        scheduler: profileScheduler
-    };
-
-    const resHandler = partial(responseHandler, ocppClient);
-
-    ws.on('open', function open() {
-        console.log('ws client open');
-    });
-
-    ws.on("message", function incoming(data) {
-        console.log('From OCPP server:', data);
-        const response = JSON.parse(data);
+    function postResponse(data) {
+        const response = data;
         const [messageType] = response;
         const messageTypeText = MESSAGE_TYPE[`${messageType}`] || undefined;
+        console.log('From OCPP server:', response);
 
         // log incoming messages from the server
-        addLog('CONF', response);
+        addLog('CONF', response, messageTypeText);
 
         // handle incoming messages
         switch (messageTypeText) {
@@ -212,9 +172,48 @@ function OCPPClient(CP, responseHandler, ws) {
             default:
                 console.log('Unknown message type');
         }
-    });
+    }
+    
+    // ocpp client object passed to the handlers
+    const ocppClient = {
+        ws,
+        authCache,
+        authList,
+        getMsgId,
+        getLogs,
+        addLog,
+        getHeartbeat,
+        setHeartbeat,
+        getQueue,
+        addToQueue,
+        getActiveTransaction,
+        setActiveTransaction,
+        getChargingProfiles,
+        setChargingProfiles,
+        getLimit,
+        setLimit,
+        meter: {
+            getMeter,
+            initNewMeterSession,
+            finishLastMeterSession,
+            clearMeter
+        },
+        getRatings,
+        postResponse,
+        scheduler: profileScheduler
+    };
 
-    ws.on('error', (error) => console.log(error));
+    const resHandler = partial(responseHandler, ocppClient);
+
+    // ws.on('open', function open() {
+    //     console.log('Websocket Client open');
+    // });
+
+    // ws.on("message", function incoming(data) {
+    //     console.log('OCPP Client Recieved:' + data)
+    // });
+
+    // ws.on('error', (error) => console.log(error));
 
     return ocppClient;
 }

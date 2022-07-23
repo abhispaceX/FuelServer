@@ -28,7 +28,7 @@ checkInternetConnected()
     .then((result) => {
         //mongoURI = process.env.MONGODB_URI;
         mongoURI = process.env.MONGODB_LOCAL_URL
-        console.log('Connecting to Local MongoDB');
+        console.log('Connecting to MongoDB');
         connectToDB(mongoURI);
     })
     .catch((err) => {

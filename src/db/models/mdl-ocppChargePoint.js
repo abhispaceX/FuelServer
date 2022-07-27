@@ -20,7 +20,10 @@ const ocppChargePoint = new Schema({
         voltage: {type: Number},
         power: {type: Number},
         frequency: {type: Number}
-    }
+    },
+    activeTransaction: {type: Number},
+    authList: [{type: Number}]
+
 }, { timestamps: true });
 
 const OcppChargePoint = mongoose.model('OcppChargePoint', ocppChargePoint);

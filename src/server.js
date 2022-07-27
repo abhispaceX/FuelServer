@@ -1,3 +1,5 @@
+"use strict";
+
 require('dotenv').config()
 const compression = require('compression')
 const express = require('express');
@@ -44,7 +46,7 @@ server.use(function (err, req, res, next) {
 const db = require("./db");
 
 let socketServer = server.listen(process.env.OCPPPORT | 3080, () => {
-    console.log(`Socket Server started on port 3080`)
+    console.log(`Socket Server started on port ${process.env.OCPPPORT}`);
 });
 
 socketServer.on('upgrade', function upgrade(request, socket, head) {

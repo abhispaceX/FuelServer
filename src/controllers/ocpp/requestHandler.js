@@ -1,55 +1,48 @@
+"use strict";
+
 /**
  * Handle requests sent to the OCPP server
  */
 
-const { VALID_ACTIONS } = require('./ocpp');
+const { VALID_ACTIONS, SERVER_INIT_ACTIONS } = require('./ocpp');
 const authorize = require('../../utils/ocpp/authorize');
+const moment = require('moment');
 
 const requestHandler = (
     station,
     message,
-    {
-        ws,
-        getQueue,
-        addToQueue,
-        getActiveTransaction,
-        addLog,
-        authList,
-        authCache,
-        meter,
-        getHeartbeat,
-    }
+    ws,
 ) => {
     try {
-        const [messageType, messageId, action, request] = message;  // client to server       
-        const interval = 60;
-        const isValidAction = VALID_ACTIONS.includes(action);
-        const isNewReq = !getQueue().some(q => q.action === action);
-        const { transactionId } = getActiveTransaction() || {};
-        let payload = getPayload(station, action, request, { transactionId, meter });
-        const isValidPayload = true; // TODO: add validator
-        const req = [messageType, messageId, action, payload];
+        let [messageType, messageId, action, request] = message;  // client to server       
+        let isValidAction = VALID_ACTIONS.includes(action);
+        let isServerAction = SERVER_INIT_ACTIONS.includes(action);
+        // let payload = getPayload(station, action, request, { transactionId, meter });
+        let isValidPayload = true; // TODO: add validator 
         let isAuthorized = true;
-        const isValidRequest = isValidAction && isNewReq && isValidPayload;
-
+        let isValidRequest = isValidAction && isValidPayload;
+        let isServerRequest = messageType === 2 && isValidAction && isServerAction;
         if (action === 'Authorize') {
-            const { idTag } = message[1];
+            const { idTag } = messageId;
             // check if `idTag` is valid in local authorization cache and list
-            isAuthorized = authorize({ idTag, authList, authCache });
-
             if (isAuthorized && isValidRequest) {
                 // authorized by local authorization cache/list
                 console.log('Already authorized');
                 //wsUI.send(JSON.stringify([`${action}Conf`, isAuthorized]));
             } else if (!isAuthorized && isValidRequest) {
                 // need to contact server for authorization
-                sendConfirmation(ws, req, addToQueue, addLog, interval);
+                sendConfirmation(ws, message, station);
             } else {
                 console.log('Request is Not Authorized or Invalid id tag');
             }
         } else {
             if (isValidRequest) {
-                sendConfirmation(ws, req, addToQueue, addLog, interval);
+                if(isServerRequest) {
+                    sendServerRequest(ws, message, station)
+                }
+                else {
+                    sendConfirmation(ws, message, station);
+                }
             } else {
                 console.log('Request is Invalid action or Payload');
             }
@@ -60,79 +53,59 @@ const requestHandler = (
     }
 };
 
-function handleConfMessage(action, req) {
+function handleConfMessage(action, req, station) {
     let resp;
     let currentTime = new Date();
+    let confStatus = "Accepted"; //Add Status Validator
     let conf = [3, req[1]]
-    if (action === 'BootNotification') {
-        conf.push(JSON.stringify({ "status": "Accepted", "currentTime": currentTime.toISOString(), "interval": 60 }));
+    if(action === 'Authorize') {
+        const isAuthorized = idTagInfo.status === 'Accepted';
+        if (isAuthorized) {
+            // notify the UI
+            wsOCPPClient.send(JSON.stringify([`${action}Conf`, isAuthorized]));
+        }
+        updateAuthorizationCache(authCache, pending.idTag, idTagInfo);
+    }
+    else if (action === 'BootNotification') {
+        conf.push(JSON.stringify({ "status": confStatus, "currentTime": currentTime.toISOString(), "interval": 60 }));
     }
     else if (action === 'Heartbeat') {
-        conf.push(JSON.stringify({"currentTime": currentTime.toISOString()}));
+        conf.push(JSON.stringify({ "currentTime": currentTime.toISOString() }));
     }
     else if (action === 'MeterValues') {
         conf.push(JSON.stringify({}));
     }
-    // else if(action === 'Authorize') {
-    //     const isAuthorized = idTagInfo.status === 'Accepted';
-    //     if (isAuthorized) {
-    //         // notify the UI
-    //         wsOCPPClient.send(JSON.stringify([`${action}Conf`, isAuthorized]));
-    //     }
-
-    //     updateAuthorizationCache(authCache, pending.idTag, idTagInfo);
-    // }
-    // else if (action === 'DataTransfer') {
-    //     console.log('Received DataTransfer conf', JSON.stringify({ status, data }));
-    // }
-    // else if (action === 'DiagnosticsStatusNotification') {
-    //     console.log('Received DiagnosticsStatusNotification conf', JSON.stringify(conf));
-    // }
-    // else if (action === 'FirmwareStatusNotification') {
-    //     console.log('Received FirmwareStatusNotification conf', JSON.stringify(conf));
-    // }
-    // else if(action === 'StartTransaction') {
-    //     const isAccepted = idTagInfo.status === 'Accepted';
-    //     if (isAccepted) {
-    //         setStates.setActiveTransaction({ ...pending, transactionId });
-
-    //         // start meter after conf
-    //         meter.initNewMeterSession();
-    //     }
-    //     // notify the UI
-    //     wsOCPPClient.send(JSON.stringify([`${action}Conf`, isAccepted]));
-
-    //     updateAuthorizationCache(authCache, pending.idTag, idTagInfo);
-    // }
-    else if(action === 'StatusNotification') {
-        console.log('Received StatusNotification conf', JSON.stringify(conf)); 
+    else if (action === 'DataTransfer') {
+        conf.push(JSON.stringify({"status": confStatus, data: 'Confirmation Data'}));
     }
-    // else if(action === 'StopTransaction') {
-    //     const isAccepted = idTagInfo.status === 'Accepted';
-    //     if (isAccepted) {
-    //         setStates.setActiveTransaction(undefined);
-
-    //         // clear TxProfiles after transaction
-    //         removeTxProfile(setChargingProfiles);
-    //         let amp = DEFAULT_AMP;
-    //         try {
-    //             // recalculate the limit after profile removal
-    //             amp = getLimitNow({
-    //                 connectorId: 0,
-    //                 chargingProfiles: getChargingProfiles(),
-    //                 cpMaxAmp: DEFAULT_AMP
-    //             }) || DEFAULT_AMP;
-    //         } catch(e) {
-    //             console.log('Error in getting limit', e);
-    //         }
-
-    //         setLimit(amp);
-
-    //         console.log('Amp after stop tx', amp);
-    //     }
-    //     // notify the UI
-    //     wsOCPPClient.send(JSON.stringify([`${action}Conf`, isAccepted]));
-    // }
+    else if (action === 'DiagnosticsStatusNotification') {
+        conf.push(JSON.stringify({}));
+    }
+    else if (action === 'FirmwareStatusNotification') {
+        conf.push(JSON.stringify({}));
+    }
+    else if (action === 'StartTransaction') {
+        let expiryDate, parentIdTag, status;
+        expiryDate = moment(currentTime).add(2, 'm').toDate();
+        conf.push(JSON.stringify(
+            {
+                "idTagInfo": JSON.stringify({ "expiryDate": expiryDate, "parentIdTag": Date.now().toString(), "status": confStatus }),
+                "transactionId": req[3].reservationId
+            }
+        ));
+    }
+    else if (action === 'StatusNotification') {
+        conf.push(JSON.stringify({}));
+    }
+    else if (action === 'StopTransaction') {
+        let expiryDate, parentIdTag, status;
+        expiryDate = moment(currentTime).add(2, 'm').toDate();
+        conf.push(JSON.stringify(
+            {
+                "idTagInfo": JSON.stringify({ "expiryDate": expiryDate, "parentIdTag": Date.now().toString(), "status": confStatus }),
+            }
+        ));
+    }
     else {
         console.log('Action not authorized... yet');
     }
@@ -150,19 +123,30 @@ function handleConfMessage(action, req) {
  * @param {function} respFunction responseHandler
  * @param {function} cb callback after successful request
  */
-function sendConfirmation(wsOCPPClient, req, addToQueue, addLog, interval, cb) {
-    [messageType, messageId, action, payload] = req;
-    let resp = handleConfMessage(action, req);
+function sendConfirmation(wsOCPPClient, req, station) {
+    let [messageType, messageId, action, payload] = req;
+    let resp = handleConfMessage(action, req, station);
     wsOCPPClient.send(resp, () => {
-        console.log('Confirmation sent: ', resp);
-        // let [_, messageId, action, payload] = req;
-
-        // let pendingReq = { messageId, action, ...payload };
-        // //requests await conf from server are added to queue
-        // addToQueue(pendingReq);
-        // addLog('REQ', req);
-        // cb();
+        console.log(action + ' Confirmation sent: ', resp);
     });
+}
+
+function sendServerRequest(ws, req, station) {
+    ws.send(req, () => {
+        console.log(action + ' Request sent to /v1.6J/' + station.vendor + '/' + station.boxSerialNumber + ' : ', resp);
+    });
+}
+
+function handleServerRequest(req, res, next) {
+    let reqMessage = composeServerRequest(req.ocppAction);
+    
+}
+
+function composeServerRequest(action) {
+    let messageId = Date.now();
+    let messageType = 2;
+    const serverRequest = [messageType, messageId.toString(), req.ocppAction];
+    return res;
 }
 
 function sendLogsToUI(wsUI, logs) {
@@ -266,4 +250,4 @@ function getPayload(station, action, payloadFromStation, extras) {
     }
 }
 
-module.exports = requestHandler;
+module.exports = {requestHandler, handleServerRequest};

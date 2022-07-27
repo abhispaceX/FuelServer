@@ -1,10 +1,8 @@
+"use strict";
+
 const WebSocket = require('ws');
-const { partial, range } = require('lodash');
-const OCPPClient = require('./ocppClient');
-const requestHandler = require('./requestHandler');
-const responseHandler = require('./responseHandler');
+const {requestHandler} = require('./requestHandler');
 const util = require('util');
-const { readAllChargePoints } = require('../../services/srvc-ocpp');
 const { OcppChargePoint } = require('../../db/models/mdl-ocppChargePoint');
 
 const wsDict = {};
@@ -19,8 +17,8 @@ function initiateOCPPServers() {
         console.log('OCPP ChargePoints: ');
         if (cps.length > 0) {
             cps.forEach((e, i, arr) => {
-                let wss = spawnClient('/v1.6J/' + e.vendor + '/' + e.boxSerialNumber, e, setOcppClient);
-                let name = '/v1.6J/' + e.vendor + '/' + e.boxSerialNumber;
+                let wss = spawnClient('/ocpp/v1.6J/' + e.vendor + '/' + e.boxSerialNumber, e, setOcppClient);
+                let name = '/ocpp/v1.6J/' + e.vendor + '/' + e.boxSerialNumber;
                 wsDict[name] = wss;
                 console.log(name)
                 pathnames.push(name);
@@ -58,10 +56,10 @@ function spawnClient(endpoint, station, setOcppClient) {
         try {
             console.log(`OCPP Socket Server Connected to ` + req.url);
             // init response handler
-            const resHandler = partial(responseHandler, station, ws);
+            // const resHandler = partial(responseHandler, station, ws);
 
             // create OCPP client
-            const ocppClient = OCPPClient(station, resHandler, ws);
+            const ocppClient = {doc: station, ws: ws, url: req.url};
 
             // callback
             setOcppClient(ocppClient);
@@ -78,14 +76,14 @@ function spawnClient(endpoint, station, setOcppClient) {
                 let msg;
                 if (Buffer.isBuffer(raw)) {
                     msg = raw.toString();
-                    console.log('Message Received to Server: ', JSON.parse(msg));
+                    console.log('Message Received to Server: ', JSON.parse(msg), msg);
                 }
                 else {
                     msg = raw;
-                    console.log('Message Received to Server: ', JSON.parse(msg));
+                    console.log('Message Received to Server: ', JSON.parse(msg), msg);
                 }
                 // pass requests from client to the handler
-                requestHandler(station, JSON.parse(msg), ocppClient);
+                requestHandler(station, JSON.parse(msg), ocppClient.ws);
             });
         }
         catch (err) {
@@ -101,7 +99,7 @@ async function cleanup() {
     const res = ocppClients.map(client => {
         return new Promise(async (resolve, reject) => {
             if (client) {
-                let activeTransaction = client.getActiveTransaction();
+                let activeTransaction// = client.getActiveTransaction();
 
                 console.log('activeTransaction before exit', JSON.stringify(activeTransaction, null, 4));
 

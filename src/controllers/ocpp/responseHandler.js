@@ -1,3 +1,5 @@
+"use strict";
+
 /**
  * Handler for all incoming messages from OCPP server
  */

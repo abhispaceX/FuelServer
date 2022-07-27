@@ -1,3 +1,5 @@
+"use strict";
+
 const schedule = require('node-schedule');
 
 /**

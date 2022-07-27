@@ -16,7 +16,7 @@ function createChargePoint(req, res, next) {
 }
 
 function readAllChargePoints(req, res, next) {
-    OcppChargePoint.find({}, (err, cps) => {
+    OcppChargePoint.find({}).then((err, cps) => {
         if (err || !cps) {
             res.status(400).json({
                 CP: null,

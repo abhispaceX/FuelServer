@@ -31,9 +31,20 @@ function initiateOCPPServers() {
         let wssKeys = Object.keys(wsDict);
         cleanup().then(() => {
             wssKeys.forEach((key, index) => {
-                wsDict[key].close();
+                wsDict[key].clients.forEach((socket) => {
+                    socket.close();
+                });
+                setTimeout(() => {
+                    // Second sweep, hard close
+                    // for everyone who's left
+                    wsDict[key].clients.forEach((socket) => {
+                        if ([socket.OPEN, socket.CLOSING].includes(socket.readyState)) {
+                            socket.terminate();
+                        }
+                    });
+                }, 10000);
             });
-            reInitiateOCPPServers(); 
+            reInitiateOCPPServers();
         })
     })
 }

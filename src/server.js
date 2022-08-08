@@ -20,9 +20,18 @@ const server = express();
 const logger = require('./utils/loggingHelper');
 const port = process.env.PORT || 3001
 server.listen(port, () => logger.info(`Server started on port ${port}`));
-server.use(express.static(path.join(__dirname, '../../client/build')));
-server.get('/client/*', function (req, res) {
-    res.sendFile(path.join(__dirname, '../../client/build/index.html'));
+server.use(express.static(path.join(__dirname, '../logs')))
+server.get('/logs/combined', function (req, res) {
+    res.sendFile(path.join(__dirname, '../logs/combined.log'));
+});
+server.get('/logs/error', function (req, res) {
+    res.sendFile(path.join(__dirname, '../logs/error.log'));
+});
+server.get('/logs/exceptions', function (req, res) {
+    res.sendFile(path.join(__dirname, '../logs/exceptions.log'));
+});
+server.get('/logs/rejections', function (req, res) {
+    res.sendFile(path.join(__dirname, '../logs/rejections.log'));
 });
 server.use(compression())
 server.use(cookieParser());

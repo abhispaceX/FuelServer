@@ -1,6 +1,7 @@
 const mongoUser = process.env.MONGOUSER;
 const mongoose = require('mongoose');
 const checkInternetConnected = require('check-internet-connected');
+const logger = require('../utils/loggingHelper');
 let mongoURI;
 
 function connectToDB(mongoURI) {
@@ -8,16 +9,16 @@ function connectToDB(mongoURI) {
         process.env.MONGODB_URI,
         { useUnifiedTopology: true, useNewUrlParser: true }
     ).then(() => {
-        console.log('Mongo Database Connected by: ' + mongoUser);
+        logger.info('Mongo Database Connected by: ' + mongoUser);
     }).catch(err => {
-        console.log('DB Connection Error: ' + err.message);
+        logger.info('DB Connection Error: ' + err.message);
         setInterval(
             () => {
                 mongoose.connect(
                     mongoURI,
                     { useUnifiedTopology: true, useCreateIndex: true, useNewUrlParser: true }
                 ).then(() => {
-                    console.log('Mongo Database Connected by: ' + mongoUser)
+                    logger.info('Mongo Database Connected by: ' + mongoUser)
                 });
             }, 120000
         )
@@ -26,14 +27,14 @@ function connectToDB(mongoURI) {
 
 checkInternetConnected()
     .then((result) => {
-        //mongoURI = process.env.MONGODB_URI;
-        mongoURI = process.env.MONGODB_LOCAL_URL
-        console.log('Connecting to MongoDB');
+        mongoURI = process.env.MONGODB_URI;
+        //mongoURI = process.env.MONGODB_LOCAL_URL
+        logger.info('Connecting to MongoDB');
         connectToDB(mongoURI);
     })
     .catch((err) => {
         mongoURI = process.env.MONGODB_LOCAL_URL
-        console.log('No Internet Connection, connecting to Local MongoDB');
+        logger.info('No Internet Connection, connecting to Local MongoDB');
         connectToDB(mongoURI);
     });
 

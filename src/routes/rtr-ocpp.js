@@ -1,75 +1,70 @@
 const router = require('express').Router();
-const { OcppChargePoint } = require('../db/models/mdl-ocppChargePoint');
+const { ChargePoint } = require('../db/models/mdl-chargePoint');
 const ocppService = require('../services/srvc-ocpp');
-const ocppController = require('../controllers/ocpp/requestHandler.js')
-const { VALID_ACTIONS } = require('../controllers/ocpp');
-const { ocppClients } = require('../controllers/ocpp')
+const ocppController = require('../controllers/ocpp/messageHandler.js')
+const { VALID_ACTIONS } = require('../controllers/ocpp/ocpp');
+const { ocppClients } = require('../controllers/ocpp');
+const logger = require('../utils/loggingHelper');
 router.post('/create/chargepoint', (req, res, next) => {
     ocppService.createChargePoint(req, res, next);
+})
+
+router.post('/delete/chargepoint', (req, res, next) => {
+    ocppService.deleteChargePoint(req, res, next);
+})
+
+router.post('/update/chargepoint/auth', (req, res, next) => {
+    ocppService.updateChargePointAuthList(req, res, next);
 })
 
 router.get('/read/chargepoint/all', (req, res, next) => {
     ocppService.readAllChargePoints(req, res, next);
 })
 
-router.get('/chargepoint/:ocppAction/:chargePointId', (req, res, next) => {
-    ocppController.handleServerRequest(req, res, next);
-})
-
-router.get('/chargepoint/remotestart', (req, res, next) => {
+router.post('/chargepoint/:ocppAction/:chargePointId', (req, res, next) => {
     try {
-        ocppClients[0].ws.send(`[2, "531531534", "RemoteStartTransaction", {"idTag": "531531534", "connectorId":1}]`, () => {
-            res.send('remote transaction start');
-        })
+        if (req.ocppAction && req.chargePoint) {
+            let message = [2, null, req.ocppAction, req.body];
+            ocppController.messageHandler(req.chargePoint, message, ocppClients, req, res, next);
+        }
+        else res.status(400).send('Invalid URL, check Action and Chargepoint ID');
     }
     catch (err) {
-        res.send(err);
-    }
-})
-
-router.get('/chargepoint/remotestop', (req, res, next) => {
-    try {
-        ocppClients[0].ws.send(`[2, "531531535", "RemoteStopTransaction", {"transactionId": 531531534}]`, () => {
-            res.send('remote transaction stop');
-        })
-    }
-    catch (err) {
-        res.send(err);
+        res.status(500).send(err);
     }
 })
 
 router.param("ocppAction", (req, res, next, action) => {
     try {
-        VALID_ACTIONS.forEach(e, i, arr => {
-            if (action.toUpperCase() === e.toUpperCase()) {
-                req.ocppAction = e;
-                next();
-            }
-            else {
-                console.log('Action is not supported');
-                next();
-            }
+        let ocppAction = VALID_ACTIONS.find((e) => {
+            return action.toUpperCase() === e.toUpperCase();
         });
+        if (ocppAction) {
+            req.ocppAction = ocppAction
+            next();
+        }
+        else {
+            logger.info('Action is not Valid');
+            next();
+        }
     }
     catch (err) {
-        console.log(err);
+        logger.error(err);
         next();
     }
 })
 
-router.param("chargePointId", (req, res, next) => {
-    OcppChargePoint.find({ boxSerialNumber: id })
-        .then((err, cp) => {
-            if (err) res.send(err);
-            else {
-                req.chargePoint = cp;
-                next();
-            }
-        })
-        .catch(err => {
-            console.log(err);
+router.param("chargePointId", (req, res, next, chargePointId) => {
+    ChargePoint.find({ boxSerialNumber: chargePointId }, (err, cp) => {
+        if (err) {
+            logger.error(err);
             next();
-        })
+        }
+        else {
+            req.chargePoint = cp[0];
+            next();
+        }
+    })
 })
 
 module.exports = router

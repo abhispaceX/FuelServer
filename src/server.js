@@ -17,8 +17,9 @@ const limiter = rateLimit({
 const ocpp = require('./controllers/ocpp');
 
 const server = express();
+const logger = require('./utils/loggingHelper');
 const port = process.env.PORT || 3001
-server.listen(port, () => console.log(`Server started on port ${port}`));
+server.listen(port, () => logger.info(`Server started on port ${port}`));
 server.use(express.static(path.join(__dirname, '../../client/build')));
 server.get('/client/*', function (req, res) {
     res.sendFile(path.join(__dirname, '../../client/build/index.html'));
@@ -46,12 +47,13 @@ server.use(function (err, req, res, next) {
 const db = require("./db");
 
 let socketServer = server.listen(process.env.OCPPPORT | 3080, () => {
-    console.log(`Socket Server started on port ${process.env.OCPPPORT}`);
+    logger.info(`Socket Server started on port ${process.env.OCPPPORT}`);
 });
 
 socketServer.on('upgrade', function upgrade(request, socket, head) {
-    const pathname = url.parse(request.url).pathname;
-    if (ocpp.pathnames.includes(pathname)) {
+    let pathname = url.parse(request.url).pathname;
+    let pathnames = Object.keys(ocpp.wsDict);
+    if (pathnames.includes(pathname)) {
         ocpp.wsDict[pathname].handleUpgrade(request, socket, head, function done(ws) {
             ocpp.wsDict[pathname].emit('connection', ws, request);
         });

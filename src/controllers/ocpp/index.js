@@ -1,107 +1,106 @@
 "use strict";
 
 const WebSocket = require('ws');
-const {requestHandler} = require('./requestHandler');
 const util = require('util');
-const { OcppChargePoint } = require('../../db/models/mdl-ocppChargePoint');
-
-const wsDict = {};
-const ocppClients = [];  // for cleanup only
-const pathnames = [];
+const { ChargePoint } = require('../../db/models/mdl-chargePoint');
+let wsDict = {};
+let ocppClients = [];  // for cleanup only
 const port = process.env.OCPPPORT | 3080
 const setTimeoutPromise = util.promisify(setTimeout);
-let ChargePoints;
+let activeChargePointConnections = [];
+
+const ocppController = require('./messageHandler.js');
+const logger = require('../../utils/loggingHelper');
 
 function initiateOCPPServers() {
-    OcppChargePoint.find({}).then(cps => {
-        console.log('OCPP ChargePoints: ');
+    ChargePoint.find({}).then(cps => {
+        logger.info('Available ChargePoints: ');
         if (cps.length > 0) {
             cps.forEach((e, i, arr) => {
-                let wss = spawnClient('/ocpp/v1.6J/' + e.vendor + '/' + e.boxSerialNumber, e, setOcppClient);
+                let wss = spawnClient('/ocpp/v1.6J/' + e.vendor + '/' + e.boxSerialNumber, e, pushOcppClient, popOcppClient);
                 let name = '/ocpp/v1.6J/' + e.vendor + '/' + e.boxSerialNumber;
                 wsDict[name] = wss;
-                console.log(name)
-                pathnames.push(name);
+                logger.info('Available Socket Connections: ' + name)
             });
         }
     }).catch(err => {
-        console.log(err);
+        logger.error(err);
     });
-    OcppChargePoint.watch().on('change', change => {
-        console.log('Reinitiating ocpp servers...');
-        wssKeys = Object.keys(wsDict);
+    ChargePoint.watch().on('change', change => {
+        logger.info('Reinitiating ocpp servers...');
+        let wssKeys = Object.keys(wsDict);
         cleanup().then(() => {
             wssKeys.forEach((key, index) => {
                 wsDict[key].close();
             });
-            reInitiateOCPPServers();
+            reInitiateOCPPServers(); 
         })
     })
 }
 
 function reInitiateOCPPServers() {
-    const wsDict = {};
-    const ocppClients = [];  // for cleanup only
-    const pathnames = [];
+    wsDict = {};
+    ocppClients = [];  // for cleanup only
     initiateOCPPServers();
 }
 
-function setOcppClient(occpClient) {
+function pushOcppClient(occpClient) {
     ocppClients.push(occpClient)
 }
 
-function spawnClient(endpoint, station, setOcppClient) {
+function popOcppClient(ocppClient) {
+    ocppClients = ocppClients.filter(ele => {
+        return ele.id.toString() !== ocppClient.id.toString();
+    });
+}
+
+function spawnClient(endpoint, station, pushOcppClient, popOcppClient) {
     const wss = new WebSocket.Server({ noServer: true });
     wss.on('connection', (ws, req) => {
         try {
-            console.log(`OCPP Socket Server Connected to ` + req.url);
-            // init response handler
-            // const resHandler = partial(responseHandler, station, ws);
-
-            // create OCPP client
-            const ocppClient = {doc: station, ws: ws, url: req.url};
-
-            // callback
-            setOcppClient(ocppClient);
+            const ip = req.socket.remoteAddress;
+            //let wsUI = new WebSocket('ws://lighthouse.wavefuel.in:8080/' + stationId + '/logs');
+            const ocppClient = { id: station._doc._id, doc: station._doc, ws: ws, url: req.url, ip: ip, wsUI: null };
+            pushOcppClient(ocppClient);
+            logger.info('OCPP Socket Server Connected to ' + req.url)
 
             ws.on('close', () => {
-                console.log('OCPP Client ' + req.url + ' closed');
-                // close the ocpp client if the UI disconnects
-                ocppClient.ws.close();
+                ws.close();
+                logger.info('OCPP Client ' + req.url + ' closed');
+                popOcppClient(ocppClient);
             });
 
-            ws.on('error', (error) => console.log(error));
+            ws.on('error', (error) => logger.error(error));
 
             ws.on('message', (raw) => {
                 let msg;
                 if (Buffer.isBuffer(raw)) {
                     msg = raw.toString();
-                    console.log('Message Received to Server: ', JSON.parse(msg), msg);
+                    logger.info('Message Received to Server: ' + msg);
                 }
                 else {
                     msg = raw;
-                    console.log('Message Received to Server: ', JSON.parse(msg), msg);
+                    logger.info('Message Received to Server: ' + msg);
                 }
-                // pass requests from client to the handler
-                requestHandler(station, JSON.parse(msg), ocppClient.ws);
+                ocppController.messageHandler(station, JSON.parse(msg), ocppClients);
             });
         }
         catch (err) {
-            console.log(err)
+            logger.error(err)
         }
     });
     return wss;
 }
 
 async function cleanup() {
-    console.log('Cleaning up before exit...');
+    logger.info('Cleaning up before exit...');
 
     const res = ocppClients.map(client => {
         return new Promise(async (resolve, reject) => {
             if (client) {
                 let activeTransaction// = client.getActiveTransaction();
 
-                console.log('activeTransaction before exit', JSON.stringify(activeTransaction, null, 4));
+                logger.info('activeTransaction before exit ' + JSON.stringify(activeTransaction, null, 4));
 
                 if (activeTransaction) {
                     // create a dummy StopTransaction request to kill the tx
@@ -132,14 +131,12 @@ async function cleanup() {
     });
 
     await Promise.all(res);
-    console.log('Exited cleanly');
+    logger.info('Exited cleanly');
 }
 
 module.exports = {
     wsDict,
     ocppClients,
-    pathnames,
-    ChargePoints,
     cleanup,
     initiateOCPPServers,
     reInitiateOCPPServers

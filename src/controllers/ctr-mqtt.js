@@ -1,5 +1,6 @@
 const mqtt = require('mqtt')
 const { RiodStationData } = require('../db/models/mdl-riodStationData')
+const logger = require('../utils/loggingHelper')
 const options = {
     // Clean session
     clean: true,
@@ -11,32 +12,32 @@ const options = {
 const client = mqtt.connect('mqtt://mqtt.wavefuel.in:8883', options)
 
 client.on('connect', function (connack) {
-    console.log('MQTT Server Connected')
+    logger.info('MQTT Server Connected')
     client.subscribe('IMEI/messages', function (err) {
-        if(!err) console.log('IMEI/Message Topic Subscribed');
+        if(!err) logger.info('IMEI/Message Topic Subscribed');
         else {
-            console.log(err);
+            logger.error(err);
         }
     })
 })
 
 client.on('reconnect', function () {
-    console.log('MQTT Server Reconnecting...')
+    logger.info('MQTT Server Reconnecting...')
 })
 
 client.on('close', function () {
-    console.log('MQTT Server Disconnected')
+    logger.info('MQTT Server Disconnected')
 })
 
 client.on('message', function (topic, message) {
     if(topic === 'IMEI/messages') {
         RiodStationData.create(message).then(rstationdata => {
             rstationdata.save((err, saveStatus) => {
-                console.log(err, saveStatus);
+                logger.error(err, saveStatus);
             })
         })
         .catch((err) => {
-            console.log(err);
+            logger.error(err);
         })
     }
     if(topic === '') {}
@@ -50,7 +51,7 @@ function evseControl(imei, state, ealloc, cutoff, tid) {
         payload = {MACID: + imei, Func: state, Ealoc: ealloc, Cutoff: cutoff, TID: tid}
     }
     client.publish(topic, JSON.stringify(payload), {qos: 1, retain: true}, function(err) {
-        console.log(err);
+        logger.error(err);
     })
 }
 
@@ -62,7 +63,7 @@ function evsePin(macid, state, index, tid) {
         payload = {MACID: + macid, Func: state, index: index, TID: tid}
     }
     client.publish(topic, JSON.stringify(payload), {qos: 1, retain: true}, function(err) {
-        console.log(err);
+        logger.error(err);
     })
 }
 

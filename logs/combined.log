@@ -1,0 +1,18 @@
+[info] - 2022-08-08T20:52:20.982Z: Server started on port 3003
+[info] - 2022-08-08T20:52:20.984Z: Socket Server started on port 3080
+[info] - 2022-08-08T20:52:21.061Z: Connecting to MongoDB
+[info] - 2022-08-08T20:52:21.414Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-08T20:52:21.468Z: Available ChargePoints: 
+[info] - 2022-08-08T20:52:21.468Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-08T20:52:21.469Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-08T20:52:21.469Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-08T20:52:21.470Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-08T21:13:31.352Z: Server started on port 3003
+[info] - 2022-08-08T21:13:31.354Z: Socket Server started on port 3080
+[info] - 2022-08-08T21:13:31.430Z: Connecting to MongoDB
+[info] - 2022-08-08T21:13:31.751Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-08T21:13:31.806Z: Available ChargePoints: 
+[info] - 2022-08-08T21:13:31.807Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-08T21:13:31.807Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-08T21:13:31.807Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-08T21:13:31.808Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2

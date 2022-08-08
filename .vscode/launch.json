@@ -17,7 +17,7 @@
             "name": "Server",
             "type": "node",
             "request": "launch",
-            "runtimeExecutable": "node",
+            "runtimeExecutable": "nodemon",
             "runtimeArgs": ["--preserve-symlinks"],
             "program": "${workspaceFolder}/index.js",
             "cwd": "${workspaceFolder}",

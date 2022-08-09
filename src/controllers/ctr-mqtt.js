@@ -1,6 +1,6 @@
 const mqtt = require('mqtt')
 const { RiodStationData } = require('../db/models/mdl-riodStationData')
-const logger = require('../utils/loggingHelper')
+const logger = require('../utils/logger')
 const options = {
     // Clean session
     clean: true,

@@ -64,11 +64,10 @@ function updateChargePointAuthList(req, res, next) {
 
 async function createChargePointTransaction(action, chargePointId, payload, expirationTime) {
     return new Promise((resolve, reject) => {
-        let initiateTime = new Date();
         ChargePointTransaction.create({
             transactionAction: action,
             chargePoint: chargePointId,
-            initiationDate: moment(initiateTime).utc(),
+            initiationDate: moment().utc().format(),
             expiryDate: expirationTime,
             payload: JSON.stringify(payload),
         }).then(tx => {

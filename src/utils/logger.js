@@ -17,16 +17,24 @@ const logger = winston.createLogger({
         metadata({ fillExcept: ['message', 'level', 'timestamp'] })
     ),
     transports: [
-        //
-        // - Write all logs with importance level of `error` or less to `error.log`
-        // - Write all logs with importance level of `info` or less to `combined.log`
-        //
         new winston.transports.File({
             filename: path.join(__dirname, '../../logs/error.log'),
             level: 'error',
         }),
         new winston.transports.File({
             filename: path.join(__dirname, '../../logs/combined.log')
+        }),
+        new winston.transports.File({
+            filename: path.join(__dirname, '../../logs/memory.log'),
+            level: 'debug',
+            metadata: { fillExcept: ['message', 'level', 'timestamp'] },
+            json: true,
+            format: combine(
+                timestamp(),
+                metadata({ fillExcept: ['message', 'level', 'timestamp'] }),
+                myFormat,
+                printf(i => i.level === 'debug' ? `${i.level.toUpperCase()}: ${i.timestamp} ${i.message}` : '-')
+            )
         }),
     ],
     exceptionHandlers: [

@@ -1,0 +1,98 @@
+[error] - 2022-08-09T00:23:42.398Z: TypeError: Cannot read properties of null (reading '1')
+[error] - 2022-08-09T00:23:42.408Z: unhandledRejection: Invalid status code: undefined
+RangeError [ERR_HTTP_INVALID_STATUS_CODE]: Invalid status code: undefined
+    at new NodeError (node:internal/errors:372:5)
+    at ServerResponse.writeHead (node:_http_server:275:11)
+    at ServerResponse.writeHead (/home/ec2-user/src/FuelServer/node_modules/on-headers/index.js:44:26)
+    at ServerResponse._implicitHeader (node:_http_server:266:8)
+    at ServerResponse.end (/home/ec2-user/src/FuelServer/node_modules/compression/index.js:103:14)
+    at ServerResponse.send (/home/ec2-user/src/FuelServer/node_modules/express/lib/response.js:232:10)
+    at ServerResponse.json (/home/ec2-user/src/FuelServer/node_modules/express/lib/response.js:278:15)
+    at /home/ec2-user/src/FuelServer/src/controllers/ocpp/messageHandler.js:32:61
+    at processTicksAndRejections (node:internal/process/task_queues:96:5)
+[error] - 2022-08-09T00:27:55.005Z: TypeError: Cannot read properties of null (reading '1')
+[error] - 2022-08-09T01:20:45.195Z: unhandledRejection: (no error message)
+  No stack trace
+[error] - 2022-08-09T01:31:24.183Z: unhandledRejection: (no error message)
+  No stack trace
+[error] - 2022-08-09T01:37:36.893Z: unhandledRejection: Cannot set properties of undefined (setting 'expiryDate')
+TypeError: Cannot set properties of undefined (setting 'expiryDate')
+    at /home/ec2-user/src/FuelServer/src/controllers/ocpp/requestHandler.js:151:55
+    at sendAfterClose (/home/ec2-user/src/FuelServer/node_modules/ws/lib/websocket.js:1090:5)
+    at WebSocket.send (/home/ec2-user/src/FuelServer/node_modules/ws/lib/websocket.js:452:7)
+    at /home/ec2-user/src/FuelServer/src/controllers/ocpp/requestHandler.js:148:16
+    at processTicksAndRejections (node:internal/process/task_queues:96:5)
+[error] - 2022-08-09T01:45:57.092Z: unhandledRejection: Cannot set properties of undefined (setting 'expiryDate')
+TypeError: Cannot set properties of undefined (setting 'expiryDate')
+    at /home/ec2-user/src/FuelServer/src/controllers/ocpp/requestHandler.js:151:55
+    at sendAfterClose (/home/ec2-user/src/FuelServer/node_modules/ws/lib/websocket.js:1090:5)
+    at WebSocket.send (/home/ec2-user/src/FuelServer/node_modules/ws/lib/websocket.js:452:7)
+    at /home/ec2-user/src/FuelServer/src/controllers/ocpp/requestHandler.js:148:16
+    at runMicrotasks (<anonymous>)
+    at processTicksAndRejections (node:internal/process/task_queues:96:5)
+[error] - 2022-08-09T01:56:03.142Z: Error: WebSocket is not open: readyState 2 (CLOSING)
+[error] - 2022-08-09T07:05:09.215Z: messageId is not defined
+[error] - 2022-08-09T07:11:27.743Z: messageId is not defined
+[error] - 2022-08-09T07:19:59.129Z: messageId is not defined
+[error] - 2022-08-09T09:58:23.252Z: uncaughtException: Cannot find module '../utils/loggingHelper'
+Require stack:
+- /home/ec2-user/src/FuelServer/src/routes/rtr-logs.js
+- /home/ec2-user/src/FuelServer/src/routes/index.js
+- /home/ec2-user/src/FuelServer/src/server.js
+- /home/ec2-user/src/FuelServer/index.js
+Error: Cannot find module '../utils/loggingHelper'
+Require stack:
+- /home/ec2-user/src/FuelServer/src/routes/rtr-logs.js
+- /home/ec2-user/src/FuelServer/src/routes/index.js
+- /home/ec2-user/src/FuelServer/src/server.js
+- /home/ec2-user/src/FuelServer/index.js
+    at Function.Module._resolveFilename (node:internal/modules/cjs/loader:933:15)
+    at Function.Module._load (node:internal/modules/cjs/loader:778:27)
+    at Module.require (node:internal/modules/cjs/loader:1005:19)
+    at require (node:internal/modules/cjs/helpers:102:18)
+    at Object.<anonymous> (/home/ec2-user/src/FuelServer/src/routes/rtr-logs.js:3:16)
+    at Module._compile (node:internal/modules/cjs/loader:1105:14)
+    at Object.Module._extensions..js (node:internal/modules/cjs/loader:1159:10)
+    at Module.load (node:internal/modules/cjs/loader:981:32)
+    at Function.Module._load (node:internal/modules/cjs/loader:822:12)
+    at Module.require (node:internal/modules/cjs/loader:1005:19)
+[error] - 2022-08-09T09:58:52.066Z: uncaughtException: Cannot find module './utils/loggingHelper'
+Require stack:
+- /home/ec2-user/src/FuelServer/src/server.js
+- /home/ec2-user/src/FuelServer/index.js
+Error: Cannot find module './utils/loggingHelper'
+Require stack:
+- /home/ec2-user/src/FuelServer/src/server.js
+- /home/ec2-user/src/FuelServer/index.js
+    at Function.Module._resolveFilename (node:internal/modules/cjs/loader:933:15)
+    at Function.Module._load (node:internal/modules/cjs/loader:778:27)
+    at Module.require (node:internal/modules/cjs/loader:1005:19)
+    at require (node:internal/modules/cjs/helpers:102:18)
+    at Object.<anonymous> (/home/ec2-user/src/FuelServer/src/server.js:20:16)
+    at Module._compile (node:internal/modules/cjs/loader:1105:14)
+    at Object.Module._extensions..js (node:internal/modules/cjs/loader:1159:10)
+    at Module.load (node:internal/modules/cjs/loader:981:32)
+    at Function.Module._load (node:internal/modules/cjs/loader:822:12)
+    at Module.require (node:internal/modules/cjs/loader:1005:19)
+[error] - 2022-08-09T10:12:22.622Z: uncaughtException: Cannot find module './utils/loggingHelper'
+Require stack:
+- /home/ec2-user/src/FuelServer/src/server.js
+- /home/ec2-user/src/FuelServer/index.js
+Error: Cannot find module './utils/loggingHelper'
+Require stack:
+- /home/ec2-user/src/FuelServer/src/server.js
+- /home/ec2-user/src/FuelServer/index.js
+    at Function.Module._resolveFilename (node:internal/modules/cjs/loader:933:15)
+    at Function.Module._load (node:internal/modules/cjs/loader:778:27)
+    at Module.require (node:internal/modules/cjs/loader:1005:19)
+    at require (node:internal/modules/cjs/helpers:102:18)
+    at Object.<anonymous> (/home/ec2-user/src/FuelServer/src/server.js:20:16)
+    at Module._compile (node:internal/modules/cjs/loader:1105:14)
+    at Object.Module._extensions..js (node:internal/modules/cjs/loader:1159:10)
+    at Module.load (node:internal/modules/cjs/loader:981:32)
+    at Function.Module._load (node:internal/modules/cjs/loader:822:12)
+    at Module.require (node:internal/modules/cjs/loader:1005:19)
+[error] - 2022-08-09T10:15:41.467Z: Error: WebSocket is not open: readyState 2 (CLOSING)
+[error] - 2022-08-09T10:15:41.503Z: Error: WebSocket is not open: readyState 3 (CLOSED)
+[error] - 2022-08-09T11:32:50.608Z: This message does not correlate to the specific Chargepoint: 3,62f245def7b553b19aeca79c,[object Object]
+[error] - 2022-08-09T11:32:50.615Z: This message does not correlate to the specific Chargepoint: 3,62f245def7b553b19aeca79c,[object Object]

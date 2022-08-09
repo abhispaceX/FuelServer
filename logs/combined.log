@@ -16,3 +16,949 @@
 [info] - 2022-08-08T21:13:31.807Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
 [info] - 2022-08-08T21:13:31.807Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
 [info] - 2022-08-08T21:13:31.808Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-08T23:28:56.682Z: Server started on port 8000
+[info] - 2022-08-08T23:28:56.690Z: Socket Server started on port 3080
+[info] - 2022-08-08T23:28:56.759Z: Connecting to MongoDB
+[info] - 2022-08-08T23:28:56.920Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-08T23:28:56.940Z: Available ChargePoints: 
+[info] - 2022-08-08T23:29:22.197Z: Server started on port 8000
+[info] - 2022-08-08T23:29:22.202Z: Socket Server started on port 3080
+[info] - 2022-08-08T23:29:22.264Z: Connecting to MongoDB
+[info] - 2022-08-08T23:29:22.365Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-08T23:29:22.378Z: Available ChargePoints: 
+[info] - 2022-08-08T23:29:22.380Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-08T23:29:22.381Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-08T23:29:22.382Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-08T23:29:22.383Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-08T23:29:22.384Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-08T23:30:51.700Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-08T23:30:55.168Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-08T23:31:33.124Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-08T23:31:34.677Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-08T23:31:38.229Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Rejected","currentTime":"2022-08-08T23:31:34Z","interval":60}]
+[info] - 2022-08-08T23:32:19.113Z: Server started on port 8000
+[info] - 2022-08-08T23:32:19.123Z: Socket Server started on port 3080
+[info] - 2022-08-08T23:32:19.192Z: Connecting to MongoDB
+[info] - 2022-08-08T23:32:19.331Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-08T23:32:19.345Z: Available ChargePoints: 
+[info] - 2022-08-08T23:32:19.348Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-08T23:32:19.349Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-08T23:32:19.360Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-08T23:32:19.369Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-08T23:32:19.371Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-08T23:32:55.306Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-08T23:32:57.062Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-08T23:34:07.887Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-08T23:34:12.156Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T00:05:35.366Z: Server started on port 3000
+[info] - 2022-08-09T00:05:35.370Z: Socket Server started on port 3080
+[info] - 2022-08-09T00:05:35.436Z: Connecting to MongoDB
+[info] - 2022-08-09T00:05:35.550Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T00:05:35.562Z: Available ChargePoints: 
+[info] - 2022-08-09T00:05:35.565Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T00:05:35.566Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T00:05:35.568Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T00:05:35.569Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T00:05:35.569Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:05:56.674Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:05:58.675Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T00:06:09.259Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T00:05:58Z","interval":60}]
+[info] - 2022-08-09T00:06:09.296Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T00:07:12.551Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:07:14.560Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T00:07:14.564Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T00:07:14Z","interval":60}]
+[info] - 2022-08-09T00:07:15.627Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T00:07:14.000Z"}]
+[info] - 2022-08-09T00:07:15.630Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T00:07:16.867Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T00:07:14.000Z"}]
+[info] - 2022-08-09T00:07:16.870Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T00:08:08.763Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T00:08:08.768Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T00:08:08Z"}]
+[info] - 2022-08-09T00:09:08.876Z: Message Received to Server: [2,"531531535","Heartbeat",{}]
+[info] - 2022-08-09T00:09:08.879Z: Heartbeat Confirmation sent: [3,"531531535",{"currentTime":"2022-08-09T00:09:08Z"}]
+[info] - 2022-08-09T00:10:08.985Z: Message Received to Server: [2,"531531536","Heartbeat",{}]
+[info] - 2022-08-09T00:10:08.990Z: Heartbeat Confirmation sent: [3,"531531536",{"currentTime":"2022-08-09T00:10:08Z"}]
+[info] - 2022-08-09T00:11:01.096Z: Message Received to Server: [2,"531531537","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T00:08:00.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T00:08:59.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T00:09:59.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T00:10:59.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T00:11:01.108Z: MeterValues Confirmation sent: [3,"531531537",{}]
+[info] - 2022-08-09T00:11:09.749Z: Message Received to Server: [2,"531531538","Heartbeat",{}]
+[info] - 2022-08-09T00:11:09.753Z: Heartbeat Confirmation sent: [3,"531531538",{"currentTime":"2022-08-09T00:11:09Z"}]
+[info] - 2022-08-09T00:12:10.205Z: Message Received to Server: [2,"531531539","Heartbeat",{}]
+[info] - 2022-08-09T00:12:10.209Z: Heartbeat Confirmation sent: [3,"531531539",{"currentTime":"2022-08-09T00:12:10Z"}]
+[info] - 2022-08-09T00:13:10.319Z: Message Received to Server: [2,"531531540","Heartbeat",{}]
+[info] - 2022-08-09T00:13:10.323Z: Heartbeat Confirmation sent: [3,"531531540",{"currentTime":"2022-08-09T00:13:10Z"}]
+[info] - 2022-08-09T00:14:10.430Z: Message Received to Server: [2,"531531541","Heartbeat",{}]
+[info] - 2022-08-09T00:14:10.433Z: Heartbeat Confirmation sent: [3,"531531541",{"currentTime":"2022-08-09T00:14:10Z"}]
+[info] - 2022-08-09T00:15:01.547Z: Message Received to Server: [2,"531531542","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T00:11:59.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T00:13:01.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T00:14:00.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T00:15:02.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T00:15:01.552Z: MeterValues Confirmation sent: [3,"531531542",{}]
+[info] - 2022-08-09T00:15:10.548Z: Message Received to Server: [2,"531531543","Heartbeat",{}]
+[info] - 2022-08-09T00:15:10.551Z: Heartbeat Confirmation sent: [3,"531531543",{"currentTime":"2022-08-09T00:15:10Z"}]
+[info] - 2022-08-09T00:16:10.660Z: Message Received to Server: [2,"531531544","Heartbeat",{}]
+[info] - 2022-08-09T00:16:10.663Z: Heartbeat Confirmation sent: [3,"531531544",{"currentTime":"2022-08-09T00:16:10Z"}]
+[info] - 2022-08-09T00:17:10.774Z: Message Received to Server: [2,"531531545","Heartbeat",{}]
+[info] - 2022-08-09T00:17:10.777Z: Heartbeat Confirmation sent: [3,"531531545",{"currentTime":"2022-08-09T00:17:10Z"}]
+[info] - 2022-08-09T00:18:10.864Z: Message Received to Server: [2,"531531546","Heartbeat",{}]
+[info] - 2022-08-09T00:18:10.871Z: Heartbeat Confirmation sent: [3,"531531546",{"currentTime":"2022-08-09T00:18:10Z"}]
+[info] - 2022-08-09T00:18:23.447Z: Server started on port 3000
+[info] - 2022-08-09T00:18:23.451Z: Socket Server started on port 3080
+[info] - 2022-08-09T00:18:23.516Z: Connecting to MongoDB
+[info] - 2022-08-09T00:18:23.631Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T00:18:23.644Z: Available ChargePoints: 
+[info] - 2022-08-09T00:18:23.646Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T00:18:23.647Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T00:18:23.648Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T00:18:23.649Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T00:18:23.650Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:19:59.779Z: Server started on port 3003
+[info] - 2022-08-09T00:19:59.783Z: Socket Server started on port 3080
+[info] - 2022-08-09T00:19:59.840Z: Connecting to MongoDB
+[info] - 2022-08-09T00:19:59.942Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T00:19:59.954Z: Available ChargePoints: 
+[info] - 2022-08-09T00:19:59.956Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T00:19:59.957Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T00:19:59.958Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T00:19:59.959Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T00:19:59.960Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:20:44.955Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:20:46.963Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T00:20:51.358Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T00:20:46Z","interval":60}]
+[info] - 2022-08-09T00:20:52.896Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T00:20:46.000Z"}]
+[info] - 2022-08-09T00:20:52.903Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T00:20:54.136Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T00:20:47.000Z"}]
+[info] - 2022-08-09T00:20:54.140Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T00:21:39.292Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T00:21:44.481Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T00:21:44Z"}]
+[info] - 2022-08-09T00:22:39.380Z: Message Received to Server: [2,"531531535","Heartbeat",{}]
+[info] - 2022-08-09T00:22:39.384Z: Heartbeat Confirmation sent: [3,"531531535",{"currentTime":"2022-08-09T00:22:39Z"}]
+[error] - 2022-08-09T00:23:42.398Z: TypeError: Cannot read properties of null (reading '1')
+[error] - 2022-08-09T00:23:42.408Z: unhandledRejection: Invalid status code: undefined
+RangeError [ERR_HTTP_INVALID_STATUS_CODE]: Invalid status code: undefined
+    at new NodeError (node:internal/errors:372:5)
+    at ServerResponse.writeHead (node:_http_server:275:11)
+    at ServerResponse.writeHead (/home/ec2-user/src/FuelServer/node_modules/on-headers/index.js:44:26)
+    at ServerResponse._implicitHeader (node:_http_server:266:8)
+    at ServerResponse.end (/home/ec2-user/src/FuelServer/node_modules/compression/index.js:103:14)
+    at ServerResponse.send (/home/ec2-user/src/FuelServer/node_modules/express/lib/response.js:232:10)
+    at ServerResponse.json (/home/ec2-user/src/FuelServer/node_modules/express/lib/response.js:278:15)
+    at /home/ec2-user/src/FuelServer/src/controllers/ocpp/messageHandler.js:32:61
+    at processTicksAndRejections (node:internal/process/task_queues:96:5)
+[info] - 2022-08-09T00:23:42.411Z: Message Received to Server: [2,"531531536","Heartbeat",{}]
+[info] - 2022-08-09T00:23:42.416Z: Heartbeat Confirmation sent: [3,"531531536",{"currentTime":"2022-08-09T00:23:42Z"}]
+[info] - 2022-08-09T00:25:14.622Z: Server started on port 3003
+[info] - 2022-08-09T00:25:14.625Z: Socket Server started on port 3080
+[info] - 2022-08-09T00:25:14.698Z: Connecting to MongoDB
+[info] - 2022-08-09T00:25:14.803Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T00:25:14.815Z: Available ChargePoints: 
+[info] - 2022-08-09T00:25:14.817Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T00:25:14.818Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T00:25:14.819Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T00:25:14.820Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T00:25:14.821Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:26:09.791Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:26:11.804Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T00:26:11.821Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T00:26:11Z","interval":60}]
+[info] - 2022-08-09T00:26:12.869Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T00:26:11.000Z"}]
+[info] - 2022-08-09T00:26:12.874Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T00:26:14.110Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T00:26:11.000Z"}]
+[info] - 2022-08-09T00:26:14.113Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[error] - 2022-08-09T00:27:55.005Z: TypeError: Cannot read properties of null (reading '1')
+[info] - 2022-08-09T00:27:55.045Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T00:28:22.580Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:28:27.440Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T00:28:27.445Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T00:28:27Z","interval":60}]
+[info] - 2022-08-09T00:28:29.494Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T00:28:28.000Z"}]
+[info] - 2022-08-09T00:28:29.497Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T00:28:29.869Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T00:28:28.000Z"}]
+[info] - 2022-08-09T00:28:29.872Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T00:53:32.048Z: Server started on port 3003
+[info] - 2022-08-09T00:53:32.052Z: Socket Server started on port 3080
+[info] - 2022-08-09T00:53:32.137Z: Connecting to MongoDB
+[info] - 2022-08-09T00:53:32.474Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T00:53:32.515Z: Available ChargePoints: 
+[info] - 2022-08-09T00:53:32.519Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T00:53:32.520Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T00:53:32.522Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T00:53:32.523Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T00:53:32.524Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:53:35.738Z: Server started on port 3003
+[info] - 2022-08-09T00:53:35.741Z: Socket Server started on port 3080
+[info] - 2022-08-09T00:53:35.804Z: Connecting to MongoDB
+[info] - 2022-08-09T00:53:35.907Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T00:53:35.920Z: Available ChargePoints: 
+[info] - 2022-08-09T00:53:35.922Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T00:53:35.923Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T00:53:35.924Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T00:53:35.925Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T00:53:35.926Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:54:26.497Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:54:28.477Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T00:54:28.496Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T00:54:28Z","interval":60}]
+[info] - 2022-08-09T00:54:29.919Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T00:54:29.000Z"}]
+[info] - 2022-08-09T00:54:29.922Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T00:54:30.320Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T00:54:29.000Z"}]
+[info] - 2022-08-09T00:54:30.323Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T00:55:22.975Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T00:55:22.979Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T00:55:22Z"}]
+[info] - 2022-08-09T00:56:23.133Z: Message Received to Server: [2,"531531535","Heartbeat",{}]
+[info] - 2022-08-09T00:56:23.137Z: Heartbeat Confirmation sent: [3,"531531535",{"currentTime":"2022-08-09T00:56:23Z"}]
+[info] - 2022-08-09T00:57:23.193Z: Message Received to Server: [2,"531531536","Heartbeat",{}]
+[info] - 2022-08-09T00:57:23.201Z: Heartbeat Confirmation sent: [3,"531531536",{"currentTime":"2022-08-09T00:57:23Z"}]
+[info] - 2022-08-09T00:58:14.278Z: Message Received to Server: [2,"531531537","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T00:55:13.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T00:56:12.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T00:57:14.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T00:58:13.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T00:58:14.283Z: MeterValues Confirmation sent: [3,"531531537",{}]
+[info] - 2022-08-09T00:58:23.333Z: Message Received to Server: [2,"531531538","Heartbeat",{}]
+[info] - 2022-08-09T00:58:23.340Z: Heartbeat Confirmation sent: [3,"531531538",{"currentTime":"2022-08-09T00:58:23Z"}]
+[info] - 2022-08-09T00:59:23.414Z: Message Received to Server: [2,"531531539","Heartbeat",{}]
+[info] - 2022-08-09T00:59:23.422Z: Heartbeat Confirmation sent: [3,"531531539",{"currentTime":"2022-08-09T00:59:23Z"}]
+[info] - 2022-08-09T00:59:45.642Z: Server started on port 3003
+[info] - 2022-08-09T00:59:45.648Z: Socket Server started on port 3080
+[info] - 2022-08-09T00:59:45.724Z: Connecting to MongoDB
+[info] - 2022-08-09T00:59:45.847Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T00:59:45.859Z: Available ChargePoints: 
+[info] - 2022-08-09T00:59:45.861Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T00:59:45.862Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T00:59:45.863Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T00:59:45.864Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T00:59:45.865Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T00:59:53.173Z: Reinitiating ocpp servers...
+[info] - 2022-08-09T00:59:53.176Z: Cleaning up before exit...
+[info] - 2022-08-09T00:59:53.179Z: Exited cleanly
+[info] - 2022-08-09T00:59:53.188Z: Available ChargePoints: 
+[info] - 2022-08-09T00:59:53.189Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T00:59:53.190Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T00:59:53.191Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T00:59:53.192Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T00:59:53.193Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:00:10.839Z: OCPP Client is offline, and is not connected to the Network.
+[info] - 2022-08-09T01:00:53.742Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:00:55.752Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:00:55.762Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:00:55Z","interval":60}]
+[info] - 2022-08-09T01:00:56.817Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:00:55.000Z"}]
+[info] - 2022-08-09T01:00:56.825Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T01:00:58.058Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:00:55.000Z"}]
+[info] - 2022-08-09T01:00:58.061Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T01:01:04.708Z: OCPP Client is offline, and is not connected to the Network.
+[info] - 2022-08-09T01:01:47.378Z: OCPP Client is offline, and is not connected to the Network.
+[info] - 2022-08-09T01:01:49.690Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T01:01:49.698Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T01:01:49Z"}]
+[info] - 2022-08-09T01:06:53.479Z: OCPP Client is offline, and is not connected to the Network.
+[info] - 2022-08-09T01:06:58.725Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:07:00.136Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:07:02.906Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:07:02.937Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T01:07:02.941Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T01:07:02.944Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T01:07:02.947Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T01:07:02.985Z: Reinitiating ocpp servers...
+[info] - 2022-08-09T01:07:02.988Z: Cleaning up before exit...
+[info] - 2022-08-09T01:07:02.992Z: Exited cleanly
+[info] - 2022-08-09T01:07:03.008Z: Reinitiating ocpp servers...
+[info] - 2022-08-09T01:07:03.010Z: Cleaning up before exit...
+[info] - 2022-08-09T01:07:03.014Z: Exited cleanly
+[info] - 2022-08-09T01:07:03.035Z: Available ChargePoints: 
+[info] - 2022-08-09T01:07:03.050Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T01:07:03.055Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T01:07:03.056Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T01:07:03.084Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T01:07:03.085Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:07:03.163Z: Available ChargePoints: 
+[info] - 2022-08-09T01:07:03.169Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T01:07:03.170Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T01:07:03.175Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T01:07:03.178Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T01:07:03.181Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:07:49.620Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:07:51.630Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:07:57.458Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:07:57Z","interval":60}]
+[info] - 2022-08-09T01:07:57.476Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T01:09:06.182Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:09:08.190Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:09:10.239Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:09:10Z","interval":60}]
+[info] - 2022-08-09T01:09:11.122Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:09:10.000Z"}]
+[info] - 2022-08-09T01:09:11.126Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T01:09:12.363Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:09:10.000Z"}]
+[info] - 2022-08-09T01:09:12.367Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T01:17:39.507Z: Server started on port 3003
+[info] - 2022-08-09T01:17:39.510Z: Socket Server started on port 3080
+[info] - 2022-08-09T01:17:39.578Z: Connecting to MongoDB
+[info] - 2022-08-09T01:17:39.778Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T01:17:39.802Z: Available ChargePoints: 
+[info] - 2022-08-09T01:17:39.804Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T01:17:39.805Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T01:17:39.806Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T01:17:39.807Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T01:17:39.820Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:18:22.069Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:18:24.061Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:18:26.930Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:18:26Z","interval":60}]
+[info] - 2022-08-09T01:18:27.630Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T01:19:39.020Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:19:41.026Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:19:41.031Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:19:41Z","interval":60}]
+[info] - 2022-08-09T01:19:42.092Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:19:42.000Z"}]
+[info] - 2022-08-09T01:19:42.101Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T01:19:43.334Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:19:42.000Z"}]
+[info] - 2022-08-09T01:19:43.337Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T01:20:45.129Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T01:20:45.135Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T01:20:45.138Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T01:20:45Z"}]
+[info] - 2022-08-09T01:20:45.140Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T01:20:45Z"}]
+[info] - 2022-08-09T01:20:45.150Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T01:20:45.151Z: Auth Status for RemoteStartTransaction request: Invalid
+[error] - 2022-08-09T01:20:45.195Z: unhandledRejection: (no error message)
+  No stack trace
+[info] - 2022-08-09T01:23:30.257Z: Server started on port 3003
+[info] - 2022-08-09T01:23:30.263Z: Socket Server started on port 3080
+[info] - 2022-08-09T01:23:30.327Z: Connecting to MongoDB
+[info] - 2022-08-09T01:23:30.437Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T01:23:30.450Z: Available ChargePoints: 
+[info] - 2022-08-09T01:23:30.452Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T01:23:30.453Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T01:23:30.454Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T01:23:30.455Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T01:23:30.456Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:24:26.374Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:24:28.376Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:24:28.398Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:24:28Z","interval":60}]
+[info] - 2022-08-09T01:24:30.307Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:24:28.000Z"}]
+[info] - 2022-08-09T01:24:30.312Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T01:24:30.705Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:24:28.000Z"}]
+[info] - 2022-08-09T01:24:30.708Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T01:25:22.252Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T01:25:22.258Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T01:25:22Z"}]
+[info] - 2022-08-09T01:26:22.390Z: Message Received to Server: [2,"531531535","Heartbeat",{}]
+[info] - 2022-08-09T01:26:22.400Z: Heartbeat Confirmation sent: [3,"531531535",{"currentTime":"2022-08-09T01:26:22Z"}]
+[info] - 2022-08-09T01:27:22.466Z: Message Received to Server: [2,"531531536","Heartbeat",{}]
+[info] - 2022-08-09T01:27:22.477Z: Heartbeat Confirmation sent: [3,"531531536",{"currentTime":"2022-08-09T01:27:22Z"}]
+[info] - 2022-08-09T01:28:13.586Z: Message Received to Server: [2,"531531537","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T01:25:12.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T01:26:12.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T01:27:12.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T01:28:12.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T01:28:13.592Z: MeterValues Confirmation sent: [3,"531531537",{}]
+[info] - 2022-08-09T01:28:22.610Z: Message Received to Server: [2,"531531538","Heartbeat",{}]
+[info] - 2022-08-09T01:28:22.615Z: Heartbeat Confirmation sent: [3,"531531538",{"currentTime":"2022-08-09T01:28:22Z"}]
+[info] - 2022-08-09T01:29:22.687Z: Message Received to Server: [2,"531531539","Heartbeat",{}]
+[info] - 2022-08-09T01:29:22.692Z: Heartbeat Confirmation sent: [3,"531531539",{"currentTime":"2022-08-09T01:29:22Z"}]
+[info] - 2022-08-09T01:30:15.391Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T01:31:02.843Z: Auth Status for RemoteStartTransaction request: Invalid
+[error] - 2022-08-09T01:31:24.183Z: unhandledRejection: (no error message)
+  No stack trace
+[info] - 2022-08-09T01:31:24.228Z: Message Received to Server: [2,"531531540","Heartbeat",{}]
+[info] - 2022-08-09T01:31:24.237Z: Heartbeat Confirmation sent: [3,"531531540",{"currentTime":"2022-08-09T01:31:24Z"}]
+[info] - 2022-08-09T01:31:24.257Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T01:32:24.625Z: Server started on port 3003
+[info] - 2022-08-09T01:32:24.629Z: Socket Server started on port 3080
+[info] - 2022-08-09T01:32:24.694Z: Connecting to MongoDB
+[info] - 2022-08-09T01:32:24.798Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T01:32:24.811Z: Available ChargePoints: 
+[info] - 2022-08-09T01:32:24.814Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T01:32:24.815Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T01:32:24.816Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T01:32:24.817Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T01:32:24.818Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:32:46.265Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:32:48.274Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:32:48.286Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:32:48Z","interval":60}]
+[info] - 2022-08-09T01:32:49.338Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:32:48.000Z"}]
+[info] - 2022-08-09T01:32:49.342Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T01:32:49.741Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:32:48.000Z"}]
+[info] - 2022-08-09T01:32:49.747Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T01:33:42.202Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T01:33:42.205Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T01:33:42Z"}]
+[info] - 2022-08-09T01:33:56.189Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T01:36:04.523Z: Server started on port 3003
+[info] - 2022-08-09T01:36:04.528Z: Socket Server started on port 3080
+[info] - 2022-08-09T01:36:04.593Z: Connecting to MongoDB
+[info] - 2022-08-09T01:36:04.696Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T01:36:04.707Z: Available ChargePoints: 
+[info] - 2022-08-09T01:36:04.709Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T01:36:04.710Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T01:36:04.711Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T01:36:04.712Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T01:36:04.713Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:36:38.718Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:36:40.726Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:36:40.758Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:36:40Z","interval":60}]
+[info] - 2022-08-09T01:36:41.796Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:36:40.000Z"}]
+[info] - 2022-08-09T01:36:41.801Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T01:36:43.036Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:36:40.000Z"}]
+[info] - 2022-08-09T01:36:43.041Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T01:36:51.757Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T01:36:52.515Z: Auth Status for RemoteStartTransaction request: Invalid
+[error] - 2022-08-09T01:37:36.893Z: unhandledRejection: Cannot set properties of undefined (setting 'expiryDate')
+TypeError: Cannot set properties of undefined (setting 'expiryDate')
+    at /home/ec2-user/src/FuelServer/src/controllers/ocpp/requestHandler.js:151:55
+    at sendAfterClose (/home/ec2-user/src/FuelServer/node_modules/ws/lib/websocket.js:1090:5)
+    at WebSocket.send (/home/ec2-user/src/FuelServer/node_modules/ws/lib/websocket.js:452:7)
+    at /home/ec2-user/src/FuelServer/src/controllers/ocpp/requestHandler.js:148:16
+    at processTicksAndRejections (node:internal/process/task_queues:96:5)
+[info] - 2022-08-09T01:37:36.912Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T01:38:28.767Z: Server started on port 3003
+[info] - 2022-08-09T01:38:28.771Z: Socket Server started on port 3080
+[info] - 2022-08-09T01:38:28.840Z: Connecting to MongoDB
+[info] - 2022-08-09T01:38:29.022Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T01:38:29.036Z: Available ChargePoints: 
+[info] - 2022-08-09T01:38:29.037Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T01:38:29.038Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T01:38:29.038Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T01:38:29.039Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T01:38:29.039Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:39:34.040Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:39:35.846Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:39:35.850Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:39:35Z","interval":60}]
+[info] - 2022-08-09T01:39:37.780Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:39:35.000Z"}]
+[info] - 2022-08-09T01:39:37.782Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T01:39:38.189Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:39:35.000Z"}]
+[info] - 2022-08-09T01:39:38.191Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T01:40:46.106Z: Server started on port 3003
+[info] - 2022-08-09T01:40:46.111Z: Socket Server started on port 3080
+[info] - 2022-08-09T01:40:46.178Z: Connecting to MongoDB
+[info] - 2022-08-09T01:40:46.332Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T01:40:46.346Z: Available ChargePoints: 
+[info] - 2022-08-09T01:40:46.348Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T01:40:46.349Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T01:40:46.350Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T01:40:46.351Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T01:40:46.351Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:41:29.126Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:41:31.130Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:41:31.141Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:41:31Z","interval":60}]
+[info] - 2022-08-09T01:41:32.195Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:41:31.000Z"}]
+[info] - 2022-08-09T01:41:32.198Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T01:41:33.438Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:41:31.000Z"}]
+[info] - 2022-08-09T01:41:33.443Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T01:41:42.478Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T01:41:43.695Z: Auth Status for RemoteStartTransaction request: Invalid
+[info] - 2022-08-09T01:41:51.682Z: RemoteStartTransaction Request sent to /v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:42:25.120Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T01:42:25.127Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T01:42:25Z"}]
+[info] - 2022-08-09T01:43:25.236Z: Message Received to Server: [2,"531531535","Heartbeat",{}]
+[info] - 2022-08-09T01:43:25.241Z: Heartbeat Confirmation sent: [3,"531531535",{"currentTime":"2022-08-09T01:43:25Z"}]
+[info] - 2022-08-09T01:43:54.355Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T01:43:54.358Z: Auth Status for RemoteStartTransaction request: Invalid
+[info] - 2022-08-09T01:44:11.903Z: RemoteStartTransaction Request sent to /v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:44:11.917Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T01:45:22.491Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:45:24.500Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:45:24.503Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:45:24Z","interval":60}]
+[info] - 2022-08-09T01:45:25.565Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:45:24.000Z"}]
+[info] - 2022-08-09T01:45:25.573Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T01:45:26.807Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:45:24.000Z"}]
+[info] - 2022-08-09T01:45:26.812Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T01:45:55.127Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T01:45:55.128Z: Auth Status for RemoteStartTransaction request: Invalid
+[error] - 2022-08-09T01:45:57.092Z: unhandledRejection: Cannot set properties of undefined (setting 'expiryDate')
+TypeError: Cannot set properties of undefined (setting 'expiryDate')
+    at /home/ec2-user/src/FuelServer/src/controllers/ocpp/requestHandler.js:151:55
+    at sendAfterClose (/home/ec2-user/src/FuelServer/node_modules/ws/lib/websocket.js:1090:5)
+    at WebSocket.send (/home/ec2-user/src/FuelServer/node_modules/ws/lib/websocket.js:452:7)
+    at /home/ec2-user/src/FuelServer/src/controllers/ocpp/requestHandler.js:148:16
+    at runMicrotasks (<anonymous>)
+    at processTicksAndRejections (node:internal/process/task_queues:96:5)
+[info] - 2022-08-09T01:50:16.397Z: Server started on port 3003
+[info] - 2022-08-09T01:50:16.408Z: Socket Server started on port 3080
+[info] - 2022-08-09T01:50:16.495Z: Connecting to MongoDB
+[info] - 2022-08-09T01:50:16.664Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T01:50:16.681Z: Available ChargePoints: 
+[info] - 2022-08-09T01:50:16.683Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T01:50:16.685Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T01:50:16.686Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T01:50:16.686Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T01:50:16.687Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:50:48.758Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:50:50.767Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:50:50.773Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:50:50Z","interval":60}]
+[info] - 2022-08-09T01:50:51.832Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:50:51.000Z"}]
+[info] - 2022-08-09T01:50:51.834Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T01:50:52.232Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:50:51.000Z"}]
+[info] - 2022-08-09T01:50:52.233Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T01:51:42.160Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T01:51:42.160Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T01:51:42Z"}]
+[info] - 2022-08-09T01:51:57.508Z: Server started on port 3003
+[info] - 2022-08-09T01:51:57.516Z: Socket Server started on port 3080
+[info] - 2022-08-09T01:51:57.582Z: Connecting to MongoDB
+[info] - 2022-08-09T01:51:57.734Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T01:51:57.745Z: Available ChargePoints: 
+[info] - 2022-08-09T01:51:57.747Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T01:51:57.748Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T01:51:57.749Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T01:51:57.750Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T01:51:57.751Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:53:06.285Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:53:13.476Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T01:53:13.487Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T01:53:13Z","interval":60}]
+[info] - 2022-08-09T01:53:14.201Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:53:13.000Z"}]
+[info] - 2022-08-09T01:53:14.205Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T01:53:15.444Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T01:53:13.000Z"}]
+[info] - 2022-08-09T01:53:15.449Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T01:53:27.783Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T01:53:34.845Z: RemoteStartTransaction Request sent to /v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T01:56:02.428Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T01:56:02.432Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T01:56:02Z"}]
+[info] - 2022-08-09T01:56:03.137Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[error] - 2022-08-09T01:56:03.142Z: Error: WebSocket is not open: readyState 2 (CLOSING)
+[info] - 2022-08-09T01:56:03.175Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T06:55:52.048Z: Server started on port 3003
+[info] - 2022-08-09T06:55:52.051Z: Socket Server started on port 3080
+[info] - 2022-08-09T06:55:52.106Z: Connecting to MongoDB
+[info] - 2022-08-09T06:55:52.218Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T06:55:52.228Z: Available ChargePoints: 
+[info] - 2022-08-09T06:55:52.229Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T06:55:52.230Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T06:55:52.231Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T06:55:52.231Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T06:55:52.232Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T06:56:04.486Z: Server started on port 3003
+[info] - 2022-08-09T06:56:04.490Z: Socket Server started on port 3080
+[info] - 2022-08-09T06:56:04.557Z: Connecting to MongoDB
+[info] - 2022-08-09T06:56:04.662Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T06:56:04.674Z: Available ChargePoints: 
+[info] - 2022-08-09T06:56:04.676Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T06:56:04.677Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T06:56:04.678Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T06:56:04.679Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T06:56:04.680Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T06:57:00.519Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T06:57:46.317Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T06:57:46.327Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T06:57:46Z","interval":60}]
+[info] - 2022-08-09T06:57:46.354Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T06:58:18.834Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T06:58:20.844Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T06:58:20.846Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T06:58:20Z","interval":60}]
+[info] - 2022-08-09T06:58:21.910Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T06:58:20.000Z"}]
+[info] - 2022-08-09T06:58:21.912Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T06:58:23.151Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T06:58:20.000Z"}]
+[info] - 2022-08-09T06:58:23.156Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T06:58:37.760Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T07:02:57.057Z: Server started on port 3003
+[info] - 2022-08-09T07:02:57.071Z: Socket Server started on port 3080
+[info] - 2022-08-09T07:02:57.140Z: Connecting to MongoDB
+[info] - 2022-08-09T07:02:57.358Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T07:02:57.375Z: Available ChargePoints: 
+[info] - 2022-08-09T07:02:57.377Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T07:02:57.378Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T07:02:57.379Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T07:02:57.381Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T07:02:57.382Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T07:04:02.289Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T07:04:04.158Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T07:04:04.178Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T07:04:04Z","interval":60}]
+[info] - 2022-08-09T07:04:05.249Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T07:04:04.000Z"}]
+[info] - 2022-08-09T07:04:05.253Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T07:04:06.466Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T07:04:04.000Z"}]
+[info] - 2022-08-09T07:04:06.468Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T07:04:55.693Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T07:05:08.498Z: RemoteStartTransaction Request sent to /v1.6J/RIOD/380ch2f99476630r with the following payload: [2,"62f20717aa32699f8c9c583b","RemoteStartTransaction",{"idTag":"12345678"}]
+[info] - 2022-08-09T07:05:08.510Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T07:05:08.513Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T07:05:08.515Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T07:05:08Z"}]
+[info] - 2022-08-09T07:05:08.516Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T07:05:08Z"}]
+[info] - 2022-08-09T07:05:09.212Z: Message Received to Server: [3,"62f20717aa32699f8c9c583b",{"status":"Accepted"}]
+[error] - 2022-08-09T07:05:09.215Z: messageId is not defined
+[info] - 2022-08-09T07:05:10.644Z: Message Received to Server: [2,"531531535","StartTransaction",{"connectorId":1,"meterStart":0,"timestamp":"2022-08-09T07:05:08.000Z","idTag":"12345678"}]
+[info] - 2022-08-09T07:05:10.663Z: Auth Status for StartTransaction request: Accepted
+[info] - 2022-08-09T07:05:10.667Z: StartTransaction Confirmation sent: [3,"531531535",{"idTagInfo":{"expiryDate":"2022-08-10T11:18:27.000Z","parentIdTag":"12345678","status":"Accepted"},"transactionId":1}]
+[info] - 2022-08-09T07:05:11.723Z: Message Received to Server: [2,"531531536","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Preparing","timestamp":"2022-08-09T07:05:09.000Z"}]
+[info] - 2022-08-09T07:05:11.727Z: StatusNotification Confirmation sent: [3,"531531536",{}]
+[info] - 2022-08-09T07:05:12.166Z: Message Received to Server: [2,"531531537","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:04:49.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}],"transactionId":1}]
+[info] - 2022-08-09T07:05:12.170Z: MeterValues Confirmation sent: [3,"531531537",{}]
+[info] - 2022-08-09T07:05:12.680Z: Message Received to Server: [2,"531531538","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Charging","timestamp":"2022-08-09T07:05:10.000Z"}]
+[info] - 2022-08-09T07:05:12.683Z: StatusNotification Confirmation sent: [3,"531531538",{}]
+[info] - 2022-08-09T07:05:22.644Z: Message Received to Server: [2,"531531539","StopTransaction",{"meterStop":63,"timestamp":"2022-08-09T07:05:20.000Z","transactionId":1}]
+[info] - 2022-08-09T07:05:22.647Z: StopTransaction Confirmation sent: [3,"531531539",{"idTagInfo":{"expiryDate":"2022-08-09T07:05:52Z","status":"Invalid"}}]
+[info] - 2022-08-09T07:05:23.419Z: Message Received to Server: [2,"531531540","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Faulted","timestamp":"2022-08-09T07:05:21.000Z"}]
+[info] - 2022-08-09T07:05:23.423Z: StatusNotification Confirmation sent: [3,"531531540",{}]
+[info] - 2022-08-09T07:05:23.835Z: Message Received to Server: [2,"531531541","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Faulted","timestamp":"2022-08-09T07:05:21.000Z"}]
+[info] - 2022-08-09T07:05:23.839Z: StatusNotification Confirmation sent: [3,"531531541",{}]
+[info] - 2022-08-09T07:05:48.666Z: Message Received to Server: [2,"531531542","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T07:05:46.000Z"}]
+[info] - 2022-08-09T07:05:48.669Z: StatusNotification Confirmation sent: [3,"531531542",{}]
+[info] - 2022-08-09T07:05:49.882Z: Message Received to Server: [2,"531531543","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T07:05:46.000Z"}]
+[info] - 2022-08-09T07:05:49.891Z: StatusNotification Confirmation sent: [3,"531531543",{}]
+[info] - 2022-08-09T07:05:59.124Z: Message Received to Server: [2,"531531544","Heartbeat",{}]
+[info] - 2022-08-09T07:05:59.127Z: Heartbeat Confirmation sent: [3,"531531544",{"currentTime":"2022-08-09T07:05:59Z"}]
+[info] - 2022-08-09T07:06:59.362Z: Message Received to Server: [2,"531531545","Heartbeat",{}]
+[info] - 2022-08-09T07:06:59.366Z: Heartbeat Confirmation sent: [3,"531531545",{"currentTime":"2022-08-09T07:06:59Z"}]
+[info] - 2022-08-09T07:07:59.478Z: Message Received to Server: [2,"531531546","Heartbeat",{}]
+[info] - 2022-08-09T07:07:59.482Z: Heartbeat Confirmation sent: [3,"531531546",{"currentTime":"2022-08-09T07:07:59Z"}]
+[info] - 2022-08-09T07:08:51.503Z: Message Received to Server: [2,"531531547","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:05:49.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:06:50.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:07:50.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:08:50.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}],"transactionId":1}]
+[info] - 2022-08-09T07:08:51.507Z: MeterValues Confirmation sent: [3,"531531547",{}]
+[info] - 2022-08-09T07:09:00.168Z: Message Received to Server: [2,"531531548","Heartbeat",{}]
+[info] - 2022-08-09T07:09:00.171Z: Heartbeat Confirmation sent: [3,"531531548",{"currentTime":"2022-08-09T07:09:00Z"}]
+[info] - 2022-08-09T07:10:00.604Z: Message Received to Server: [2,"531531549","Heartbeat",{}]
+[info] - 2022-08-09T07:10:00.607Z: Heartbeat Confirmation sent: [3,"531531549",{"currentTime":"2022-08-09T07:10:00Z"}]
+[info] - 2022-08-09T07:11:00.671Z: Message Received to Server: [2,"531531550","Heartbeat",{}]
+[info] - 2022-08-09T07:11:00.673Z: Heartbeat Confirmation sent: [3,"531531550",{"currentTime":"2022-08-09T07:11:00Z"}]
+[info] - 2022-08-09T07:11:24.731Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T07:11:26.864Z: RemoteStartTransaction Request sent to /v1.6J/RIOD/380ch2f99476630r with the following payload: [2,"62f2089caa32699f8c9c5841","RemoteStartTransaction",{"idTag":"12345678"}]
+[info] - 2022-08-09T07:11:27.740Z: Message Received to Server: [3,"62f2089caa32699f8c9c5841",{"status":"Accepted"}]
+[error] - 2022-08-09T07:11:27.743Z: messageId is not defined
+[info] - 2022-08-09T07:11:28.134Z: Message Received to Server: [2,"531531551","StartTransaction",{"connectorId":1,"meterStart":0,"timestamp":"2022-08-09T07:11:26.000Z","idTag":"12345678"}]
+[info] - 2022-08-09T07:11:28.144Z: Auth Status for StartTransaction request: Accepted
+[info] - 2022-08-09T07:11:28.146Z: StartTransaction Confirmation sent: [3,"531531551",{"idTagInfo":{"expiryDate":"2022-08-10T11:18:27.000Z","parentIdTag":"12345678","status":"Accepted"},"transactionId":1}]
+[info] - 2022-08-09T07:11:29.025Z: Message Received to Server: [2,"531531552","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Preparing","timestamp":"2022-08-09T07:11:26.000Z"}]
+[info] - 2022-08-09T07:11:29.028Z: StatusNotification Confirmation sent: [3,"531531552",{}]
+[info] - 2022-08-09T07:11:29.491Z: Message Received to Server: [2,"531531553","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:09:51.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:10:50.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}],"transactionId":1}]
+[info] - 2022-08-09T07:11:29.494Z: MeterValues Confirmation sent: [3,"531531553",{}]
+[info] - 2022-08-09T07:11:30.140Z: Message Received to Server: [2,"531531554","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Charging","timestamp":"2022-08-09T07:11:27.000Z"}]
+[info] - 2022-08-09T07:11:30.142Z: StatusNotification Confirmation sent: [3,"531531554",{}]
+[info] - 2022-08-09T07:11:40.128Z: Message Received to Server: [2,"531531555","StopTransaction",{"meterStop":0,"timestamp":"2022-08-09T07:11:38.000Z","transactionId":1}]
+[info] - 2022-08-09T07:11:40.131Z: StopTransaction Confirmation sent: [3,"531531555",{"idTagInfo":{"expiryDate":"2022-08-09T07:12:10Z","status":"Invalid"}}]
+[info] - 2022-08-09T07:11:40.904Z: Message Received to Server: [2,"531531556","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Faulted","timestamp":"2022-08-09T07:11:38.000Z"}]
+[info] - 2022-08-09T07:11:40.906Z: StatusNotification Confirmation sent: [3,"531531556",{}]
+[info] - 2022-08-09T07:11:41.316Z: Message Received to Server: [2,"531531557","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Faulted","timestamp":"2022-08-09T07:11:38.000Z"}]
+[info] - 2022-08-09T07:11:41.319Z: StatusNotification Confirmation sent: [3,"531531557",{}]
+[info] - 2022-08-09T07:12:00.993Z: Message Received to Server: [2,"531531558","Heartbeat",{}]
+[info] - 2022-08-09T07:12:00.995Z: Heartbeat Confirmation sent: [3,"531531558",{"currentTime":"2022-08-09T07:12:00Z"}]
+[info] - 2022-08-09T07:12:04.182Z: Message Received to Server: [2,"531531559","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T07:12:02.000Z"}]
+[info] - 2022-08-09T07:12:04.185Z: StatusNotification Confirmation sent: [3,"531531559",{}]
+[info] - 2022-08-09T07:12:05.455Z: Message Received to Server: [2,"531531560","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T07:12:02.000Z"}]
+[info] - 2022-08-09T07:12:05.458Z: StatusNotification Confirmation sent: [3,"531531560",{}]
+[info] - 2022-08-09T07:13:01.846Z: Message Received to Server: [2,"531531561","Heartbeat",{}]
+[info] - 2022-08-09T07:13:01.852Z: Heartbeat Confirmation sent: [3,"531531561",{"currentTime":"2022-08-09T07:13:01Z"}]
+[info] - 2022-08-09T07:14:01.915Z: Message Received to Server: [2,"531531562","Heartbeat",{}]
+[info] - 2022-08-09T07:14:01.918Z: Heartbeat Confirmation sent: [3,"531531562",{"currentTime":"2022-08-09T07:14:01Z"}]
+[info] - 2022-08-09T07:14:53.027Z: Message Received to Server: [2,"531531563","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:11:50.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:12:51.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:13:51.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:14:51.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}],"transactionId":1}]
+[info] - 2022-08-09T07:14:53.033Z: MeterValues Confirmation sent: [3,"531531563",{}]
+[info] - 2022-08-09T07:15:02.636Z: Message Received to Server: [2,"531531564","Heartbeat",{}]
+[info] - 2022-08-09T07:15:02.639Z: Heartbeat Confirmation sent: [3,"531531564",{"currentTime":"2022-08-09T07:15:02Z"}]
+[info] - 2022-08-09T07:16:03.119Z: Message Received to Server: [2,"531531565","Heartbeat",{}]
+[info] - 2022-08-09T07:16:03.121Z: Heartbeat Confirmation sent: [3,"531531565",{"currentTime":"2022-08-09T07:16:03Z"}]
+[info] - 2022-08-09T07:17:03.213Z: Message Received to Server: [2,"531531566","Heartbeat",{}]
+[info] - 2022-08-09T07:17:03.221Z: Heartbeat Confirmation sent: [3,"531531566",{"currentTime":"2022-08-09T07:17:03Z"}]
+[info] - 2022-08-09T07:18:03.312Z: Message Received to Server: [2,"531531567","Heartbeat",{}]
+[info] - 2022-08-09T07:18:03.317Z: Heartbeat Confirmation sent: [3,"531531567",{"currentTime":"2022-08-09T07:18:03Z"}]
+[info] - 2022-08-09T07:18:53.406Z: Message Received to Server: [2,"531531568","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:15:51.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:16:52.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:17:52.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:18:52.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}],"transactionId":1}]
+[info] - 2022-08-09T07:18:53.408Z: MeterValues Confirmation sent: [3,"531531568",{}]
+[info] - 2022-08-09T07:19:04.078Z: Message Received to Server: [2,"531531569","Heartbeat",{}]
+[info] - 2022-08-09T07:19:04.083Z: Heartbeat Confirmation sent: [3,"531531569",{"currentTime":"2022-08-09T07:19:04Z"}]
+[info] - 2022-08-09T07:19:18.303Z: Auth Status for RemoteStopTransaction request: Accepted
+[info] - 2022-08-09T07:19:20.565Z: RemoteStopTransaction Request sent to /v1.6J/RIOD/380ch2f99476630r with the following payload: [2,"62f20a76aa32699f8c9c5847","RemoteStopTransaction",{"idTag":"12345678"}]
+[info] - 2022-08-09T07:19:21.452Z: Message Received to Server: [3,"62f20a76aa32699f8c9c5847",{"status":"Accepted"}]
+[error] - 2022-08-09T07:19:59.129Z: messageId is not defined
+[info] - 2022-08-09T07:19:59.132Z: Message Received to Server: [2,"531531570","StopTransaction",{"meterStop":0,"timestamp":"2022-08-09T07:19:22.000Z","transactionId":1}]
+[info] - 2022-08-09T07:19:59.138Z: Message Received to Server: [2,"531531570","StopTransaction",{"meterStop":0,"timestamp":"2022-08-09T07:19:22.000Z","transactionId":-2}]
+[info] - 2022-08-09T07:19:59.147Z: StopTransaction Confirmation sent: [3,"531531570",{"idTagInfo":{"expiryDate":"2022-08-09T07:20:29Z","status":"Invalid"}}]
+[info] - 2022-08-09T07:19:59.150Z: StopTransaction Confirmation sent: [3,"531531570",{"idTagInfo":{"expiryDate":"2022-08-09T07:20:29Z","status":"Invalid"}}]
+[info] - 2022-08-09T07:19:59.172Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T07:20:47.417Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T07:20:49.424Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T07:20:49.427Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T07:20:49Z","interval":60}]
+[info] - 2022-08-09T07:20:50.547Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Unavailable","timestamp":"2022-08-09T07:20:50.000Z"}]
+[info] - 2022-08-09T07:20:50.549Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T07:20:50.937Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Unavailable","timestamp":"2022-08-09T07:20:50.000Z"}]
+[info] - 2022-08-09T07:20:50.940Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T07:21:43.679Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T07:21:43.682Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T07:21:43Z"}]
+[info] - 2022-08-09T07:22:43.779Z: Message Received to Server: [2,"531531535","Heartbeat",{}]
+[info] - 2022-08-09T07:22:43.781Z: Heartbeat Confirmation sent: [3,"531531535",{"currentTime":"2022-08-09T07:22:43Z"}]
+[info] - 2022-08-09T07:23:43.880Z: Message Received to Server: [2,"531531536","Heartbeat",{}]
+[info] - 2022-08-09T07:23:43.883Z: Heartbeat Confirmation sent: [3,"531531536",{"currentTime":"2022-08-09T07:23:43Z"}]
+[info] - 2022-08-09T07:24:35.982Z: Message Received to Server: [2,"531531537","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:21:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:22:34.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:23:34.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:24:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T07:24:35.985Z: MeterValues Confirmation sent: [3,"531531537",{}]
+[info] - 2022-08-09T07:24:44.633Z: Message Received to Server: [2,"531531538","Heartbeat",{}]
+[info] - 2022-08-09T07:24:44.636Z: Heartbeat Confirmation sent: [3,"531531538",{"currentTime":"2022-08-09T07:24:44Z"}]
+[info] - 2022-08-09T07:25:45.086Z: Message Received to Server: [2,"531531539","Heartbeat",{}]
+[info] - 2022-08-09T07:25:45.093Z: Heartbeat Confirmation sent: [3,"531531539",{"currentTime":"2022-08-09T07:25:45Z"}]
+[info] - 2022-08-09T07:26:45.189Z: Message Received to Server: [2,"531531540","Heartbeat",{}]
+[info] - 2022-08-09T07:26:45.191Z: Heartbeat Confirmation sent: [3,"531531540",{"currentTime":"2022-08-09T07:26:45Z"}]
+[info] - 2022-08-09T07:27:45.296Z: Message Received to Server: [2,"531531541","Heartbeat",{}]
+[info] - 2022-08-09T07:27:45.299Z: Heartbeat Confirmation sent: [3,"531531541",{"currentTime":"2022-08-09T07:27:45Z"}]
+[info] - 2022-08-09T07:28:36.403Z: Message Received to Server: [2,"531531542","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:25:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:26:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:27:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:28:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T07:28:36.406Z: MeterValues Confirmation sent: [3,"531531542",{}]
+[info] - 2022-08-09T07:28:46.055Z: Message Received to Server: [2,"531531543","Heartbeat",{}]
+[info] - 2022-08-09T07:28:46.059Z: Heartbeat Confirmation sent: [3,"531531543",{"currentTime":"2022-08-09T07:28:46Z"}]
+[info] - 2022-08-09T07:29:46.509Z: Message Received to Server: [2,"531531544","Heartbeat",{}]
+[info] - 2022-08-09T07:29:46.512Z: Heartbeat Confirmation sent: [3,"531531544",{"currentTime":"2022-08-09T07:29:46Z"}]
+[info] - 2022-08-09T07:30:46.614Z: Message Received to Server: [2,"531531545","Heartbeat",{}]
+[info] - 2022-08-09T07:30:46.618Z: Heartbeat Confirmation sent: [3,"531531545",{"currentTime":"2022-08-09T07:30:46Z"}]
+[info] - 2022-08-09T07:31:46.720Z: Message Received to Server: [2,"531531546","Heartbeat",{}]
+[info] - 2022-08-09T07:31:46.723Z: Heartbeat Confirmation sent: [3,"531531546",{"currentTime":"2022-08-09T07:31:46Z"}]
+[info] - 2022-08-09T07:32:36.827Z: Message Received to Server: [2,"531531547","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:29:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:30:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:31:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:32:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T07:32:36.831Z: MeterValues Confirmation sent: [3,"531531547",{}]
+[info] - 2022-08-09T07:32:47.510Z: Message Received to Server: [2,"531531548","Heartbeat",{}]
+[info] - 2022-08-09T07:32:47.514Z: Heartbeat Confirmation sent: [3,"531531548",{"currentTime":"2022-08-09T07:32:47Z"}]
+[info] - 2022-08-09T07:33:47.927Z: Message Received to Server: [2,"531531549","Heartbeat",{}]
+[info] - 2022-08-09T07:33:47.931Z: Heartbeat Confirmation sent: [3,"531531549",{"currentTime":"2022-08-09T07:33:47Z"}]
+[info] - 2022-08-09T07:34:48.035Z: Message Received to Server: [2,"531531550","Heartbeat",{}]
+[info] - 2022-08-09T07:34:48.038Z: Heartbeat Confirmation sent: [3,"531531550",{"currentTime":"2022-08-09T07:34:48Z"}]
+[info] - 2022-08-09T07:35:48.141Z: Message Received to Server: [2,"531531551","Heartbeat",{}]
+[info] - 2022-08-09T07:35:48.145Z: Heartbeat Confirmation sent: [3,"531531551",{"currentTime":"2022-08-09T07:35:48Z"}]
+[info] - 2022-08-09T07:36:37.246Z: Message Received to Server: [2,"531531552","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:33:36.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:34:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:35:36.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:36:36.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T07:36:37.249Z: MeterValues Confirmation sent: [3,"531531552",{}]
+[info] - 2022-08-09T07:36:48.900Z: Message Received to Server: [2,"531531553","Heartbeat",{}]
+[info] - 2022-08-09T07:36:48.902Z: Heartbeat Confirmation sent: [3,"531531553",{"currentTime":"2022-08-09T07:36:48Z"}]
+[info] - 2022-08-09T07:37:49.349Z: Message Received to Server: [2,"531531554","Heartbeat",{}]
+[info] - 2022-08-09T07:37:49.353Z: Heartbeat Confirmation sent: [3,"531531554",{"currentTime":"2022-08-09T07:37:49Z"}]
+[info] - 2022-08-09T07:38:49.455Z: Message Received to Server: [2,"531531555","Heartbeat",{}]
+[info] - 2022-08-09T07:38:49.458Z: Heartbeat Confirmation sent: [3,"531531555",{"currentTime":"2022-08-09T07:38:49Z"}]
+[info] - 2022-08-09T07:39:49.558Z: Message Received to Server: [2,"531531556","Heartbeat",{}]
+[info] - 2022-08-09T07:39:49.561Z: Heartbeat Confirmation sent: [3,"531531556",{"currentTime":"2022-08-09T07:39:49Z"}]
+[info] - 2022-08-09T07:40:37.668Z: Message Received to Server: [2,"531531557","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:37:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:38:36.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:39:36.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:40:36.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T07:40:37.671Z: MeterValues Confirmation sent: [3,"531531557",{}]
+[info] - 2022-08-09T07:40:50.324Z: Message Received to Server: [2,"531531558","Heartbeat",{}]
+[info] - 2022-08-09T07:40:50.327Z: Heartbeat Confirmation sent: [3,"531531558",{"currentTime":"2022-08-09T07:40:50Z"}]
+[info] - 2022-08-09T07:41:50.778Z: Message Received to Server: [2,"531531559","Heartbeat",{}]
+[info] - 2022-08-09T07:41:50.780Z: Heartbeat Confirmation sent: [3,"531531559",{"currentTime":"2022-08-09T07:41:50Z"}]
+[info] - 2022-08-09T07:42:50.883Z: Message Received to Server: [2,"531531560","Heartbeat",{}]
+[info] - 2022-08-09T07:42:50.886Z: Heartbeat Confirmation sent: [3,"531531560",{"currentTime":"2022-08-09T07:42:50Z"}]
+[info] - 2022-08-09T07:43:50.992Z: Message Received to Server: [2,"531531561","Heartbeat",{}]
+[info] - 2022-08-09T07:43:50.995Z: Heartbeat Confirmation sent: [3,"531531561",{"currentTime":"2022-08-09T07:43:50Z"}]
+[info] - 2022-08-09T07:44:38.071Z: Message Received to Server: [2,"531531562","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:41:36.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:42:36.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:43:37.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:44:36.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T07:44:38.076Z: MeterValues Confirmation sent: [3,"531531562",{}]
+[info] - 2022-08-09T07:44:51.750Z: Message Received to Server: [2,"531531563","Heartbeat",{}]
+[info] - 2022-08-09T07:44:51.753Z: Heartbeat Confirmation sent: [3,"531531563",{"currentTime":"2022-08-09T07:44:51Z"}]
+[info] - 2022-08-09T07:45:52.229Z: Message Received to Server: [2,"531531564","Heartbeat",{}]
+[info] - 2022-08-09T07:45:52.232Z: Heartbeat Confirmation sent: [3,"531531564",{"currentTime":"2022-08-09T07:45:52Z"}]
+[info] - 2022-08-09T07:46:52.311Z: Message Received to Server: [2,"531531565","Heartbeat",{}]
+[info] - 2022-08-09T07:46:52.314Z: Heartbeat Confirmation sent: [3,"531531565",{"currentTime":"2022-08-09T07:46:52Z"}]
+[info] - 2022-08-09T07:47:52.444Z: Message Received to Server: [2,"531531566","Heartbeat",{}]
+[info] - 2022-08-09T07:47:52.449Z: Heartbeat Confirmation sent: [3,"531531566",{"currentTime":"2022-08-09T07:47:52Z"}]
+[info] - 2022-08-09T07:48:38.523Z: Message Received to Server: [2,"531531567","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:45:37.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:46:37.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:47:38.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:48:37.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T07:48:38.528Z: MeterValues Confirmation sent: [3,"531531567",{}]
+[info] - 2022-08-09T07:48:52.572Z: Message Received to Server: [2,"531531568","Heartbeat",{}]
+[info] - 2022-08-09T07:48:52.576Z: Heartbeat Confirmation sent: [3,"531531568",{"currentTime":"2022-08-09T07:48:52Z"}]
+[info] - 2022-08-09T07:49:52.655Z: Message Received to Server: [2,"531531569","Heartbeat",{}]
+[info] - 2022-08-09T07:49:52.658Z: Heartbeat Confirmation sent: [3,"531531569",{"currentTime":"2022-08-09T07:49:52Z"}]
+[info] - 2022-08-09T07:50:52.735Z: Message Received to Server: [2,"531531570","Heartbeat",{}]
+[info] - 2022-08-09T07:50:52.738Z: Heartbeat Confirmation sent: [3,"531531570",{"currentTime":"2022-08-09T07:50:52Z"}]
+[info] - 2022-08-09T07:51:52.845Z: Message Received to Server: [2,"531531571","Heartbeat",{}]
+[info] - 2022-08-09T07:51:52.850Z: Heartbeat Confirmation sent: [3,"531531571",{"currentTime":"2022-08-09T07:51:52Z"}]
+[info] - 2022-08-09T07:52:38.976Z: Message Received to Server: [2,"531531572","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T07:49:37.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:50:37.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:51:38.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T07:52:38.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T07:52:38.979Z: MeterValues Confirmation sent: [3,"531531572",{}]
+[info] - 2022-08-09T07:52:52.984Z: Message Received to Server: [2,"531531573","Heartbeat",{}]
+[info] - 2022-08-09T07:52:52.988Z: Heartbeat Confirmation sent: [3,"531531573",{"currentTime":"2022-08-09T07:52:52Z"}]
+[info] - 2022-08-09T07:53:53.064Z: Message Received to Server: [2,"531531574","Heartbeat",{}]
+[info] - 2022-08-09T07:53:53.068Z: Heartbeat Confirmation sent: [3,"531531574",{"currentTime":"2022-08-09T07:53:53Z"}]
+[info] - 2022-08-09T07:54:53.200Z: Message Received to Server: [2,"531531575","Heartbeat",{}]
+[info] - 2022-08-09T07:54:53.202Z: Heartbeat Confirmation sent: [3,"531531575",{"currentTime":"2022-08-09T07:54:53Z"}]
+[info] - 2022-08-09T07:55:53.286Z: Message Received to Server: [2,"531531576","Heartbeat",{}]
+[info] - 2022-08-09T07:55:53.291Z: Heartbeat Confirmation sent: [3,"531531576",{"currentTime":"2022-08-09T07:55:53Z"}]
+[error] - 2022-08-09T09:58:23.252Z: uncaughtException: Cannot find module '../utils/loggingHelper'
+Require stack:
+- /home/ec2-user/src/FuelServer/src/routes/rtr-logs.js
+- /home/ec2-user/src/FuelServer/src/routes/index.js
+- /home/ec2-user/src/FuelServer/src/server.js
+- /home/ec2-user/src/FuelServer/index.js
+Error: Cannot find module '../utils/loggingHelper'
+Require stack:
+- /home/ec2-user/src/FuelServer/src/routes/rtr-logs.js
+- /home/ec2-user/src/FuelServer/src/routes/index.js
+- /home/ec2-user/src/FuelServer/src/server.js
+- /home/ec2-user/src/FuelServer/index.js
+    at Function.Module._resolveFilename (node:internal/modules/cjs/loader:933:15)
+    at Function.Module._load (node:internal/modules/cjs/loader:778:27)
+    at Module.require (node:internal/modules/cjs/loader:1005:19)
+    at require (node:internal/modules/cjs/helpers:102:18)
+    at Object.<anonymous> (/home/ec2-user/src/FuelServer/src/routes/rtr-logs.js:3:16)
+    at Module._compile (node:internal/modules/cjs/loader:1105:14)
+    at Object.Module._extensions..js (node:internal/modules/cjs/loader:1159:10)
+    at Module.load (node:internal/modules/cjs/loader:981:32)
+    at Function.Module._load (node:internal/modules/cjs/loader:822:12)
+    at Module.require (node:internal/modules/cjs/loader:1005:19)
+[error] - 2022-08-09T09:58:52.066Z: uncaughtException: Cannot find module './utils/loggingHelper'
+Require stack:
+- /home/ec2-user/src/FuelServer/src/server.js
+- /home/ec2-user/src/FuelServer/index.js
+Error: Cannot find module './utils/loggingHelper'
+Require stack:
+- /home/ec2-user/src/FuelServer/src/server.js
+- /home/ec2-user/src/FuelServer/index.js
+    at Function.Module._resolveFilename (node:internal/modules/cjs/loader:933:15)
+    at Function.Module._load (node:internal/modules/cjs/loader:778:27)
+    at Module.require (node:internal/modules/cjs/loader:1005:19)
+    at require (node:internal/modules/cjs/helpers:102:18)
+    at Object.<anonymous> (/home/ec2-user/src/FuelServer/src/server.js:20:16)
+    at Module._compile (node:internal/modules/cjs/loader:1105:14)
+    at Object.Module._extensions..js (node:internal/modules/cjs/loader:1159:10)
+    at Module.load (node:internal/modules/cjs/loader:981:32)
+    at Function.Module._load (node:internal/modules/cjs/loader:822:12)
+    at Module.require (node:internal/modules/cjs/loader:1005:19)
+[error] - 2022-08-09T10:12:22.622Z: uncaughtException: Cannot find module './utils/loggingHelper'
+Require stack:
+- /home/ec2-user/src/FuelServer/src/server.js
+- /home/ec2-user/src/FuelServer/index.js
+Error: Cannot find module './utils/loggingHelper'
+Require stack:
+- /home/ec2-user/src/FuelServer/src/server.js
+- /home/ec2-user/src/FuelServer/index.js
+    at Function.Module._resolveFilename (node:internal/modules/cjs/loader:933:15)
+    at Function.Module._load (node:internal/modules/cjs/loader:778:27)
+    at Module.require (node:internal/modules/cjs/loader:1005:19)
+    at require (node:internal/modules/cjs/helpers:102:18)
+    at Object.<anonymous> (/home/ec2-user/src/FuelServer/src/server.js:20:16)
+    at Module._compile (node:internal/modules/cjs/loader:1105:14)
+    at Object.Module._extensions..js (node:internal/modules/cjs/loader:1159:10)
+    at Module.load (node:internal/modules/cjs/loader:981:32)
+    at Function.Module._load (node:internal/modules/cjs/loader:822:12)
+    at Module.require (node:internal/modules/cjs/loader:1005:19)
+[info] - 2022-08-09T10:13:12.724Z: Server started on port 3003
+[info] - 2022-08-09T10:13:12.729Z: Socket Server started on port 3080
+[info] - 2022-08-09T10:13:12.798Z: Connecting to MongoDB
+[info] - 2022-08-09T10:13:12.914Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T10:13:12.924Z: Available ChargePoints: 
+[info] - 2022-08-09T10:13:12.926Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T10:13:12.927Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T10:13:12.928Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T10:13:12.928Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T10:13:12.929Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T10:13:23.987Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T10:13:25.996Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T10:13:26.008Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T10:13:25Z","interval":60}]
+[info] - 2022-08-09T10:13:27.152Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T10:13:26.000Z"}]
+[info] - 2022-08-09T10:13:27.155Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T10:13:28.394Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T10:13:26.000Z"}]
+[info] - 2022-08-09T10:13:28.396Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T10:14:20.550Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T10:14:20.555Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T10:14:20Z"}]
+[info] - 2022-08-09T10:15:20.624Z: Message Received to Server: [2,"531531535","Heartbeat",{}]
+[info] - 2022-08-09T10:15:20.627Z: Heartbeat Confirmation sent: [3,"531531535",{"currentTime":"2022-08-09T10:15:20Z"}]
+[info] - 2022-08-09T10:15:22.182Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T10:15:24.216Z: RemoteStartTransaction Request sent to /v1.6J/RIOD/380ch2f99476630r with the following payload: [2,"62f233babe28c895cb3ac5bf","RemoteStartTransaction",{"idTag":"12345678"}]
+[info] - 2022-08-09T10:15:24.678Z: Message Received to Server: [3,"62f233babe28c895cb3ac5bf",{"status":"Accepted"}]
+[info] - 2022-08-09T10:15:41.439Z: Message Received to Server: [2,"531531536","StartTransaction",{"connectorId":1,"meterStart":0,"timestamp":"2022-08-09T10:15:24.000Z","idTag":"12345678"}]
+[info] - 2022-08-09T10:15:41.444Z: Message Received to Server: [2,"531531536","StartTransaction",{"connectorId":1,"meterStart":0,"timestamp":"2022-08-09T10:15:24.000Z","idTag":"12345678"}]
+[info] - 2022-08-09T10:15:41.466Z: Auth Status for StartTransaction request: Accepted
+[error] - 2022-08-09T10:15:41.467Z: Error: WebSocket is not open: readyState 2 (CLOSING)
+[info] - 2022-08-09T10:15:41.471Z: Transaction Confirmation updated and saved.
+[info] - 2022-08-09T10:15:41.474Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T10:15:41.501Z: Auth Status for StartTransaction request: Accepted
+[error] - 2022-08-09T10:15:41.503Z: Error: WebSocket is not open: readyState 3 (CLOSED)
+[info] - 2022-08-09T10:23:38.001Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T10:23:38.005Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T10:23:38.013Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T10:23:38.016Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T10:23:38.022Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T10:23:38.028Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T10:23:38.037Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T10:23:38.039Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T10:23:38.041Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T10:23:38.044Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T10:23:38.047Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T10:23:38.049Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T10:24:27.810Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T10:24:29.817Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T10:24:29.824Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T10:24:29Z","interval":60}]
+[info] - 2022-08-09T10:24:30.971Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T10:24:29.000Z"}]
+[info] - 2022-08-09T10:24:30.974Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T10:24:32.215Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T10:24:29.000Z"}]
+[info] - 2022-08-09T10:24:32.218Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T10:25:23.694Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T10:25:23.699Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T10:25:23Z"}]
+[info] - 2022-08-09T10:26:23.772Z: Message Received to Server: [2,"531531535","Heartbeat",{}]
+[info] - 2022-08-09T10:26:23.776Z: Heartbeat Confirmation sent: [3,"531531535",{"currentTime":"2022-08-09T10:26:23Z"}]
+[info] - 2022-08-09T10:27:23.930Z: Message Received to Server: [2,"531531536","Heartbeat",{}]
+[info] - 2022-08-09T10:27:23.934Z: Heartbeat Confirmation sent: [3,"531531536",{"currentTime":"2022-08-09T10:27:23Z"}]
+[info] - 2022-08-09T10:28:15.986Z: Message Received to Server: [2,"531531537","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T10:25:14.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T10:26:14.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T10:27:14.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T10:28:15.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T10:28:15.990Z: MeterValues Confirmation sent: [3,"531531537",{}]
+[info] - 2022-08-09T10:28:23.987Z: Message Received to Server: [2,"531531538","Heartbeat",{}]
+[info] - 2022-08-09T10:28:23.990Z: Heartbeat Confirmation sent: [3,"531531538",{"currentTime":"2022-08-09T10:28:23Z"}]
+[info] - 2022-08-09T10:29:24.149Z: Message Received to Server: [2,"531531539","Heartbeat",{}]
+[info] - 2022-08-09T10:29:24.150Z: Heartbeat Confirmation sent: [3,"531531539",{"currentTime":"2022-08-09T10:29:24Z"}]
+[info] - 2022-08-09T10:30:24.203Z: Message Received to Server: [2,"531531540","Heartbeat",{}]
+[info] - 2022-08-09T10:30:24.206Z: Heartbeat Confirmation sent: [3,"531531540",{"currentTime":"2022-08-09T10:30:24Z"}]
+[info] - 2022-08-09T10:31:24.364Z: Message Received to Server: [2,"531531541","Heartbeat",{}]
+[info] - 2022-08-09T10:31:24.366Z: Heartbeat Confirmation sent: [3,"531531541",{"currentTime":"2022-08-09T10:31:24Z"}]
+[info] - 2022-08-09T10:32:16.427Z: Message Received to Server: [2,"531531542","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T10:29:14.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T10:30:15.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T10:31:15.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]},{"timestamp":"2022-08-09T10:32:15.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}]}]
+[info] - 2022-08-09T10:32:16.429Z: MeterValues Confirmation sent: [3,"531531542",{}]
+[info] - 2022-08-09T10:32:24.421Z: Message Received to Server: [2,"531531543","Heartbeat",{}]
+[info] - 2022-08-09T10:32:24.422Z: Heartbeat Confirmation sent: [3,"531531543",{"currentTime":"2022-08-09T10:32:24Z"}]
+[info] - 2022-08-09T10:33:24.588Z: Message Received to Server: [2,"531531544","Heartbeat",{}]
+[info] - 2022-08-09T10:33:24.590Z: Heartbeat Confirmation sent: [3,"531531544",{"currentTime":"2022-08-09T10:33:24Z"}]
+[info] - 2022-08-09T10:34:29.398Z: Message Received to Server: [2,"531531545","Heartbeat",{}]
+[info] - 2022-08-09T10:34:29.408Z: Heartbeat Confirmation sent: [3,"531531545",{"currentTime":"2022-08-09T10:34:29Z"}]
+[info] - 2022-08-09T10:34:45.762Z: OCPP Client ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r closed
+[info] - 2022-08-09T11:23:32.236Z: Server started on port 3003
+[info] - 2022-08-09T11:23:32.241Z: Socket Server started on port 3080
+[info] - 2022-08-09T11:23:32.300Z: Connecting to MongoDB
+[info] - 2022-08-09T11:23:32.436Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T11:23:32.450Z: Available ChargePoints: 
+[info] - 2022-08-09T11:23:32.457Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T11:23:32.458Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T11:23:32.459Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T11:23:32.461Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T11:23:32.463Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T11:30:38.250Z: Server started on port 3003
+[info] - 2022-08-09T11:30:38.253Z: Socket Server started on port 3080
+[info] - 2022-08-09T11:30:38.319Z: Connecting to MongoDB
+[info] - 2022-08-09T11:30:38.427Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T11:30:38.438Z: Available ChargePoints: 
+[info] - 2022-08-09T11:30:38.441Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T11:30:38.442Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T11:30:38.443Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T11:30:38.444Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T11:30:38.445Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T11:31:24.959Z: Server started on port 3003
+[info] - 2022-08-09T11:31:24.962Z: Socket Server started on port 3080
+[info] - 2022-08-09T11:31:25.035Z: Connecting to MongoDB
+[info] - 2022-08-09T11:31:25.162Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T11:31:25.179Z: Available ChargePoints: 
+[info] - 2022-08-09T11:31:25.182Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T11:31:25.183Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T11:31:25.184Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T11:31:25.186Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T11:31:25.187Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T11:31:30.292Z: Server started on port 3003
+[info] - 2022-08-09T11:31:30.295Z: Socket Server started on port 3080
+[info] - 2022-08-09T11:31:30.360Z: Connecting to MongoDB
+[info] - 2022-08-09T11:31:30.470Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T11:31:30.482Z: Available ChargePoints: 
+[info] - 2022-08-09T11:31:30.485Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T11:31:30.486Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T11:31:30.487Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T11:31:30.488Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T11:31:30.489Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T11:31:48.411Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T11:31:50.419Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T11:31:50.432Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T11:31:50Z","interval":60}]
+[info] - 2022-08-09T11:31:51.573Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T11:31:50.000Z"}]
+[info] - 2022-08-09T11:31:51.577Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T11:31:52.814Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T11:31:50.000Z"}]
+[info] - 2022-08-09T11:31:52.818Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T11:32:44.500Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T11:32:44.503Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T11:32:44Z"}]
+[info] - 2022-08-09T11:32:46.547Z: Auth Status for RemoteStartTransaction request: Accepted
+[info] - 2022-08-09T11:32:50.425Z: RemoteStartTransaction Request sent to /v1.6J/RIOD/380ch2f99476630r with the following payload: [2,"62f245def7b553b19aeca79c","RemoteStartTransaction",{"idTag":"12345678"}]
+[info] - 2022-08-09T11:32:50.601Z: Message Received to Server: [3,"62f245def7b553b19aeca79c",{"status":"Accepted"}]
+[error] - 2022-08-09T11:32:50.608Z: This message does not correlate to the specific Chargepoint: 3,62f245def7b553b19aeca79c,[object Object]
+[error] - 2022-08-09T11:32:50.615Z: This message does not correlate to the specific Chargepoint: 3,62f245def7b553b19aeca79c,[object Object]
+[info] - 2022-08-09T11:32:50.619Z: Transaction Confirmation updated and saved: [object Object]
+[info] - 2022-08-09T11:32:50.993Z: Message Received to Server: [2,"531531535","StartTransaction",{"connectorId":1,"meterStart":0,"timestamp":"2022-08-09T11:32:51.000Z","idTag":"12345678"}]
+[info] - 2022-08-09T11:32:51.004Z: Auth Status for StartTransaction request: Accepted
+[info] - 2022-08-09T11:32:51.006Z: StartTransaction Confirmation sent: [3,"531531535",{"idTagInfo":{"expiryDate":"2022-08-10T11:18:27.000Z","parentIdTag":"12345678","status":"Accepted"},"transactionId":1}]
+[info] - 2022-08-09T11:32:51.847Z: Message Received to Server: [2,"531531536","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Preparing","timestamp":"2022-08-09T11:32:51.000Z"}]
+[info] - 2022-08-09T11:32:51.851Z: StatusNotification Confirmation sent: [3,"531531536",{}]
+[info] - 2022-08-09T11:32:52.318Z: Message Received to Server: [2,"531531537","MeterValues",{"connectorId":1,"meterValue":[{"timestamp":"2022-08-09T11:32:35.000Z","sampledValue":[{"value":0,"measurand":"Energy.Active.Import.Register","unit":"Wh"}]}],"transactionId":1}]
+[info] - 2022-08-09T11:32:52.321Z: MeterValues Confirmation sent: [3,"531531537",{}]
+[info] - 2022-08-09T11:32:52.832Z: Message Received to Server: [2,"531531538","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Charging","timestamp":"2022-08-09T11:32:52.000Z"}]
+[info] - 2022-08-09T11:32:52.839Z: StatusNotification Confirmation sent: [3,"531531538",{}]
+[info] - 2022-08-09T11:33:02.975Z: Message Received to Server: [2,"531531539","StopTransaction",{"meterStop":0,"timestamp":"2022-08-09T11:33:02.000Z","transactionId":1}]
+[info] - 2022-08-09T11:33:02.978Z: StopTransaction Confirmation sent: [3,"531531539",{"idTagInfo":{"expiryDate":"2022-08-09T11:33:32Z","status":"Invalid"}}]
+[info] - 2022-08-09T11:33:03.749Z: Message Received to Server: [2,"531531540","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Faulted","timestamp":"2022-08-09T11:33:03.000Z"}]
+[info] - 2022-08-09T11:33:03.752Z: StatusNotification Confirmation sent: [3,"531531540",{}]
+[info] - 2022-08-09T11:33:04.165Z: Message Received to Server: [2,"531531541","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Faulted","timestamp":"2022-08-09T11:33:03.000Z"}]
+[info] - 2022-08-09T11:33:04.170Z: StatusNotification Confirmation sent: [3,"531531541",{}]
+[info] - 2022-08-09T11:33:30.004Z: Message Received to Server: [2,"531531542","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T11:33:30.000Z"}]
+[info] - 2022-08-09T11:33:30.007Z: StatusNotification Confirmation sent: [3,"531531542",{}]
+[info] - 2022-08-09T11:33:31.245Z: Message Received to Server: [2,"531531543","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T11:33:30.000Z"}]
+[info] - 2022-08-09T11:33:31.248Z: StatusNotification Confirmation sent: [3,"531531543",{}]
+[info] - 2022-08-09T11:33:44.650Z: Message Received to Server: [2,"531531544","Heartbeat",{}]
+[info] - 2022-08-09T11:33:44.653Z: Heartbeat Confirmation sent: [3,"531531544",{"currentTime":"2022-08-09T11:33:44Z"}]
+[info] - 2022-08-09T11:34:44.692Z: Message Received to Server: [2,"531531545","Heartbeat",{}]
+[info] - 2022-08-09T11:34:44.697Z: Heartbeat Confirmation sent: [3,"531531545",{"currentTime":"2022-08-09T11:34:44Z"}]
+[info] - 2022-08-09T11:39:02.605Z: Server started on port 3003
+[info] - 2022-08-09T11:39:02.608Z: Socket Server started on port 3080
+[info] - 2022-08-09T11:39:02.678Z: Connecting to MongoDB
+[info] - 2022-08-09T11:39:02.791Z: Mongo Database Connected by: MrPurple
+[info] - 2022-08-09T11:39:02.805Z: Available ChargePoints: 
+[info] - 2022-08-09T11:39:02.807Z: Available Socket Connections: /ocpp/v1.6J/RIOD/384865bg38di3624
+[info] - 2022-08-09T11:39:02.808Z: Available Socket Connections: /ocpp/v1.6J/RIOD/484865bg38di3624
+[info] - 2022-08-09T11:39:02.809Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST3
+[info] - 2022-08-09T11:39:02.810Z: Available Socket Connections: /ocpp/v1.6J/RIOD/RIODTEST2
+[info] - 2022-08-09T11:39:02.811Z: Available Socket Connections: /ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T11:39:59.364Z: OCPP Socket Server Connected to ws://fuel.wavefuel.in:3080/ocpp/v1.6J/RIOD/380ch2f99476630r
+[info] - 2022-08-09T11:40:01.240Z: Message Received to Server: [2,"531531531","BootNotification",{"chargePointModel":"POWER-POD 22KW","chargePointVendor":"SATWAY","chargeBoxSerialNumber":"12345678","chargePointSerialNumber":"12345678","iccid":"","imsi":"","meterType":"INTERNAL","meterSerialNumber":"","firmwareVersion":"2.7.3"}]
+[info] - 2022-08-09T11:40:01.309Z: BootNotification Confirmation sent: [3,"531531531",{"status":"Accepted","currentTime":"2022-08-09T11:40:01Z","interval":60}]
+[info] - 2022-08-09T11:40:02.394Z: Message Received to Server: [2,"531531532","StatusNotification",{"connectorId":0,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T11:40:02.000Z"}]
+[info] - 2022-08-09T11:40:02.398Z: StatusNotification Confirmation sent: [3,"531531532",{}]
+[info] - 2022-08-09T11:40:03.636Z: Message Received to Server: [2,"531531533","StatusNotification",{"connectorId":1,"errorCode":"NoError","status":"Available","timestamp":"2022-08-09T11:40:02.000Z"}]
+[info] - 2022-08-09T11:40:03.641Z: StatusNotification Confirmation sent: [3,"531531533",{}]
+[info] - 2022-08-09T11:40:55.328Z: Message Received to Server: [2,"531531534","Heartbeat",{}]
+[info] - 2022-08-09T11:40:55.331Z: Heartbeat Confirmation sent: [3,"531531534",{"currentTime":"2022-08-09T11:40:55Z"}]
+[info] - 2022-08-09T11:41:55.479Z: Message Received to Server: [2,"531531535","Heartbeat",{}]
+[info] - 2022-08-09T11:41:55.485Z: Heartbeat Confirmation sent: [3,"531531535",{"currentTime":"2022-08-09T11:41:55Z"}]
+[info] - 2022-08-09T11:42:55.526Z: Message Received to Server: [2,"531531536","Heartbeat",{}]
+[info] - 2022-08-09T11:42:55.530Z: Heartbeat Confirmation sent: [3,"531531536",{"currentTime":"2022-08-09T11:42:55Z"}]

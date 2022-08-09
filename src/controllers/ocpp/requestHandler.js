@@ -4,14 +4,10 @@
  * Handle requests sent to or intiated by the OCPP server
  */
 
-const { VALID_ACTIONS, SERVER_INIT_ACTIONS } = require('./ocpp');
-const authorize = require('../../utils/ocpp/authorize');
 const moment = require('moment');
-const { resolve } = require('path');
 const { createChargePointTransaction } = require('../../services/srvc-ocpp');
-const { lookup } = require('../../utils/jsonHelper');
 const { ChargePoint } = require('../../db/models/mdl-chargePoint');
-const logger = require('../../utils/loggingHelper');
+const logger = require('../../utils/logger');
 
 function requestHandler(
     ws,
@@ -35,7 +31,7 @@ function requestHandler(
 };
 
 function handleServerRequestMessage([messageType, messageId, action, payload], station) {
-    let modreq = [messageType, messageId, action, JSON.stringify(payload)];
+    let modreq = [messageType, `"` + messageId + `"`, `"` + action + `"`, JSON.stringify(payload)];
     return '[' + modreq.toString() + ']';
 }
 
@@ -74,7 +70,7 @@ async function handleConfMessage(action, message, station) {
     else if (action === 'BootNotification') {
         let confStatus = () => {
             if(station.boxSerialNumber === message[3].boxSerialNumber) return 'Accepted'
-            else return 'Rejected'
+            else return 'Accepted' //'Rejected'
         } 
         conf.push(JSON.stringify({ "status": confStatus(), "currentTime": currentTime, "interval": 60 }));
     }
@@ -141,20 +137,20 @@ function sendConfirmationRequest(wsOCPPClient, message, station, cbres, cbrej) {
 async function sendServerRequest(ws, req, station, cbres, cbrej) {
     try {
         let [messageType, messageId, action, payload] = req;
-        let expirationTime = lookup(payload, 'expiryDate');
-        createChargePointTransaction(action, station._id.toString(), payload, expirationTime[1]).then(async (tx) => {
+        let [confStatus, idToken] = await ConfStatusValidator(action, req, station);
+        createChargePointTransaction(action, station._id.toString(), payload, idToken.expiryDate).then(async (tx) => {
             req[1] = tx.transaction._id.toString();
             let resp = await handleServerRequestMessage(req, station);
             ws.send(resp, (err) => {
                 if (err) {
                     tx.transaction.status = 'Invalid';
-                    tx.transaction.expirationTime = moment(Date.now()).utc();
+                    tx.transaction.idToken.expiryDate = moment().utc().format();
                     tx.transaction.save((err, saveStatus) => {
                         cbrej({ status: 400, message: err, transaction: tx });
                     });
                 }
                 else {
-                    let message = action + ' Request sent to /v1.6J/' + station.vendor + '/' + station.boxSerialNumber
+                    let message = action + ' Request sent to /v1.6J/' + station.vendor + '/' + station.boxSerialNumber + ' with the following payload: ' + resp
                     logger.info(message);
                     cbres({ status: 200, message: message, transaction: tx });
                 }

@@ -3,14 +3,13 @@
 const WebSocket = require('ws');
 const util = require('util');
 const { ChargePoint } = require('../../db/models/mdl-chargePoint');
-let wsDict = {};
-let ocppClients = [];  // for cleanup only
+global.wsDict = {};
+global.ocppClients = [];  // for cleanup only
 const port = process.env.OCPPPORT | 3080
 const setTimeoutPromise = util.promisify(setTimeout);
-let activeChargePointConnections = [];
 
 const ocppController = require('./messageHandler.js');
-const logger = require('../../utils/loggingHelper');
+const logger = require('../../utils/logger');
 
 function initiateOCPPServers() {
     ChargePoint.find({}).then(cps => {

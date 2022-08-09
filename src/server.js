@@ -17,7 +17,7 @@ const limiter = rateLimit({
 const ocpp = require('./controllers/ocpp');
 
 const server = express();
-const logger = require('./utils/loggingHelper');
+const logger = require('./utils/logger');
 const port = process.env.PORT || 3001
 server.listen(port, () => logger.info(`Server started on port ${port}`));
 server.use(express.static(path.join(__dirname, '../logs')))
@@ -103,5 +103,14 @@ process.on('uncaughtException', async (err) => {
     //mqtt.client.end()
     process.exit(1);
 });
+
+(function report() {
+    const usage = process.memoryUsage();
+    for (let key of Object.keys(usage)) {
+      usage[key] = Math.round(usage[key] / 1024 / 1024) + 'MB';
+    }
+    logger.debug('  MEM: ' + JSON.stringify(usage));  
+    setTimeout(report, 5000);
+  })();
 
 module.exports = server

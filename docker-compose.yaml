@@ -16,6 +16,7 @@ services:
       - MONGOUSER=EC2-Fuel-Server
       - OCPPServer= 'ws://fuel.wavefuel.in:8080/ocpp/v1.6J'
       - OCPPPORT=3080
+      - NODE_ENV=production
     ports:
       - "8000:3000"
       - "8080:3080"

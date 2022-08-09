@@ -3,7 +3,7 @@
 const requestHandler = require("./requestHandler");
 const responseHandler = require("./responseHandler");
 const { VALID_ACTIONS, SERVER_INIT_ACTIONS, MESSAGE_TYPE } = require('./ocpp');
-const logger = require("../../utils/loggingHelper");
+const logger = require("../../utils/logger");
 
 function messageHandler(station, message, ocppClients, req, res, next) {
     try {
@@ -29,7 +29,7 @@ function messageHandler(station, message, ocppClients, req, res, next) {
                             if (res) res.status(resp.status).json({ resp });
                         }).catch(err => {
                             logger.error(err);
-                            if (res) res.status(err.status).json({ err });
+                            if (res) res.status(500).json({ err });
                         })
                     }
                     else {
@@ -43,7 +43,7 @@ function messageHandler(station, message, ocppClients, req, res, next) {
                         if (res) res.status(resp.status).json({ resp });
                     }).catch(err => {
                         logger.error(err);
-                        if (res) res.status(err.status).json({ err });
+                        if (res) res.status(500).json({ err });
                     })
                     break;
                 case 'CALLERROR':

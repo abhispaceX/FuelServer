@@ -4,7 +4,7 @@ const ocppService = require('../services/srvc-ocpp');
 const ocppController = require('../controllers/ocpp/messageHandler.js')
 const { VALID_ACTIONS } = require('../controllers/ocpp/ocpp');
 const { ocppClients } = require('../controllers/ocpp');
-const logger = require('../utils/loggingHelper');
+const logger = require('../utils/logger');
 router.post('/create/chargepoint', (req, res, next) => {
     ocppService.createChargePoint(req, res, next);
 })

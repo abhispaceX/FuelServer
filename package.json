@@ -13,6 +13,7 @@
   "license": "ISC",
   "dependencies": {
     "body-parser": "^1.20.0",
+    "cd": "^0.3.3",
     "check-internet-connected": "^2.0.6",
     "compression": "^1.7.4",
     "cookie-parser": "^1.4.6",

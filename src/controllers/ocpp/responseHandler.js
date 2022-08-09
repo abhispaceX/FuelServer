@@ -19,8 +19,8 @@ function responseHandler(
                 logger.error(err);
                 reject({ status: 400, message: err })
             }
-            if (cptx.chargePoint !== station._doc._id) {
-                logger.error('This message does not correlate to the specific Chargepoint: ' + message);
+            if (cptx.chargePoint.toString() !== station._doc._id.toString()) {
+                logger.error('This message does not correlate to the specific Chargepoint: ' + JSON.stringify(message));
                 reject({ status: 400, message: 'This message does not correlate to the specific Chargepoint: ' + message })
             }
             cptx.confPayload = JSON.stringify(confPayload);
@@ -30,7 +30,7 @@ function responseHandler(
                     logger.error(_err);
                     reject({ status: 400, message: _err })
                 }
-                logger.info('Transaction Confirmation updated and saved: ' + cptx._doc);
+                logger.info('Transaction Confirmation updated and saved: ' + JSON.stringify(cptx._doc));
                 resolve({ status: 200, transaction: cptx, message: 'Transaction Confirmation updated and saved.' })
             })
         });

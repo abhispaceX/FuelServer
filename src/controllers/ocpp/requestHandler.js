@@ -48,7 +48,7 @@ async function ConfStatusValidator(action, message, station) {
 
 async function handleConfMessage(action, message, station) {
     let resp;
-    let currentTime = moment().utc().format();
+    let currentTime = moment.utc().format();
     let authStatus = await ConfStatusValidator(action, message, station);
     let expiryDate = () => {
         if (authStatus[1]) {
@@ -140,11 +140,12 @@ async function sendServerRequest(ws, req, station, cbres, cbrej) {
         let [confStatus, idToken] = await ConfStatusValidator(action, req, station);
         createChargePointTransaction(action, station._id.toString(), payload, idToken.expiryDate).then(async (tx) => {
             req[1] = tx.transaction._id.toString();
+            let now = new Date()
             let resp = await handleServerRequestMessage(req, station);
             ws.send(resp, (err) => {
                 if (err) {
                     tx.transaction.status = 'Invalid';
-                    tx.transaction.idToken.expiryDate = moment().utc().format();
+                    tx.transaction.idToken.expiryDate = moment.utc().format();
                     tx.transaction.save((err, saveStatus) => {
                         cbrej({ status: 400, message: err, transaction: tx });
                     });

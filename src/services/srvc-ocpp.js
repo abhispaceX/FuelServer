@@ -67,7 +67,7 @@ async function createChargePointTransaction(action, chargePointId, payload, expi
         ChargePointTransaction.create({
             transactionAction: action,
             chargePoint: chargePointId,
-            initiationDate: moment().utc().format(),
+            initiationDate: moment.utc().format(),
             expiryDate: expirationTime,
             payload: JSON.stringify(payload),
         }).then(tx => {

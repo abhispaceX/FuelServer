@@ -8,7 +8,8 @@
     "start": "nodemon index.js",
     "compose": "docker-compose up --force-recreate --build -d",
     "prune": "docker image prune -f",
-    "profile": "node --inspect index.js"
+    "profile": "node --inspect index.js",
+    "prod": "node --max_old_space_size=1500 index.js --production"
   },
   "author": "Wavefuel",
   "license": "ISC",

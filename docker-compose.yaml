@@ -21,4 +21,4 @@ services:
       - "8000:3000"
       - "8080:3080"
     command: >
-      sh -c "node index.js"
+      sh -c "node --max_old_space_size=1000 index.js --production"

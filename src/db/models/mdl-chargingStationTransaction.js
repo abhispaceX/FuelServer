@@ -1,9 +1,9 @@
 const mongoose = require('mongoose');
 const Schema = mongoose.Schema;
 
-const chargePointTransaction = new Schema({
+const chargingStationTransactionSchema = new Schema({
     transactionAction: {type: String, required: true},
-    chargePoint: {type: Schema.Types.ObjectId},
+    chargingStation: {type: Schema.Types.ObjectId, ref: 'ChargingStation'},
     idTag: {type: String},
     initiationDate: {type: Schema.Types.Date},
     expiryDate: {type: Schema.Types.Date},
@@ -12,6 +12,6 @@ const chargePointTransaction = new Schema({
     confPayload: {type: String},
 }, { timestamps: true });
 
-const ChargePointTransaction = mongoose.model('ChargePointTransaction', chargePointTransaction);
+const ChargingStationTransaction = mongoose.model('ChargingStationTransaction', chargingStationTransactionSchema);
 
-module.exports = { ChargePointTransaction, chargePointTransaction };
+module.exports = { ChargingStationTransaction, chargingStationTransactionSchema };

@@ -1,33 +1,33 @@
 const router = require('express').Router();
-const { ChargePoint } = require('../db/models/mdl-chargePoint');
+const { ChargingStation } = require('../db/models/mdl-chargingStation');
 const ocppService = require('../services/srvc-ocpp');
 const ocppController = require('../controllers/ocpp/messageHandler.js')
 const { VALID_ACTIONS } = require('../controllers/ocpp/ocpp');
 const { ocppClients } = require('../controllers/ocpp');
 const logger = require('../utils/logger');
-router.post('/create/chargepoint', (req, res, next) => {
-    ocppService.createChargePoint(req, res, next);
+router.post('/create/chargingstation', (req, res, next) => {
+    ocppService.createChargingStation(req, res, next);
 })
 
-router.post('/delete/chargepoint', (req, res, next) => {
-    ocppService.deleteChargePoint(req, res, next);
+router.post('/delete/chargingstation', (req, res, next) => {
+    ocppService.deleteChargingStation(req, res, next);
 })
 
-router.post('/update/chargepoint/auth', (req, res, next) => {
-    ocppService.updateChargePointAuthList(req, res, next);
+router.post('/update/chargingstation/auth', (req, res, next) => {
+    ocppService.updateChargingStationAuthList(req, res, next);
 })
 
-router.get('/read/chargepoint/all', (req, res, next) => {
-    ocppService.readAllChargePoints(req, res, next);
+router.get('/read/chargingstation/all', (req, res, next) => {
+    ocppService.readAllChargingStations(req, res, next);
 })
 
-router.post('/chargepoint/:ocppAction/:chargePointId', (req, res, next) => {
+router.post('/chargingstation/:ocppAction/:chargingStationId', (req, res, next) => {
     try {
-        if (req.ocppAction && req.chargePoint) {
+        if (req.ocppAction && req.chargingstation) {
             let message = [2, null, req.ocppAction, req.body];
-            ocppController.messageHandler(req.chargePoint, message, ocppClients, req, res, next);
+            ocppController.messageHandler(req.chargingstation, message, ocppClients, req, res, next);
         }
-        else res.status(400).send('Invalid URL, check Action and Chargepoint ID');
+        else res.status(400).send('Invalid URL, check Action and Charging Station ID');
     }
     catch (err) {
         res.status(500).send(err);
@@ -54,14 +54,14 @@ router.param("ocppAction", (req, res, next, action) => {
     }
 })
 
-router.param("chargePointId", (req, res, next, chargePointId) => {
-    ChargePoint.find({ boxSerialNumber: chargePointId }, (err, cp) => {
+router.param("chargingStationId", (req, res, next, chargingStationId) => {
+    ChargingStation.find({ boxSerialNumber: chargingStationId }, (err, cp) => {
         if (err) {
             logger.error(err);
             next();
         }
         else {
-            req.chargePoint = cp[0];
+            req.chargingStationId = cp[0];
             next();
         }
     })

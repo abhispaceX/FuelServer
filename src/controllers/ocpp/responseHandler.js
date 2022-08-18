@@ -4,7 +4,7 @@
  * Handle requests sent to or intiated by the OCPP server
  */
 
-const { ChargePointTransaction } = require('../../db/models/mdl-chargePointTransaction');
+const { ChargingStationTransaction } = require('../../db/models/mdl-chargingStationTransaction');
 const logger = require('../../utils/logger');
 
 function responseHandler(
@@ -14,7 +14,7 @@ function responseHandler(
 ) {
     return new Promise((resolve, reject) => {
         let [messageType, mid, confPayload] = message;
-        ChargePointTransaction.findById(mid, (err, cptx) => {
+        ChargingStationTransaction.findById(mid, (err, cptx) => {
             if (err) {
                 logger.error(err);
                 reject({ status: 400, message: err })

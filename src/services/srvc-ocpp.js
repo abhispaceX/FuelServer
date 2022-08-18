@@ -1,9 +1,9 @@
-const { ChargePointTransaction } = require('../db/models/mdl-chargePointTransaction');
-const { ChargePoint } = require('../db/models/mdl-chargePoint');
+const { ChargingStationTransaction } = require('../db/models/mdl-chargingStationTransaction');
+const { ChargingStation } = require('../db/models/mdl-chargingStation');
 const moment = require('moment');
 
-function createChargePoint(req, res, next) {
-    ChargePoint.create(req.body).then(cp => {
+function createChargingStation(req, res, next) {
+    ChargingStation.create(req.body).then(cp => {
         cp.save((err, saveStatus) => {
             if (err) {
                 res.status(400).json({ CP: null, err: err | null, status: null })
@@ -17,12 +17,12 @@ function createChargePoint(req, res, next) {
     })
 }
 
-function deleteChargePoint(req, res, next) {
+function deleteChargingStation(req, res, next) {
     if (req.body.boxSerialNumber) {
-        ChargePoint.deleteOne({ boxSerialNumber: req.body.boxSerialNumber }, (err) => {
+        ChargingStation.deleteOne({ boxSerialNumber: req.body.boxSerialNumber }, (err) => {
             if (err) res.status(500).json({ status: 500, message: err });
             else {
-                res.status(200).json({ status: 200, message: 'Successfully Deleted Chargepoint' });
+                res.status(200).json({ status: 200, message: 'Successfully Deleted ChargingStation' });
             }
         });
     }
@@ -32,9 +32,9 @@ function deleteChargePoint(req, res, next) {
 
 }
 
-function updateChargePointAuthList(req, res, next) {
+function updateChargingStationAuthList(req, res, next) {
     if (req.body.boxSerialNumber && req.body.idTag && req.body.expiryDate) {
-        ChargePoint.findOne({ boxSerialNumber: req.body.boxSerialNumber }, (err, doc) => {
+        ChargingStation.findOne({ boxSerialNumber: req.body.boxSerialNumber }, (err, doc) => {
             if (req.body.action === 'delete') {
                 doc.authList.filter(ele => {
                     return ele.idTag !== req.body.idTag;
@@ -42,7 +42,7 @@ function updateChargePointAuthList(req, res, next) {
                 doc.save((err, saveStatus) => {
                     if (err) res.status(500).json({ status: 500, message: err, doc: doc });
                     else {
-                        res.status(200).json({ status: 200, message: 'Successfully Updated Chargepoint', doc: doc });
+                        res.status(200).json({ status: 200, message: 'Successfully Updated ChargingStation', doc: doc });
                     }
                 })
             }
@@ -51,7 +51,7 @@ function updateChargePointAuthList(req, res, next) {
                 doc.save((err, saveStatus) => {
                     if (err) res.status(500).json({ status: 500, message: err, doc: doc });
                     else {
-                        res.status(200).json({ status: 200, message: 'Successfully Updated Chargepoint', doc: doc });
+                        res.status(200).json({ status: 200, message: 'Successfully Updated ChargingStation', doc: doc });
                     }
                 })
             }
@@ -62,9 +62,9 @@ function updateChargePointAuthList(req, res, next) {
     }
 }
 
-async function createChargePointTransaction(action, chargePointId, payload, expirationTime) {
+async function createChargingStationTransaction(action, chargingStationId, payload, expirationTime) {
     return new Promise((resolve, reject) => {
-        ChargePointTransaction.create({
+        ChargingStationTransaction.create({
             transactionAction: action,
             chargePoint: chargePointId,
             initiationDate: moment.utc().format(),
@@ -85,8 +85,8 @@ async function createChargePointTransaction(action, chargePointId, payload, expi
     })
 }
 
-function readAllChargePoints(req, res, next) {
-    ChargePoint.find({}, (err, cps) => {
+function readAllChargingStations(req, res, next) {
+    ChargingStation.find({}, (err, cps) => {
         if (err || !cps) {
             res.status(400).json({
                 CP: null,
@@ -101,5 +101,5 @@ function readAllChargePoints(req, res, next) {
 }
 
 module.exports = {
-    createChargePoint, readAllChargePoints, createChargePointTransaction, deleteChargePoint, updateChargePointAuthList
+    createChargingStation, readAllChargingStations, createChargingStationTransaction, deleteChargingStation, updateChargingStationAuthList
 }

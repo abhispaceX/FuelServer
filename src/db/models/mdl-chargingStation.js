@@ -1,14 +1,23 @@
 const mongoose = require('mongoose');
-const logger = require('../../utils/logger');
+const { ChargingStationTransaction } = require('./mdl-chargingStationTransaction');
 const Schema = mongoose.Schema;
-const { ChargePointTransaction } = require('./mdl-chargePointTransaction')
+const logger = require('../../utils/logger');
+// require('mongoose-schema-jsonschema')(mongoose);
 
-const chargePoint = new Schema({
-    name: { type: String, required: true },
-    owner: { type: Schema.Types.ObjectId },
-    vendor: { type: String },
-    model: { type: String },
-    boxSerialNumber: { type: String },
+const chargingStationSchema = new Schema({
+    deviceId: {type: Schema.Types.ObjectId, ref: 'Device', required: true },    
+    boxSerialNumber: { type: String, required: true },
+    communicationProtocol: {type: String, enum:['OCPP1.6', 'OCPP2.0', 'OCPP2.1', 'MQTT']},
+    deviceConnectorType: {type: String, enum: ['CHADEMO', 'CCS2', 'CCS1', 'Type1', 'Type2', 'BharatAC', 'BharatDC', '3Pin', 'Others']},
+    numberOfPorts: {type: Number},
+    locationCategory: {type: String, enum: ['Office', 'Muncipal', 'Parking', 'Retail', 'Residential']},
+    accessCategory: {type: String, enum: ['Private', 'Public', 'Restricted']},
+    serviceType: {type: String, enum: ['Self-Service']},
+    inputVoltage: {type: Number},
+    outputType: {type: String, enum: ['ac', 'dc']},
+    outputWattCategory: {type: String, enum: ['3.3', '7.2', '15', '22', '30', '60']},
+    pricingPolicy: { price: {type: Number}, unit: {type: String, enum: ['INR', 'USD']} },
+    activeStatusCode: { type: Number, min: 1000, max: 1015 },
     firmwareVersion: { type: String },
     configurationKey: [{
         key: { type: String },
@@ -26,7 +35,7 @@ const chargePoint = new Schema({
 
 }, { timestamps: true });
 
-chargePoint.methods.isAuth = function (action, idTag, resolve, reject) {
+chargingStationSchema.methods.isAuth = function (action, idTag, resolve, reject) {
     try {
         if(this.authList.length > 0) {
             this.authList.every(e => {
@@ -42,7 +51,7 @@ chargePoint.methods.isAuth = function (action, idTag, resolve, reject) {
                         return true
                     }
                     else {
-                        ChargePointTransaction.findbyId(this.activeTransaction, (err, cptx) => {
+                        ChargingStationTransaction.findbyId(this.activeTransaction, (err, cptx) => {
                             if (cptx.transactionAction === 'RemoteStartTransaction' && cptx.expiryDate > new Date() / 1000 && cptx.status === 'Accepted') {
                                 logger.info('Auth Status for ' + action + ' request: ConcurrentTx');
                                 resolve(['ConcurrentTx', e])
@@ -74,6 +83,10 @@ chargePoint.methods.isAuth = function (action, idTag, resolve, reject) {
     }
 }
 
-const ChargePoint = mongoose.model('ChargePoint', chargePoint);
+const ChargingStation = mongoose.model('ChargingStation', chargingStationSchema);
 
-module.exports = { ChargePoint, chargePoint };
+// const jsonSchema = chargingStationSchema.jsonSchema();
+
+// console.log(jsonSchema, { depth: null });
+
+module.exports = { ChargingStation, chargingStationSchema };

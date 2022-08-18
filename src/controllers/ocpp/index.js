@@ -2,7 +2,7 @@
 
 const WebSocket = require('ws');
 const util = require('util');
-const { ChargePoint } = require('../../db/models/mdl-chargePoint');
+const { ChargingStation } = require('../../db/models/mdl-chargingStation');
 global.wsDict = {};
 global.ocppClients = [];  // for cleanup only
 const port = process.env.OCPPPORT | 3080
@@ -10,22 +10,27 @@ const setTimeoutPromise = util.promisify(setTimeout);
 
 const ocppController = require('./messageHandler.js');
 const logger = require('../../utils/logger');
+const { Device } = require('../../db/models/mdl-device');
 
 function initiateOCPPServers() {
-    ChargePoint.find({}).then(cps => {
-        logger.info('Available ChargePoints: ');
+    ChargingStation.find({}).then(cps => {
+        logger.info('Available ChargingStation: ');
         if (cps.length > 0) {
             cps.forEach((e, i, arr) => {
-                let wss = spawnClient('/ocpp/v1.6J/' + e.vendor + '/' + e.boxSerialNumber, e, pushOcppClient, popOcppClient);
-                let name = '/ocpp/v1.6J/' + e.vendor + '/' + e.boxSerialNumber;
-                wsDict[name] = wss;
-                logger.info('Available Socket Connections: ' + name)
+                Device.findById(e.deviceId).then(device => {
+                    let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber, e, pushOcppClient, popOcppClient);
+                    let name = '/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber;
+                    wsDict[name] = wss;
+                    logger.info('Available Socket Connections: ' + name)
+                }).catch(err => {
+                    logger.error(err);
+                });
             });
         }
     }).catch(err => {
         logger.error(err);
     });
-    ChargePoint.watch().on('change', change => {
+    ChargingStation.watch().on('change', change => {
         logger.info('Reinitiating ocpp servers...');
         let wssKeys = Object.keys(wsDict);
         cleanup().then(() => {

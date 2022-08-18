@@ -5,8 +5,8 @@
  */
 
 const moment = require('moment');
-const { createChargePointTransaction } = require('../../services/srvc-ocpp');
-const { ChargePoint } = require('../../db/models/mdl-chargePoint');
+const { createChargingStationTransaction } = require('../../services/srvc-ocpp');
+const { ChargingStation } = require('../../db/models/mdl-chargingStation');
 const logger = require('../../utils/logger');
 
 function requestHandler(
@@ -38,7 +38,7 @@ function handleServerRequestMessage([messageType, messageId, action, payload], s
 async function ConfStatusValidator(action, message, station) {
     if (message[3].idTag) {
         return new Promise((resolve, reject) => {
-            ChargePoint.findById(station._id, (err, cp) => {
+            ChargingStation.findById(station._id, (err, cp) => {
                 cp.isAuth(action, message[3].idTag, resolve, reject);
             });
         })
@@ -138,7 +138,7 @@ async function sendServerRequest(ws, req, station, cbres, cbrej) {
     try {
         let [messageType, messageId, action, payload] = req;
         let [confStatus, idToken] = await ConfStatusValidator(action, req, station);
-        createChargePointTransaction(action, station._id.toString(), payload, idToken.expiryDate).then(async (tx) => {
+        createChargingStationTransaction(action, station._id.toString(), payload, idToken.expiryDate).then(async (tx) => {
             req[1] = tx.transaction._id.toString();
             let now = new Date()
             let resp = await handleServerRequestMessage(req, station);

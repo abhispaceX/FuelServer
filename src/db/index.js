@@ -11,7 +11,7 @@ function connectToDB(mongoURI) {
     ).then(() => {
         logger.info('Mongo Database Connected by: ' + mongoUser);
     }).catch(err => {
-        logger.info('DB Connection Error: ' + err.message);
+        logger.error('DB Connection Error: ' + err.message);
         setInterval(
             () => {
                 mongoose.connect(
@@ -34,7 +34,7 @@ checkInternetConnected()
     })
     .catch((err) => {
         mongoURI = process.env.MONGODB_LOCAL_URL
-        logger.info('No Internet Connection, connecting to Local MongoDB');
+        logger.error('No Internet Connection, connecting to Local MongoDB');
         connectToDB(mongoURI);
     });
 

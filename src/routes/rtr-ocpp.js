@@ -23,7 +23,7 @@ router.get('/read/chargingstation/all', (req, res, next) => {
 
 router.post('/chargingstation/:ocppAction/:chargingStationId', (req, res, next) => {
     try {
-        if (req.ocppAction && req.chargingstation) {
+        if (req.ocppAction && req.chargingStation) {
             let message = [2, null, req.ocppAction, req.body];
             ocppController.messageHandler(req.chargingstation, message, ocppClients, req, res, next);
         }
@@ -61,7 +61,7 @@ router.param("chargingStationId", (req, res, next, chargingStationId) => {
             next();
         }
         else {
-            req.chargingStationId = cp[0];
+            req.chargingStation = cp[0];
             next();
         }
     })

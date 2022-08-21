@@ -66,7 +66,7 @@ async function createChargingStationTransaction(action, chargingStationId, paylo
     return new Promise((resolve, reject) => {
         ChargingStationTransaction.create({
             transactionAction: action,
-            chargePoint: chargePointId,
+            chargingStation: chargingStationId,
             initiationDate: moment.utc().format(),
             expiryDate: expirationTime,
             payload: JSON.stringify(payload),

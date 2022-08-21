@@ -67,7 +67,6 @@ chargingStationSchema.methods.isAuth = function (action, idTag, resolve, reject)
                 }
                 else {
                     logger.info('Auth Status for ' + action + ' request: Invalid');
-                    resolve(['Invalid', e])
                     return true
                 }
             })

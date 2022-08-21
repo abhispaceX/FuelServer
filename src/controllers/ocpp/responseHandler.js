@@ -19,7 +19,7 @@ function responseHandler(
                 logger.error(err);
                 reject({ status: 400, message: err })
             }
-            if (cptx.chargePoint.toString() !== station._doc._id.toString()) {
+            if (cptx.chargingStation.toString() !== station._doc._id.toString()) {
                 logger.error('This message does not correlate to the specific Chargepoint: ' + JSON.stringify(message));
                 reject({ status: 400, message: 'This message does not correlate to the specific Chargepoint: ' + message })
             }

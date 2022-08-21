@@ -25,7 +25,7 @@ router.post('/chargingstation/:ocppAction/:chargingStationId', (req, res, next) 
     try {
         if (req.ocppAction && req.chargingStation) {
             let message = [2, null, req.ocppAction, req.body];
-            ocppController.messageHandler(req.chargingstation, message, ocppClients, req, res, next);
+            ocppController.messageHandler(req.chargingStation, message, ocppClients, req, res, next);
         }
         else res.status(400).send('Invalid URL, check Action and Charging Station ID');
     }

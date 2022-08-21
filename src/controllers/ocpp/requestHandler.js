@@ -144,14 +144,14 @@ async function sendServerRequest(ws, req, station, cbres, cbrej) {
             let resp = await handleServerRequestMessage(req, station);
             ws.send(resp, (err) => {
                 if (err) {
-                    tx.transaction.status = 'Invalid';
-                    tx.transaction.idToken.expiryDate = moment.utc().format();
-                    tx.transaction.save((err, saveStatus) => {
+                    tx.status = 'Invalid';
+                    tx.idTag = {expiryDate: moment.utc().format()};
+                    tx.save((err, saveStatus) => {
                         cbrej({ status: 400, message: err, transaction: tx });
                     });
                 }
                 else {
-                    let message = action + ' Request sent to /v1.6J/' + station.vendor + '/' + station.boxSerialNumber + ' with the following payload: ' + resp
+                    let message = action + ' Request sent to /v1.6J/' + station.providerName + '/' + station.boxSerialNumber + ' with the following payload: ' + resp
                     logger.info(message);
                     cbres({ status: 200, message: message, transaction: tx });
                 }

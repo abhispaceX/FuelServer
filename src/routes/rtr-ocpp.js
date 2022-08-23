@@ -25,7 +25,8 @@ router.post('/chargingstation/:ocppAction/:chargingStationId', (req, res, next) 
     try {
         if (req.ocppAction && req.chargingStation) {
             let message = [2, null, req.ocppAction, req.body];
-            ocppController.messageHandler(req.chargingStation, message, ocppClients, req, res, next);
+            const wsUI = new WebSocket('ws://localhost:3081/' + station._id + '/logs');
+            ocppController.messageHandler(req.chargingStation, message, ocppClients, wsUI, req, res, next);
         }
         else res.status(400).send('Invalid URL, check Action and Charging Station ID');
     }
@@ -55,7 +56,7 @@ router.param("ocppAction", (req, res, next, action) => {
 })
 
 router.param("chargingStationId", (req, res, next, chargingStationId) => {
-    ChargingStation.find({ boxSerialNumber: chargingStationId }, (err, cp) => {
+    ChargingStation.find({ _id: chargingStationId }, (err, cp) => {
         if (err) {
             logger.error(err);
             next();

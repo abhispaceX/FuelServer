@@ -11,6 +11,7 @@ const setTimeoutPromise = util.promisify(setTimeout);
 const ocppController = require('./messageHandler.js');
 const logger = require('../../utils/logger');
 const { Device } = require('../../db/models/mdl-device');
+const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 
 function initiateOCPPServers() {
     ChargingStation.find({}).then(cps => {
@@ -18,7 +19,7 @@ function initiateOCPPServers() {
         if (cps.length > 0) {
             cps.forEach((e, i, arr) => {
                 Device.findById(e.deviceId).then(device => {
-                    let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber, e, pushOcppClient, popOcppClient);
+                    let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber, e, device, pushOcppClient, popOcppClient);
                     let name = '/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber;
                     wsDict[name] = wss;
                     logger.info('Available Socket Connections: ' + name)
@@ -69,36 +70,58 @@ function popOcppClient(ocppClient) {
     });
 }
 
-function spawnClient(endpoint, station, pushOcppClient, popOcppClient) {
+function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
     const wss = new WebSocket.Server({ noServer: true });
     wss.on('connection', (ws, req) => {
         try {
+            let wsUI;
             const ip = req.socket.remoteAddress;
-            //let wsUI = new WebSocket('ws://lighthouse.wavefuel.in:8080/' + stationId + '/logs');
-            const ocppClient = { id: station._doc._id, doc: station._doc, ws: ws, url: req.url, ip: ip, wsUI: null };
-            pushOcppClient(ocppClient);
-            logger.info('OCPP Socket Server Connected to ' + req.url)
+            if (ws.protocol === 'logger') {
+                logger.info('OCPP Server Connected to Logger Socket: ' + req.url);
+                ws.on('close', () => {
+                    logger.info('Logger Socket ' + req.url + ' closed');
+                });
+                ws.on('error', (error) => {
+                    logger.error('Logger Socket Error: ' + error)
+                });
+            }
+            if (ws.protocol === 'ocpp1.6') {
+                let wsUI
+                wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
+                const ocppClient = { id: station._doc._id, doc: station._doc, ws: ws, url: req.url, ip: ip, wsUI: null };
+                pushOcppClient(ocppClient);
+                let uiMsg = 'OCPP Socket Server Connected to Client' + req.url
+                sendUISocketMessage(wsUI, uiMsg)
+                logger.info('OCPP Socket Server Connected to Client' + req.url)
+                ws.on('close', () => {
+                    wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
+                    uiMsg = 'OCPP Client ' + req.url + ' closed';
+                    sendUISocketMessage(wsUI, uiMsg)
+                    logger.info('OCPP Client ' + req.url + ' closed');
+                    popOcppClient(ocppClient);
+                });
+                ws.on('error', (error) => {
+                    wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
+                    uiMsg = JSON.stringify(error);
+                    sendUISocketMessage(wsUI, uiMsg)
+                    logger.error(error)
+                });
 
-            ws.on('close', () => {
-                ws.close();
-                logger.info('OCPP Client ' + req.url + ' closed');
-                popOcppClient(ocppClient);
-            });
-
-            ws.on('error', (error) => logger.error(error));
-
-            ws.on('message', (raw) => {
-                let msg;
-                if (Buffer.isBuffer(raw)) {
-                    msg = raw.toString();
+                ws.on('message', (raw) => {
+                    wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
+                    let msg;
+                    if (Buffer.isBuffer(raw)) {
+                        msg = raw.toString();
+                    }
+                    else {
+                        msg = raw;
+                    }
+                    uiMsg = 'Message Received to Server: ' + msg;
+                    sendUISocketMessage(wsUI, uiMsg)
                     logger.info('Message Received to Server: ' + msg);
-                }
-                else {
-                    msg = raw;
-                    logger.info('Message Received to Server: ' + msg);
-                }
-                ocppController.messageHandler(station, JSON.parse(msg), ocppClients);
-            });
+                    ocppController.messageHandler(station, JSON.parse(msg), ocppClients, wsUI);
+                });
+            }
         }
         catch (err) {
             logger.error(err)
@@ -154,5 +177,6 @@ module.exports = {
     ocppClients,
     cleanup,
     initiateOCPPServers,
-    reInitiateOCPPServers
+    reInitiateOCPPServers,
+    sendUISocketMessage
 }

@@ -6,6 +6,7 @@
 
 const { ChargingStationTransaction } = require('../../db/models/mdl-chargingStationTransaction');
 const logger = require('../../utils/logger');
+const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 
 function responseHandler(
     ws,
@@ -20,6 +21,8 @@ function responseHandler(
                 reject({ status: 400, message: err })
             }
             if (cptx.chargingStation.toString() !== station._doc._id.toString()) {
+                let uiMsg = 'This message does not correlate to the specific Chargepoint: ' + JSON.stringify(message)
+                sendUISocketMessage(wsUI, uiMsg)
                 logger.error('This message does not correlate to the specific Chargepoint: ' + JSON.stringify(message));
                 reject({ status: 400, message: 'This message does not correlate to the specific Chargepoint: ' + message })
             }
@@ -30,6 +33,8 @@ function responseHandler(
                     logger.error(_err);
                     reject({ status: 400, message: _err })
                 }
+                let uiMsg = 'Transaction Confirmation updated and saved: ' + JSON.stringify(cptx._doc)
+                sendUISocketMessage(wsUI, uiMsg)
                 logger.info('Transaction Confirmation updated and saved: ' + JSON.stringify(cptx._doc));
                 resolve({ status: 200, transaction: cptx, message: 'Transaction Confirmation updated and saved.' })
             })

@@ -31,7 +31,8 @@ const chargingStationSchema = new Schema({
         frequency: { type: Number }
     },
     activeTransaction: { type: Schema.Types.ObjectId },
-    authList: [{ idTag: { type: String }, expiryDate: { type: Date } }]
+    authList: [{ idTag: { type: String }, expiryDate: { type: Date } }],
+    chargingStatus: {type:String, enum:['Unavailable', 'Active', 'Inactive', 'Breakdown'], default: 'Unavailable'}
 
 }, { timestamps: true });
 

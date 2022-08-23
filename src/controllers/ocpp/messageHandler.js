@@ -4,8 +4,9 @@ const requestHandler = require("./requestHandler");
 const responseHandler = require("./responseHandler");
 const { VALID_ACTIONS, SERVER_INIT_ACTIONS, MESSAGE_TYPE } = require('./ocpp');
 const logger = require("../../utils/logger");
+const { sendUISocketMessage } = require("../../utils/ocpp/socketCommunication");
 
-function messageHandler(station, message, ocppClients, req, res, next) {
+function messageHandler(station, message, ocppClients, wsUI, req, res, next) {
     try {
         const ocppClient = ocppClients.find(e => {
             return e.id.toString() === station._doc._id.toString()
@@ -25,7 +26,7 @@ function messageHandler(station, message, ocppClients, req, res, next) {
                 case 'CALL':
                     if (isValidRequest) {
                         // handle requests from the server, e.g. SetChargingProfile
-                        requestHandler(ocppClient.ws, station, message, isServerRequest).then(resp => {
+                        requestHandler(ocppClient.ws, station, message, isServerRequest, wsUI).then(resp => {
                             if (res) res.status(resp.status).json({ resp });
                         }).catch(err => {
                             logger.error(err);
@@ -33,13 +34,14 @@ function messageHandler(station, message, ocppClients, req, res, next) {
                         })
                     }
                     else {
+                        sendUISocketMessage(wsUI, 'Invalid Request, check the Request Logs')
                         logger.error('Invalid Request, check the Request Logs')
                         if (res) res.status(503).json({ status: 503, message: 'Invalid Request, check the Request Logs' })
                     }
                     break;
                 case 'CALLRESULT':
                     // handle responses from the server, e.g. StartTransaction
-                    responseHandler(ocppClient.ws, station, message).then(resp => {
+                    responseHandler(ocppClient.ws, station, message, wsUI).then(resp => {
                         if (res) res.status(resp.status).json({ resp });
                     }).catch(err => {
                         logger.error(err);
@@ -51,12 +53,14 @@ function messageHandler(station, message, ocppClients, req, res, next) {
                     break
                 //errorHandler(ws, station, message,req, res, next)
                 default:
+                    sendUISocketMessage(wsUI, 'Unknown Message Type')
                     logger.warn('Unknown Message Type');
                     if (res) res.status(503).json({ status: 503, message: 'Unknown Message Type' })
                     break;
             }
         }
         else {
+            sendUISocketMessage(wsUI, 'OCPP Client is offline, and is not connected to the Network.')
             logger.info('OCPP Client is offline, and is not connected to the Network.')
             if (res) res.status(503).json({ status: 503, message: 'OCPP Client is offline, and is not connected to the Network.' })
         }

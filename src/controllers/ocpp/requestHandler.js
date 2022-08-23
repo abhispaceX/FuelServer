@@ -8,20 +8,22 @@ const moment = require('moment');
 const { createChargingStationTransaction } = require('../../services/srvc-ocpp');
 const { ChargingStation } = require('../../db/models/mdl-chargingStation');
 const logger = require('../../utils/logger');
+const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 
 function requestHandler(
     ws,
     station,
     message = [messageType, messageId, action, request],
-    isServerRequest
+    isServerRequest,
+    wsUI
 ) {
     return new Promise((resolve, reject) => {
         try {
             if (isServerRequest) {
-                sendServerRequest(ws, message, station, resolve, reject);
+                sendServerRequest(ws, message, station, wsUI, resolve, reject);
             }
             else {
-                sendConfirmationRequest(ws, message, station, resolve, reject);
+                sendConfirmationRequest(ws, message, station, wsUI, resolve, reject);
             }
         }
         catch (err) {
@@ -115,14 +117,16 @@ async function handleConfMessage(action, message, station) {
     return resp;
 }
 
-function sendConfirmationRequest(wsOCPPClient, message, station, cbres, cbrej) {
+function sendConfirmationRequest(wsOCPPClient, message, station, wsUI, cbres, cbrej) {
     try {
         let [messageType, messageId, action, payload] = message;
         handleConfMessage(action, message, station).then(resp => {
+            //sendUISocketMessage(wsUI, resp)
             wsOCPPClient.send(resp, (err) => {
                 if (err) cbrej({ status: 400, message: err });
                 else {
                     let message = action + ' Confirmation sent: ' + resp
+                    sendUISocketMessage(wsUI, JSON.stringify(message))
                     logger.info(message);
                     cbres({ status: 200, message: message });
                 }
@@ -134,14 +138,15 @@ function sendConfirmationRequest(wsOCPPClient, message, station, cbres, cbrej) {
     }
 }
 
-async function sendServerRequest(ws, req, station, cbres, cbrej) {
+async function sendServerRequest(ws, req, station, wsUI, cbres, cbrej) {
     try {
         let [messageType, messageId, action, payload] = req;
         let [confStatus, idToken] = await ConfStatusValidator(action, req, station);
-        createChargingStationTransaction(action, station._id.toString(), payload, idToken.expiryDate).then(async (tx) => {
+        createChargingStationTransaction(action, idToken, station._id.toString(), payload, idToken.expiryDate).then(async (tx) => {
             req[1] = tx.transaction._id.toString();
             let now = new Date()
             let resp = await handleServerRequestMessage(req, station);
+            //sendUISocketMessage(wsUI, resp);
             ws.send(resp, (err) => {
                 if (err) {
                     tx.status = 'Invalid';
@@ -152,6 +157,7 @@ async function sendServerRequest(ws, req, station, cbres, cbrej) {
                 }
                 else {
                     let message = action + ' Request sent to /v1.6J/' + station.providerName + '/' + station.boxSerialNumber + ' with the following payload: ' + resp
+                    sendUISocketMessage(wsUI, message)
                     logger.info(message);
                     cbres({ status: 200, message: message, transaction: tx });
                 }

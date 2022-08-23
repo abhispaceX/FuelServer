@@ -62,25 +62,34 @@ function updateChargingStationAuthList(req, res, next) {
     }
 }
 
-async function createChargingStationTransaction(action, chargingStationId, payload, expirationTime) {
+async function createChargingStationTransaction(action, idTag, chargingStationId, payload, expirationTime) {
     return new Promise((resolve, reject) => {
         ChargingStationTransaction.create({
             transactionAction: action,
             chargingStation: chargingStationId,
+            idTag: idTag,
             initiationDate: moment.utc().format(),
             expiryDate: expirationTime,
             payload: JSON.stringify(payload),
         }).then(tx => {
-            tx.save((err, saveStatus) => {
+            tx.save((err, saveStatustx) => {
                 if (err) {
                     reject({ transaction: null, err: err | null, status: null })
                 }
                 else {
-                    resolve({ transaction: tx, err: null, status: saveStatus })
+                    ChargingStation.findById(chargingStationId).then(cs => {
+                        cs.activeTransaction = tx._id;
+                        cs.save((err, saveStatuscs) => {
+                            if (err) {
+                                reject({ transaction: null, chargingStation: null, err: err, status: 400 })
+                            }
+                            resolve({ transaction: saveStatustx, chargingStation: saveStatuscs, err: null, status: 200 })
+                        })
+                    })
                 }
             });
         }).catch((err) => {
-            reject({ transaction: null, err: err | null, status: null })
+            reject({ transaction: null, chargingStation: null, err: err, status: 500 })
         })
     })
 }

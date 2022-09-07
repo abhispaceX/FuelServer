@@ -32,7 +32,7 @@ function requestHandler(
     })
 };
 
-function handleServerRequestMessage([messageType, messageId, action, payload], station) {
+async function handleServerRequestMessage([messageType, messageId, action, payload], station) {
     let modreq = [messageType, `"` + messageId + `"`, `"` + action + `"`, JSON.stringify(payload)];
     return '[' + modreq.toString() + ']';
 }
@@ -71,9 +71,9 @@ async function handleConfMessage(action, message, station) {
     }
     else if (action === 'BootNotification') {
         let confStatus = () => {
-            if(station.boxSerialNumber === message[3].boxSerialNumber) return 'Accepted'
+            if (station.boxSerialNumber === message[3].boxSerialNumber) return 'Accepted'
             else return 'Accepted' //'Rejected'
-        } 
+        }
         conf.push(JSON.stringify({ "status": confStatus(), "currentTime": currentTime, "interval": 60 }));
     }
     else if (action === 'Heartbeat') {
@@ -92,10 +92,12 @@ async function handleConfMessage(action, message, station) {
         conf.push(JSON.stringify({}));
     }
     else if (action === 'StartTransaction') {
-        let tid = message[3].reservationId | 1;
+        let expirationTime = expiryDate().toUTCString();
+        let csResp = await createChargingStationTransaction(action, message[3].idTag, station._id.toString(), message[3], expirationTime)
+        let tid = csResp.session.transactionId.toString();
         conf.push(JSON.stringify(
             {
-                "idTagInfo": { "expiryDate": expiryDate(), "parentIdTag": message[3].idTag, "status": authStatus[0] },
+                "idTagInfo": { "expiryDate": csResp.session.idTag.expiryDate.toString(), "parentIdTag": csResp.session.idTag.parentIdTag, "status": authStatus[0] },
                 "transactionId": tid
             }
         ));
@@ -104,9 +106,11 @@ async function handleConfMessage(action, message, station) {
         conf.push(JSON.stringify({}));
     }
     else if (action === 'StopTransaction') {
+        let expirationTime = expiryDate();
+        let csResp = await createChargingStationTransaction(action, message[3].idTag, station._id.toString(), message[3], expirationTime)
         conf.push(JSON.stringify(
             {
-                "idTagInfo": { "expiryDate": expiryDate(), "parentIdTag": message[3].idTag, "status": authStatus[0] },
+                "idTagInfo": { "expiryDate": csResp.session.idTag.expiryDate, "parentIdTag": csResp.session.idTag.parentIdTag, "status": authStatus[0] },
             }
         ));
     }
@@ -126,7 +130,7 @@ function sendConfirmationRequest(wsOCPPClient, message, station, wsUI, cbres, cb
                 if (err) cbrej({ status: 400, message: err });
                 else {
                     let message = action + ' Confirmation sent: ' + resp
-                    sendUISocketMessage(wsUI, JSON.stringify(message))
+                    sendUISocketMessage(wsUI, message)
                     logger.info(message);
                     cbres({ status: 200, message: message });
                 }
@@ -144,22 +148,28 @@ async function sendServerRequest(ws, req, station, wsUI, cbres, cbrej) {
         let [confStatus, idToken] = await ConfStatusValidator(action, req, station);
         createChargingStationTransaction(action, idToken, station._id.toString(), payload, idToken.expiryDate).then(async (tx) => {
             req[1] = tx.transaction._id.toString();
-            let now = new Date()
-            let resp = await handleServerRequestMessage(req, station);
+            let resp;
+            if (tx.transaction.transactionAction === 'RemoteStoptransaction' && tx.session) {
+                req[3] = { transaction: tx.session.transactionId }
+                resp = await handleServerRequestMessage(req, station);
+            }
+            else {
+                resp = await handleServerRequestMessage(req, station);
+            }
             //sendUISocketMessage(wsUI, resp);
             ws.send(resp, (err) => {
                 if (err) {
                     tx.status = 'Invalid';
-                    tx.idTag = {expiryDate: moment.utc().format()};
-                    tx.save((err, saveStatus) => {
-                        cbrej({ status: 400, message: err, transaction: tx });
+                    tx.transaction.idTag = { expiryDate: moment.utc().format() };
+                    tx.transaction.save((err, saveStatus) => {
+                        cbrej({ status: 400, message: err, transaction: tx.transaction });
                     });
                 }
                 else {
                     let message = action + ' Request sent to /v1.6J/' + station.providerName + '/' + station.boxSerialNumber + ' with the following payload: ' + resp
                     sendUISocketMessage(wsUI, message)
                     logger.info(message);
-                    cbres({ status: 200, message: message, transaction: tx });
+                    cbres({ status: 200, message: message, transaction: tx.transaction });
                 }
             });
         });

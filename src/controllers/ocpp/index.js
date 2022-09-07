@@ -32,25 +32,41 @@ function initiateOCPPServers() {
         logger.error(err);
     });
     ChargingStation.watch().on('change', change => {
-        logger.info('Reinitiating ocpp servers...');
-        let wssKeys = Object.keys(wsDict);
-        cleanup().then(() => {
-            wssKeys.forEach((key, index) => {
-                wsDict[key].clients.forEach((socket) => {
-                    socket.close();
-                });
-                setTimeout(() => {
-                    // Second sweep, hard close
-                    // for everyone who's left
-                    wsDict[key].clients.forEach((socket) => {
-                        if ([socket.OPEN, socket.CLOSING].includes(socket.readyState)) {
-                            socket.terminate();
-                        }
-                    });
-                }, 10000);
+        if (change.operationType === 'insert') {
+            Device.findById(change.fullDocument.deviceId).then(device => {
+                let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + change.fullDocument.boxSerialNumber, change.fullDocument, device, pushOcppClient, popOcppClient);
+                let name = '/ocpp/v1.6J/' + device.providerName + '/' + change.fullDocument.boxSerialNumber;
+                wsDict[name] = wss;
+                logger.info('Available Socket Connections: ' + name)
+            }).catch(err => {
+                logger.error(err);
             });
-            reInitiateOCPPServers();
-        })
+        }
+        else if (change.operationType === 'update') {
+            logger.info('ChargingStation ' + change.documentKey._id.toString() + ' was updated: ' + JSON.stringify(change.updateDescription))
+        }
+        else {
+            return;
+            // logger.info('Reinitiating ocpp servers...');
+            // let wssKeys = Object.keys(wsDict);
+            // cleanup().then(() => {
+            //     wssKeys.forEach((key, index) => {
+            //         wsDict[key].clients.forEach((socket) => {
+            //             socket.close();
+            //         });
+            //         setTimeout(() => {
+            //             // Second sweep, hard close
+            //             // for everyone who's left
+            //             wsDict[key].clients.forEach((socket) => {
+            //                 if ([socket.OPEN, socket.CLOSING].includes(socket.readyState)) {
+            //                     socket.terminate();
+            //                 }
+            //             });
+            //         }, 10000);
+            //     });
+            //     reInitiateOCPPServers();
+            // })
+        }
     })
 }
 

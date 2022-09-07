@@ -46,7 +46,7 @@ chargingStationSchema.methods.isAuth = function (action, idTag, resolve, reject)
                         resolve(['Accepted', e])
                         return false
                     }
-                    else if (e.expiryDate > new Date() / 1000) {
+                    else if (e.expiryDate < new Date() / 1000) {
                         logger.info('Auth Status for ' + action + ' request: Expired');
                         resolve(['Expired', e])
                         return true
@@ -71,6 +71,22 @@ chargingStationSchema.methods.isAuth = function (action, idTag, resolve, reject)
                     return true
                 }
             })
+        }
+        else if (e.idTag === '*') {
+            if (e.expiryDate > new Date() / 1000) {
+                logger.info('Auth Status for ' + action + ' request: Accepted');
+                resolve(['Accepted', e])
+                return false
+            }
+            else if (e.expiryDate < new Date() / 1000) {
+                logger.info('Auth Status for ' + action + ' request: Expired');
+                resolve(['Expired', e])
+                return true
+            }
+            else {
+                logger.info('Auth Status for ' + action + ' request: Invalid');
+                return true
+            }
         }
         else {
             logger.info('Auth Status for ' + action + ' request: Invalid');

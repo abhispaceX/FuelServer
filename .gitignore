@@ -9,6 +9,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-er ror.log*
 .clinic
+logs
 /logs
 logs/combined.log
 logs/memory.log

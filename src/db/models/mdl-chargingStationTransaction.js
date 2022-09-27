@@ -5,7 +5,7 @@ const chargingStationTransactionSchema = new Schema({
     transactionAction: {type: String, required: true},
     chargingStation: {type: Schema.Types.ObjectId, ref: 'ChargingStation'},
     idTag: {type: String},
-    initiationDate: {type: Schema.Types.Date},
+    initiationDate: {type: Schema.Types.Number},
     expiryDate: {type: Schema.Types.Date},
     status: {type: String},
     payload: {type: String},

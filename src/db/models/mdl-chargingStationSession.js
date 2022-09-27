@@ -6,7 +6,7 @@ const chargingStationSessionSchema = new Schema({
     startTransaction: {type: Schema.Types.ObjectId, required: true},
     stopTransaction: {type: Schema.Types.ObjectId},
     idTag: {type: String},
-    initiationDate: {type: Schema.Types.Date},
+    initiationDate: {type: Schema.Types.Number},
     expiryDate: {type: Schema.Types.Date},
     status: {type: String, enum: ['open', 'closed', 'remote']},
 }, { timestamps: true });

@@ -7,7 +7,8 @@ function createChargingStation(req, res, next) {
     ChargingStation.create(req.body)
         .then(cp => {
             res.status(200).json({ CP: cp, err: err, status: saveStatus })
-        }).catch((err) => {
+        })
+        .catch((err) => {
             res.status(400).json({ CP: null, err: err | null, status: 400 })
         })
 }
@@ -63,7 +64,7 @@ async function createChargingStationTransaction(action, idTag, chargingStationId
             transactionAction: action,
             chargingStation: chargingStationId,
             idTag: idTag,
-            initiationDate: moment.utc().format(),
+            initiationDate: moment().unix(),
             expiryDate: expirationTime,
             payload: JSON.stringify(payload),
         }).then(tx => {
@@ -110,7 +111,7 @@ async function createChargeSession(tx) {
                 chargingStation: chargingStationId,
                 startTransaction: tx._id,
                 idTag: tx.idTag,
-                initiationDate: moment.utc().format(),
+                initiationDate: moment().unix(),
                 expiryDate: tx.expiryDate,
                 status: status
             }).then(css => {
@@ -128,20 +129,20 @@ async function createChargeSession(tx) {
                             chargingStation: tx.chargingStation,
                             startTransaction: tx._id,
                             idTag: tx.idTag,
-                            initiationDate: moment.utc().format(),
+                            initiationDate: moment().unix(),
                             expiryDate: tx.expiryDate,
                             status: status,
                         }).then(newCss => {
-                            resolve({ session: css, transactionId: newCss._id, idTag: { parentIdTag: newCss.idTag, expiryDate: newCss.expiryDate, message: 'ChargingStationSession for StartTransaction Created.' } })
+                            resolve({ session: css, transactionId: newCss.initiationDate, idTag: { parentIdTag: newCss.idTag, expiryDate: newCss.expiryDate, message: 'ChargingStationSession for StartTransaction Created.' } })
                         }).catch(err => {
                             reject({ session: null, transactionId: null, idTag: null, message: 'ChargingStationSession for StartTransaction was not created due to an error: ' + err })
                         })
                     }
                     else if (css.length === 1) {
-                        resolve({ session: css[0], transactionId: css[0]._id, idTag: { parentIdTag: css[0].idTag, expiryDate: css[0].expiryDate }, message: 'ChargingStationSession for StartTransaction Created.' })
+                        resolve({ session: css[0], transactionId: css[0].initiationDate, idTag: { parentIdTag: css[0].idTag, expiryDate: css[0].expiryDate }, message: 'ChargingStationSession for StartTransaction Created.' })
                     }
                     else {
-                        reject({ session: null, transactionId: null, idTag: null, message: 'Multiple ChargingStationSession for StartTransaction with remote status. Please Review DB.' })
+                        resolve({ session: null, transactionId: null, idTag: null, message: 'Multiple ChargingStationSession for StartTransaction with remote status. Please Review DB.' })
                     }
                 }).catch(err => {
                     reject({ session: null, transactionId: null, idTag: null, message: 'Find Operation Error when Looking for ChargingStationSession: ' + err })
@@ -153,11 +154,11 @@ async function createChargeSession(tx) {
                     css[0].stopTransaction = tx._id;
                     css[0].status = 'closed'
                     css[0].save((err, saveStatus) => {
-                        resolve({ session: css[0], transactionId: css[0]._id, idTag: { parentIdTag: css[0].idTag, expiryDate: css[0].expiryDate, message: 'ChargeStationSession updated for the StopTransaction Request.' }})
+                        resolve({ session: css[0], transactionId: css[0].initiationDate, idTag: { parentIdTag: css[0].idTag, expiryDate: css[0].expiryDate, message: 'ChargeStationSession updated for the StopTransaction Request.' } })
                     })
                 }
                 else {
-                    reject({ session: null, transactionId: null, idTag: null, message: 'Multiple or No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.' })
+                    resolve({ session: null, transactionId: null, idTag: null, message: 'Multiple or No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.' })
                 }
             }).catch(err => {
                 reject({ session: null, transactionId: null, idTag: null, message: 'Find Operation Error when Looking for ChargingStationSession: ' + err })

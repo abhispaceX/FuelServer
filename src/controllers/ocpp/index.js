@@ -101,14 +101,14 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                     logger.error('Logger Socket Error: ' + error)
                 });
             }
-            if (ws.protocol === 'ocpp1.6') {
+            if (ws.protocol === 'ocpp1.6' || ws.protocol === '') {
                 let wsUI
                 wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
                 const ocppClient = { id: station._doc._id, doc: station._doc, ws: ws, url: req.url, ip: ip, wsUI: null };
                 pushOcppClient(ocppClient);
-                let uiMsg = 'OCPP Socket Server Connected to Client' + req.url
+                let uiMsg = 'OCPP Socket Server Connected to Client ' + req.url
                 sendUISocketMessage(wsUI, uiMsg)
-                logger.info('OCPP Socket Server Connected to Client' + req.url)
+                logger.info('OCPP Socket Server Connected to Client ' + req.url)
                 ws.on('close', () => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
                     uiMsg = 'OCPP Client ' + req.url + ' closed';

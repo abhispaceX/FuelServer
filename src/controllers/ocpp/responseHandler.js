@@ -11,7 +11,8 @@ const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 function responseHandler(
     ws,
     station,
-    message
+    message,
+    wsUI
 ) {
     return new Promise((resolve, reject) => {
         let [messageType, mid, confPayload] = message;

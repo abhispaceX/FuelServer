@@ -4,6 +4,7 @@ const ocppService = require('../services/srvc-ocpp');
 const ocppController = require('../controllers/ocpp/messageHandler.js')
 const { VALID_ACTIONS } = require('../controllers/ocpp/ocpp');
 const { ocppClients } = require('../controllers/ocpp');
+const WebSocket = require('ws');
 const logger = require('../utils/logger');
 router.post('/create/chargingstation', (req, res, next) => {
     ocppService.createChargingStation(req, res, next);
@@ -25,8 +26,8 @@ router.post('/chargingstation/:ocppAction/:chargingStationId', (req, res, next) 
     try {
         if (req.ocppAction && req.chargingStation) {
             let message = [2, null, req.ocppAction, req.body];
-            const wsUI = new WebSocket('ws://localhost:3081/' + station._id + '/logs');
-            ocppController.messageHandler(req.chargingStation, message, ocppClients, wsUI, req, res, next);
+            // const wsUI = new WebSocket('ws://fuel.wavefuel.in:3081/' + station._id + '/logs');
+            ocppController.messageHandler(req.chargingStation, message, ocppClients, null, req, res, next);
         }
         else res.status(400).send('Invalid URL, check Action and Charging Station ID');
     }
@@ -56,16 +57,23 @@ router.param("ocppAction", (req, res, next, action) => {
 })
 
 router.param("chargingStationId", (req, res, next, chargingStationId) => {
-    ChargingStation.find({ _id: chargingStationId }, (err, cp) => {
-        if (err) {
-            logger.error(err);
-            next();
-        }
-        else {
-            req.chargingStation = cp[0];
-            next();
-        }
-    })
+    try {
+
+        ChargingStation.find({ boxSerialNumber: chargingStationId }, (err, docs) => {
+            if (err) {
+                logger.error(err);
+                next();
+            }
+            else {
+                req.chargingStation = docs[0];
+                next();
+            }
+        })
+    }
+    catch (err) {
+        logger.error(err);
+        next();
+    }
 })
 
 module.exports = router

@@ -92,9 +92,9 @@ async function handleConfMessage(action, message, station) {
         conf.push(JSON.stringify({}));
     }
     else if (action === 'StartTransaction') {
-        let expirationTime = expiryDate().toUTCString();
+        let expirationTime = expiryDate();
         let csResp = await createChargingStationTransaction(action, message[3].idTag, station._id.toString(), message[3], expirationTime)
-        let tid = csResp.session.transactionId.toString();
+        let tid = csResp.session.transactionId
         conf.push(JSON.stringify(
             {
                 "idTagInfo": { "expiryDate": csResp.session.idTag.expiryDate.toString(), "parentIdTag": csResp.session.idTag.parentIdTag, "status": authStatus[0] },
@@ -110,7 +110,7 @@ async function handleConfMessage(action, message, station) {
         let csResp = await createChargingStationTransaction(action, message[3].idTag, station._id.toString(), message[3], expirationTime)
         conf.push(JSON.stringify(
             {
-                "idTagInfo": { "expiryDate": csResp.session.idTag.expiryDate, "parentIdTag": csResp.session.idTag.parentIdTag, "status": authStatus[0] },
+                "idTagInfo": { "expiryDate": csResp.session.idTag.expiryDate.toString(), "parentIdTag": csResp.session.idTag.parentIdTag, "status": authStatus[0] },
             }
         ));
     }
@@ -146,7 +146,7 @@ async function sendServerRequest(ws, req, station, wsUI, cbres, cbrej) {
     try {
         let [messageType, messageId, action, payload] = req;
         let [confStatus, idToken] = await ConfStatusValidator(action, req, station);
-        createChargingStationTransaction(action, idToken, station._id.toString(), payload, idToken.expiryDate).then(async (tx) => {
+        createChargingStationTransaction(action, idToken.idTag, station._id.toString(), payload, idToken.expiryDate).then(async (tx) => {
             req[1] = tx.transaction._id.toString();
             let resp;
             if (tx.transaction.transactionAction === 'RemoteStoptransaction' && tx.session) {
@@ -160,13 +160,13 @@ async function sendServerRequest(ws, req, station, wsUI, cbres, cbrej) {
             ws.send(resp, (err) => {
                 if (err) {
                     tx.status = 'Invalid';
-                    tx.transaction.idTag = { expiryDate: moment.utc().format() };
+                    tx.transaction.idTag = '{ expiryDate:' + moment.utc().format() + ' }';
                     tx.transaction.save((err, saveStatus) => {
                         cbrej({ status: 400, message: err, transaction: tx.transaction });
                     });
                 }
                 else {
-                    let message = action + ' Request sent to /v1.6J/' + station.providerName + '/' + station.boxSerialNumber + ' with the following payload: ' + resp
+                    let message = action + ' Request sent to + /' + station.boxSerialNumber + ' with the following payload: ' + resp
                     sendUISocketMessage(wsUI, message)
                     logger.info(message);
                     cbres({ status: 200, message: message, transaction: tx.transaction });

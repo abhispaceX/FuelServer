@@ -62,11 +62,13 @@ let socketServer = server.listen(process.env.OCPPPORT | 3080, () => {
 socketServer.on('upgrade', function upgrade(request, socket, head) {
     let pathname = url.parse(request.url).pathname;
     let pathnames = Object.keys(ocpp.wsDict);
+    logger.info(pathname + ' is trying to connect to the server.');
     if (pathnames.includes(pathname)) {
         ocpp.wsDict[pathname].handleUpgrade(request, socket, head, function done(ws) {
             ocpp.wsDict[pathname].emit('connection', ws, request);
         });
-    } else {
+    }
+    else {
         socket.destroy();
     }
 });

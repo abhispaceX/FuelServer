@@ -172,6 +172,8 @@ async function sendServerRequest(ws, req, station, wsUI, cbres, cbrej) {
                     cbres({ status: 200, message: message, transaction: tx.transaction });
                 }
             });
+        }).catch(err => {
+            console.log(err);
         });
     }
     catch (err) {

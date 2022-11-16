@@ -163,7 +163,7 @@ async function createChargeSession(tx) {
             }
             else if (tx.transactionAction === 'RemoteStopTransaction' || tx.transactionAction === 'StopTransaction') {
                 let payload = JSON.parse(tx.payload);
-                ChargingStationSession.find({ chargingStation: tx.chargingStation, status: 'open', initiationDate: JSON.parse(tx.payload).transactionId }).then(css => {
+                ChargingStationSession.find({ chargingStation: tx.chargingStation, status: 'open', initiationDate: payload.transactionId }).then(css => {
                     if (css.length === 0) { 
                         resolve({ session: null, transactionId: null, idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.' })
                     }

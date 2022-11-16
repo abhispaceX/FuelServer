@@ -7,6 +7,11 @@ const myFormat = printf(({ level, timestamp, message }) => {
     return `[${level}] - ${timestamp}: ${message}`;
 });
 
+// var getLabel = function (callingModule) {
+//     var parts = callingModule.filename.split('/');
+//     return parts[parts.length - 2] + '/' + parts.pop();
+// };
+
 const logger = winston.createLogger({
     level: 'info',
     defaultMeta: { default: null },
@@ -68,5 +73,6 @@ if (process.env.NODE_ENV === 'production') {
         )
     )
 }
+
 
 module.exports = logger;

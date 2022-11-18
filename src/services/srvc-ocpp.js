@@ -165,6 +165,7 @@ async function createChargeSession(tx) {
                 let payload = JSON.parse(tx.payload);
                 ChargingStationSession.find({ chargingStation: tx.chargingStation, status: 'open', initiationDate: payload.transactionId }).then(css => {
                     if (css.length === 0) { 
+                        logger.info("Charging Stations has no relevant Start Transaction for Station: " + tx.chargingStation);
                         resolve({ session: null, transactionId: null, idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.' })
                     }
                     if (css.length === 1) {
@@ -172,19 +173,27 @@ async function createChargeSession(tx) {
                         css[0].stopTransaction = tx._id;
                         css[0].status = 'closed'
                         css[0].save((err, saveStatus) => {
+                            if (err) {
+                                logger.error('Multiple Charging Stations Sessions detected for station:' + tx.chargingStation + '; Could not save close status: ' + err);
+                            }
+                            logger.info("Charging Stations Sessions, Session Closed Successfully: " + e.id + ", for Station:" + tx.chargingStation);
                             resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.' })
                         })
                     }
                     else {
-                        css.forEach(e => {
-                            let expDate = new Date(e.expiryDate)
-                            e.stopTransaction = tx._id;
-                            e.status = 'closed';
-                            e.save((err, saveStatus) => {
-                                console.log({ session: e, transactionId: Number(e.initiationDate), idTag: { parentIdTag: e.idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.' })
+                        if (css.length > 1) {
+                            css.forEach(e => {
+                                e.stopTransaction = tx._id;
+                                e.status = 'closed'
+                                e.save((err, saveStatus) => {
+                                    if (err) {
+                                        logger.error('Multiple Charging Stations Sessions detected for station:' + tx.chargingStation + '; Could not save close status: ' + err);
+                                    }
+                                    logger.info("Multiple Charging Stations Sessions detected, Session Closed: " + e.id + ", for Station:" + tx.chargingStation);
+                                })
                             })
-                        })
-                        resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'Multiple ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.' })
+                        }
+                        resolve({ session: null, transactionId: null, idTag: null, message: 'Multiple or No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.' })
                     }
                 }).catch(err => {
                     reject({ session: null, transactionId: null, idTag: null, message: 'Find Operation Error when Looking for ChargingStationSession: ' + err })

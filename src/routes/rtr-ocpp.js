@@ -24,10 +24,10 @@ router.get('/read/chargingstation/all', (req, res, next) => {
 
 router.post('/chargingstation/:ocppAction/:chargingStationId', (req, res, next) => {
     try {
-        if (req.ocppAction && req.chargingStation) {
+        if (req.ocppAction && req.chargingStationId) {
             let message = [2, null, req.ocppAction, req.body];
-            // const wsUI = new WebSocket('ws://fuel.wavefuel.in:3081/' + station._id + '/logs');
-            ocppController.messageHandler(req.chargingStation, message, ocppClients, null, req, res, next);
+            const wsUI = new WebSocket('ws://fuel.wavefuel.in:3081/' + station._id + '/logs');
+            ocppController.messageHandler(req.chargingStation, message, ocppClients, wsUI, req, res, next);
         }
         else res.status(400).send('Invalid URL, check Action and Charging Station ID');
     }

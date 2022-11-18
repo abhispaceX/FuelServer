@@ -159,6 +159,7 @@ async function sendServerRequest(ws, req, station, wsUI, cbres, cbrej) {
             //sendUISocketMessage(wsUI, resp);
             ws.send(resp, (err) => {
                 if (err) {
+                    logger.error('Websocket Error: ' + err);
                     tx.status = 'Invalid';
                     tx.transaction.idTag = '{ expiryDate:' + moment.utc().format() + ' }';
                     tx.transaction.save((err, saveStatus) => {

@@ -7,6 +7,7 @@
 const moment = require('moment');
 const { createChargingStationTransaction } = require('../../services/srvc-ocpp');
 const { ChargingStation } = require('../../db/models/mdl-chargingStation');
+const { ChargingStationSession } = require('../../db/models/mdl-chargingStationSession');
 const logger = require('../../utils/logger');
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 
@@ -80,6 +81,12 @@ async function handleConfMessage(action, message, station) {
         conf.push(JSON.stringify({ "currentTime": currentTime }));
     }
     else if (action === 'MeterValues') {
+        if(message[3].transactionId) {
+            ChargingStationSession.updateOne({initiationDate: message[3].transactionId}, {recentMeterValue: message[3].meterValue[0].sampledValue}, (err, status) => {
+                if(err) logger.error(err);
+                logger.info('Charging Station ' + station.boxSerialNumber + ' Session Meter Value was updated with: ' + message[3].meterValue[0].sampledValue);    
+            })
+        }
         conf.push(JSON.stringify({}));
     }
     else if (action === 'DataTransfer') {
@@ -103,6 +110,10 @@ async function handleConfMessage(action, message, station) {
         ));
     }
     else if (action === 'StatusNotification') {
+        ChargingStation.updateOne({_id: station._id}, {statusNotification: message[3].status}, (err, status) => {
+            if(err) logger.error(err);
+            logger.info('Charging Station ' + station.boxSerialNumber + ' status updated to ' + message[3].status);
+        });
         conf.push(JSON.stringify({}));
     }
     else if (action === 'StopTransaction') {

@@ -17,7 +17,7 @@ const chargingStationSchema = new Schema({
     outputType: { type: String, enum: ['ac', 'dc'] },
     outputWattCategory: { type: String, enum: ['3.3', '7.2', '15', '22', '30', '60'] },
     pricingPolicy: { price: { type: Number }, unit: { type: String, enum: ['INR', 'USD'] } },
-    activeStatusCode: { type: Number, min: 1000, max: 1015 },
+    statusNotification: { type: String, enum: ['Available', 'Preparing', 'Charging', 'SuspendedEVSE', 'SuspendedEV', 'Finishing', 'Reserved', 'Unavailable', 'Faulted'], default: 'Unavailable' },
     firmwareVersion: { type: String },
     configurationKey: [{
         key: { type: String },

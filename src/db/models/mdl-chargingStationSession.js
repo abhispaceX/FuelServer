@@ -8,6 +8,7 @@ const chargingStationSessionSchema = new Schema({
     idTag: {type: String},
     initiationDate: {type: Schema.Types.Number},
     expiryDate: {type: Schema.Types.Date},
+    recentMeterValue: {type: Schema.Types.Mixed},
     status: {type: String, enum: ['open', 'closed', 'remote']},
 }, { timestamps: true });
 

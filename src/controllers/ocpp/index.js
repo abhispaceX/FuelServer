@@ -3,51 +3,52 @@
 const WebSocket = require('ws');
 const util = require('util');
 const { ChargingStation } = require('../../db/models/mdl-chargingStation');
-global.wsDict = {};
+global.wssDict = {};
 global.ocppClients = [];  // for cleanup only
 const port = process.env.OCPPPORT | 3080
 const setTimeoutPromise = util.promisify(setTimeout);
 
 const ocppController = require('./messageHandler.js');
 const logger = require('../../utils/logger');
+const serverLogger = logger();
 const { Device } = require('../../db/models/mdl-device');
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 
 function initiateOCPPServers() {
     ChargingStation.find({}).then(cps => {
-        logger.info('Available ChargingStation: ');
+        serverLogger.info('Available ChargingStation: ');
         if (cps.length > 0) {
             cps.forEach((e, i, arr) => {
                 Device.findById(e.deviceId).then(device => {
-                    let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber, e, device, pushOcppClient, popOcppClient);
-                    let name = '/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber;
-                    wsDict[name] = wss;
-                    logger.info('Available Socket Connections: ' + name)
+                    let wss = spawnClient('/ocpp/' + device.providerName + '/' + e.boxSerialNumber, e, device, pushOcppClient, popOcppClient);
+                    let name = '/ocpp/' + device.providerName + '/' + e.boxSerialNumber;
+                    wssDict[name] = wss;
+                    serverLogger.info('Available Socket Connections: ' + name)
                 }).catch(err => {
-                    logger.error(err);
+                    serverLogger.error(err);
                 });
             });
         }
     }).catch(err => {
-        logger.error(err);
+        serverLogger.error(err);
     });
     ChargingStation.watch().on('change', change => {
         if (change.operationType === 'insert') {
             Device.findById(change.fullDocument.deviceId).then(device => {
                 let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + change.fullDocument.boxSerialNumber, change.fullDocument, device, pushOcppClient, popOcppClient);
                 let name = '/ocpp/v1.6J/' + device.providerName + '/' + change.fullDocument.boxSerialNumber;
-                wsDict[name] = wss;
-                logger.info('Available Socket Connections: ' + name)
+                wssDict[name] = wss;
+                serverLogger.info('Available Socket Connections: ' + name)
             }).catch(err => {
-                logger.error(err);
+                serverLogger.error(err);
             });
         }
         else if (change.operationType === 'update') {
-            logger.info('ChargingStation ' + change.documentKey._id.toString() + ' was updated: ' + JSON.stringify(change.updateDescription))
+            serverLogger.info('ChargingStation ' + change.documentKey._id.toString() + ' was updated: ' + JSON.stringify(change.updateDescription))
         }
         else {
             return;
-            // logger.info('Reinitiating ocpp servers...');
+            // serverLogger.info('Reinitiating ocpp servers...');
             // let wssKeys = Object.keys(wsDict);
             // cleanup().then(() => {
             //     wssKeys.forEach((key, index) => {
@@ -71,7 +72,7 @@ function initiateOCPPServers() {
 }
 
 function reInitiateOCPPServers() {
-    wsDict = {};
+    wssDict = {};
     ocppClients = [];  // for cleanup only
     initiateOCPPServers();
 }
@@ -86,75 +87,125 @@ function popOcppClient(ocppClient) {
     });
 }
 
+function findOccpClient(station) {
+    return ocppClients.find(e => {
+        return e.id.toString() === station._doc._id.toString()
+    });
+}
+
+function setOccpClientState(station, state) {
+    ocppClients.forEach((e) => {
+        if(e.id.toString() === station._doc._id.toString()) {
+            e.isAlive = state;
+        }
+    })
+}
+
 function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
     const wss = new WebSocket.Server({ noServer: true });
+    const _logger = logger(device.providerName + '/' + device.deviceName)
     wss.on('connection', (ws, req) => {
         try {
             let wsUI;
             const ip = req.socket.remoteAddress;
+            ws.isAlive = true;
             if (ws.protocol === 'logger') {
-                logger.info('OCPP Server Connected to Logger Socket: ' + req.url);
+                serverLogger.info('OCPP Server Connected to Logger Socket: ' + req.url);
+                _logger.info('OCPP Server Connected to Logger Socket: ' + req.url);
                 ws.on('close', () => {
-                    logger.info('Logger Socket ' + req.url + ' closed');
+                    serverLogger.info('Logger Socket ' + req.url + ' closed');
+                    _logger.info('Logger Socket ' + req.url + ' closed');
                 });
                 ws.on('error', (error) => {
-                    logger.error('Logger Socket Error: ' + error)
+                    serverLogger.error('Logger Socket Error: ' + error)
+                    _logger.error('Logger Socket Error: ' + error)
                 });
             }
             if (ws.protocol === 'ocpp1.6' || ws.protocol === '') {
                 let wsUI
                 wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
-                const ocppClient = { id: station._doc._id, doc: station._doc, ws: ws, url: req.url, ip: ip, wsUI: null };
+                const ocppClient = { id: station._doc._id, doc: station._doc, ws: ws, url: req.url, ip: ip, wsUI: null, isAlive: true };
                 pushOcppClient(ocppClient);
-                let uiMsg = 'OCPP Socket Server Connected to Client ' + req.url
+                let uiMsg = 'OCPP Socket Server Connected to                                          ' + req.url
                 sendUISocketMessage(wsUI, uiMsg)
-                logger.info('OCPP Socket Server Connected to Client ' + req.url)
+                serverLogger.info('OCPP Socket Server Connected to Client ' + req.url)
+                _logger.info('OCPP Socket Server Connected to Client ' + req.url)
+                ws.on('pong', () => {
+                    ws.isAlive = true;
+                    setOccpClientState(station, true);
+                    serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
+                });
                 ws.on('close', () => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
                     uiMsg = 'OCPP Client ' + req.url + ' closed';
                     sendUISocketMessage(wsUI, uiMsg)
-                    logger.info('OCPP Client ' + req.url + ' closed');
+                    serverLogger.info('OCPP Client ' + req.url + ' closed');
+                    _logger.info('OCPP Client ' + req.url + ' closed');
                     popOcppClient(ocppClient);
+                    setOccpClientState(station, false);
+                    ws.terminate();
                 });
                 ws.on('error', (error) => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
                     uiMsg = JSON.stringify(error);
                     sendUISocketMessage(wsUI, uiMsg)
-                    logger.error(error)
+                    serverLogger.error(error)
+                    _logger.error(error)
+                    ws.close();
                 });
-
                 ws.on('message', (raw) => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
-                    let msg;
-                    if (Buffer.isBuffer(raw)) {
-                        msg = raw.toString();
+                    if(ws.isAlive === true) {
+                        let msg;
+                        if (Buffer.isBuffer(raw)) {
+                            msg = raw.toString();
+                        }
+                        else {
+                            msg = raw;
+                        }
+                        uiMsg = 'Message Received to Server: ' + msg;
+                        sendUISocketMessage(wsUI, uiMsg)
+                        _logger.info('Message Received to Server: ' + msg);
+                        ocppController.messageHandler(device, station, JSON.parse(msg), ocppClients, wsUI);
                     }
                     else {
-                        msg = raw;
+                        serverLogger.error('Websocket is supposed to be offline, message request is invalid. Closing Socket Connection');
+                        ws.close();
                     }
-                    uiMsg = 'Message Received to Server: ' + msg;
-                    sendUISocketMessage(wsUI, uiMsg)
-                    logger.info('Message Received to Server: ' + msg);
-                    ocppController.messageHandler(station, JSON.parse(msg), ocppClients, wsUI);
                 });
             }
         }
         catch (err) {
-            logger.error(err)
+            serverLogger.error(err)
         }
+    });
+    const interval = setInterval(function ping() {
+        wss.clients.forEach(function each(ws) {
+            let ocppClient = findOccpClient(station)
+            if(ocppClient) {
+                if(ocppClient.isAlive === false) return ws.terminate();
+            }
+            if (ws.isAlive === false) return ws.terminate();
+            ws.isAlive = false;
+            setOccpClientState(station, false)
+            ws.ping();
+        });
+    }, 30000);
+    wss.on('close', function close() {
+        clearInterval(interval);
     });
     return wss;
 }
 
 async function cleanup() {
-    logger.info('Cleaning up before exit...');
+    serverLogger.info('Cleaning up before exit...');
 
     const res = ocppClients.map(client => {
         return new Promise(async (resolve, reject) => {
             if (client) {
                 let activeTransaction// = client.getActiveTransaction();
 
-                logger.info('activeTransaction before exit ' + JSON.stringify(activeTransaction, null, 4));
+                serverLogger.info('activeTransaction before exit ' + JSON.stringify(activeTransaction, null, 4));
 
                 if (activeTransaction) {
                     // create a dummy StopTransaction request to kill the tx
@@ -185,11 +236,11 @@ async function cleanup() {
     });
 
     await Promise.all(res);
-    logger.info('Exited cleanly');
+    serverLogger.info('Exited cleanly');
 }
 
 module.exports = {
-    wsDict,
+    wssDict,
     ocppClients,
     cleanup,
     initiateOCPPServers,

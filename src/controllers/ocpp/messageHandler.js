@@ -4,10 +4,12 @@ const requestHandler = require("./requestHandler");
 const responseHandler = require("./responseHandler");
 const { VALID_ACTIONS, SERVER_INIT_ACTIONS, MESSAGE_TYPE } = require('./ocpp');
 const logger = require("../../utils/logger");
+const serverLogger = logger();
 const { sendUISocketMessage } = require("../../utils/ocpp/socketCommunication");
 
-function messageHandler(station, message, ocppClients, wsUI, req, res, next) {
+function messageHandler(device, station, message, ocppClients, wsUI, req, res, next) {
     try {
+        const _logger = logger(device.providerName + '/' + device.deviceName)
         const ocppClient = ocppClients.find(e => {
             return e.id.toString() === station._doc._id.toString()
         });
@@ -26,47 +28,47 @@ function messageHandler(station, message, ocppClients, wsUI, req, res, next) {
                 case 'CALL':
                     if (isValidRequest) {
                         // handle requests from the server, e.g. SetChargingProfile
-                        requestHandler(ocppClient.ws, station, message, isServerRequest, wsUI).then(resp => {
+                        requestHandler(ocppClient.ws, station, message, isServerRequest, wsUI, _logger).then(resp => {
                             if (res) res.status(resp.status).json({ resp });
                         }).catch(err => {
-                            logger.error(err);
+                            _logger.error(err);
                             if (res) res.status(500).json({ err });
                         })
                     }
                     else {
                         sendUISocketMessage(wsUI, 'Invalid Request, check the Request Logs')
-                        logger.error('Invalid Request, check the Request Logs')
+                        _logger.error('Invalid Request, check the Request Logs');
                         if (res) res.status(503).json({ status: 503, message: 'Invalid Request, check the Request Logs' })
                     }
                     break;
                 case 'CALLRESULT':
                     // handle responses from the server, e.g. StartTransaction
-                    responseHandler(ocppClient.ws, station, message, wsUI).then(resp => {
+                    responseHandler(ocppClient.ws, station, message, wsUI, _logger).then(resp => {
                         if (res) res.status(resp.status).json({ resp });
                     }).catch(err => {
-                        logger.error(err);
+                        _logger.error(err);
                         if (res) res.status(500).json({ err });
                     })
                     break;
                 case 'CALLERROR':
-                    logger.error('Error: ' + message);
+                    _logger.error('Error: ' + message);
                     break
                 //errorHandler(ws, station, message,req, res, next)
                 default:
                     sendUISocketMessage(wsUI, 'Unknown Message Type')
-                    logger.warn('Unknown Message Type');
+                    _logger.warn('Unknown Message Type');
                     if (res) res.status(503).json({ status: 503, message: 'Unknown Message Type' })
                     break;
             }
         }
         else {
             sendUISocketMessage(wsUI, 'OCPP Client is offline, and is not connected to the Network.')
-            logger.info('OCPP Client is offline, and is not connected to the Network.')
+            _logger.info('OCPP Client is offline, and is not connected to the Network.')
             if (res) res.status(503).json({ status: 503, message: 'OCPP Client is offline, and is not connected to the Network.' })
         }
     }
     catch (err) {
-        logger.error({ status: 500, message: err })
+        serverLogger.error({ status: 500, message: err })
         if (res) res.status(500).json({ status: 500, message: err })
     }
 }
@@ -82,7 +84,7 @@ function validatePayload(payload, action, messageTypeText) {
             payload = { ...payload }
             return true;
         default:
-            logger.error('Unknown Message Type');
+            serverLogger.error('Unknown Message Type');
     }
 }
 

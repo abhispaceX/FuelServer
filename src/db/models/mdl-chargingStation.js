@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const { ChargingStationTransaction } = require('./mdl-chargingStationTransaction');
 const Schema = mongoose.Schema;
-const logger = require('../../utils/logger');
+const logger = require('../../utils/logger')();
 // require('mongoose-schema-jsonschema')(mongoose);
 
 const chargingStationSchema = new Schema({

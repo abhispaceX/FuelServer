@@ -1,4 +1,4 @@
-const logger = require("../logger");
+const logger = require("../logger")();
 const WebSocket = require('ws');
 
 exports.sendUISocketMessage = function(wsUI, message) {

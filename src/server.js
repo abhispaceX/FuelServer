@@ -18,8 +18,9 @@ const ocpp = require('./controllers/ocpp');
 
 const server = express();
 const logger = require('./utils/logger');
+const serverLogger = logger();
 const port = process.env.PORT || 3001
-server.listen(port, () => logger.info(`Server started on port ${port}`));
+server.listen(port, () => serverLogger.info(`Server started on port ${port}`));
 server.use(express.static(path.join(__dirname, '../logs')))
 server.get('/logs/combined', function (req, res) {
     res.sendFile(path.join(__dirname, '../logs/combined.log'));
@@ -56,20 +57,21 @@ server.use(function (err, req, res, next) {
 const db = require("./db");
 
 let socketServer = server.listen(process.env.OCPPPORT | 3080, () => {
-    logger.info(`Socket Server started on port ${process.env.OCPPPORT}`);
+    serverLogger.info(`Socket Server started on port ${process.env.OCPPPORT}`);
 });
 
 socketServer.on('upgrade', function upgrade(request, socket, head) {
     let pathname = url.parse(request.url).pathname;
-    let pathnames = Object.keys(ocpp.wsDict);
-    logger.info(pathname + ' is trying to connect to the server.');
+    let pathnames = Object.keys(ocpp.wssDict);
+    serverLogger.info(pathname + ' is trying to connect to the server.');
     if (pathnames.includes(pathname)) {
-        ocpp.wsDict[pathname].handleUpgrade(request, socket, head, function done(ws) {
-            ocpp.wsDict[pathname].emit('connection', ws, request);
+        ocpp.wssDict[pathname].handleUpgrade(request, socket, head, function done(ws) {
+            ocpp.wssDict[pathname].emit('connection', ws, request);
         });
     }
     else {
         socket.destroy();
+        serverLogger.info(pathname + 'connection is not valid or unauthorized, socket connection destroyed.');
     }
 });
 
@@ -105,13 +107,14 @@ process.on('uncaughtException', async (err) => {
     //mqtt.client.end()
     process.exit(1);
 });
+process.setMaxListeners(100);
 
 (function report() {
     const usage = process.memoryUsage();
     for (let key of Object.keys(usage)) {
       usage[key] = Math.round(usage[key] / 1024 / 1024) + 'MB';
     }
-    logger.debug('  MEM: ' + JSON.stringify(usage));  
+    serverLogger.debug('  MEM: ' + JSON.stringify(usage));  
     setTimeout(report, 5000);
   })();
 

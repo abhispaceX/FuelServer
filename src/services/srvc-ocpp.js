@@ -2,7 +2,7 @@ const { ChargingStationTransaction } = require('../db/models/mdl-chargingStation
 const { ChargingStation } = require('../db/models/mdl-chargingStation');
 const moment = require('moment');
 const { ChargingStationSession } = require('../db/models/mdl-chargingStationSession');
-const logger = require('../utils/logger');
+const logger = require('../utils/logger')();
 
 function createChargingStation(req, res, next) {
     ChargingStation.create(req.body)
@@ -72,7 +72,7 @@ async function createChargingStationTransaction(action, idTag, chargingStationId
             if (tx.transactionAction === 'RemoteStartTransaction' || tx.transactionAction === 'StartTransaction' || tx.transactionAction === 'RemoteStopTransaction' || tx.transactionAction === 'StopTransaction') {
                 createChargeSession(tx)
                     .then((resp) => {
-                        logger.info(resp);
+                        //logger.info(resp);
                         ChargingStation.findById(chargingStationId).then(cs => {
                             cs.activeTransaction = tx._id;
                             cs.save((err, saveStatuscs) => {

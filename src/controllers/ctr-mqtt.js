@@ -1,6 +1,7 @@
 const mqtt = require('mqtt')
 const { RiodStationData } = require('../db/models/mdl-riodStationData')
 const logger = require('../utils/logger')
+const serverLogger = logger();
 const options = {
     // Clean session
     clean: true,
@@ -12,32 +13,32 @@ const options = {
 const client = mqtt.connect('mqtt://mqtt.wavefuel.in:8883', options)
 
 client.on('connect', function (connack) {
-    logger.info('MQTT Server Connected')
+    serverLogger.info('MQTT Server Connected')
     client.subscribe('IMEI/messages', function (err) {
-        if(!err) logger.info('IMEI/Message Topic Subscribed');
+        if(!err) serverLogger.info('IMEI/Message Topic Subscribed');
         else {
-            logger.error(err);
+            serverLogger.error(err);
         }
     })
 })
 
 client.on('reconnect', function () {
-    logger.info('MQTT Server Reconnecting...')
+    serverLogger.info('MQTT Server Reconnecting...')
 })
 
 client.on('close', function () {
-    logger.info('MQTT Server Disconnected')
+    serverLogger.info('MQTT Server Disconnected')
 })
 
 client.on('message', function (topic, message) {
     if(topic === 'IMEI/messages') {
         RiodStationData.create(message).then(rstationdata => {
             rstationdata.save((err, saveStatus) => {
-                logger.error(err, saveStatus);
+                serverLogger.error(err, saveStatus);
             })
         })
         .catch((err) => {
-            logger.error(err);
+            serverLogger.error(err);
         })
     }
     if(topic === '') {}
@@ -51,7 +52,7 @@ function evseControl(imei, state, ealloc, cutoff, tid) {
         payload = {MACID: + imei, Func: state, Ealoc: ealloc, Cutoff: cutoff, TID: tid}
     }
     client.publish(topic, JSON.stringify(payload), {qos: 1, retain: true}, function(err) {
-        logger.error(err);
+        serverLogger.error(err);
     })
 }
 
@@ -63,7 +64,7 @@ function evsePin(macid, state, index, tid) {
         payload = {MACID: + macid, Func: state, index: index, TID: tid}
     }
     client.publish(topic, JSON.stringify(payload), {qos: 1, retain: true}, function(err) {
-        logger.error(err);
+        serverLogger.error(err);
     })
 }
 

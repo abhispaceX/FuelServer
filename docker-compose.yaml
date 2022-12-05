@@ -14,7 +14,7 @@ services:
       - MONGODB_LOCAL_URL=mongodb://localhost:27017/FuelServer
       - MONGODB_URI=mongodb+srv://EC2-Fuel-Server:0sw0YRtuPn8P4abB@wavefuel.c7x4xwl.mongodb.net/development?retryWrites=true&w=majority
       - MONGOUSER=EC2-Fuel-Server
-      - OCPPServer= 'ws://fuel.wavefuel.in:8080/ocpp/v1.6J'
+      - OCPPServer= 'ws://fuel.wavefuel.in:8080/ocpp/'
       - OCPPPORT=3080
       - NODE_ENV=production
     ports:

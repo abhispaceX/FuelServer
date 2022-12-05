@@ -1,11 +1,12 @@
 const router = require('express').Router();
 const { ChargingStation } = require('../db/models/mdl-chargingStation');
+const { Device } = require('../db/models/mdl-device');
 const ocppService = require('../services/srvc-ocpp');
 const ocppController = require('../controllers/ocpp/messageHandler.js')
 const { VALID_ACTIONS } = require('../controllers/ocpp/ocpp');
 const { ocppClients } = require('../controllers/ocpp');
 const WebSocket = require('ws');
-const logger = require('../utils/logger');
+const logger = require('../utils/logger')();
 router.post('/create/chargingstation', (req, res, next) => {
     ocppService.createChargingStation(req, res, next);
 })
@@ -27,7 +28,7 @@ router.post('/chargingstation/:ocppAction/:chargingStationId', (req, res, next) 
         if (req.ocppAction && req.chargingStation) {
             let message = [2, null, req.ocppAction, req.body];
             //const wsUI = new WebSocket('ws://localhost:3081/' + station._id + '/logs');
-            ocppController.messageHandler(req.chargingStation, message, ocppClients, null, req, res, next);
+            ocppController.messageHandler(req.device, req.chargingStation, message, ocppClients, null, req, res, next);
         }
         else res.status(400).send('Invalid URL, check Action and Charging Station ID');
     }
@@ -58,14 +59,23 @@ router.param("ocppAction", (req, res, next, action) => {
 
 router.param("chargingStationId", (req, res, next, chargingStationId) => {
     try {
-        ChargingStation.find({ boxSerialNumber: chargingStationId }, (err, docs) => {
+        ChargingStation.find({ boxSerialNumber: chargingStationId }, (err, cs) => {
             if (err) {
                 logger.error(err);
                 next();
             }
             else {
-                req.chargingStation = docs[0];
-                next();
+                req.chargingStation = cs[0];
+                Device.findById(cs[0]._doc.deviceId, (err, device) => {
+                    if (err) {
+                        logger.error(err);
+                        next();
+                    }
+                    else {
+                        req.device = device;
+                        next();
+                    }
+                })
             }
         })
     }

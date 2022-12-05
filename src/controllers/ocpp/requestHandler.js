@@ -8,7 +8,7 @@ const moment = require('moment');
 const { createChargingStationTransaction } = require('../../services/srvc-ocpp');
 const { ChargingStation } = require('../../db/models/mdl-chargingStation');
 const { ChargingStationSession } = require('../../db/models/mdl-chargingStationSession');
-const logger = require('../../utils/logger');
+let _logger;
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 
 function requestHandler(
@@ -16,8 +16,10 @@ function requestHandler(
     station,
     message = [messageType, messageId, action, request],
     isServerRequest,
-    wsUI
+    wsUI, 
+    logger
 ) {
+    _logger = logger;
     return new Promise((resolve, reject) => {
         try {
             if (isServerRequest) {
@@ -82,9 +84,17 @@ async function handleConfMessage(action, message, station) {
     }
     else if (action === 'MeterValues') {
         if(message[3].transactionId) {
-            ChargingStationSession.updateOne({initiationDate: message[3].transactionId}, {recentMeterValue: message[3].meterValue[0].sampledValue}, (err, status) => {
-                if(err) logger.error(err);
-                logger.info('Charging Station ' + station.boxSerialNumber + ' Session Meter Value was updated with: ' + message[3].meterValue[0].sampledValue);    
+            ChargingStationSession.find({initiationDate: message[3].transactionId}, (err, doc) => {
+                if(doc[0]) {
+                    doc[0].recentMeterValue.push([message[3].meterValue[0].sampledValue]);
+                    _logger.info('Meter Value: ' + [message[3].meterValue[0].sampledValue])
+                    doc[0].save((err, saveStatus) => {
+                        if(err) {
+                            _logger.error(err);
+                        }
+                        _logger.info('Charging Station ' + station.boxSerialNumber + ' Session ' + doc[0]._id + 'Meter Value was updated with: ' + message[3].meterValue[0].sampledValue);        
+                    })
+                }
             })
         }
         conf.push(JSON.stringify({}));
@@ -110,11 +120,24 @@ async function handleConfMessage(action, message, station) {
         ));
     }
     else if (action === 'StatusNotification') {
-        ChargingStation.updateOne({_id: station._id}, {statusNotification: message[3].status}, (err, status) => {
-            if(err) logger.error(err);
-            logger.info('Charging Station ' + station.boxSerialNumber + ' status updated to ' + message[3].status);
-        });
-        conf.push(JSON.stringify({}));
+        if(message[3].status === 'Available' || message[3].status === 'Preparing' || message[3].status === 'Charging' || message[3].status === 'SuspendedEVSE' || message[3].status === 'SuspendedEV' || message[3].status === 'Finishing' || message[3].status === 'Reserved' || message[3].status === 'Unavailable' || message[3].status === 'Faulted') {
+            ChargingStation.updateOne({_id: station._id}, {statusNotification: message[3].status}, (err, status) => {
+                if(err) {
+                    _logger.error(err);
+                }
+                _logger.info('Charging Station ' + station.boxSerialNumber + ' status updated to ' + message[3].status);
+            });
+            conf.push(JSON.stringify({}));
+        }
+        else {
+            ChargingStation.updateOne({_id: station._id}, {statusNotification: 'Faulted'}, (err, status) => {
+                if(err) {
+                    _logger.error(err);
+                }
+                _logger.info('Charging Station ' + station.boxSerialNumber + ' status updated to ' + 'Faulted');
+            });
+            conf.push(JSON.stringify({}));
+        }
     }
     else if (action === 'StopTransaction') {
         let expirationTime = expiryDate();
@@ -126,7 +149,7 @@ async function handleConfMessage(action, message, station) {
         ));
     }
     else {
-        logger.info('Action not authorized... yet');
+        _logger.info('Action not authorized... yet');
     }
     resp = '[' + conf.toString() + ']';
     return resp;
@@ -142,7 +165,7 @@ function sendConfirmationRequest(wsOCPPClient, message, station, wsUI, cbres, cb
                 else {
                     let message = action + ' Confirmation sent: ' + resp
                     sendUISocketMessage(wsUI, message)
-                    logger.info(message);
+                    _logger.info(message);
                     cbres({ status: 200, message: message });
                 }
             });
@@ -170,7 +193,7 @@ async function sendServerRequest(ws, req, station, wsUI, cbres, cbrej) {
             //sendUISocketMessage(wsUI, resp);
             ws.send(resp, (err) => {
                 if (err) {
-                    logger.error('Websocket Error: ' + err);
+                    _logger.error('Websocket Error: ' + err);
                     tx.status = 'Invalid';
                     tx.transaction.idTag = '{ expiryDate:' + moment.utc().format() + ' }';
                     tx.transaction.save((err, saveStatus) => {
@@ -180,7 +203,7 @@ async function sendServerRequest(ws, req, station, wsUI, cbres, cbrej) {
                 else {
                     let message = action + ' Request sent to + /' + station.boxSerialNumber + ' with the following payload: ' + resp
                     sendUISocketMessage(wsUI, message)
-                    logger.info(message);
+                    _logger.info(message);
                     cbres({ status: 200, message: message, transaction: tx.transaction });
                 }
             });

@@ -1,7 +1,7 @@
 const mongoUser = process.env.MONGOUSER;
 const mongoose = require('mongoose');
 const checkInternetConnected = require('check-internet-connected');
-const logger = require('../utils/logger');
+const logger = require('../utils/logger')();
 let mongoURI;
 
 function connectToDB(mongoURI) {

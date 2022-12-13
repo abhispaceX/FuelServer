@@ -59,50 +59,36 @@ function updateChargingStationAuthList(req, res, next) {
     }
 }
 
-async function createChargingStationTransaction(action, idTag, chargingStationId, payload, expirationTime) {
+async function createChargingStationTransaction(action, idTag, chargingStationId, payload, expirationTime, initiationDate) {
     return new Promise((resolve, reject) => {
-        ChargingStationTransaction.create({
-            transactionAction: action,
-            chargingStation: chargingStationId,
-            idTag: idTag,
-            initiationDate: moment().unix(),
-            expiryDate: expirationTime,
-            payload: JSON.stringify(payload),
-        }).then(tx => {
-            if (tx.transactionAction === 'RemoteStartTransaction' || tx.transactionAction === 'StartTransaction' || tx.transactionAction === 'RemoteStopTransaction' || tx.transactionAction === 'StopTransaction') {
-                createChargeSession(tx)
-                    .then((resp) => {
-                        //logger.info(resp);
-                        ChargingStation.findById(chargingStationId).then(cs => {
-                            cs.activeTransaction = tx._id;
-                            cs.save((err, saveStatuscs) => {
-                                if (err) {
-                                    logger.error(err);
-                                    reject({ transaction: null, chargingStation: null, session: null, err: err, status: 400 })
-                                }
-                                resolve({ transaction: tx, chargingStation: saveStatuscs, session: resp, err: null, status: 200 })
-                            })
-                        })
-                    })
-                    .catch(err => {
-                        logger.error(err);
-                        reject({ transaction: null, chargingStation: null, session: null, err: err, status: 400 })
-                    })
-            }
-            else {
-                ChargingStation.findById(chargingStationId).then(cs => {
-                    cs.activeTransaction = tx._id;
-                    cs.save((err, saveStatuscs) => {
-                        if (err) {
-                            reject({ transaction: null, chargingStation: null, session: null, err: err, status: 400 })
-                        }
-                        resolve({ transaction: tx, chargingStation: saveStatuscs, session: null, err: null, status: 200 })
-                    })
-                })
-            }
-        }).catch((err) => {
-            reject({ transaction: null, chargingStation: null, session: null, err: err, status: 500 })
-        })
+        if (initiationDate) {
+            ChargingStationTransaction.create({
+                transactionAction: action,
+                chargingStation: chargingStationId,
+                idTag: idTag,
+                initiationDate: initiationDate,
+                expiryDate: expirationTime,
+                payload: JSON.stringify(payload),
+            }).then(tx => {
+                resolve({ transaction: tx, chargingStation: chargingStationId, session: null, err: null, status: 200 })
+            }).catch((err) => {
+                reject({ transaction: null, chargingStation: null, session: null, err: err, status: 500 })
+            })
+        }
+        else {
+            ChargingStationTransaction.create({
+                transactionAction: action,
+                chargingStation: chargingStationId,
+                idTag: idTag,
+                initiationDate: moment().unix(),
+                expiryDate: expirationTime,
+                payload: JSON.stringify(payload),
+            }).then(tx => {
+                resolve({ transaction: tx, chargingStation: chargingStationId, session: null, err: null, status: 200 })
+            }).catch((err) => {
+                reject({ transaction: null, chargingStation: null, session: null, err: err, status: 500 })
+            })
+        }
     })
 }
 
@@ -120,9 +106,9 @@ async function createChargeSession(tx) {
                     expiryDate: tx.expiryDate,
                     status: status
                 }).then(css => {
-                    resolve({ session: css, transactionId: css.initiationDate, idTag: { parentIdTag: css.idTag, expiryDate: tx.expiryDate }, message: 'RemoteStartTransaction Session Created.' })
+                    resolve({ session: css, transactionId: css.initiationDate, idTag: { parentIdTag: css.idTag, expiryDate: tx.expiryDate }, message: 'RemoteStartTransaction Session Created.', status: 200 })
                 }).catch(err => {
-                    reject({ session: null, transactionId: null, idTag: null, message: 'ChargingStationSession for RemoteStartTransaction was not created due to an error: ' + err })
+                    reject({ session: null, transactionId: null, idTag: null, message: 'ChargingStationSession for RemoteStartTransaction was not created due to an error: ' + err, status: 500 })
                 })
             }
             else if (tx.transactionAction === 'StartTransaction') {
@@ -134,65 +120,90 @@ async function createChargeSession(tx) {
                                 chargingStation: tx.chargingStation,
                                 startTransaction: tx._id,
                                 idTag: tx.idTag,
-                                initiationDate: moment().unix(),
+                                initiationDate: tx.initiationDate,
                                 expiryDate: tx.expiryDate,
                                 status: status,
                             }).then(newCss => {
                                 let expDate = new Date(newCss.expiryDate)
-                                resolve({ session: css, transactionId: Number(newCss.initiationDate), idTag: { parentIdTag: newCss.idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.' })
+                                resolve({ session: newCss, transactionId: Number(newCss.initiationDate), idTag: { parentIdTag: newCss.idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.', status: 200 })
                             }).catch(err => {
-                                reject({ session: null, transactionId: null, idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'ChargingStationSession for StartTransaction was not created due to an error: ' + err })
+                                reject({ session: null, transactionId: null, idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'ChargingStationSession for StartTransaction was not created due to an error: ' + err, status: 500 })
                             })
                         }
                         else if (css.length === 1) {
                             let expDate = new Date(css[0].expiryDate)
-                            resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.' })
+                            logger.info({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.', status: 200 })
+                            resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.', status: 200 })
                         }
                         else {
-                            css.forEach(e => {
-                                let expDate = new Date(e.expiryDate)
-                                e.stopTransaction = tx._id;
-                                e.status = 'closed';
-                                e.save((err, saveStatus) => {
-                                    console.log({ session: e, transactionId: Number(e.initiationDate), idTag: { parentIdTag: e.idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.' })
+                            let promises = css.map((e) => {
+                                return new Promise((res, rej) => {
+                                    if(e.startTransaction !== tx._id) {
+                                        let expDate = new Date(e.expiryDate)
+                                        e.stopTransaction = tx._id;
+                                        e.status = 'closed';
+                                        e.save((err, saveStatus) => {
+                                            if (err) {
+                                                logger.error(err);
+                                                rej(err);
+                                            }; logger.info({ session: e, transactionId: Number(e.initiationDate), idTag: { parentIdTag: e.idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StartTransaction Request.', status: 200 })
+                                            res({ session: e, transactionId: Number(e.initiationDate), idTag: { parentIdTag: e.idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StartTransaction Request.', status: 200 })
+                                        })
+                                    }
                                 })
                             })
-                            createChargeSession(tx);
+                            Promise.all(promises).then(() => {
+                                createChargeSession(tx);
+                            }).catch((err) => {
+                                logger.error(err);
+                            })
                         }
                     }).catch(err => {
-                        reject({ session: null, transactionId: null, idTag: null, message: 'Find Operation Error when Looking for ChargingStationSession: ' + err })
+                        reject({ session: null, transactionId: null, idTag: null, message: 'Find Operation Error when Looking for ChargingStationSession: ' + err, status: 500 })
                     })
             }
             else if (tx.transactionAction === 'RemoteStopTransaction' || tx.transactionAction === 'StopTransaction') {
                 let payload = JSON.parse(tx.payload);
-                ChargingStationSession.find({ chargingStation: tx.chargingStation, status: 'open', initiationDate: payload.transactionId }).then(css => {
+                ChargingStationSession.find({ chargingStation: tx.chargingStation, initiationDate: payload.transactionId }).then(css => {
                     if (css.length === 0) {
                         logger.info('No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted. Charging Station: ' + tx.chargingStation);
-                        resolve({ session: null, transactionId: null, idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.' })
+                        resolve({ session: null, transactionId: null, idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.', status: 201 })
                     }
-                    if (css.length === 1) {
+                    else if (css.length === 1 && css[0].status === 'open') {
                         let expDate = new Date(css[0].expiryDate)
                         css[0].stopTransaction = tx._id;
                         css[0].status = 'closed'
                         css[0].save((err, saveStatus) => {
                             logger.info('Charging Session Closed for Station: ' + tx.chargingStation);
-                            resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.' })
+                            resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.', status: 200 })
                         })
                     }
                     else {
-                        css.forEach(e => {
-                            let expDate = new Date(e.expiryDate)
-                            e.stopTransaction = tx._id;
-                            e.status = 'closed';
-                            e.save((err, saveStatus) => {
-                                console.log({ session: e, transactionId: Number(e.initiationDate), idTag: { parentIdTag: e.idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.' })
-                                logger.info("Multiple Charging Stations Sessions detected, Session Closed: " + e.id + ", for Station:" + tx.chargingStation);
+                        let promises = css.map((e) => {
+                            return new Promise((res, rej) => {
+                                let expDate = new Date(e.expiryDate)
+                                if(e.status === 'closed') res({ session: e, transactionId: Number(e.initiationDate), idTag: { parentIdTag: e.idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.' })
+                                e.stopTransaction = tx._id;
+                                e.status = 'closed';
+                                e.save((err, saveStatus) => {
+                                    if (err) {
+                                        logger.error(err);
+                                        rej(err);
+                                    };
+                                    logger.info({ session: e, transactionId: Number(e.initiationDate), idTag: { parentIdTag: e.idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.' })
+                                    logger.info("Multiple Charging Stations Sessions detected, Session Closed: " + e.id + ", for Station:" + tx.chargingStation);
+                                    res({ session: e, transactionId: Number(e.initiationDate), idTag: { parentIdTag: e.idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.' })
+                                })
                             })
                         })
-                        resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'Multiple ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.' })
+                        Promise.all(promises).then(() => {
+                            resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'Multiple ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.', status: 200 })
+                        }).catch((err) => {
+                            logger.error(err);
+                        })
                     }
                 }).catch(err => {
-                    reject({ session: null, transactionId: null, idTag: null, message: 'Find Operation Error when Looking for ChargingStationSession: ' + err })
+                    reject({ session: null, transactionId: null, idTag: null, message: 'Find Operation Error when Looking for ChargingStationSession: ' + err, status: 500 })
                 })
             }
         });
@@ -218,5 +229,5 @@ function readAllChargingStations(req, res, next) {
 }
 
 module.exports = {
-    createChargingStation, readAllChargingStations, createChargingStationTransaction, deleteChargingStation, updateChargingStationAuthList
+    createChargingStation, readAllChargingStations, createChargingStationTransaction, deleteChargingStation, updateChargingStationAuthList, createChargeSession
 }

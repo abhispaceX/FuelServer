@@ -5,7 +5,9 @@
  */
 
 const { ChargingStationTransaction } = require('../../db/models/mdl-chargingStationTransaction');
+const { ChargingStation } = require('../../db/models/mdl-chargingStation');
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
+const { createChargeSession } = require('../../services/srvc-ocpp.js');
 
 function responseHandler(
     ws,
@@ -37,7 +39,40 @@ function responseHandler(
                 let uiMsg = 'Transaction Confirmation updated and saved: ' + JSON.stringify(cptx._doc)
                 sendUISocketMessage(wsUI, uiMsg)
                 _logger.info('Transaction Confirmation updated and saved: ' + JSON.stringify(cptx._doc));
-                resolve({ status: 200, transaction: cptx, message: 'Transaction Confirmation updated and saved.' })
+                if (cptx.transactionAction === 'RemoteStartTransaction' || cptx.transactionAction === 'StartTransaction' || cptx.transactionAction === 'RemoteStopTransaction' || cptx.transactionAction === 'StopTransaction') {
+                    createChargeSession(cptx)
+                        .then((resp) => {
+                            //logger.info(resp);
+                            ChargingStation.findById(cptx.chargingStation).then(cs => {
+                                cs.activeTransaction = cptx._id;
+                                cs.save((err, saveStatuscs) => {
+                                    if (err) {
+                                        _logger.error(err);
+                                        reject({ transaction: null, chargingStation: null, session: null, err: err, status: 400, message: 'Transaction Confirmation could not be updated and saved as an ActiveTransaction' })
+                                    }
+                                    resolve({ transaction: cptx, chargingStation: saveStatuscs, session: resp, err: null, status: 200, message: 'Transaction Confirmation updated and saved.' })
+                                })
+                            })
+                        })
+                        .catch(err => {
+                            _logger.error(err);
+                            reject({ transaction: null, chargingStation: null, session: null, err: err, status: 400, message: 'Transaction Confirmation could not be updated and saved as an ActiveTransaction' })
+                        })
+                }
+                else {
+                    ChargingStation.findById(cptx.chargingStation).then(cs => {
+                        cs.activeTransaction = cptx._id;
+                        cs.save((err, saveStatuscs) => {
+                            if (err) {
+                                reject({ transaction: null, chargingStation: null, session: null, err: err, status: 400, message: 'Transaction Confirmation could not be updated and saved as an ActiveTransaction' })
+                            }
+                            resolve({ transaction: cptx, chargingStation: saveStatuscs, session: null, err: null, status: 200, message: 'Transaction Confirmation updated and saved.' })
+                        })
+                    }).catch(err => {
+                        _logger.error(err);
+                        reject({ transaction: null, chargingStation: null, session: null, err: err, status: 400, message: 'Transaction Confirmation could not be updated and saved as an ActiveTransaction' })
+                    })
+                }
             })
         });
     })

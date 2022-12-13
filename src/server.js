@@ -19,6 +19,7 @@ const ocpp = require('./controllers/ocpp');
 const server = express();
 const logger = require('./utils/logger');
 const serverLogger = logger();
+const wsrateLimit = require('./utils/wsRateLimit.js')('10s', 100);
 const port = process.env.PORT || 3001
 server.listen(port, () => serverLogger.info(`Server started on port ${port}`));
 server.use(express.static(path.join(__dirname, '../logs')))
@@ -64,6 +65,7 @@ socketServer.on('upgrade', function upgrade(request, socket, head) {
     let pathname = url.parse(request.url).pathname;
     let pathnames = Object.keys(ocpp.wssDict);
     serverLogger.info(pathname + ' is trying to connect to the server.');
+    //wsrateLimit(socket)
     if (pathnames.includes(pathname)) {
         ocpp.wssDict[pathname].handleUpgrade(request, socket, head, function done(ws) {
             ocpp.wssDict[pathname].emit('connection', ws, request);
@@ -71,7 +73,7 @@ socketServer.on('upgrade', function upgrade(request, socket, head) {
     }
     else {
         socket.destroy();
-        serverLogger.info(pathname + 'connection is not valid or unauthorized, socket connection destroyed.');
+        serverLogger.info(pathname + ' connection is not valid or unauthorized, socket connection destroyed.');
     }
 });
 

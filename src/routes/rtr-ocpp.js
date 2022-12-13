@@ -4,9 +4,10 @@ const { Device } = require('../db/models/mdl-device');
 const ocppService = require('../services/srvc-ocpp');
 const ocppController = require('../controllers/ocpp/messageHandler.js')
 const { VALID_ACTIONS } = require('../controllers/ocpp/ocpp');
-const { ocppClients } = require('../controllers/ocpp');
 const WebSocket = require('ws');
 const logger = require('../utils/logger')();
+const { getOcppClients } = require('../controllers/ocpp/index.js');
+
 router.post('/create/chargingstation', (req, res, next) => {
     ocppService.createChargingStation(req, res, next);
 })
@@ -28,6 +29,7 @@ router.post('/chargingstation/:ocppAction/:chargingStationId', (req, res, next) 
         if (req.ocppAction && req.chargingStation) {
             let message = [2, null, req.ocppAction, req.body];
             //const wsUI = new WebSocket('ws://localhost:3081/' + station._id + '/logs');
+            let occpClients = getOcppClients();
             ocppController.messageHandler(req.device, req.chargingStation, message, ocppClients, null, req, res, next);
         }
         else res.status(400).send('Invalid URL, check Action and Charging Station ID');

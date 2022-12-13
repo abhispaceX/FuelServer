@@ -13,15 +13,14 @@ const logger = require('../../utils/logger');
 const serverLogger = logger();
 const { Device } = require('../../db/models/mdl-device');
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
-
 function initiateOCPPServers() {
     ChargingStation.find({}).then(cps => {
         serverLogger.info('Available ChargingStation: ');
         if (cps.length > 0) {
             cps.forEach((e, i, arr) => {
                 Device.findById(e.deviceId).then(device => {
-                    let wss = spawnClient('/ocpp/' + device.providerName + '/' + e.boxSerialNumber, e, device, pushOcppClient, popOcppClient);
-                    let name = '/ocpp/' + device.providerName + '/' + e.boxSerialNumber;
+                    let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber, e, device, pushOcppClient, popOcppClient);
+                    let name = '/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber;
                     wssDict[name] = wss;
                     serverLogger.info('Available Socket Connections: ' + name)
                 }).catch(err => {
@@ -87,6 +86,11 @@ function popOcppClient(ocppClient) {
     });
 }
 
+function getOcppClients() {
+    return ocppClients;
+}
+
+
 function findOccpClient(station) {
     return ocppClients.find(e => {
         return e.id.toString() === station._doc._id.toString()
@@ -94,11 +98,14 @@ function findOccpClient(station) {
 }
 
 function setOccpClientState(station, state) {
+    let client;
     ocppClients.forEach((e) => {
         if(e.id.toString() === station._doc._id.toString()) {
             e.isAlive = state;
+            client = e;
         }
     })
+    return client;
 }
 
 function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
@@ -132,8 +139,14 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 _logger.info('OCPP Socket Server Connected to Client ' + req.url)
                 ws.on('pong', () => {
                     ws.isAlive = true;
-                    setOccpClientState(station, true);
-                    serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
+                    let ocppClient = setOccpClientState(station, true);
+                    if(ocppClient) {
+                        serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
+                    }
+                    else {
+                        serverLogger.info('Websocket: ' + req.url + ' responded with a pong, but doesnt exist within the cached client set. Closing Web Socket Connection.');
+                        ws.close();
+                    }
                 });
                 ws.on('close', () => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
@@ -183,14 +196,14 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
         wss.clients.forEach(function each(ws) {
             let ocppClient = findOccpClient(station)
             if(ocppClient) {
-                if(ocppClient.isAlive === false) return ws.terminate();
+                if(ocppClient.isAlive === false) return ws.close();
             }
-            if (ws.isAlive === false) return ws.terminate();
+            if (ws.isAlive === false) return ws.close();
             ws.isAlive = false;
             setOccpClientState(station, false)
             ws.ping();
         });
-    }, 30000);
+    }, 300000);
     wss.on('close', function close() {
         clearInterval(interval);
     });
@@ -231,7 +244,7 @@ async function cleanup() {
 
             // do not close ws until the client receives the StopTransaction conf
             await setTimeoutPromise(1000);
-            resolve(client.ws.close());
+            resolve(client.ws.destroy());
         });
     });
 
@@ -241,7 +254,7 @@ async function cleanup() {
 
 module.exports = {
     wssDict,
-    ocppClients,
+    getOcppClients,
     cleanup,
     initiateOCPPServers,
     reInitiateOCPPServers,

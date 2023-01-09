@@ -8,6 +8,7 @@ const deviceSchema = new Schema({
     assetId: {type: Schema.Types.ObjectId },
     deviceStatus: { type: String, default: 'Inactive', enum: ['Active', 'Inactive', 'Breakdown', 'Repair'] },
     deviceDescription: { type: String },
+    directionsDescription: { type: String },
     deviceType: { type: String, required: true, enum:['ChargingStation','Sensor','Vehicle'] },
     providerName: { type: String },
     accessRoles: [{ type: roleSchema }],
@@ -15,7 +16,7 @@ const deviceSchema = new Schema({
     address: {type: String},
     installationDate: {type: Date},
     connectionString: {type: String},
-    apiKey: {type: String},
+    apiKey: {type: String}
 }, { timestamps: true });
 
 const Device = mongoose.model('Device', deviceSchema);

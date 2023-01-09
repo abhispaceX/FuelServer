@@ -2,6 +2,7 @@ const { ChargingStationTransaction } = require('../db/models/mdl-chargingStation
 const { ChargingStation } = require('../db/models/mdl-chargingStation');
 const moment = require('moment');
 const { ChargingStationSession } = require('../db/models/mdl-chargingStationSession');
+const { User } = require('../db/models/mdl-spotlightUser');
 const logger = require('../utils/logger')();
 
 function createChargingStation(req, res, next) {
@@ -197,7 +198,10 @@ async function createChargeSession(tx) {
                             })
                         })
                         Promise.all(promises).then(() => {
-                            resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'Multiple ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.', status: 200 })
+                            let newArr = css.map(e => {return Number(e.initiationDate)});
+                            let maxValue = Math.max(...newArr);
+                            let primeCss = css.find(e => {return e.initiationDate === maxValue});
+                            resolve({ session: primeCss, transactionId: Number(primeCss.initiationDate), idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'Multiple ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.', status: 200 })
                         }).catch((err) => {
                             logger.error(err);
                         })

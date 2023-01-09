@@ -210,46 +210,42 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
     return wss;
 }
 
-async function cleanup() {
+function cleanup() {
     serverLogger.info('Cleaning up before exit...');
-
     const res = ocppClients.map(client => {
-        return new Promise(async (resolve, reject) => {
-            if (client) {
-                let activeTransaction// = client.getActiveTransaction();
+        client.ws.destroy();
+        serverLogger.info(client.station + ' Websocket Connection Closed');
+        // return new Promise(async (resolve, reject) => {
+        //     if (client) {
+        //         resolve(client.ws.destroy());
+        //         // let activeTransaction = .getActiveTransaction();
 
-                serverLogger.info('activeTransaction before exit ' + JSON.stringify(activeTransaction, null, 4));
+        //         // serverLogger.info('ActiveTransaction before exit ' + JSON.stringify(activeTransaction, null, 4));
 
-                if (activeTransaction) {
-                    // create a dummy StopTransaction request to kill the tx
-                    let { messageId, transactionId, idTag } = activeTransaction;
-                    let payload = {
-                        meterStop: 0,
-                        timestamp: new Date().toISOString(),
-                        transactionId,
-                        idTag,
-                        reason: 'Local'
-                    };
-                    let message = [2, messageId, 'StopTransaction', payload];
+        //         // if (activeTransaction) {
+        //         //     // create a dummy StopTransaction request to kill the tx
+        //         //     let { messageId, transactionId, idTag } = activeTransaction;
+        //         //     let payload = {
+        //         //         meterStop: 0,
+        //         //         timestamp: new Date().toISOString(),
+        //         //         transactionId,
+        //         //         idTag,
+        //         //         reason: 'Local'
+        //         //     };
+        //         //     let message = [2, messageId, 'StopTransaction', payload];
 
-                    client.ws.send(JSON.stringify(message), () => {
-                        // add to queue for handling StopTransaction conf
-                        let pendingReq = { messageId, action: 'StopTransaction', ...payload };
-                        client.addToQueue(pendingReq);
-                    });
-                }
-            } else {
-                console.error('Client undefined');
-            }
-
-            // do not close ws until the client receives the StopTransaction conf
-            await setTimeoutPromise(1000);
-            resolve(client.ws.destroy());
-        });
+        //         //     client.ws.send(JSON.stringify(message), () => {
+        //         //         // add to queue for handling StopTransaction conf
+        //         //         let pendingReq = { messageId, action: 'StopTransaction', ...payload };
+        //         //     });
+        //         // }
+        //     } else {
+        //         console.error('Client Undefined');
+        //         reject('Client Undefined')
+        //     }
+        // });
     });
-
-    await Promise.all(res);
-    serverLogger.info('Exited cleanly');
+    serverLogger.info('Fuel Server Exited cleanly.');
 }
 
 module.exports = {

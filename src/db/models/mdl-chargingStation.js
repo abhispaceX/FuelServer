@@ -10,14 +10,13 @@ const chargingStationSchema = new Schema({
     communicationProtocol: { type: String, enum: ['OCPP1.6', 'OCPP2.0', 'OCPP2.1', 'MQTT'] },
     deviceConnectorType: { type: String, enum: ['CHADEMO', 'CCS2', 'CCS1', 'Type1', 'Type2', 'BharatAC', 'BharatDC', '3Pin', 'Others'] },
     numberOfPorts: { type: Number },
-    locationCategory: { type: String, enum: ['Office', 'Muncipal', 'Parking', 'Retail', 'Residential'] },
-    accessCategory: { type: String, enum: ['Private', 'Public', 'Restricted'] },
     serviceType: { type: String, enum: ['Self-Service'] },
     inputVoltage: { type: Number },
+    outputWattCategory: { type: String, enum: ['3.3', '7.2', '15', '22', '30', '60'] }, 
     outputType: { type: String, enum: ['ac', 'dc'] },
-    outputWattCategory: { type: String, enum: ['3.3', '7.2', '15', '22', '30', '60'] },
-    pricingPolicy: { price: { type: Number }, unit: { type: String, enum: ['INR', 'USD'] } },
+    pricingPolicy: { price: { type: Number, default: 10}, unit: { type: String, enum: ['INR', 'USD'] } },
     statusNotification: { type: String, enum: ['Available', 'Preparing', 'Charging', 'SuspendedEVSE', 'SuspendedEV', 'Finishing', 'Reserved', 'Unavailable', 'Faulted'], default: 'Unavailable' },
+    connectorType: { type: String, enum: ['CHADEMO', 'CCS2', 'CCS1', 'Type1', 'Type2', 'BharatAC', 'BharatDC', '3Pin', 'Others'] },
     firmwareVersion: { type: String },
     configurationKey: [{
         key: { type: String },
@@ -31,9 +30,15 @@ const chargingStationSchema = new Schema({
         frequency: { type: Number }
     },
     activeTransaction: { type: Schema.Types.ObjectId },
+    activeSession: { type: Schema.Types.ObjectId },
     authList: [{ idTag: { type: String }, expiryDate: { type: Date } }],
-    chargingStatus: { type: String, enum: ['Unavailable', 'Active', 'Inactive', 'Breakdown'], default: 'Unavailable' }
-
+    chargingStatus: { type: String, enum: ['Unavailable', 'Active', 'Inactive', 'Breakdown'], default: 'Unavailable' },
+    connectors: [{
+        connectorNumber: {type: Number}, 
+        outputWattCategory: { type: String, enum: ['3.3', '7.2', '15', '22', '30', '60'] }, 
+        connectorType: { type: String, enum: ['CHADEMO', 'CCS2', 'CCS1', 'Type1', 'Type2', 'BharatAC', 'BharatDC', '3Pin', 'Others'] },
+        chargingStatus: { type: String, enum: ['Available', 'Preparing', 'Charging', 'SuspendedEVSE', 'SuspendedEV', 'Finishing', 'Reserved', 'Unavailable', 'Faulted'], default: 'Unavailable' },
+    }]
 }, { timestamps: true });
 
 chargingStationSchema.methods.isAuth = function (action, idTag, resolve, reject) {
@@ -67,25 +72,26 @@ chargingStationSchema.methods.isAuth = function (action, idTag, resolve, reject)
                     }
                 }
                 else if (e.idTag === '*') {
+                    let idTagInfo = {idTag: idTag, _id: e._id, expiryDate: e.expiryDate}
                     if (e.expiryDate > new Date() / 1000) {
                         logger.info('Auth Status for ' + action + ' request: Accepted');
-                        resolve(['Accepted', e])
+                        resolve(['Accepted', idTagInfo])
                         return false
                     }
                     else if (e.expiryDate < new Date() / 1000) {
                         logger.info('Auth Status for ' + action + ' request: Expired');
-                        resolve(['Expired', e])
+                        resolve(['Expired', idTagInfo])
                         return true
                     }
                     else {
                         logger.info('Auth Status for ' + action + ' request: Invalid');
-                        resolve(['Invalid', e])
+                        resolve(['Invalid', idTagInfo])
                         return true
                     }
                 }
                 else {
                     logger.info('Auth Status for ' + action + ' request: Invalid');
-                    resolve(['Invalid', e])
+                    resolve(['Invalid', idTagInfo])
                     return true
                 }
             })
@@ -101,6 +107,7 @@ chargingStationSchema.methods.isAuth = function (action, idTag, resolve, reject)
         reject(['Blocked', null]);
     }
 }
+
 
 const ChargingStation = mongoose.model('ChargingStation', chargingStationSchema);
 

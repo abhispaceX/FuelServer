@@ -88,20 +88,30 @@ async function handleConfMessage(action, message, station) {
                 ChargingStationSession.find({ initiationDate: message[3].transactionId }, (err, doc) => {
                     if (err) throw (err);
                     if (doc[0]) {
+                        let recentEnergyConsumption = 0;
                         if (doc[0].recentMeterValue && Array.isArray(doc[0].recentMeterValue)) {
-                            doc[0].recentMeterValue.push([message[3].meterValue[0].sampledValue]);
+                            doc[0].recentMeterValue.push(message[3].meterValue[0].sampledValue);
+                            recentEnergyConsumption = doc[0].recentMeterValue[doc[0].recentMeterValue.length-1].find(e => {return e.measurand === 'Power.Active.Import'})
                         }
                         else {
                             doc[0].recentMeterValue = [message[3].meterValue[0].sampledValue]
                         }
-                        _logger.info('Meter Value: ' + [message[3].meterValue[0].sampledValue])
-                        doc[0].save((saveErr, saveStatus) => {
-                            if (saveErr) {
-                                _logger.error(saveErr);
-                                throw (saveErr);
-                            }
-                            _logger.info('Charging Station ' + station.boxSerialNumber + ' Session ' + doc[0]._id + 'Meter Value was updated with: ' + message[3].meterValue[0].sampledValue);
-                        })
+                        ChargingStation.findById(doc[0].chargingStation).then(cs => {
+                           let pricepoint = cs.pricingPolicy.price || 10;
+                           let energyVal = Number(recentEnergyConsumption.value);
+                           doc[0].amount = pricepoint * (energyVal/1000);
+                           _logger.info('Meter Value: ' + [message[3].meterValue[0].sampledValue])
+                           doc[0].save((saveErr, saveStatus) => {
+                               if (saveErr) {
+                                   _logger.error(saveErr);
+                                   throw (saveErr);
+                               }
+                               _logger.info('Charging Station ' + station.boxSerialNumber + ' Session ' + doc[0]._id + 'Meter Value was updated with: ' + message[3].meterValue[0].sampledValue);
+                           })
+                        }).catch(err => {throw(err)})
+                    }
+                    else {
+                        _logger.error('Multiple Sessions with same Initiation Date');
                     }
                 })
             }
@@ -129,6 +139,7 @@ async function handleConfMessage(action, message, station) {
                 let tid = css.session.initiationDate;
                 ChargingStation.findById(csResp.transaction.chargingStation).then(cs => {
                     cs.activeTransaction = csResp.transaction._id;
+                    if(css.session) cs.activeSession = css.session._id;
                     cs.save((err, saveStatuscs) => {
                         if (err) {
                             _logger.error(err);
@@ -194,6 +205,7 @@ async function handleConfMessage(action, message, station) {
             let tid = css.session.initiationDate;
             ChargingStation.findById(csResp.transaction.chargingStation).then(cs => {
                 cs.activeTransaction = csResp.transaction._id;
+                if(css.session) cs.activeSession = null;
                 cs.save((err, saveStatuscs) => {
                     if (err) {
                         _logger.error(err);

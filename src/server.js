@@ -82,6 +82,9 @@ db.once('open', () => {
 })
 
 //const mqtt = require('./controllers/ctr-mqtt');
+process.on('exit', function(signal) {
+    ocpp.cleanup();
+})
 
 // handle SIGINT on Windows
 if (process.platform === "win32") {
@@ -97,17 +100,21 @@ if (process.platform === "win32") {
     });
 }
 
-process.on("SIGINT", async function () {
-    await ocpp.cleanup();
+process.on("SIGINT", function (signal) {
+    ocpp.cleanup();
     //mqtt.client.end()
     process.exit();
 });
 
-process.on('uncaughtException', async (err) => {
-    console.error('Error', err);
-    await ocpp.cleanup();
+process.on("SIGTERM", (signal) => {
+    ocpp.cleanup();
+    process.exit();
+  });
+
+process.on('uncaughtException', (err) => {
+    ocpp.cleanup();
     //mqtt.client.end()
-    process.exit(1);
+    process.exit();
 });
 process.setMaxListeners(100);
 

@@ -45,6 +45,7 @@ function responseHandler(
                             //logger.info(resp);
                             ChargingStation.findById(cptx.chargingStation).then(cs => {
                                 cs.activeTransaction = cptx._id;
+                                if(resp.session) cs.activeSession = resp.session._id;
                                 cs.save((err, saveStatuscs) => {
                                     if (err) {
                                         _logger.error(err);

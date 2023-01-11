@@ -77,6 +77,12 @@ async function handleConfMessage(action, message, station) {
             if (station.boxSerialNumber === message[3].boxSerialNumber) return 'Accepted'
             else return 'Accepted' //'Rejected'
         }
+        ChargingStation.updateOne({ _id: station._id }, { isOnline: true }, (err, status) => {
+            if (err) {
+                _logger.error(err);
+            }
+            _logger.info('Charging Station ' + station.boxSerialNumber + ' has been Booted');
+        });
         conf.push(JSON.stringify({ "status": confStatus(), "currentTime": currentTime, "interval": 60 }));
     }
     else if (action === 'Heartbeat') {
@@ -89,12 +95,12 @@ async function handleConfMessage(action, message, station) {
                     if (err) throw (err);
                     if (doc[0]) {
                         let recentEnergyConsumption = 0;
-                        if (doc[0].recentMeterValue && Array.isArray(doc[0].recentMeterValue)) {
-                            doc[0].recentMeterValue.push(message[3].meterValue[0].sampledValue);
-                            recentEnergyConsumption = doc[0].recentMeterValue[doc[0].recentMeterValue.length-1].find(e => {return e.measurand === 'Power.Active.Import'})
+                        if (doc[0].meterValues && Array.isArray(doc[0].meterValues)) {
+                            doc[0].meterValues.push(message[3].meterValue[0].sampledValue);
+                            recentEnergyConsumption = doc[0].meterValues[doc[0].meterValues.length-1].find(e => {return e.measurand === 'Power.Active.Import'})
                         }
                         else {
-                            doc[0].recentMeterValue = [message[3].meterValue[0].sampledValue]
+                            doc[0].meterValues = [message[3].meterValue[0].sampledValue]
                         }
                         ChargingStation.findById(doc[0].chargingStation).then(cs => {
                            let pricepoint = cs.pricingPolicy.price || 10;

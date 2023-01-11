@@ -76,13 +76,13 @@ function reInitiateOCPPServers() {
     initiateOCPPServers();
 }
 
-function pushOcppClient(occpClient) {
-    ocppClients.push(occpClient)
+function pushOcppClient(ocppClient) {
+    ocppClients.push(ocppClient)
 }
 
 function popOcppClient(ocppClient) {
     ocppClients = ocppClients.filter(ele => {
-        return ele.id.toString() !== ocppClient.id.toString();
+        return ele.id.toString() !== ocppClient.id.toString() || ele.isAlive === true;
     });
 }
 
@@ -91,13 +91,13 @@ function getOcppClients() {
 }
 
 
-function findOccpClient(station) {
+function findOcppClient(station) {
     return ocppClients.find(e => {
         return e.id.toString() === station._doc._id.toString()
     });
 }
 
-function setOccpClientState(station, state) {
+function setOcppClientState(station, state) {
     let client;
     ocppClients.forEach((e) => {
         if(e.id.toString() === station._doc._id.toString()) {
@@ -139,7 +139,7 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 _logger.info('OCPP Socket Server Connected to Client ' + req.url)
                 ws.on('pong', () => {
                     ws.isAlive = true;
-                    let ocppClient = setOccpClientState(station, true);
+                    let ocppClient = setOcppClientState(station, true);
                     if(ocppClient) {
                         serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
                     }
@@ -154,8 +154,8 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                     sendUISocketMessage(wsUI, uiMsg)
                     serverLogger.info('OCPP Client ' + req.url + ' closed');
                     _logger.info('OCPP Client ' + req.url + ' closed');
+                    setOcppClientState(station, false);
                     popOcppClient(ocppClient);
-                    setOccpClientState(station, false);
                     ws.terminate();
                 });
                 ws.on('error', (error) => {
@@ -194,13 +194,13 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
     });
     const interval = setInterval(function ping() {
         wss.clients.forEach(function each(ws) {
-            let ocppClient = findOccpClient(station)
+            let ocppClient = findOcppClient(station)
             if(ocppClient) {
                 if(ocppClient.isAlive === false) return ws.close();
             }
             if (ws.isAlive === false) return ws.close();
             ws.isAlive = false;
-            setOccpClientState(station, false)
+            setOcppClientState(station, false)
             ws.ping();
         });
     }, 300000);

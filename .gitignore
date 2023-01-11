@@ -14,3 +14,5 @@ logs
 logs/combined.log
 logs/memory.log
 logs/error.log
+.vscode
+.vscode/launch.json

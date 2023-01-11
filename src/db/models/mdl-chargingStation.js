@@ -32,12 +32,12 @@ const chargingStationSchema = new Schema({
     activeTransaction: { type: Schema.Types.ObjectId },
     activeSession: { type: Schema.Types.ObjectId },
     authList: [{ idTag: { type: String }, expiryDate: { type: Date } }],
-    chargingStatus: { type: String, enum: ['Unavailable', 'Active', 'Inactive', 'Breakdown'], default: 'Unavailable' },
+    isOnline: { type: Boolean, default: false },
     connectors: [{
         connectorNumber: {type: Number}, 
         outputWattCategory: { type: String, enum: ['3.3', '7.2', '15', '22', '30', '60'] }, 
         connectorType: { type: String, enum: ['CHADEMO', 'CCS2', 'CCS1', 'Type1', 'Type2', 'BharatAC', 'BharatDC', '3Pin', 'Others'] },
-        chargingStatus: { type: String, enum: ['Available', 'Preparing', 'Charging', 'SuspendedEVSE', 'SuspendedEV', 'Finishing', 'Reserved', 'Unavailable', 'Faulted'], default: 'Unavailable' },
+        statusNotification: { type: String, enum: ['Available', 'Preparing', 'Charging', 'SuspendedEVSE', 'SuspendedEV', 'Finishing', 'Reserved', 'Unavailable', 'Faulted'], default: 'Unavailable' },
     }]
 }, { timestamps: true });
 

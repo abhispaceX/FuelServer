@@ -16,7 +16,7 @@ function connectToDB(mongoURI) {
             () => {
                 mongoose.connect(
                     mongoURI,
-                    { useUnifiedTopology: true, useCreateIndex: true, useNewUrlParser: true }
+                    { useUnifiedTopology: true, useNewUrlParser: true }
                 ).then(() => {
                     logger.info('Mongo Database Connected by: ' + mongoUser)
                 });

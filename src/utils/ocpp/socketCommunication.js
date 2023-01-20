@@ -12,10 +12,7 @@ exports.sendUISocketMessage = function(wsUI, message) {
                 return;
             }
         }
-        else {
-            logger.warn('UI Websocket is not defined');
-            return;
-        }
+        else return;
     }
     catch(err) {
         logger.error(err);

@@ -57,6 +57,9 @@ server.use(function (err, req, res, next) {
 
 const db = require("./db");
 
+if(db) {
+    serverLogger.info('MongoDb Connection: ' + db);
+}
 let socketServer = server.listen(process.env.OCPPPORT | 3080, () => {
     serverLogger.info(`Socket Server started on port ${process.env.OCPPPORT}`);
 });

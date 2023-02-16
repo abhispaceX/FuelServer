@@ -57,8 +57,8 @@ server.use(function (err, req, res, next) {
 
 const db = require("./db");
 
-if(db) {
-    serverLogger.info('MongoDb Connection: ' + db);
+if (db) {
+    serverLogger.info('MongoDb Connection Open');
 }
 let socketServer = server.listen(process.env.OCPPPORT | 3080, () => {
     serverLogger.info(`Socket Server started on port ${process.env.OCPPPORT}`);
@@ -75,7 +75,7 @@ socketServer.on('upgrade', function upgrade(request, socket, head) {
         });
     }
     else {
-        socket.destroy();
+        socket.terminate();
         serverLogger.info(pathname + ' connection is not valid or unauthorized, socket connection destroyed.');
     }
 });
@@ -85,7 +85,8 @@ db.once('open', () => {
 })
 
 //const mqtt = require('./controllers/ctr-mqtt');
-process.on('exit', function(signal) {
+process.on('exit', function (signal) {
+    serverLogger.error('Server Exiting on signal: ' + signal)
     ocpp.cleanup();
 })
 
@@ -104,30 +105,30 @@ if (process.platform === "win32") {
 }
 
 process.on("SIGINT", function (signal) {
+    serverLogger.error('Server Exiting on signal: ' + signal)
     ocpp.cleanup();
     //mqtt.client.end()
-    process.exit();
 });
 
 process.on("SIGTERM", (signal) => {
+    serverLogger.error('Server Exiting on signal: ' + signal)
     ocpp.cleanup();
-    process.exit();
-  });
+});
 
 process.on('uncaughtException', (err) => {
+    serverLogger.error('Server Exiting on signal: ' + err)
     ocpp.cleanup();
     //mqtt.client.end()
-    process.exit();
 });
 process.setMaxListeners(100);
 
 (function report() {
     const usage = process.memoryUsage();
     for (let key of Object.keys(usage)) {
-      usage[key] = Math.round(usage[key] / 1024 / 1024) + 'MB';
+        usage[key] = Math.round(usage[key] / 1024 / 1024) + 'MB';
     }
-    serverLogger.debug('  MEM: ' + JSON.stringify(usage));  
+    serverLogger.debug('  MEM: ' + JSON.stringify(usage));
     setTimeout(report, 5000);
-  })();
+})();
 
 module.exports = server

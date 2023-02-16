@@ -93,28 +93,13 @@ async function createChargingStationTransaction(action, idTag, chargingStationId
     })
 }
 
-async function createChargeSession(tx) {
+async function createChargeSession(tx, res, rej) {
     try {
         return new Promise((resolve, reject) => {
             let status;
-            if (tx.transactionAction === 'RemoteStartTransaction') {
-                status = 'remote';
-                ChargingStationSession.create({
-                    chargingStation: tx.chargingStation,
-                    startTransaction: tx._id,
-                    idTag: tx.idTag,
-                    initiationDate: moment().unix(),
-                    expiryDate: tx.expiryDate,
-                    status: status
-                }).then(css => {
-                    resolve({ session: css, transactionId: css.initiationDate, idTag: { parentIdTag: css.idTag, expiryDate: tx.expiryDate }, message: 'RemoteStartTransaction Session Created.', status: 200 })
-                }).catch(err => {
-                    reject({ session: null, transactionId: null, idTag: null, message: 'ChargingStationSession for RemoteStartTransaction was not created due to an error: ' + err, status: 500 })
-                })
-            }
-            else if (tx.transactionAction === 'StartTransaction') {
+            if (tx.transactionAction === 'StartTransaction') {
                 status = 'open';
-                ChargingStationSession.find({ chargingStation: tx.chargingStation, status: 'remote' })
+                ChargingStationSession.find({ chargingStation: tx.chargingStation, status: 'open' })
                     .then(css => {
                         if (css.length === 0) {
                             ChargingStationSession.create({
@@ -126,20 +111,35 @@ async function createChargeSession(tx) {
                                 status: status,
                             }).then(newCss => {
                                 let expDate = new Date(newCss.expiryDate)
-                                resolve({ session: newCss, transactionId: Number(newCss.initiationDate), idTag: { parentIdTag: newCss.idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.', status: 200 })
+                                if (res) res({ session: newCss, transactionId: Number(newCss.initiationDate), idTag: { parentIdTag: newCss.idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.', status: 200 })
+                                else resolve({ session: newCss, transactionId: Number(newCss.initiationDate), idTag: { parentIdTag: newCss.idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.', status: 200 })
                             }).catch(err => {
-                                reject({ session: null, transactionId: null, idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'ChargingStationSession for StartTransaction was not created due to an error: ' + err, status: 500 })
+                                if (rej) rej({ session: null, transactionId: null, idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'ChargingStationSession for StartTransaction was not created due to an error: ' + err, status: 500 })
+                                else reject({ session: null, transactionId: null, idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'ChargingStationSession for StartTransaction was not created due to an error: ' + err, status: 500 })
                             })
                         }
                         else if (css.length === 1) {
                             let expDate = new Date(css[0].expiryDate)
-                            logger.info({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.', status: 200 })
-                            resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.', status: 200 })
+                            ChargingStation.findById(css[0].chargingStation).then((station) => {
+                                if (station.statusNotification === 'Charging' || station.statusNotification === 'Finishing' || station.statusNotification === 'Charging') {
+                                    logger.info({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStation already has an active Session running.', status: 501 });
+                                    resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStation already has an active Session running.', status: 501 })
+                                }
+                                else {
+                                    css[0].status = 'closed';
+                                    css[0].stopTransaction = null;
+                                    css[0].save((err, saveStatus) => {
+                                        logger.info({ session: saveStatus, transactionId: Number(saveStatus.initiationDate), idTag: { parentIdTag: saveStatus.idTag, expiryDate: expDate }, message: 'ChargingStationSession is Invalid, wasnt closed properly, Closing Manually.', status: 502 })
+                                        createChargeSession(tx, resolve, reject);
+                                        // resolve({ session: saveStatus, transactionId: Number(saveStatus.initiationDate), idTag: { parentIdTag: saveStatus.idTag, expiryDate: expDate }, message: 'ChargingStationSession is Invalid, wasnt closed properly, Closing Manually.', status: 502 })
+                                    });
+                                }
+                            })
                         }
                         else {
                             let promises = css.map((e) => {
                                 return new Promise((res, rej) => {
-                                    if(e.startTransaction !== tx._id) {
+                                    if (e.startTransaction !== tx._id) {
                                         let expDate = new Date(e.expiryDate)
                                         e.stopTransaction = tx._id;
                                         e.status = 'closed';
@@ -154,7 +154,7 @@ async function createChargeSession(tx) {
                                 })
                             })
                             Promise.all(promises).then(() => {
-                                createChargeSession(tx);
+                                createChargeSession(tx, resolve, reject);
                             }).catch((err) => {
                                 logger.error(err);
                             })
@@ -163,7 +163,7 @@ async function createChargeSession(tx) {
                         reject({ session: null, transactionId: null, idTag: null, message: 'Find Operation Error when Looking for ChargingStationSession: ' + err, status: 500 })
                     })
             }
-            else if (tx.transactionAction === 'RemoteStopTransaction' || tx.transactionAction === 'StopTransaction') {
+            else if (tx.transactionAction === 'StopTransaction') {
                 let payload = JSON.parse(tx.payload);
                 ChargingStationSession.find({ chargingStation: tx.chargingStation, initiationDate: payload.transactionId }).then(css => {
                     if (css.length === 0) {
@@ -183,7 +183,7 @@ async function createChargeSession(tx) {
                         let promises = css.map((e) => {
                             return new Promise((res, rej) => {
                                 let expDate = new Date(e.expiryDate)
-                                if(e.status === 'closed') res({ session: e, transactionId: Number(e.initiationDate), idTag: { parentIdTag: e.idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.' })
+                                if (e.status === 'closed') res({ session: e, transactionId: Number(e.initiationDate), idTag: { parentIdTag: e.idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.' })
                                 e.stopTransaction = tx._id;
                                 e.status = 'closed';
                                 e.save((err, saveStatus) => {
@@ -198,9 +198,9 @@ async function createChargeSession(tx) {
                             })
                         })
                         Promise.all(promises).then(() => {
-                            let newArr = css.map(e => {return Number(e.initiationDate)});
+                            let newArr = css.map(e => { return Number(e.initiationDate) });
                             let maxValue = Math.max(...newArr);
-                            let primeCss = css.find(e => {return e.initiationDate === maxValue});
+                            let primeCss = css.find(e => { return e.initiationDate === maxValue });
                             resolve({ session: primeCss, transactionId: Number(primeCss.initiationDate), idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'Multiple ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.', status: 200 })
                         }).catch((err) => {
                             logger.error(err);

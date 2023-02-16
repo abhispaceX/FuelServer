@@ -19,7 +19,7 @@ function logger(filename) {
     if(filename) fs = 'device/' + filename;
     else {fs = 'server';}
     const logger = winston.createLogger({
-        level: 'info',
+        level: 'verbose',
         defaultMeta: { default: null },
         format: combine(
             //winston.format.colorize(),
@@ -67,17 +67,18 @@ function logger(filename) {
     // If we're not in production then log to the `console` with the format:
     // `${info.level}: ${info.message} JSON.stringify({ ...rest }) `
     //
-    if (process.env.NODE_ENV === 'production') {
-        logger.add(
-            new winston.transports.MongoDB(
-                {
-                    db: process.env.MONGODB_URI,
-                    options: { useUnifiedTopology: true, useNewUrlParser: true },
-                    collection: 'fuel-logs',
-                }
-            )
-        )
-    }
+    // if (process.env.NODE_ENV === 'production') {
+    //     logger.add(
+    //         new winston.transports.MongoDB(
+    //             {
+    //                 db: process.env.MONGODB_URI,
+    //                 options: { useUnifiedTopology: true, useNewUrlParser: true },
+    //                 collection: 'fuel-logs',
+    //                 level: 'info'
+    //             }
+    //         )
+    //     )
+    // }
     return logger;
 }
 

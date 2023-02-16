@@ -48,7 +48,7 @@ async function ConfStatusValidator(action, message, station) {
             });
         })
     }
-    else return ['Invalid', { idTag: 'UnAuthorized', expiryDate: moment().add(30, 's').utc().format() }]
+    else return ['Invalid', { idTag: 'NotApplicable', expiryDate: moment().add(30, 's').utc().format() }]
 }
 
 async function handleConfMessage(action, message, station) {
@@ -97,27 +97,25 @@ async function handleConfMessage(action, message, station) {
                         let recentEnergyConsumption = 0;
                         if (doc[0].meterValues && Array.isArray(doc[0].meterValues)) {
                             doc[0].meterValues.push(message[3].meterValue[0].sampledValue);
-                            recentEnergyConsumption = doc[0].meterValues[doc[0].meterValues.length-1].find(e => {return e.measurand === 'Power.Active.Import'})
+                            recentEnergyConsumption = doc[0].meterValues[doc[0].meterValues.length - 1].find(e => { return (e.measurand === 'Energy.Active.Import.Register' || e.unit === "Wh") })
                         }
                         else {
                             doc[0].meterValues = [message[3].meterValue[0].sampledValue]
                         }
                         ChargingStation.findById(doc[0].chargingStation).then(cs => {
-                           let pricepoint = cs.pricingPolicy.price || 10;
-                           let energyVal = Number(recentEnergyConsumption.value);
-                           doc[0].amount = pricepoint * (energyVal/1000);
-                           _logger.info('Meter Value: ' + [message[3].meterValue[0].sampledValue])
-                           doc[0].save((saveErr, saveStatus) => {
-                               if (saveErr) {
-                                   _logger.error(saveErr);
-                                   throw (saveErr);
-                               }
-                               _logger.info('Charging Station ' + station.boxSerialNumber + ' Session ' + doc[0]._id + 'Meter Value was updated with: ' + message[3].meterValue[0].sampledValue);
-                           })
-                        }).catch(err => {throw(err)})
-                    }
-                    else {
-                        _logger.error('Multiple Sessions with same Initiation Date');
+                            let pricepoint = cs.pricingPolicy.price || 10;
+                            let energyVal = Number(recentEnergyConsumption.value);
+                            doc[0].amount = pricepoint * (energyVal / 1000);
+                            doc[0].amount = parseFloat(doc[0].amount).toFixed(2);
+                            _logger.info('Meter Value: ' + [message[3].meterValue[0].sampledValue])
+                            doc[0].save((saveErr, saveStatus) => {
+                                if (saveErr) {
+                                    _logger.error(saveErr);
+                                    throw (saveErr);
+                                }
+                                _logger.info('Charging Station ' + station.boxSerialNumber + ' Session ' + doc[0]._id + 'Meter Value was updated with: ' + message[3].meterValue[0].sampledValue);
+                            })
+                        }).catch(err => { throw (err) })
                     }
                 })
             }
@@ -145,7 +143,7 @@ async function handleConfMessage(action, message, station) {
                 let tid = css.session.initiationDate;
                 ChargingStation.findById(csResp.transaction.chargingStation).then(cs => {
                     cs.activeTransaction = csResp.transaction._id;
-                    if(css.session) cs.activeSession = css.session._id;
+                    if (css.session) cs.activeSession = css.session._id;
                     cs.save((err, saveStatuscs) => {
                         if (err) {
                             _logger.error(err);
@@ -211,7 +209,7 @@ async function handleConfMessage(action, message, station) {
             let tid = css.session.initiationDate;
             ChargingStation.findById(csResp.transaction.chargingStation).then(cs => {
                 cs.activeTransaction = csResp.transaction._id;
-                if(css.session) cs.activeSession = null;
+                if (css.session) cs.activeSession = null;
                 cs.save((err, saveStatuscs) => {
                     if (err) {
                         _logger.error(err);
@@ -221,7 +219,7 @@ async function handleConfMessage(action, message, station) {
             })
             conf.push(JSON.stringify(
                 {
-                    "idTagInfo": { "expiryDate": csResp.transaction.expiryDate.toString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": authStatus[0] },
+                    "idTagInfo": { "expiryDate": csResp.transaction.expiryDate.toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": authStatus[0] },
                 }
             ));
         }
@@ -257,6 +255,83 @@ function sendConfirmationRequest(wsOCPPClient, message, station, wsUI, cbres, cb
     }
 }
 
+async function sendSessionRequest(ws, req, station, wsUI, cbres, cbrej, tx) {
+    let [messageType, messageId, action, payload] = req;
+    let resp;
+    if (tx.transaction._doc.transactionAction === 'RemoteStartTransaction') {
+        let listener = (raw) => {
+            if (ws.isAlive === true) {
+                if (Buffer.isBuffer(raw)) {
+                    raw = raw.toString();
+                }
+                let msg = JSON.parse(raw.data);
+                if (msg[2] === 'StartTransaction' && msg[3].idTag === payload.idTag) {
+                    let log = 'StartTransaction ' + msg[1] + ' initiated by RemoteStartTransaction: ' + req;
+                    _logger.info(log);
+                    sendUISocketMessage(wsUI, log);
+                    cbres({ status: 200, message: log, transaction: tx.transaction, startTransaction: msg });
+                    ws.removeEventListener("message", listener);
+                }
+            }
+        }
+        ws.addEventListener("message", listener);
+        resp = await handleServerRequestMessage(req, station);
+        ws.send(resp, (err) => {
+            if (err) {
+                _logger.error('Websocket Error: ' + err);
+                tx.status = 'Invalid';
+                tx.transaction.idTag = '{ expiryDate:' + moment.utc().format() + ' }';
+                tx.transaction.save((err, saveStatus) => {
+                    cbrej({ status: 400, message: err, transaction: tx.transaction });
+                });
+            }
+            else {
+                let message = action + ' Request sent to ' + station.boxSerialNumber + ' with the following payload: ' + resp
+                sendUISocketMessage(wsUI, message)
+                _logger.info(message);
+            }
+        });
+    }
+    else if (tx.transaction._doc.transactionAction === 'RemoteStopTransaction') {
+        let listener = (raw) => {
+            if (ws.isAlive === true) {
+                if (Buffer.isBuffer(raw)) {
+                    raw = raw.toString();
+                }
+                let msg = JSON.parse(raw.data);
+                if (msg[2] === 'StopTransaction' && msg[3].transactionId === payload.transactionId) {
+                    let log = 'StopTransaction ' + msg[1] + ' initiated by RemoteStopTransaction: ' + req;
+                    _logger.info(log);
+                    sendUISocketMessage(wsUI, log);
+                    cbres({ status: 200, message: log, transaction: tx.transaction, startTransaction: msg });
+                    ws.removeEventListener("message", listener);
+                }
+            }
+        }
+        ws.addEventListener("message", listener);
+        req[3] = { transactionId: payload.transactionId }
+        resp = await handleServerRequestMessage(req, station);
+        ws.send(resp, (err) => {
+            if (err) {
+                _logger.error('Websocket Error: ' + err);
+                tx.status = 'Invalid';
+                tx.transaction.idTag = '{ expiryDate:' + moment.utc().format() + ' }';
+                tx.transaction.save((err, saveStatus) => {
+                    cbrej({ status: 400, message: err, transaction: tx.transaction });
+                });
+            }
+            else {
+                let message = action + ' Request sent to ' + station.boxSerialNumber + ' with the following payload: ' + resp
+                sendUISocketMessage(wsUI, message)
+                _logger.info(message);
+            }
+        });
+    }
+    else {
+        cbrej({ status: 500, message: 'Invalid Transaction', transaction: tx.transaction });
+    }
+}
+
 async function sendServerRequest(ws, req, station, wsUI, cbres, cbrej) {
     try {
         let [messageType, messageId, action, payload] = req;
@@ -264,30 +339,29 @@ async function sendServerRequest(ws, req, station, wsUI, cbres, cbrej) {
         createChargingStationTransaction(action, idToken.idTag, station._id.toString(), payload, idToken.expiryDate).then(async (tx) => {
             req[1] = tx.transaction._id.toString();
             let resp;
-            if (tx.transaction._doc.transactionAction === 'RemoteStoptransaction' && tx.session) {
-                req[3] = { transactionId: tx.session.transactionId }
-                resp = await handleServerRequestMessage(req, station);
+            if (tx.transaction._doc.transactionAction === 'RemoteStartTransaction' || tx.transaction._doc.transactionAction === 'RemoteStopTransaction') {
+                sendSessionRequest(ws, req, station, wsUI, cbres, cbrej, tx);
             }
             else {
                 resp = await handleServerRequestMessage(req, station);
+                ws.send(resp, (err) => {
+                    if (err) {
+                        _logger.error('Websocket Error: ' + err);
+                        tx.status = 'Invalid';
+                        tx.transaction.idTag = '{ expiryDate:' + moment.utc().format() + ' }';
+                        tx.transaction.save((err, saveStatus) => {
+                            cbrej({ status: 400, message: err, transaction: tx.transaction });
+                        });
+                    }
+                    else {
+                        let message = action + ' Request sent to ' + station.boxSerialNumber + ' with the following payload: ' + resp
+                        sendUISocketMessage(wsUI, message)
+                        _logger.info(message);
+                        cbres({ status: 200, message: message, transaction: tx.transaction });
+                    }
+                });
             }
             //sendUISocketMessage(wsUI, resp);
-            ws.send(resp, (err) => {
-                if (err) {
-                    _logger.error('Websocket Error: ' + err);
-                    tx.status = 'Invalid';
-                    tx.transaction.idTag = '{ expiryDate:' + moment.utc().format() + ' }';
-                    tx.transaction.save((err, saveStatus) => {
-                        cbrej({ status: 400, message: err, transaction: tx.transaction });
-                    });
-                }
-                else {
-                    let message = action + ' Request sent to ' + station.boxSerialNumber + ' with the following payload: ' + resp
-                    sendUISocketMessage(wsUI, message)
-                    _logger.info(message);
-                    cbres({ status: 200, message: message, transaction: tx.transaction });
-                }
-            });
         }).catch(err => {
             console.log(err);
         });

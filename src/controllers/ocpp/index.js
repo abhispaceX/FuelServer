@@ -13,6 +13,8 @@ const logger = require('../../utils/logger');
 const serverLogger = logger();
 const { Device } = require('../../db/models/mdl-device');
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
+const kill = require('kill-port');
+
 function initiateOCPPServers() {
     ChargingStation.find({}).then(cps => {
         serverLogger.info('Available ChargingStation: ');
@@ -100,7 +102,7 @@ function findOcppClient(station) {
 function setOcppClientState(station, state) {
     let client;
     ocppClients.forEach((e) => {
-        if(e.id.toString() === station._doc._id.toString()) {
+        if (e.id.toString() === station._doc._id.toString()) {
             e.isAlive = state;
             client = e;
         }
@@ -140,7 +142,7 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 ws.on('pong', () => {
                     ws.isAlive = true;
                     let ocppClient = setOcppClientState(station, true);
-                    if(ocppClient) {
+                    if (ocppClient) {
                         serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
                     }
                     else {
@@ -150,13 +152,19 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 });
                 ws.on('close', () => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
-                    uiMsg = 'OCPP Client ' + req.url + ' closed';
-                    sendUISocketMessage(wsUI, uiMsg)
-                    serverLogger.info('OCPP Client ' + req.url + ' closed');
-                    _logger.info('OCPP Client ' + req.url + ' closed');
-                    setOcppClientState(station, false);
-                    popOcppClient(ocppClient);
-                    ws.terminate();
+                    ChargingStation.updateOne({ _id: station._id }, { statusNotification: 'Unavailable' }, (err, status) => {
+                        if (err) {
+                            serverLogger.error(err);
+                        }
+                        serverLogger.info('Charging Station ' + station.boxSerialNumber + ' status updated to Unavailable');
+                        uiMsg = 'OCPP Client ' + req.url + ' closed';
+                        sendUISocketMessage(wsUI, uiMsg)
+                        serverLogger.info('OCPP Client ' + req.url + ' closed');
+                        _logger.info('OCPP Client ' + req.url + ' closed');
+                        setOcppClientState(station, false);
+                        popOcppClient(ocppClient);
+                        ws.terminate();
+                    });
                 });
                 ws.on('error', (error) => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
@@ -168,7 +176,7 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 });
                 ws.on('message', (raw) => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
-                    if(ws.isAlive === true) {
+                    if (ws.isAlive === true) {
                         let msg;
                         if (Buffer.isBuffer(raw)) {
                             msg = raw.toString();
@@ -195,8 +203,8 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
     const interval = setInterval(function ping() {
         wss.clients.forEach(function each(ws) {
             let ocppClient = findOcppClient(station)
-            if(ocppClient) {
-                if(ocppClient.isAlive === false) return ws.close();
+            if (ocppClient) {
+                if (ocppClient.isAlive === false) return ws.close();
             }
             if (ws.isAlive === false) return ws.close();
             ws.isAlive = false;
@@ -212,40 +220,68 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
 
 function cleanup() {
     serverLogger.info('Cleaning up before exit...');
-    const res = ocppClients.map(client => {
-        client.ws.destroy();
-        serverLogger.info(client.station + ' Websocket Connection Closed');
-        // return new Promise(async (resolve, reject) => {
-        //     if (client) {
-        //         resolve(client.ws.destroy());
-        //         // let activeTransaction = .getActiveTransaction();
-
-        //         // serverLogger.info('ActiveTransaction before exit ' + JSON.stringify(activeTransaction, null, 4));
-
-        //         // if (activeTransaction) {
-        //         //     // create a dummy StopTransaction request to kill the tx
-        //         //     let { messageId, transactionId, idTag } = activeTransaction;
-        //         //     let payload = {
-        //         //         meterStop: 0,
-        //         //         timestamp: new Date().toISOString(),
-        //         //         transactionId,
-        //         //         idTag,
-        //         //         reason: 'Local'
-        //         //     };
-        //         //     let message = [2, messageId, 'StopTransaction', payload];
-
-        //         //     client.ws.send(JSON.stringify(message), () => {
-        //         //         // add to queue for handling StopTransaction conf
-        //         //         let pendingReq = { messageId, action: 'StopTransaction', ...payload };
-        //         //     });
-        //         // }
-        //     } else {
-        //         console.error('Client Undefined');
-        //         reject('Client Undefined')
-        //     }
-        // });
+    let wssKeys = Object.keys(wssDict);
+    wssKeys.forEach(wss => {
+        wssDict[wss].clients.forEach((socket) => {
+            serverLogger.info('Socket Closing:' + socket.name);//w.station + ' Connection Closed Securely with the following payload: ' + JSON.stringify(pendingReq));
+            socket.close();
+        });
     });
-    serverLogger.info('Fuel Server Exited cleanly.');
+    return new Promise((resolve, reject) => {
+        ChargingStation.updateMany({}, { statusNotification: 'Unavailable' }, (err, res) => {
+            if (err) reject(err);
+            else {
+                // Currently you can kill ports running on TCP or UDP protocols
+                kill(process.env.OCPPPORT, 'tcp').catch(err => serverLogger.error(err));
+                resolve(res);
+            }
+        });
+    })
+    // let wssKeys = Object.keys(wssDict);
+    // wssKeys.forEach(wss => {
+    //     wssDict[wss].clients.forEach((socket) => {
+    //         serverLogger.info('Socket Closing....:' + socket);//w.station + ' Connection Closed Securely with the following payload: ' + JSON.stringify(pendingReq));
+    //         socket.close();
+    //     });
+
+    //     setTimeout(() => {
+    //         // Second sweep, hard close
+    //         // for everyone who's left
+    //         wssDict[wss].clients.forEach((socket) => {
+    //             if ([socket.OPEN, socket.CLOSING].includes(socket.readyState)) {
+    //                 socket.terminate();
+    //             }
+    //         });
+    //     }, 10000);
+    // })
+    // return new Promise(async (resolve, reject) => {
+    //     if (client) {
+    //         //client.ws.close();
+    //         let activeSession = await client.getActiveSession?.();
+    //         if (activeSession) {
+    //             // create a dummy StopTransaction request to kill the tx
+    //             serverLogger.info('ActiveSession before exit: ' + JSON.stringify(activeSession.doc, null, 4));
+    //             let tid = activeSession.initiationDate;
+    //             let payload = {
+    //                 "transactionId": tid
+    //             };
+    //             let message = [2, "9999999", 'RemoteStopTransaction', payload];
+
+    //             client.ws.send(JSON.stringify(message), () => {
+    //                 let pendingReq = { messageId, action: 'RemoteStopTransaction', ...payload };
+    //                 serverLogger.info(client.station + ' Connection Closed Securely with the following payload: ' + JSON.stringify(pendingReq));
+    //                 resolve(client.station + ' Connection Closed Securely');
+    //             });
+    //             client.ws.close();
+    //             serverLogger.info(client.station + ' Websocket Connection Closed');
+    //         }
+    //     } 
+    //     else {
+    //         serverLogger.info('Client Undefined');
+    //         console.error('Client Undefined');
+    //         reject('Client Undefined')
+    //     }
+    //};
 }
 
 module.exports = {

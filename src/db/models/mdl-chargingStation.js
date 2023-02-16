@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { ChargingStationTransaction } = require('./mdl-chargingStationTransaction');
+const { ChargingStationSession } = require('./mdl-chargingStationSession');
 const Schema = mongoose.Schema;
 const logger = require('../../utils/logger')();
 // require('mongoose-schema-jsonschema')(mongoose);
@@ -106,6 +107,11 @@ chargingStationSchema.methods.isAuth = function (action, idTag, resolve, reject)
         logger.error(err);
         reject(['Blocked', null]);
     }
+}
+
+chargingStationSchema.methods.getActiveSession = async () => {
+    let css = await ChargingStationSession.findbyId(this.activeSession);
+    return css;
 }
 
 

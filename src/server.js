@@ -75,7 +75,7 @@ socketServer.on('upgrade', function upgrade(request, socket, head) {
         });
     }
     else {
-        socket.terminate();
+        socket.destroy();
         serverLogger.info(pathname + ' connection is not valid or unauthorized, socket connection destroyed.');
     }
 });

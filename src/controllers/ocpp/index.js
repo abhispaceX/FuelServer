@@ -144,6 +144,26 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                     let ocppClient = setOcppClientState(station, true);
                     if (ocppClient) {
                         serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
+                        //sendServerRequest(ws, [2, '001BOOTTR', "TriggerMessage", { "requestedMessage": "StatusNotification", "connectorId": 0}], station, );
+                        // ws.send(resp, (err) => {
+                        //     if (err) {
+                        //         _logger.error('Websocket Error: ' + err);
+                        //         tx.status = 'Invalid';
+                        //         tx.transaction.idTag = '{ expiryDate:' + moment.utc().format() + ' }';
+                        //         tx.transaction.save((err, saveStatus) => {
+                        //             cbrej({ status: 400, message: err, transaction: tx.transaction });
+                        //         });
+                        //     }
+                        //     else {
+                        //         let message = action + ' Request sent to ' + station.boxSerialNumber + ' with the following payload: ' + resp
+                        //         sendUISocketMessage(wsUI, message)
+                        //         _logger.info(message);
+                        //         cbres({ status: 200, message: message, transaction: tx.transaction });
+                        //     }
+                        // });
+                        wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
+                        let msg = '[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":0}]';
+                        ocppController.messageHandler(device, station, JSON.parse(msg), ocppClients, wsUI);
                     }
                     else {
                         serverLogger.info('Websocket: ' + req.url + ' responded with a pong, but doesnt exist within the cached client set. Closing Web Socket Connection.');

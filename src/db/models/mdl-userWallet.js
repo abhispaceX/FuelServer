@@ -8,7 +8,7 @@ const logger = require('../../utils/logger')();
 const userWallet = new Schema({
     userId: {type: Schema.Types.ObjectId, required: true},
     balance: {type: Number, default: 0},
-    currency: {type: String, enum: ["Rupee"], default: 'Rupee'},
+    currency: {type: String, enum: ["INR"], default: 'INR'},
     transactionHistory: [{type: Schema.Types.ObjectId}],
 }, { timestamps: true });
 

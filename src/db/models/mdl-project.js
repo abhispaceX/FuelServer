@@ -9,7 +9,7 @@ const projectSchema = new Schema({
     projectStatus: { type: String, default: 'Inactive', enum: ['Active', 'Inactive', 'Breakdown', 'Repair'] },
     projectDescription: { type: String },
     accessRoles: [{ type: roleSchema }],
-    location: {lat: {type: Schema.Types.Decimal128}, lon: {type: Schema.Types.Decimal128} },
+    location: {lat: {type: Schema.Types.Number}, lon: {type: Schema.Types.Number} },
     address: {type: String},
     installationDate: {type: Date},
     locationCategory: { type: String, enum: ['Office', 'Muncipal', 'Parking', 'Retail', 'Residential'] },

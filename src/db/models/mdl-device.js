@@ -12,7 +12,7 @@ const deviceSchema = new Schema({
     deviceType: { type: String, required: true, enum:['ChargingStation','Sensor','Vehicle'] },
     providerName: { type: String },
     accessRoles: [{ type: roleSchema }],
-    location: {lat: {type: Schema.Types.Decimal128}, lon: {type: Schema.Types.Decimal128} },
+    location: {lat: {type: Schema.Types.Number}, lon: {type: Schema.Types.Number} },
     address: {type: String},
     installationDate: {type: Date},
     connectionString: {type: String},

@@ -24,16 +24,28 @@ const port = process.env.PORT || 3001
 server.listen(port, () => serverLogger.info(`Server started on port ${port}`));
 server.use(express.static(path.join(__dirname, '../logs')))
 server.get('/logs/combined', function (req, res) {
-    res.sendFile(path.join(__dirname, '../logs/server/combined.log'));
+    if(req.query.deviceRoute) {
+        res.sendFile(path.join(__dirname, '../logs/device/' + req.query.deviceRoute + '/combined.log'));
+    }
+    else res.sendFile(path.join(__dirname, '../logs/server/combined.log'));
 });
 server.get('/logs/error', function (req, res) {
-    res.sendFile(path.join(__dirname, '../logs/server/error.log'));
+    if(req.query.deviceRoute) {
+        res.sendFile(path.join(__dirname, '../logs/device/' + req.query.deviceRoute + '/error.log'));
+    }
+    else res.sendFile(path.join(__dirname, '../logs/server/error.log'));
 });
 server.get('/logs/exceptions', function (req, res) {
-    res.sendFile(path.join(__dirname, '../logs/server/exceptions.log'));
+    if(req.query.deviceRoute) {
+        res.sendFile(path.join(__dirname, '../logs/device/' + req.query.deviceRoute + '/exceptions.log'));
+    }
+    else res.sendFile(path.join(__dirname, '../logs/server/exceptions.log'));
 });
 server.get('/logs/rejections', function (req, res) {
-    res.sendFile(path.join(__dirname, '../logs/server/rejections.log'));
+    if(req.query.deviceRoute) {
+        res.sendFile(path.join(__dirname, '../logs/device/' + req.query.deviceRoute + '/rejections.log'));
+    }
+    else res.sendFile(path.join(__dirname, '../logs/server/rejections.log'));
 });
 server.use(compression())
 server.use(cookieParser());

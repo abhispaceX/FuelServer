@@ -242,7 +242,7 @@ function sendConfirmationRequest(wsOCPPClient, message, station, wsUI, cbres, cb
             wsOCPPClient.send(resp, (err) => {
                 if (err) cbrej({ status: 400, message: err });
                 else {
-                    let message = action + ' Confirmation sent: ' + resp
+                    let message = action + ' Confirmation sent to ' + station.boxSerialNumber + ': ' + resp
                     sendUISocketMessage(wsUI, message)
                     _logger.info(message);
                     cbres({ status: 200, message: message });

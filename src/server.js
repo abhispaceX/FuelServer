@@ -24,16 +24,16 @@ const port = process.env.PORT || 3001
 server.listen(port, () => serverLogger.info(`Server started on port ${port}`));
 server.use(express.static(path.join(__dirname, '../logs')))
 server.get('/logs/combined', function (req, res) {
-    res.sendFile(path.join(__dirname, '../logs/combined.log'));
+    res.sendFile(path.join(__dirname, '../logs/server/combined.log'));
 });
 server.get('/logs/error', function (req, res) {
-    res.sendFile(path.join(__dirname, '../logs/error.log'));
+    res.sendFile(path.join(__dirname, '../logs/server/error.log'));
 });
 server.get('/logs/exceptions', function (req, res) {
-    res.sendFile(path.join(__dirname, '../logs/exceptions.log'));
+    res.sendFile(path.join(__dirname, '../logs/server/exceptions.log'));
 });
 server.get('/logs/rejections', function (req, res) {
-    res.sendFile(path.join(__dirname, '../logs/rejections.log'));
+    res.sendFile(path.join(__dirname, '../logs/server/rejections.log'));
 });
 server.use(compression())
 server.use(cookieParser());

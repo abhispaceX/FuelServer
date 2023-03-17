@@ -118,6 +118,7 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
             let wsUI;
             const ip = req.socket.remoteAddress;
             ws.isAlive = true;
+            ws.deviceName = device.providerName + '/' + device.deviceName;
             if (ws.protocol === 'logger') {
                 serverLogger.info('OCPP Server Connected to Logger Socket: ' + req.url);
                 _logger.info('OCPP Server Connected to Logger Socket: ' + req.url);
@@ -144,23 +145,6 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                     let ocppClient = setOcppClientState(station, true);
                     if (ocppClient) {
                         serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
-                        //sendServerRequest(ws, [2, '001BOOTTR', "TriggerMessage", { "requestedMessage": "StatusNotification", "connectorId": 0}], station, );
-                        // ws.send(resp, (err) => {
-                        //     if (err) {
-                        //         _logger.error('Websocket Error: ' + err);
-                        //         tx.status = 'Invalid';
-                        //         tx.transaction.idTag = '{ expiryDate:' + moment.utc().format() + ' }';
-                        //         tx.transaction.save((err, saveStatus) => {
-                        //             cbrej({ status: 400, message: err, transaction: tx.transaction });
-                        //         });
-                        //     }
-                        //     else {
-                        //         let message = action + ' Request sent to ' + station.boxSerialNumber + ' with the following payload: ' + resp
-                        //         sendUISocketMessage(wsUI, message)
-                        //         _logger.info(message);
-                        //         cbres({ status: 200, message: message, transaction: tx.transaction });
-                        //     }
-                        // });
                         wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
                         let msg = '[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":0}]';
                         ocppController.messageHandler(device, station, JSON.parse(msg), ocppClients, wsUI);
@@ -196,22 +180,21 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 });
                 ws.on('message', (raw) => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
+                    let msg;
+                    if (Buffer.isBuffer(raw)) {
+                        msg = raw.toString();
+                    }
+                    else {
+                        msg = raw;
+                    }
                     if (ws.isAlive === true) {
-                        let msg;
-                        if (Buffer.isBuffer(raw)) {
-                            msg = raw.toString();
-                        }
-                        else {
-                            msg = raw;
-                        }
-                        uiMsg = 'Message Received to Server: ' + msg;
+                        uiMsg = 'Message Received to Server by ' +  station.boxSerialNumber + ': ' + msg;
                         sendUISocketMessage(wsUI, uiMsg)
-                        _logger.info('Message Received to Server: ' + msg);
+                        _logger.info('Message Received to Server by ' +  station.boxSerialNumber + ': ' + msg);
                         ocppController.messageHandler(device, station, JSON.parse(msg), ocppClients, wsUI);
                     }
                     else {
-                        serverLogger.error('Websocket is supposed to be offline, message request is invalid. Closing Socket Connection');
-                        ws.close();
+                        serverLogger.warn('Websocket is waiting for Pong response, message request is on hold.');
                     }
                 });
             }
@@ -231,7 +214,7 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
             setOcppClientState(station, false)
             ws.ping();
         });
-    }, 330000);
+    }, 530000);
     wss.on('close', function close() {
         clearInterval(interval);
     });

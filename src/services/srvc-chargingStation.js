@@ -1,4 +1,4 @@
-const { ChargingStation } = require('../db/models/mdl-chargingStation');
+const { ChargingStation } = require('../data/db/models/mdl-chargingStation');
 
 exports.updateDeviceSchema = (req, res, next) => {
     ChargingStation.updateMany({}, { $rename: { "activeStatusCode": "statusNotification" } }, (err1, response1) => {

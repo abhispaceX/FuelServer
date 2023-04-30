@@ -1,4 +1,4 @@
-const { ChargingStationSession } = require('../db/models/mdl-chargingStationSession');
+const { ChargingStationSession } = require('../data/db/models/mdl-chargingStationSession');
 
 exports.deleteManySessions = (req, res, next) => {
     ChargingStationSession.deleteMany({status: 'open'}).then((deleteStatus) => {

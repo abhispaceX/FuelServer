@@ -2,7 +2,7 @@
 
 const WebSocket = require('ws');
 const util = require('util');
-const { ChargingStation } = require('../../db/models/mdl-chargingStation');
+const { ChargingStation } = require('../../data/db/models/mdl-chargingStation');
 global.wssDict = {};
 global.ocppClients = [];  // for cleanup only
 const port = process.env.OCPPPORT | 3080
@@ -11,7 +11,7 @@ const setTimeoutPromise = util.promisify(setTimeout);
 const ocppController = require('./messageHandler.js');
 const logger = require('../../utils/logger');
 const serverLogger = logger();
-const { Device } = require('../../db/models/mdl-device');
+const { Device } = require('../../data/db/models/mdl-device');
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 const kill = require('kill-port');
 

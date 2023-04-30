@@ -1,6 +1,6 @@
 const router = require('express').Router();
-const { ChargingStation } = require('../db/models/mdl-chargingStation');
-const { Device } = require('../db/models/mdl-device');
+const { ChargingStation } = require('../data/db/models/mdl-chargingStation');
+const { Device } = require('../data/db/models/mdl-device');
 const ocppService = require('../services/srvc-ocpp');
 const ocppController = require('../controllers/ocpp/messageHandler.js')
 const { VALID_ACTIONS } = require('../controllers/ocpp/ocpp');

@@ -1,5 +1,5 @@
 const mqtt = require('mqtt')
-const { RiodStationData } = require('../db/models/mdl-riodStationData')
+const { RiodStationData } = require('../data/db/models/mdl-riodStationData')
 const logger = require('../utils/logger')
 const serverLogger = logger();
 const options = {

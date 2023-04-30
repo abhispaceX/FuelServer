@@ -1,8 +1,8 @@
-const { ChargingStationTransaction } = require('../db/models/mdl-chargingStationTransaction');
-const { ChargingStation } = require('../db/models/mdl-chargingStation');
+const { ChargingStationTransaction } = require('../data/db/models/mdl-chargingStationTransaction');
+const { ChargingStation } = require('../data/db/models/mdl-chargingStation');
 const moment = require('moment');
-const { ChargingStationSession } = require('../db/models/mdl-chargingStationSession');
-const { User } = require('../db/models/mdl-spotlightUser');
+const { ChargingStationSession } = require('../data/db/models/mdl-chargingStationSession');
+const { User } = require('../data/db/models/mdl-spotlightUser');
 const logger = require('../utils/logger')();
 
 function createChargingStation(req, res, next) {

@@ -67,7 +67,7 @@ server.use(function (err, req, res, next) {
     }
 });
 
-const db = require("./db");
+const db = require("./data/db");
 
 if (db) {
     serverLogger.info('MongoDb Connection Open');

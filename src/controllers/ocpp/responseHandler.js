@@ -4,8 +4,8 @@
  * Handle requests sent to or intiated by the OCPP server
  */
 
-const { ChargingStationTransaction } = require('../../db/models/mdl-chargingStationTransaction');
-const { ChargingStation } = require('../../db/models/mdl-chargingStation');
+const { ChargingStationTransaction } = require('../../data/db/models/mdl-chargingStationTransaction');
+const { ChargingStation } = require('../../data/db/models/mdl-chargingStation');
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 const { createChargeSession } = require('../../services/srvc-ocpp.js');
 

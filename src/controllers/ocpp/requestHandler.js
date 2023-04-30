@@ -6,8 +6,8 @@
 
 const moment = require('moment');
 const { createChargingStationTransaction, createChargeSession } = require('../../services/srvc-ocpp');
-const { ChargingStation } = require('../../db/models/mdl-chargingStation');
-const { ChargingStationSession } = require('../../db/models/mdl-chargingStationSession');
+const { ChargingStation } = require('../../data/db/models/mdl-chargingStation');
+const { ChargingStationSession } = require('../../data/db/models/mdl-chargingStationSession');
 let _logger;
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 
@@ -171,7 +171,6 @@ async function handleConfMessage(action, message, station) {
                 conf.push(JSON.stringify(
                     {
                         "idTagInfo": { "expiryDate": csResp.transaction.expiryDate.toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": 'Rejected' },
-                        "transactionId": tid
                     }
                 ));
             }

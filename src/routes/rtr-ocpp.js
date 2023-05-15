@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const { ChargingStation } = require('../data/db/models/mdl-chargingStation');
+const { dataChargingStationService } = require('../data/db/services/data-srvc-chargingStations');
 const { Device } = require('../data/db/models/mdl-device');
 const ocppService = require('../services/srvc-ocpp');
 const ocppController = require('../controllers/ocpp/messageHandler.js')
@@ -20,8 +21,9 @@ router.post('/update/chargingstation/auth', (req, res, next) => {
     ocppService.updateChargingStationAuthList(req, res, next);
 })
 
-router.get('/read/chargingstation/all', (req, res, next) => {
-    ocppService.readAllChargingStations(req, res, next);
+router.post('/update/chargingstation/all', (req, res, next) => {
+
+    ocppService.updateChargingStationAuthList(req, res, next);
 })
 
 router.post('/chargingstation/:ocppAction/:chargingStationId', (req, res, next) => {
@@ -64,14 +66,14 @@ router.param("chargingStationId", (req, res, next, chargingStationId) => {
         ChargingStation.find({ boxSerialNumber: chargingStationId }, (err, cs) => {
             if (err) {
                 logger.error(err);
-                next();
+                throw(err);
             }
             else {
                 req.chargingStation = cs[0];
                 Device.findById(cs[0]._doc.deviceId, (err, device) => {
                     if (err) {
                         logger.error(err);
-                        next();
+                        throw(err);
                     }
                     else {
                         req.device = device;

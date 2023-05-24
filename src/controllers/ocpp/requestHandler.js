@@ -60,8 +60,7 @@ async function handleConfMessage(action, message, station) {
             return authStatus[1].expiryDate;
         }
         else {
-            let _e = moment().add(30, 's').utc().format();
-            return;
+            return moment().add(30, 's').utc().format();
         }
     }
     let conf = [3, `"` + message[1] + `"`]
@@ -156,7 +155,7 @@ async function handleConfMessage(action, message, station) {
                 if (css.status === 200 && css.session) {
                     conf.push(JSON.stringify(
                         {
-                            "idTagInfo": { "expiryDate": csResp.transaction.expiryDate.toISOString() || Date.now().toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": authStatus[0] },
+                            "idTagInfo": { "expiryDate": csResp.transaction?.expiryDate.toISOString() || Date.now().toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": authStatus[0] },
                             "transactionId": tid
                         }
                     ));
@@ -164,7 +163,7 @@ async function handleConfMessage(action, message, station) {
                 else {
                     conf.push(JSON.stringify(
                         {
-                            "idTagInfo": { "expiryDate": csResp.transaction.expiryDate.toString() || Date.now().toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": 'Rejected' },
+                            "idTagInfo": { "expiryDate": Date.now().toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": 'Rejected' },
                         }
                     ));
                 }
@@ -172,7 +171,7 @@ async function handleConfMessage(action, message, station) {
             else {
                 conf.push(JSON.stringify(
                     {
-                        "idTagInfo": { "expiryDate": csResp.transaction.expiryDate.toISOString() || Date.now().toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": 'Rejected' },
+                        "idTagInfo": { "expiryDate": Date.now().toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": 'Rejected' },
                     }
                 ));
             }

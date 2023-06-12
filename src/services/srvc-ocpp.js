@@ -62,34 +62,18 @@ function updateChargingStationAuthList(req, res, next) {
 
 async function createChargingStationTransaction(action, idTag, chargingStationId, payload, expirationTime, initiationDate) {
     return new Promise((resolve, reject) => {
-        if (initiationDate) {
-            ChargingStationTransaction.create({
-                transactionAction: action,
-                chargingStation: chargingStationId,
-                idTag: idTag,
-                initiationDate: initiationDate,
-                expiryDate: expirationTime,
-                payload: JSON.stringify(payload),
-            }).then(tx => {
-                resolve({ transaction: tx, chargingStation: chargingStationId, session: null, err: null, status: 200 })
-            }).catch((err) => {
-                reject({ transaction: null, chargingStation: null, session: null, err: err, status: 500 })
-            })
-        }
-        else {
-            ChargingStationTransaction.create({
-                transactionAction: action,
-                chargingStation: chargingStationId,
-                idTag: idTag,
-                initiationDate: moment().unix(),
-                expiryDate: expirationTime,
-                payload: JSON.stringify(payload),
-            }).then(tx => {
-                resolve({ transaction: tx, chargingStation: chargingStationId, session: null, err: null, status: 200 })
-            }).catch((err) => {
-                reject({ transaction: null, chargingStation: null, session: null, err: err, status: 500 })
-            })
-        }
+        ChargingStationTransaction.create({
+            transactionAction: action,
+            chargingStation: chargingStationId,
+            idTag: idTag,
+            initiationDate: initiationDate? initiationDate: Math.floor(new Date().getTime() / 1000),
+            expiryDate: expirationTime,
+            payload: JSON.stringify(payload),
+        }).then(tx => {
+            resolve({ transaction: tx, chargingStation: chargingStationId, session: null, err: null, status: 200 })
+        }).catch((err) => {
+            reject({ transaction: null, chargingStation: null, session: null, err: err, status: 500 })
+        })
     })
 }
 
@@ -121,7 +105,7 @@ async function createChargeSession(tx, res, rej) {
                         else if (css.length === 1) {
                             let expDate = new Date(css[0].expiryDate)
                             ChargingStation.findById(css[0].chargingStation).then((station) => {
-                                if (station.statusNotification === 'Charging' || station.statusNotification === 'Finishing' || station.statusNotification === 'Charging') {
+                                if (station.statusNotification === 'Charging' || station.statusNotification === 'Finishing') {
                                     logger.info({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStation already has an active Session running.', status: 501 });
                                     resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStation already has an active Session running.', status: 501 })
                                 }

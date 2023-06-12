@@ -48,19 +48,25 @@ async function ConfStatusValidator(action, message, station) {
             });
         })
     }
-    else return ['Invalid', { idTag: 'NotApplicable', expiryDate: moment().add(30, 's').utc().format() }]
+    else {
+        let expiryDate = new Date()
+        expiryDate.setSeconds(expiryDate.getSeconds() + 30)
+        return ['Invalid', { idTag: 'NotApplicable', expiryDate: expiryDate }]
+    }
 }
 
 async function handleConfMessage(action, message, station) {
     let resp;
-    let currentTime = moment.utc().format();
+    let currentTime = new Date();
     let authStatus = await ConfStatusValidator(action, message, station);
     let expiryDate = () => {
         if (authStatus[1]) {
             return authStatus[1].expiryDate;
         }
-        else {
-            return moment().add(30, 's').utc().format();
+        else {  
+            let expiryDate = new Date()
+            expiryDate.setSeconds(expiryDate.getSeconds() + 30)
+            return expiryDate;
         }
     }
     let conf = [3, `"` + message[1] + `"`]
@@ -183,7 +189,24 @@ async function handleConfMessage(action, message, station) {
     }
     else if (action === 'StatusNotification') {
         if (message[3].status === 'Available' || message[3].status === 'Preparing' || message[3].status === 'Charging' || message[3].status === 'SuspendedEVSE' || message[3].status === 'SuspendedEV' || message[3].status === 'Finishing' || message[3].status === 'Reserved' || message[3].status === 'Unavailable' || message[3].status === 'Faulted') {
-            ChargingStation.updateOne({ _id: station._id }, { statusNotification: message[3].status }, (err, status) => {
+            ChargingStation.findOne({ _id: station._id }).lean().then((doc)=>{
+                try{
+                    let id = doc._id;
+                    delete doc._id;
+                    doc.connectors[message[3].connectorId - 1].chargingStatus = message[3].status;
+                    let a = doc.connectors.filter((e) => {
+                        return e.chargingStatus==='Available'});
+                    if(a.length===0)
+                        doc.statusNotification = 'Unavailable'
+                    else
+                        doc.statusNotification = 'Available'
+                    ChargingStation.findOneAndUpdate({_id: id}, {statusNotification: doc.statusNotification, connectors: doc.connectors}, (err,document) => {
+                        console.log(err,document)
+                    })
+                }catch(errors){
+                    console.log(errors);
+                }
+            }).catch((err) => {
                 if (err) {
                     _logger.error(err);
                 }
@@ -280,7 +303,7 @@ async function sendSessionRequest(ws, req, station, wsUI, cbres, cbrej, tx) {
             if (err) {
                 _logger.error('Websocket Error: ' + err);
                 tx.status = 'Invalid';
-                tx.transaction.idTag = '{ expiryDate:' + moment.utc().format() + ' }';
+                tx.transaction.idTag = '{ expiryDate:' + new Date() + ' }';
                 tx.transaction.save((err, saveStatus) => {
                     cbrej({ status: 400, message: err, transaction: tx.transaction });
                 });
@@ -315,7 +338,7 @@ async function sendSessionRequest(ws, req, station, wsUI, cbres, cbrej, tx) {
             if (err) {
                 _logger.error('Websocket Error: ' + err);
                 tx.status = 'Invalid';
-                tx.transaction.idTag = '{ expiryDate:' + moment.utc().format() + ' }';
+                tx.transaction.idTag = '{ expiryDate:' + new Date() + ' }';
                 tx.transaction.save((err, saveStatus) => {
                     cbrej({ status: 400, message: err, transaction: tx.transaction });
                 });
@@ -348,7 +371,7 @@ async function sendServerRequest(ws, req, station, wsUI, cbres, cbrej) {
                     if (err) {
                         _logger.error('Websocket Error: ' + err);
                         tx.status = 'Invalid';
-                        tx.transaction.idTag = '{ expiryDate:' + moment.utc().format() + ' }';
+                        tx.transaction.idTag = '{ expiryDate:' + new Date() + ' }';
                         tx.transaction.save((err, saveStatus) => {
                             cbrej({ status: 400, message: err, transaction: tx.transaction });
                         });

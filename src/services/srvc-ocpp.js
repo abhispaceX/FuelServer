@@ -1,6 +1,5 @@
 const { ChargingStationTransaction } = require('../data/db/models/mdl-chargingStationTransaction');
 const { ChargingStation } = require('../data/db/models/mdl-chargingStation');
-const moment = require('moment');
 const { ChargingStationSession } = require('../data/db/models/mdl-chargingStationSession');
 const { User } = require('../data/db/models/mdl-spotlightUser');
 const logger = require('../utils/logger')();

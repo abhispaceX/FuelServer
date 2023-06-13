@@ -4,7 +4,6 @@
  * Handle requests sent to or intiated by the OCPP server
  */
 
-const moment = require('moment');
 const { createChargingStationTransaction, createChargeSession } = require('../../services/srvc-ocpp');
 const { ChargingStation } = require('../../data/db/models/mdl-chargingStation');
 const { ChargingStationSession } = require('../../data/db/models/mdl-chargingStationSession');

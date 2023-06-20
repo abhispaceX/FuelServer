@@ -148,11 +148,9 @@ async function handleConfMessage(action, message, station) {
                 let css = await createChargeSession(csResp.transaction);
                 let tid = css.session.initiationDate;
                 ChargingStation.findById(csResp.transaction.chargingStation).then(cs => {
-                    cs.beforeUpdateConnectors = JSON.parse(JSON.stringify(cs.connectors));
                     cs.connectors[css.session.connectorId - 1].activeTransaction = csResp.transaction._id;
                     if (css.session) cs.connectors[css.session.connectorId - 1].activeSession = css.session._id;
-                    ChargingStation.findOneAndUpdate({ _id: cs._id }, { connectors: cs.connectors, beforeUpdateConnectors: cs.beforeUpdateConnectors }, (err, document) => {
-                        console.log(err, document)
+                    ChargingStation.findOneAndUpdate({ _id: cs._id }, { connectors: cs.connectors }, (err, document) => {
                         if (err) {
                             _logger.error(err);
                         }})
@@ -187,7 +185,6 @@ async function handleConfMessage(action, message, station) {
         }
     }
     else if (action === 'StatusNotification') {
-
         ChargingStation.findOne({ _id: station._id }).lean().then((doc) => {
             try {
                 let id = doc._id;
@@ -204,16 +201,18 @@ async function handleConfMessage(action, message, station) {
                     doc.statusNotification = 'Unavailable'
                 else
                     doc.statusNotification = 'Available'
-                ChargingStation.findOneAndUpdate({ _id: id }, { statusNotification: doc.statusNotification, connectors: doc.connectors, beforeUpdateConnectors: oldConnectors }, (err, document) => {
-                    console.log(err, document)
+                ChargingStation.updateOne( {_id: id, "connectors.connectorNumber": message[3].connectorId}, { $set : {"connectors.$.chargingStatus":message[3].status}}, (err, document) => {
                     if (err) {
                         _logger.error(err);
                     }
                     if(message[3].status==='Faulted')
                         _logger.info('Charging Station ' + station.boxSerialNumber + '\'s Connector ' + message[3].connectorId + ' status updated to Faulted');
-                })
+                    else {
+                        ChargingStation.findOneAndUpdate({ _id: id }, { statusNotification: doc.statusNotification })
+                    }
+                });
             } catch (errors) {
-                console.log(errors);
+                _logger.error(errors);
             }
         }).catch((err) => {
             if (err) {
@@ -230,11 +229,9 @@ async function handleConfMessage(action, message, station) {
             let css = await createChargeSession(csResp.transaction);
             let tid = css.session.initiationDate;
             ChargingStation.findById(csResp.transaction.chargingStation).then(cs => {
-                cs.beforeUpdateConnectors = JSON.parse(JSON.stringify(cs.connectors));
                 cs.connectors[css.session.connectorId - 1].activeTransaction = csResp.transaction._id;
                 if (css.session) cs.connectors[css.session.connectorId - 1].activeSession = null;
-                ChargingStation.findOneAndUpdate({ _id: cs._id }, { connectors: cs.connectors, beforeUpdateConnectors: cs.beforeUpdateConnectors }, (err, document) => {
-                    console.log(err, document)
+                ChargingStation.findOneAndUpdate({ _id: cs._id }, { connectors: cs.connectors }, (err, document) => {
                     if (err) {
                         _logger.error(err);
                     }})
@@ -385,7 +382,7 @@ async function sendServerRequest(ws, req, station, wsUI, cbres, cbrej) {
             }
             //sendUISocketMessage(wsUI, resp);
         }).catch(err => {
-            console.log(err);
+            _logger.error(err);
         });
     }
     catch (err) {

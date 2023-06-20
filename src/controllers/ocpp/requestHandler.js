@@ -62,7 +62,7 @@ async function handleConfMessage(action, message, station) {
         if (authStatus[1]) {
             return authStatus[1].expiryDate;
         }
-        else {  
+        else {
             let expiryDate = new Date()
             expiryDate.setSeconds(expiryDate.getSeconds() + 30)
             return expiryDate;
@@ -148,14 +148,14 @@ async function handleConfMessage(action, message, station) {
                 let css = await createChargeSession(csResp.transaction);
                 let tid = css.session.initiationDate;
                 ChargingStation.findById(csResp.transaction.chargingStation).then(cs => {
-                    cs.activeTransaction = csResp.transaction._id;
-                    if (css.session) cs.activeSession = css.session._id;
-                    cs.save((err, saveStatuscs) => {
+                    cs.beforeUpdateConnectors = JSON.parse(JSON.stringify(cs.connectors));
+                    cs.connectors[css.session.connectorId - 1].activeTransaction = csResp.transaction._id;
+                    if (css.session) cs.connectors[css.session.connectorId - 1].activeSession = null;
+                    ChargingStation.findOneAndUpdate({ _id: cs._id }, { connectors: cs.connectors, beforeUpdateConnectors: cs.beforeUpdateConnectors }, (err, document) => {
+                        console.log(err, document)
                         if (err) {
                             _logger.error(err);
-                            throw (err);
-                        }
-                    })
+                        }})
                 })
                 if (css.status === 200 && css.session) {
                     conf.push(JSON.stringify(
@@ -187,41 +187,41 @@ async function handleConfMessage(action, message, station) {
         }
     }
     else if (action === 'StatusNotification') {
-        if (message[3].status === 'Available' || message[3].status === 'Preparing' || message[3].status === 'Charging' || message[3].status === 'SuspendedEVSE' || message[3].status === 'SuspendedEV' || message[3].status === 'Finishing' || message[3].status === 'Reserved' || message[3].status === 'Unavailable' || message[3].status === 'Faulted') {
-            ChargingStation.findOne({ _id: station._id }).lean().then((doc)=>{
-                try{
-                    let id = doc._id;
-                    delete doc._id;
-                    doc.connectors[message[3].connectorId - 1].chargingStatus = message[3].status;
-                    let a = doc.connectors.filter((e) => {
-                        return e.chargingStatus==='Available'});
-                    if(a.length===0)
-                        doc.statusNotification = 'Unavailable'
-                    else
-                        doc.statusNotification = 'Available'
-                    ChargingStation.findOneAndUpdate({_id: id}, {statusNotification: doc.statusNotification, connectors: doc.connectors}, (err,document) => {
-                        console.log(err,document)
-                    })
-                }catch(errors){
-                    console.log(errors);
+
+        ChargingStation.findOne({ _id: station._id }).lean().then((doc) => {
+            try {
+                let id = doc._id;
+                delete doc._id;
+                if (!(message[3].status === 'Available' || message[3].status === 'Preparing' || message[3].status === 'Charging' || message[3].status === 'SuspendedEVSE' || message[3].status === 'SuspendedEV' || message[3].status === 'Finishing' || message[3].status === 'Reserved' || message[3].status === 'Unavailable' || message[3].status === 'Faulted')) {
+                    message[3].status = 'Faulted';
                 }
-            }).catch((err) => {
-                if (err) {
-                    _logger.error(err);
-                }
-                _logger.info('Charging Station ' + station.boxSerialNumber + ' status updated to ' + message[3].status);
-            });
-            conf.push(JSON.stringify({}));
-        }
-        else {
-            ChargingStation.updateOne({ _id: station._id }, { statusNotification: 'Faulted' }, (err, status) => {
-                if (err) {
-                    _logger.error(err);
-                }
-                _logger.info('Charging Station ' + station.boxSerialNumber + ' status updated to ' + 'Faulted');
-            });
-            conf.push(JSON.stringify({}));
-        }
+                const oldConnectors = JSON.parse(JSON.stringify(doc.connectors));
+                doc.connectors[message[3].connectorId - 1].chargingStatus = message[3].status;
+                let a = doc.connectors.filter((e) => {
+                    return e.chargingStatus === 'Available'
+                });
+                if (a.length === 0)
+                    doc.statusNotification = 'Unavailable'
+                else
+                    doc.statusNotification = 'Available'
+                ChargingStation.findOneAndUpdate({ _id: id }, { statusNotification: doc.statusNotification, connectors: doc.connectors, beforeUpdateConnectors: oldConnectors }, (err, document) => {
+                    console.log(err, document)
+                    if (err) {
+                        _logger.error(err);
+                    }
+                    if(message[3].status==='Faulted')
+                        _logger.info('Charging Station ' + station.boxSerialNumber + '\'s Connector ' + message[3].connectorId + ' status updated to Faulted');
+                })
+            } catch (errors) {
+                console.log(errors);
+            }
+        }).catch((err) => {
+            if (err) {
+                _logger.error(err);
+            }
+            _logger.info('Charging Station ' + station.boxSerialNumber + ' status updated to ' + message[3].status);
+        });
+        conf.push(JSON.stringify({}));
     }
     else if (action === 'StopTransaction') {
         try {
@@ -230,14 +230,14 @@ async function handleConfMessage(action, message, station) {
             let css = await createChargeSession(csResp.transaction);
             let tid = css.session.initiationDate;
             ChargingStation.findById(csResp.transaction.chargingStation).then(cs => {
-                cs.activeTransaction = csResp.transaction._id;
-                if (css.session) cs.activeSession = null;
-                cs.save((err, saveStatuscs) => {
+                cs.beforeUpdateConnectors = JSON.parse(JSON.stringify(cs.connectors));
+                cs.connectors[css.session.connectorId - 1].activeTransaction = csResp.transaction._id;
+                if (css.session) cs.connectors[css.session.connectorId - 1].activeSession = null;
+                ChargingStation.findOneAndUpdate({ _id: cs._id }, { connectors: cs.connectors, beforeUpdateConnectors: cs.beforeUpdateConnectors }, (err, document) => {
+                    console.log(err, document)
                     if (err) {
                         _logger.error(err);
-                        throw (err);
-                    }
-                })
+                    }})
             })
             conf.push(JSON.stringify(
                 {

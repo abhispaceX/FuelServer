@@ -40,7 +40,9 @@ function responseHandler(
                 sendUISocketMessage(wsUI, uiMsg)
                 _logger.info('Transaction Confirmation updated and saved: ' + JSON.stringify(cptx._doc));
                 ChargingStation.findById(cptx.chargingStation).then(cs => {
-                    cs.activeTransaction = cptx._id;
+                    let payload = JSON.parse(cptx.payload);
+                    cs.beforeUpdateConnectors = JSON.parse(JSON.stringify(cs.connectors));
+                    cs.connectors[payload.connectorId - 1].activeTransaction = cptx._id;
                     cs.save((err, saveStatuscs) => {
                         if (err) {
                             reject({ transaction: null, chargingStation: null, session: null, err: err, status: 400, message: 'Transaction Confirmation could not be updated and saved as an ActiveTransaction' })

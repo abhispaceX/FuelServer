@@ -82,7 +82,8 @@ async function createChargeSession(tx, res, rej) {
             let status;
             if (tx.transactionAction === 'StartTransaction') {
                 status = 'open';
-                ChargingStationSession.find({ chargingStation: tx.chargingStation, status: 'open' })
+                let connectorId = JSON.parse(tx.payload).connectorId;
+                ChargingStationSession.find({ chargingStation: tx.chargingStation, status: 'open', connectorId: connectorId })
                     .then(css => {
                         if (css.length === 0) {
                             ChargingStationSession.create({
@@ -92,6 +93,7 @@ async function createChargeSession(tx, res, rej) {
                                 initiationDate: tx.initiationDate,
                                 expiryDate: tx.expiryDate,
                                 status: status,
+                                connectorId: connectorId,
                             }).then(newCss => {
                                 let expDate = new Date(newCss.expiryDate)
                                 if (res) res({ session: newCss, transactionId: Number(newCss.initiationDate), idTag: { parentIdTag: newCss.idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.', status: 200 })
@@ -104,7 +106,7 @@ async function createChargeSession(tx, res, rej) {
                         else if (css.length === 1) {
                             let expDate = new Date(css[0].expiryDate)
                             ChargingStation.findById(css[0].chargingStation).then((station) => {
-                                if (station.statusNotification === 'Charging' || station.statusNotification === 'Finishing') {
+                                if (station.connectors[connectorId-1].chargingStatus === 'Charging' || station.connectors[connectorId-1].chargingStatus === 'Finishing') {
                                     logger.info({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStation already has an active Session running.', status: 501 });
                                     resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStation already has an active Session running.', status: 501 })
                                 }
@@ -153,7 +155,7 @@ async function createChargeSession(tx, res, rej) {
                         logger.info('No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted. Charging Station: ' + tx.chargingStation);
                         resolve({ session: null, transactionId: null, idTag: { parentIdTag: tx.idTag, expiryDate: tx.expiryDate }, message: 'No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.', status: 201 })
                     }
-                    else if (css.length === 1 && css[0].status === 'open') {
+                    else if (css.length === 1 && css[0].status === 'open') {//Check here later
                         let expDate = new Date(css[0].expiryDate)
                         css[0].stopTransaction = tx._id;
                         css[0].status = 'closed'
@@ -180,7 +182,7 @@ async function createChargeSession(tx, res, rej) {
                                 })
                             })
                         })
-                        Promise.all(promises).then(() => {
+                        Promise.all(promises).then(() => {``
                             let newArr = css.map(e => { return Number(e.initiationDate) });
                             let maxValue = Math.max(...newArr);
                             let primeCss = css.find(e => { return e.initiationDate === maxValue });

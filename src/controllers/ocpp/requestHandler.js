@@ -150,7 +150,7 @@ async function handleConfMessage(action, message, station) {
                 ChargingStation.findById(csResp.transaction.chargingStation).then(cs => {
                     cs.beforeUpdateConnectors = JSON.parse(JSON.stringify(cs.connectors));
                     cs.connectors[css.session.connectorId - 1].activeTransaction = csResp.transaction._id;
-                    if (css.session) cs.connectors[css.session.connectorId - 1].activeSession = null;
+                    if (css.session) cs.connectors[css.session.connectorId - 1].activeSession = css.session._id;
                     ChargingStation.findOneAndUpdate({ _id: cs._id }, { connectors: cs.connectors, beforeUpdateConnectors: cs.beforeUpdateConnectors }, (err, document) => {
                         console.log(err, document)
                         if (err) {

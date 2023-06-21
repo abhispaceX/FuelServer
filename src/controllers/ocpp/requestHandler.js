@@ -148,12 +148,14 @@ async function handleConfMessage(action, message, station) {
                 let css = await createChargeSession(csResp.transaction);
                 let tid = css.session.initiationDate;
                 ChargingStation.findById(csResp.transaction.chargingStation).then(cs => {
-                    cs.connectors[css.session.connectorId - 1].activeTransaction = csResp.transaction._id;
-                    if (css.session) cs.connectors[css.session.connectorId - 1].activeSession = css.session._id;
-                    ChargingStation.findOneAndUpdate({ _id: cs._id }, { connectors: cs.connectors }, (err, document) => {
+                    let update = {}
+                    update['connectors.$.activeTransaction'] = csResp.transaction._id;
+                    if (css.session) update['connectors.$.activeSession'] = css.session._id;
+                    ChargingStation.updateOne( {_id: cs._id , "connectors.connectorNumber": css.session.connectorId}, { $set : update}, (err, document) => {
                         if (err) {
                             _logger.error(err);
-                        }})
+                        }
+                    })
                 })
                 if (css.status === 200 && css.session) {
                     conf.push(JSON.stringify(
@@ -192,7 +194,7 @@ async function handleConfMessage(action, message, station) {
                 if (!(message[3].status === 'Available' || message[3].status === 'Preparing' || message[3].status === 'Charging' || message[3].status === 'SuspendedEVSE' || message[3].status === 'SuspendedEV' || message[3].status === 'Finishing' || message[3].status === 'Reserved' || message[3].status === 'Unavailable' || message[3].status === 'Faulted')) {
                     message[3].status = 'Faulted';
                 }
-                const oldConnectors = JSON.parse(JSON.stringify(doc.connectors));
+                const oldConnectors = JSON.parse(JSON.stringify(doc.connectors))
                 doc.connectors[message[3].connectorId - 1].chargingStatus = message[3].status;
                 let a = doc.connectors.filter((e) => {
                     return e.chargingStatus === 'Available'
@@ -207,9 +209,7 @@ async function handleConfMessage(action, message, station) {
                     }
                     if(message[3].status==='Faulted')
                         _logger.info('Charging Station ' + station.boxSerialNumber + '\'s Connector ' + message[3].connectorId + ' status updated to Faulted');
-                    else {
-                        ChargingStation.findOneAndUpdate({ _id: id }, { statusNotification: doc.statusNotification })
-                    }
+                    ChargingStation.findOneAndUpdate({ _id: id }, { statusNotification: doc.statusNotification })
                 });
             } catch (errors) {
                 _logger.error(errors);
@@ -229,12 +229,14 @@ async function handleConfMessage(action, message, station) {
             let css = await createChargeSession(csResp.transaction);
             let tid = css.session.initiationDate;
             ChargingStation.findById(csResp.transaction.chargingStation).then(cs => {
-                cs.connectors[css.session.connectorId - 1].activeTransaction = csResp.transaction._id;
-                if (css.session) cs.connectors[css.session.connectorId - 1].activeSession = null;
-                ChargingStation.findOneAndUpdate({ _id: cs._id }, { connectors: cs.connectors }, (err, document) => {
-                    if (err) {
-                        _logger.error(err);
-                    }})
+                    let update = {}
+                    update['connectors.$.activeTransaction'] = csResp.transaction._id;
+                    if (css.session) update['connectors.$.activeSession'] = null;
+                    ChargingStation.updateOne( {_id: cs._id , "connectors.connectorNumber": css.session.connectorId}, { $set : update}, (err, document) => {
+                        if (err) {
+                            _logger.error(err);
+                        }
+                    })
             })
             conf.push(JSON.stringify(
                 {

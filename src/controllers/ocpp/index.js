@@ -146,7 +146,7 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                     if (ocppClient) {
                         serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
                         wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
-                        let msg = '[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":0}]';
+                        let msg = '[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":1}]';
                         ocppController.messageHandler(device, station, JSON.parse(msg), ocppClients, wsUI);
                     }
                     else {

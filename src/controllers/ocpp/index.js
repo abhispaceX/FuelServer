@@ -146,8 +146,10 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                     if (ocppClient) {
                         serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
                         wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
-                        let msg = '[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":1}]';
-                        ocppController.messageHandler(device, station, JSON.parse(msg), ocppClients, wsUI);
+                        for(let i of station.connectors){
+                            let msg = '[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":'+ i.connectorNumber +'}]';
+                            ocppController.messageHandler(device, station, JSON.parse(msg), ocppClients, wsUI);
+                        }
                     }
                     else {
                         serverLogger.info('Websocket: ' + req.url + ' responded with a pong, but doesnt exist within the cached client set. Closing Web Socket Connection.');
@@ -156,6 +158,13 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 });
                 ws.on('close', () => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
+                    for(let i of station.connectors){
+                        ChargingStation.updateOne( {_id: station._id, "connectors.connectorNumber": i.connectorNumber}, { $set : {"connectors.$.chargingStatus":'Unavailable'}}, (err, document) => {
+                            if (err) {
+                                _logger.error(err);
+                            }
+                        })
+                    }
                     ChargingStation.updateOne({ _id: station._id }, { statusNotification: 'Unavailable' }, (err, status) => {
                         if (err) {
                             serverLogger.error(err);
@@ -214,7 +223,7 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
             setOcppClientState(station, false)
             ws.ping();
         });
-    }, 530000);
+    }, 10000);
     wss.on('close', function close() {
         clearInterval(interval);
     });

@@ -41,15 +41,18 @@ function responseHandler(
                 _logger.info('Transaction Confirmation updated and saved: ' + JSON.stringify(cptx._doc));
                 ChargingStation.findById(cptx.chargingStation).then(cs => {
                     let payload = JSON.parse(cptx.payload);
+                    //Need to update this code later for 0th connector issues.
                     if (payload.connectorId > 0) {
                         cs.connectors[payload.connectorId - 1].activeTransaction = cptx._id;
-                        cs.save((err, saveStatuscs) => {
-                            if (err) {
-                                reject({ transaction: null, chargingStation: null, session: null, err: err, status: 400, message: 'Transaction Confirmation could not be updated and saved as an ActiveTransaction' })
-                            }
-                            resolve({ transaction: cptx, chargingStation: saveStatuscs, session: null, err: null, status: 200, message: 'Transaction Confirmation updated and saved.' })
-                        })
+                    } else {
+                        cs.activeTransaction = cptx._id;
                     }
+                    cs.save((err, saveStatuscs) => {
+                        if (err) {
+                            reject({ transaction: null, chargingStation: null, session: null, err: err, status: 400, message: 'Transaction Confirmation could not be updated and saved as an ActiveTransaction' })
+                        }
+                        resolve({ transaction: cptx, chargingStation: saveStatuscs, session: null, err: null, status: 200, message: 'Transaction Confirmation updated and saved.' })
+                    })
                 }).catch(err => {
                     _logger.error(err);
                     reject({ transaction: null, chargingStation: null, session: null, err: err, status: 400, message: 'Transaction Confirmation could not be updated and saved as an ActiveTransaction' })

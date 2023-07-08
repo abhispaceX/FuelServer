@@ -223,7 +223,7 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
             setOcppClientState(station, false)
             ws.ping();
         });
-    }, 10000);
+    }, 300000);
     wss.on('close', function close() {
         clearInterval(interval);
     });

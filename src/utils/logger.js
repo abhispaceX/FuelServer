@@ -16,8 +16,8 @@ const myFormat = printf(({ level, timestamp, message }) => {
 
 function logger(filename) {
     let fs;
-    if(filename) fs = 'device/' + filename;
-    else {fs = 'server';}
+    if (filename) fs = 'device/' + filename;
+    else { fs = 'server'; }
     const logger = winston.createLogger({
         level: 'verbose',
         defaultMeta: { default: null },
@@ -55,14 +55,28 @@ function logger(filename) {
             new winston.transports.File({ filename: path.join(__dirname, '../../logs/' + fs + '/rejections.log') })
         ]
     });
-    logger.add(new winston.transports.Console({
-        format: combine(
-            winston.format.colorize(),
-            timestamp(),
-            myFormat
-        ),
-    }));
-    
+    if (process.env.NODE_ENV === 'development') {
+        logger.add(new winston.transports.Console({
+            format: combine(
+                winston.format.colorize(),
+                timestamp(),
+                myFormat
+            ),
+        }));
+    }
+    // if (process.env.NODE_ENV === 'production') {
+    //     logger.add(
+    //         new winston.transports.MongoDB(
+    //             {
+    //                 db: process.env.MONGODB_URI,
+    //                 options: { useUnifiedTopology: true, useNewUrlParser: true },
+    //                 collection: 'fuel-logs',
+    //                 level: 'info'
+    //             }
+    //         )
+    //     )
+    // }
+
     //
     // If we're not in production then log to the `console` with the format:
     // `${info.level}: ${info.message} JSON.stringify({ ...rest }) `

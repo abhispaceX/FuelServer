@@ -1,24 +1,46 @@
 version: "3.8"
 services:
-  fuel-server:
-    container_name: fuel-server
+  # fuel-server-prod:
+  #   container_name: fuel-server-prod
+  #   restart: on-failure
+  #   build:
+  #     context: .
+  #     dockerfile: ./Dockerfile
+  #   image: fuel-server:latest
+  #   volumes:
+  #     - ./src:/src
+  #   environment:
+  #     - PORT=3000
+  #     - MONGODB_LOCAL_URL=mongodb://localhost:27017/FuelServer
+  #     - MONGODB_URI=mongodb+srv://EC2-Fuel-Server:0sw0YRtuPn8P4abB@wavefuel.c7x4xwl.mongodb.net/stage?retryWrites=true&w=majority
+  #     - MONGOUSER=EC2-Fuel-Server
+  #     - OCPPServer= 'ws://fuel.wavefuel.in:8080/ocpp/'
+  #     - OCPPPORT=3080
+  #     - NODE_ENV=production
+  #   ports:
+  #     - "8000:3000"
+  #     - "8080:3080"
+  #   command: >
+  #     sh -c "node --max_old_space_size=1000 index.js --production"
+  fuel-server-stage:
+    container_name: fuel-server-stage
     restart: on-failure
     build:
       context: .
       dockerfile: ./Dockerfile
-    image: fuel-server:latest
+    image: fuel-server-stage:latest
     volumes:
       - ./src:/src
     environment:
       - PORT=3000
       - MONGODB_LOCAL_URL=mongodb://localhost:27017/FuelServer
-      - MONGODB_URI=mongodb+srv://EC2-Fuel-Server:0sw0YRtuPn8P4abB@wavefuel.c7x4xwl.mongodb.net/stage?retryWrites=true&w=majority
+      - MONGODB_URI=mongodb+srv://EC2-Fuel-Server:0sw0YRtuPn8P4abB@wavefuel.c7x4xwl.mongodb.net/development?retryWrites=true&w=majority
       - MONGOUSER=EC2-Fuel-Server
       - OCPPServer= 'ws://fuel.wavefuel.in:8080/ocpp/'
       - OCPPPORT=3080
       - NODE_ENV=production
     ports:
       - "8000:3000"
-      - "8080:3080"
+      - "3080:3080"
     command: >
       sh -c "node --max_old_space_size=1000 index.js --production"

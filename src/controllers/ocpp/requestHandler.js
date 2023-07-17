@@ -143,6 +143,7 @@ async function handleConfMessage(action, message, station) {
     else if (action === 'StartTransaction') {
         try {
             let expirationTime = expiryDate();
+            let now = new Date();
             let csResp = await createChargingStationTransaction(action, message[3].idTag, station._id.toString(), message[3], expirationTime, message[3].transactionId)
             if (authStatus[0] === 'Accepted') {
                 let css = await createChargeSession(csResp.transaction);
@@ -160,7 +161,7 @@ async function handleConfMessage(action, message, station) {
                 if (css.status === 200 && css.session) {
                     conf.push(JSON.stringify(
                         {
-                            "idTagInfo": { "expiryDate": csResp.transaction?.expiryDate.toISOString() || Date.now().toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": authStatus[0] },
+                            "idTagInfo": { "expiryDate": csResp.transaction?.expiryDate.toISOString() || now.toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": authStatus[0] },
                             "transactionId": tid
                         }
                     ));
@@ -168,7 +169,7 @@ async function handleConfMessage(action, message, station) {
                 else {
                     conf.push(JSON.stringify(
                         {
-                            "idTagInfo": { "expiryDate": Date.now().toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": 'Rejected' },
+                            "idTagInfo": { "expiryDate": now.toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": 'Rejected' },
                         }
                     ));
                 }
@@ -176,7 +177,7 @@ async function handleConfMessage(action, message, station) {
             else {
                 conf.push(JSON.stringify(
                     {
-                        "idTagInfo": { "expiryDate": Date.now().toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": 'Rejected' },
+                        "idTagInfo": { "expiryDate": now.toISOString(), "parentIdTag": csResp.transaction.idTag.parentIdTag, "status": 'Rejected' },
                     }
                 ));
             }
@@ -208,9 +209,7 @@ async function handleConfMessage(action, message, station) {
                     }
                     if(message[3].status==='Faulted')
                         _logger.info('Charging Station ' + station.boxSerialNumber + '\'s Connector ' + message[3].connectorId + ' status updated to Faulted');
-                    ChargingStation.findOneAndUpdate({ _id: id }, { statusNotification: doc.statusNotification }, (err, result) => {
-                        console.log(err);
-                    })
+                    ChargingStation.findOneAndUpdate({ _id: id }, { statusNotification: doc.statusNotification });
                 });
             } catch (errors) {
                 _logger.error(errors);

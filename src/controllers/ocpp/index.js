@@ -131,35 +131,40 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                     _logger.error('Logger Socket Error: ' + error)
                 });
             }
-            if (ws.protocol === 'ocpp1.6' || ws.protocol === '') {
+            if (ws.protocol === 'ocpp1.6' || ws.protocol === '' || ws.protocol === 'ocpp2.0' || ws.protocol === 'ocpp2.1') {
                 let wsUI
                 wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
                 const ocppClient = { id: station._doc._id, doc: station._doc, ws: ws, url: req.url, ip: ip, wsUI: null, isAlive: true };
                 pushOcppClient(ocppClient);
-                let uiMsg = 'OCPP Socket Server Connected to                                          ' + req.url
+                let uiMsg = 'OCPP Socket Server Connected to ' + req.url
                 sendUISocketMessage(wsUI, uiMsg)
                 serverLogger.info('OCPP Socket Server Connected to Client ' + req.url)
                 _logger.info('OCPP Socket Server Connected to Client ' + req.url)
                 ws.on('pong', () => {
-                    ws.isAlive = true;
-                    let ocppClient = setOcppClientState(station, true);
-                    if (ocppClient) {
-                        serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
-                        wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
-                        for(let i of station.connectors){
-                            let msg = '[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":'+ i.connectorNumber +'}]';
-                            ocppController.messageHandler(device, station, JSON.parse(msg), ocppClients, wsUI);
+                    if(!ws.isAlive) {
+                        ws.isAlive = true;
+                        let ocppClient = setOcppClientState(station, true);
+                        if (ocppClient) {
+                            serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
+                            wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
+                            for (let i of station.connectors) {
+                                let msg = '[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":' + i.connectorNumber + '}]';
+                                ocppController.messageHandler(device, station, JSON.parse(msg), ocppClients, wsUI);
+                            }
                         }
+                        else {
+                            serverLogger.info('Websocket: ' + req.url + ' responded with a pong, but doesnt exist within the cached client set. Closing Web Socket Connection.');
+                            ws.close();
+                        }   
                     }
                     else {
-                        serverLogger.info('Websocket: ' + req.url + ' responded with a pong, but doesnt exist within the cached client set. Closing Web Socket Connection.');
-                        ws.close();
+                        serverLogger.info('Websocket: ' + req.url + ' responded with a pong.');
                     }
                 });
                 ws.on('close', () => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
-                    for(let i of station.connectors){
-                        ChargingStation.updateOne( {_id: station._id, "connectors.connectorNumber": i.connectorNumber}, { $set : {"connectors.$.chargingStatus":'Unavailable'}}, (err, document) => {
+                    for (let i of station.connectors) {
+                        ChargingStation.updateOne({ _id: station._id, "connectors.connectorNumber": i.connectorNumber }, { $set: { "connectors.$.chargingStatus": 'Unavailable' } }, (err, document) => {
                             if (err) {
                                 _logger.error(err);
                             }
@@ -196,14 +201,27 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                     else {
                         msg = raw;
                     }
-                    if (ws.isAlive === true) {
-                        uiMsg = 'Message Received to Server by ' +  station.boxSerialNumber + ': ' + msg;
+                    if (ws.isAlive) {
+                        uiMsg = 'Message Received to Server by ' + station.boxSerialNumber + ': ' + msg;
                         sendUISocketMessage(wsUI, uiMsg)
-                        _logger.info('Message Received to Server by ' +  station.boxSerialNumber + ': ' + msg);
+                        _logger.info('Message Received to Server by ' + station.boxSerialNumber + ': ' + msg);
                         ocppController.messageHandler(device, station, JSON.parse(msg), ocppClients, wsUI);
                     }
                     else {
-                        serverLogger.warn('Websocket is waiting for Pong response, message request is on hold.');
+                        ws.isAlive = true;
+                        let ocppClient = setOcppClientState(station, true);
+                        if (ocppClient) {
+                            serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
+                            wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
+                            for (let i of station.connectors) {
+                                let msg = '[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":' + i.connectorNumber + '}]';
+                                ocppController.messageHandler(device, station, JSON.parse(msg), ocppClients, wsUI);
+                            }
+                        }
+                        else {
+                            serverLogger.warn('Websocket: ' + req.url + ' responded with a pong, but doesnt exist within the cached client set. Closing Web Socket Connection.');
+                            ws.close();
+                        }
                     }
                 });
             }

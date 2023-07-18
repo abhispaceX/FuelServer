@@ -196,11 +196,19 @@ async function handleConfMessage(action, message, station) {
                     message[3].status = 'Faulted';
                 }
                 doc.connectors[message[3].connectorId - 1].chargingStatus = message[3].status;
-                let a = doc.connectors.filter((e) => {
+                let availableChargers = doc.connectors.filter((e) => {
                     return e.chargingStatus === 'Available'
                 });
-                if (a.length === 0)
-                    doc.statusNotification = 'Unavailable'
+                let usedChargers = doc.connectors.filter((e) => {
+                    return e.chargingStatus !== 'Unavailable'
+                });
+                if (availableChargers.length === 0)
+                {
+                    if(usedChargers.length!==0)
+                        doc.statusNotification = 'Charging'
+                    else
+                        doc.statusNotification = 'Unavailable'
+                }
                 else
                     doc.statusNotification = 'Available'
                 ChargingStation.updateOne( {_id: id, "connectors.connectorNumber": message[3].connectorId}, { $set : {"connectors.$.chargingStatus":message[3].status}}, (err, document) => {

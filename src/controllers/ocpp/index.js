@@ -14,6 +14,7 @@ const serverLogger = logger();
 const { Device } = require('../../data/db/models/mdl-device');
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 const kill = require('kill-port');
+const { ChargingStationSession } = require('../../data/db/models/mdl-chargingStationSession');
 
 function initiateOCPPServers() {
     ChargingStation.find({}).then(cps => {
@@ -141,7 +142,7 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 serverLogger.info('OCPP Socket Server Connected to Client ' + req.url)
                 _logger.info('OCPP Socket Server Connected to Client ' + req.url)
                 ws.on('pong', () => {
-                    if(!ws.isAlive) {
+                    if (!ws.isAlive) {
                         ws.isAlive = true;
                         let ocppClient = setOcppClientState(station, true);
                         if (ocppClient) {
@@ -155,7 +156,7 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                         else {
                             serverLogger.info('Websocket: ' + req.url + ' responded with a pong, but doesnt exist within the cached client set. Closing Web Socket Connection.');
                             ws.close();
-                        }   
+                        }
                     }
                     else {
                         serverLogger.info('Websocket: ' + req.url + ' responded with a pong.');
@@ -164,6 +165,13 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 ws.on('close', () => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
                     for (let i of station.connectors) {
+                        if (i.activeSession) {
+                            ChargingStationSession.updateOne({ _id: i.activeSession }, { status: 'closed' }, (err, session) => {
+                                if (err) {
+                                    _logger.error(err);
+                                }
+                            });
+                        }
                         ChargingStation.updateOne({ _id: station._id, "connectors.connectorNumber": i.connectorNumber }, { $set: { "connectors.$.chargingStatus": 'Unavailable' } }, (err, document) => {
                             if (err) {
                                 _logger.error(err);

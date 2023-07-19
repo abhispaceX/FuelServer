@@ -64,19 +64,6 @@ function logger(filename) {
             ),
         }));
     }
-    // if (process.env.NODE_ENV === 'production') {
-    //     logger.add(
-    //         new winston.transports.MongoDB(
-    //             {
-    //                 db: process.env.MONGODB_URI,
-    //                 options: { useUnifiedTopology: true, useNewUrlParser: true },
-    //                 collection: 'fuel-logs',
-    //                 level: 'info'
-    //             }
-    //         )
-    //     )
-    // }
-
     //
     // If we're not in production then log to the `console` with the format:
     // `${info.level}: ${info.message} JSON.stringify({ ...rest }) `

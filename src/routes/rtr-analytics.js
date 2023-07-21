@@ -28,4 +28,26 @@ router.post('/chargingSessions/sessions/monthBymonthRevenue', (req, res, next) =
     session.getMonthByMonthRevenue(req, res, next);
 })
 
+//Total revenue made by charger
+router.post('/chargingSessions/sessions/totalRevenue', (req, res, next) => {
+    session.getTotalRevenue(req, res, next);
+})
+
+//Active Session or not. bool
+//Last Session Time. Date
+//Average charge time. Seconds
+//Total Charge sessions. Number
+//Total Amount. Amount
+router.post('/chargingSessions/sessions/userStatistics', (req, res, next) => {
+    session.getUserStatistics(req, res, next);
+})
+
+
+router.post('/chargingSessions/sessions/hourlyData', (req, res, next) => {
+    session.getHourlyData(req, res, next);
+})
+
+router.post('/chargingSessions/sessions/dayByDaySessions', (req, res, next) => {
+    session.getSessionsByDay(req, res, next);
+})
 module.exports = router

@@ -113,13 +113,13 @@ function setOcppClientState(station, state) {
 
 function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
     const wss = new WebSocket.Server({ noServer: true });
-    const _logger = logger(device.providerName + '/' + device.deviceName)
+    const _logger = logger(device.providerName + '/' + device.boxSerialNumber)
     wss.on('connection', (ws, req) => {
         try {
             let wsUI;
             const ip = req.socket.remoteAddress;
             ws.isAlive = true;
-            ws.deviceName = device.providerName + '/' + device.deviceName;
+            ws.deviceName = device.providerName + '/' + device.boxSerialNumber;
             if (ws.protocol === 'logger') {
                 serverLogger.info('OCPP Server Connected to Logger Socket: ' + req.url);
                 _logger.info('OCPP Server Connected to Logger Socket: ' + req.url);

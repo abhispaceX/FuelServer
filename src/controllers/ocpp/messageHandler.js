@@ -9,7 +9,7 @@ const { sendUISocketMessage } = require("../../utils/ocpp/socketCommunication");
 
 function messageHandler(device, station, message, ocppClients, wsUI, req, res, next) {
     try {
-        const _logger = logger(device.providerName + '/' + device.deviceName)
+        const _logger = logger(device.providerName + '/' + device.boxSerialNumber)
         const ocppClient = ocppClients.find(e => {
             return e.id.toString() === station._doc._id.toString()
         });

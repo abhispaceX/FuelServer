@@ -115,6 +115,7 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
     const wss = new WebSocket.Server({ noServer: true });
     const _logger = logger(device.providerName + '/' + device.boxSerialNumber)
     wss.on('connection', (ws, req) => {
+        wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
         try {
             let wsUI;
             const ip = req.socket.remoteAddress;
@@ -141,6 +142,8 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 sendUISocketMessage(wsUI, uiMsg)
                 serverLogger.info('OCPP Socket Server Connected to Client ' + req.url)
                 _logger.info('OCPP Socket Server Connected to Client ' + req.url)
+                let bootMsg = '[2,"000BOOTTRIG","TriggerMessage",{"requestedMessage":"BootNotification"}]';
+                ocppController.messageHandler(device, station, JSON.parse(bootMsg), ocppClients, wsUI);
                 ws.on('pong', () => {
                     if (!ws.isAlive) {
                         ws.isAlive = true;
@@ -173,6 +176,11 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                             });
                         }
                         ChargingStation.updateOne({ _id: station._id, "connectors.connectorNumber": i.connectorNumber }, { $set: { "connectors.$.chargingStatus": 'Unavailable' } }, (err, document) => {
+                            if (err) {
+                                _logger.error(err);
+                            }
+                        })
+                        Device.updateOne({_id: station.deviceId}, {deviceStatus: 'Inactive'}, (err, doc) => {
                             if (err) {
                                 _logger.error(err);
                             }

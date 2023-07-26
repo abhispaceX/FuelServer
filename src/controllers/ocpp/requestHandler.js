@@ -9,6 +9,7 @@ const { ChargingStation } = require('../../data/db/models/mdl-chargingStation');
 const { ChargingStationSession } = require('../../data/db/models/mdl-chargingStationSession');
 let _logger;
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
+const { Device } = require('../../data/db/models/mdl-device');
 
 function requestHandler(
     ws,
@@ -82,7 +83,7 @@ async function handleConfMessage(action, message, station) {
             if (station.boxSerialNumber === message[3].boxSerialNumber) return 'Accepted'
             else return 'Accepted' //'Rejected'
         }
-        ChargingStation.updateOne({ _id: station._id }, { isOnline: true }, (err, status) => {
+        Device.updateOne({ _id: station.deviceId }, { deviceStatus: 'Active' }, (err, status) => {
             if (err) {
                 _logger.error(err);
             }

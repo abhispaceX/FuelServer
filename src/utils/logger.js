@@ -55,15 +55,13 @@ function logger(filename) {
             new winston.transports.File({ filename: path.join(__dirname, '../../logs/' + fs + '/rejections.log') })
         ]
     });
-    if (process.env.NODE_ENV === 'development') {
-        logger.add(new winston.transports.Console({
-            format: combine(
-                winston.format.colorize(),
-                timestamp(),
-                myFormat
-            ),
-        }));
-    }
+    logger.add(new winston.transports.Console({
+        format: combine(
+            winston.format.colorize(),
+            timestamp(),
+            myFormat
+        ),
+    }));
     //
     // If we're not in production then log to the `console` with the format:
     // `${info.level}: ${info.message} JSON.stringify({ ...rest }) `

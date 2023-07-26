@@ -10,6 +10,7 @@ const { ChargingStationSession } = require('../../data/db/models/mdl-chargingSta
 let _logger;
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 const { Device } = require('../../data/db/models/mdl-device');
+const { Project } = require('../../data/db/models/mdl-project');
 
 function requestHandler(
     ws,
@@ -110,19 +111,21 @@ async function handleConfMessage(action, message, station) {
                             recentEnergyConsumption = doc[0].meterValues[doc[0].meterValues.length - 1].find(e => { return (e.measurand === 'Energy.Active.Import.Register' || e.unit === "Wh") })
                         }
                         ChargingStation.findById(doc[0].chargingStation).then(cs => {
-                            let pricepoint = cs.pricingPolicy.price || 10;
-                            let energyVal = Number(recentEnergyConsumption.value);
-                            doc[0].amount = pricepoint * (energyVal / 1000);
-                            doc[0].amount = parseFloat(doc[0].amount).toFixed(2);
-                            _logger.info('Meter Value: ' + [message[3].meterValue[0].sampledValue])
-                            doc[0].save((saveErr, saveStatus) => {
-                                if (saveErr) {
-                                    _logger.error(saveErr);
-                                    throw (saveErr);
-                                }
-                                _logger.info('Charging Station ' + station.boxSerialNumber + ' Session ' + doc[0]._id + 'Meter Value was updated with: ' + message[3].meterValue[0].sampledValue);
-                            })
-                        }).catch(err => { throw (err) })
+                            Device.findById(cs.deviceId).lean().then(device => {
+                                Project.findById(device.projectId).lean().then(async project => {
+                                    let energyVal = Number(recentEnergyConsumption.value);
+                                    doc[0].amount = (station.pricingPolicy.price + project.sessionTariff.price) * parseFloat(energyVal).toFixed(2) / 1000
+                                    _logger.info('Meter Value: ' + [message[3].meterValue[0].sampledValue])
+                                    doc[0].save((saveErr, saveStatus) => {
+                                        if (saveErr) {
+                                            _logger.error(saveErr);
+                                            throw (saveErr);
+                                        }
+                                        _logger.info('Charging Station ' + station.boxSerialNumber + ' Session ' + doc[0]._id + 'Meter Value was updated with: ' + message[3].meterValue[0].sampledValue);
+                                    })
+                                }).catch(err => { throw (err) })
+                            });
+                        });
                     }
                 })
             }

@@ -115,7 +115,6 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
     const wss = new WebSocket.Server({ noServer: true });
     const _logger = logger(device.providerName + '/' + device.boxSerialNumber)
     wss.on('connection', (ws, req) => {
-        wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
         try {
             let wsUI;
             const ip = req.socket.remoteAddress;
@@ -275,6 +274,14 @@ function cleanup() {
     });
     return new Promise((resolve, reject) => {
         ChargingStation.updateMany({}, { statusNotification: 'Unavailable' }, (err, res) => {
+            if (err) reject(err);
+            else {
+                // Currently you can kill ports running on TCP or UDP protocols
+                kill(process.env.OCPPPORT, 'tcp').catch(err => serverLogger.error(err));
+                resolve(res);
+            }
+        });
+        Device.updateMany({}, { deviceStatus: 'Inactive' }, (err, res) => {
             if (err) reject(err);
             else {
                 // Currently you can kill ports running on TCP or UDP protocols

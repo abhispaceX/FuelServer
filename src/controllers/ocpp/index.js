@@ -25,7 +25,9 @@ function initiateOCPPServers() {
                     let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber, e, device, pushOcppClient, popOcppClient);
                     let name = '/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber;
                     wssDict[name] = wss;
-                    serverLogger.info('Available Socket Connections: ' + name)
+                    serverLogger.info('Available Socket Connections: ' + name);
+                    device.deviceStatus = 'Inactive';
+                    device.save().exec();
                 }).catch(err => {
                     serverLogger.error(err);
                 });

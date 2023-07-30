@@ -167,19 +167,19 @@ async function createChargeSession(tx, res, rej) {
                         if (css[0].meterValues.length) {
                             css[0].meterValues[css[0].meterValues.length - 1]?.forEach((e, i, arr) => {
                                 if (e.measurand === 'Energy.Active.Import.Register') {
-                                    energyImport = e.value
+                                    energyImport = parseFloat(e.value)
                                 }
                             });
                             css[0].meterValues[0]?.forEach((e, i, arr) => {
                                 if (e.measurand === 'Energy.Active.Import.Register') {
-                                    energyImport -= e.value
+                                    energyImport -= parseFloat(e.value)
                                 }
                             });
                         }
                         ChargingStation.findById(css[0].chargingStation).lean().then(station => {
                             Device.findById(station.deviceId).lean().then(device => {
                                 Project.findById(device.projectId).lean().then(async project => {
-                                    let chargingFee = (station.pricingPolicy.price + project.sessionTariff.price) * parseFloat(energyImport) / 1000 + project.serviceFee.price + (project.reservationFee || 0);
+                                    let chargingFee = (station.pricingPolicy.price + project.sessionTariff.price) * energyImport / 1000 + project.serviceFee.price + (project.reservationFee || 0);
                                     css[0].amount = chargingFee;
                                     css[0].save((err, saveStatus) => {
                                         logger.info('Charging Session Closed for Station: ' + tx.chargingStation);

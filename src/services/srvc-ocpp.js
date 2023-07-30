@@ -1,5 +1,7 @@
 const { ChargingStationTransaction } = require('../data/db/models/mdl-chargingStationTransaction');
 const { ChargingStation } = require('../data/db/models/mdl-chargingStation');
+const { Device } = require('../data/db/models/mdl-device');
+const { Project } = require('../data/db/models/mdl-project');
 const { ChargingStationSession } = require('../data/db/models/mdl-chargingStationSession');
 const { User } = require('../data/db/models/mdl-spotlightUser');
 const logger = require('../utils/logger')();
@@ -65,7 +67,7 @@ async function createChargingStationTransaction(action, idTag, chargingStationId
             transactionAction: action,
             chargingStation: chargingStationId,
             idTag: idTag,
-            initiationDate: initiationDate? initiationDate: Math.floor(new Date().getTime() / 1000),
+            initiationDate: initiationDate ? initiationDate : Math.floor(new Date().getTime() / 1000),
             expiryDate: expirationTime,
             payload: JSON.stringify(payload),
         }).then(tx => {
@@ -106,7 +108,7 @@ async function createChargeSession(tx, res, rej) {
                         else if (css.length === 1) {
                             let expDate = new Date(css[0].expiryDate)
                             ChargingStation.findById(css[0].chargingStation).then((station) => {
-                                if (station.connectors[connectorId-1].chargingStatus === 'Charging' || station.connectors[connectorId-1].chargingStatus === 'Finishing') {
+                                if (station.connectors[connectorId - 1].chargingStatus === 'Charging' || station.connectors[connectorId - 1].chargingStatus === 'Finishing') {
                                     logger.info({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStation already has an active Session running.', status: 501 });
                                     resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargingStation already has an active Session running.', status: 501 })
                                 }
@@ -157,11 +159,34 @@ async function createChargeSession(tx, res, rej) {
                     }
                     else if (css.length === 1 && css[0].status === 'open') {//Check here later
                         let expDate = new Date(css[0].expiryDate)
+                        let energyImport = 0;
+                        let temp = css[0].meterValues;
                         css[0].stopTransaction = tx._id;
                         css[0].status = 'closed'
-                        css[0].save((err, saveStatus) => {
-                            logger.info('Charging Session Closed for Station: ' + tx.chargingStation);
-                            resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.', status: 200 })
+                        temp.length;
+                        if (css[0].meterValues.length) {
+                            css[0].meterValues[css[0].meterValues.length - 1]?.forEach((e, i, arr) => {
+                                if (e.measurand === 'Energy.Active.Import.Register') {
+                                    energyImport = e.value
+                                }
+                            });
+                            css[0].meterValues[0]?.forEach((e, i, arr) => {
+                                if (e.measurand === 'Energy.Active.Import.Register') {
+                                    energyImport -= e.value
+                                }
+                            });
+                        }
+                        ChargingStation.findById(css[0].chargingStation).lean().then(station => {
+                            Device.findById(station.deviceId).lean().then(device => {
+                                Project.findById(device.projectId).lean().then(async project => {
+                                    let chargingFee = (station.pricingPolicy.price + project.sessionTariff.price) * parseFloat(energyImport) / 1000 + project.serviceFee.price + (project.reservationFee || 0);
+                                    css[0].amount = chargingFee;
+                                    css[0].save((err, saveStatus) => {
+                                        logger.info('Charging Session Closed for Station: ' + tx.chargingStation);
+                                        resolve({ session: css[0], transactionId: Number(css[0].initiationDate), idTag: { parentIdTag: css[0].idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.', status: 200 })
+                                    })
+                                })
+                            })
                         })
                     }
                     else {
@@ -182,7 +207,7 @@ async function createChargeSession(tx, res, rej) {
                                 })
                             })
                         })
-                        Promise.all(promises).then(() => {``
+                        Promise.all(promises).then(() => {
                             let newArr = css.map(e => { return Number(e.initiationDate) });
                             let maxValue = Math.max(...newArr);
                             let primeCss = css.find(e => { return e.initiationDate === maxValue });

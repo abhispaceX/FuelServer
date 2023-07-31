@@ -22,12 +22,20 @@ function initiateOCPPServers() {
         if (cps.length > 0) {
             cps.forEach((e, i, arr) => {
                 Device.findById(e.deviceId).then(device => {
-                    let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber, e, device, pushOcppClient, popOcppClient);
-                    let name = '/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber;
-                    wssDict[name] = wss;
-                    serverLogger.info('Available Socket Connections: ' + name);
-                    device.deviceStatus = 'Inactive';
-                    device.save().exec();
+                    if(device) {
+                        if(device?.providerName) {
+                            let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber, e, device, pushOcppClient, popOcppClient);
+                            let name = '/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber;
+                            wssDict[name] = wss;
+                            serverLogger.info('Available Socket Connections: ' + name);
+                            device.deviceStatus = 'Inactive';
+                            device.save();
+                        }
+                        else {
+                            serverLogger.error(device.deviceName + ' has no Provider, therefore cannot create a Websocket Link.');
+                        }
+                        return;
+                    }
                 }).catch(err => {
                     serverLogger.error(err);
                 });

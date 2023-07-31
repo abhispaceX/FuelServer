@@ -123,7 +123,7 @@ function setOcppClientState(station, state) {
 
 function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
     const wss = new WebSocket.Server({ noServer: true });
-    const _logger = logger(device.providerName + '/' + device.boxSerialNumber)
+    const _logger = logger(device.providerName + '/' + station.boxSerialNumber)
     wss.on('connection', (ws, req) => {
         try {
             let wsUI;

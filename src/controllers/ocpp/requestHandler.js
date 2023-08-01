@@ -114,7 +114,7 @@ async function handleConfMessage(action, message, station) {
                             Device.findById(cs.deviceId).lean().then(device => {
                                 Project.findById(device.projectId).lean().then(async project => {
                                     let energyVal = Number(recentEnergyConsumption.value);
-                                    doc[0].amount = (station.pricingPolicy.price + project.sessionTariff.price) * parseFloat(energyVal).toFixed(2) / 1000
+                                    doc[0].amount = (station.pricingPolicy?.price || 0 + project.sessionTariff?.price || 0) * parseFloat(energyVal).toFixed(2) / 1000
                                     _logger.info('Meter Value: ' + [message[3].meterValue[0].sampledValue])
                                     doc[0].save((saveErr, saveStatus) => {
                                         if (saveErr) {

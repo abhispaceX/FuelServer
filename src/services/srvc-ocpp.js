@@ -179,7 +179,7 @@ async function createChargeSession(tx, res, rej) {
                         ChargingStation.findById(css[0].chargingStation).lean().then(station => {
                             Device.findById(station.deviceId).lean().then(device => {
                                 Project.findById(device.projectId).lean().then(async project => {
-                                    let chargingFee = (station.pricingPolicy.price + project.sessionTariff.price) * energyImport / 1000 + project.serviceFee.price + (project.reservationFee || 0);
+                                    let chargingFee = (station.pricingPolicy?.price || 0 + project.sessionTariff?.price || 0) * energyImport / 1000 + project.serviceFee?.price || 0 + (project?.reservationFee?.price || 0);
                                     css[0].amount = chargingFee;
                                     css[0].save((err, saveStatus) => {
                                         logger.info('Charging Session Closed for Station: ' + tx.chargingStation);

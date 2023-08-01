@@ -46,8 +46,8 @@ function initiateOCPPServers() {
     });
     ChargingStation.watch().on('change', change => {
         if (change.operationType === 'insert') {
-            Device.findById(change.fullDocument.deviceId).then(device => {
-                let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + change.fullDocument.boxSerialNumber, change.fullDocument, device, pushOcppClient, popOcppClient);
+            Device.findById(change.fullDocument.deviceId).populate('assetId').then(device => {
+                let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + change.fullDocument.boxSerialNumber, device.assetId, device, pushOcppClient, popOcppClient);
                 let name = '/ocpp/v1.6J/' + device.providerName + '/' + change.fullDocument.boxSerialNumber;
                 wssDict[name] = wss;
                 serverLogger.info('Available Socket Connections: ' + name)
@@ -106,14 +106,14 @@ function getOcppClients() {
 
 function findOcppClient(station) {
     return ocppClients.find(e => {
-        return e.id.toString() === station._doc._id.toString()
+        return e.id.toString() === station?._doc?._id.toString()
     });
 }
 
 function setOcppClientState(station, state) {
     let client;
     ocppClients.forEach((e) => {
-        if (e.id.toString() === station._doc._id.toString()) {
+        if (e.id.toString() === station?._doc?._id.toString()) {
             e.isAlive = state;
             client = e;
         }
@@ -143,7 +143,7 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 });
             }
             if (ws.protocol === 'ocpp1.6' || ws.protocol === '' || ws.protocol === 'ocpp2.0' || ws.protocol === 'ocpp2.1') {
-                let wsUI
+                let wsUI, doc
                 wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
                 const ocppClient = { id: station._doc._id, doc: station._doc, ws: ws, url: req.url, ip: ip, wsUI: null, isAlive: true };
                 pushOcppClient(ocppClient);

@@ -24,25 +24,25 @@ const port = process.env.PORT || 3001
 server.listen(port, () => serverLogger.info(`Server started on port ${port}`));
 server.use(express.static(path.join(__dirname, '../logs')))
 server.get('/logs/combined', function (req, res) {
-    if(req.query.deviceRoute) {
+    if (req.query.deviceRoute) {
         res.sendFile(path.join(__dirname, '../logs/device/' + req.query.deviceRoute + '/combined.log'));
     }
     else res.sendFile(path.join(__dirname, '../logs/server/combined.log'));
 });
 server.get('/logs/error', function (req, res) {
-    if(req.query.deviceRoute) {
+    if (req.query.deviceRoute) {
         res.sendFile(path.join(__dirname, '../logs/device/' + req.query.deviceRoute + '/error.log'));
     }
     else res.sendFile(path.join(__dirname, '../logs/server/error.log'));
 });
 server.get('/logs/exceptions', function (req, res) {
-    if(req.query.deviceRoute) {
+    if (req.query.deviceRoute) {
         res.sendFile(path.join(__dirname, '../logs/device/' + req.query.deviceRoute + '/exceptions.log'));
     }
     else res.sendFile(path.join(__dirname, '../logs/server/exceptions.log'));
 });
 server.get('/logs/rejections', function (req, res) {
-    if(req.query.deviceRoute) {
+    if (req.query.deviceRoute) {
         res.sendFile(path.join(__dirname, '../logs/device/' + req.query.deviceRoute + '/rejections.log'));
     }
     else res.sendFile(path.join(__dirname, '../logs/server/rejections.log'));
@@ -83,7 +83,14 @@ socketServer.on('upgrade', function upgrade(request, socket, head) {
     //wsrateLimit(socket)
     if (pathnames.includes(pathname)) {
         ocpp.wssDict[pathname].handleUpgrade(request, socket, head, function done(ws) {
-            ocpp.wssDict[pathname].emit('connection', ws, request);
+            if (ocpp.wssDict[pathname].clients.size > 2) {
+                serverLogger.info(pathname + ' connection is not unauthorized, multiple logger connections tried to be established.');
+                ws.send(pathname + ' connection is not unauthorized, multiple logger connections tried to be established.');
+                ws.close();
+            }
+            else {
+                ocpp.wssDict[pathname].emit('connection', ws, request);
+            }
         });
     }
     else {

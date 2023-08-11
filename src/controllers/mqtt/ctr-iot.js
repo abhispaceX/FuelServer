@@ -1,7 +1,10 @@
 const { IoTDataPlaneClient, PublishCommand } = require("@aws-sdk/client-iot-data-plane"); // CommonJS import
-const client = new IoTDataPlaneClient(config);
+const {iot_data_plane} = require('./iot-config');
+const logger = require("../../utils/logger")();
+const client = new IoTDataPlaneClient(iot_data_plane);
 
 exports.publishMessage = async (req, res, next) => {
+  try {
     let payload = JSON.stringify(req.body.payload);
     const input = { // PublishRequest
       topic: req.body.topic, // required
@@ -17,5 +20,10 @@ exports.publishMessage = async (req, res, next) => {
     };
     const command = new PublishCommand(input);
     const response = await client.send(command);
+    res.send(response);
+  }
+  catch(err) {
+    logger.error(err);
+  }
 }
 

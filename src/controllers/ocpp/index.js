@@ -177,13 +177,6 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 ws.on('close', () => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
                     for (let i of station.connectors) {
-                        // if (i.activeSession) {
-                        //     ChargingStationSession.updateOne({ _id: i.activeSession }, { status: 'closed' }, (err, session) => {
-                        //         if (err) {
-                        //             _logger.error(err);
-                        //         }
-                        //     });
-                        // }
                         ChargingStation.updateOne({ _id: station._id, "connectors.connectorNumber": i.connectorNumber }, { $set: { "connectors.$.chargingStatus": 'SuspendedEVSE' } }, (err, document) => {
                             if (err) {
                                 _logger.error(err);

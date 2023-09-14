@@ -15,6 +15,7 @@ const { Device } = require('../../data/db/models/mdl-device');
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 const kill = require('kill-port');
 const { ChargingStationSession } = require('../../data/db/models/mdl-chargingStationSession');
+const requestHandler = require('./requestHandler');
 
 function initiateOCPPServers() {
     ChargingStation.find({}).then(cps => {
@@ -22,8 +23,8 @@ function initiateOCPPServers() {
         if (cps.length > 0) {
             cps.forEach((e, i, arr) => {
                 Device.findById(e.deviceId).then(device => {
-                    if(device) {
-                        if(device?.providerName) {
+                    if (device) {
+                        if (device?.providerName) {
                             let wss = spawnClient('/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber, e, device, pushOcppClient, popOcppClient);
                             let name = '/ocpp/v1.6J/' + device.providerName + '/' + e.boxSerialNumber;
                             wssDict[name] = wss;
@@ -160,10 +161,30 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                         if (ocppClient) {
                             serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
                             wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
-                            for (let i of station.connectors) {
-                                let msg = '[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":' + i.connectorNumber + '}]';
-                                ocppController.messageHandler(device, station, JSON.parse(msg), ocppClients, wsUI);
-                            }
+                            ChargingStation.findById(station._id, async (err, cs) => {
+                                if (err) {
+                                    logger.error(err);
+                                    throw (err);
+                                }
+                                for (let i of cs.connectors) {
+                                    if (i.activeSession) {
+                                        let css = await ChargingStationSession.findById(i.activeSession);
+                                        if (css.status === 'remoteStop') {
+                                            //Stop transaction request to the charger.
+                                            Device.findById(cs._doc.deviceId, (err, device) => {
+                                                if (err) {
+                                                    logger.error(err);
+                                                    throw (err);
+                                                }
+                                                else {
+                                                    const _logger = logger(device.providerName + '/' + cs.boxSerialNumber)
+                                                    requestHandler(ws, cs, [2, null, 'RemoteStopTransaction', {transactionId: css.initiationDate, connectorId: 1}], true, null, _logger)
+                                                }
+                                            })
+                                        }
+                                    }
+                                }
+                            })
                         }
                         else {
                             serverLogger.info('Websocket: ' + req.url + ' responded with a pong, but doesnt exist within the cached client set. Closing Web Socket Connection.');
@@ -177,18 +198,18 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                 ws.on('close', () => {
                     wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
                     for (let i of station.connectors) {
-                        ChargingStation.updateOne({ _id: station._id, "connectors.connectorNumber": i.connectorNumber }, { $set: { "connectors.$.chargingStatus": 'SuspendedEVSE' } }, (err, document) => {
+                        ChargingStation.updateOne({ _id: station._id, "connectors.connectorNumber": i.connectorNumber }, { $set: { "connectors.$.chargingStatus": 'Disconnected' } }, (err, document) => {
                             if (err) {
                                 _logger.error(err);
                             }
                         })
                     }
-                    Device.updateOne({_id: station.deviceId}, {deviceStatus: 'Inactive'}, (err, doc) => {
+                    Device.updateOne({ _id: station.deviceId }, { deviceStatus: 'Inactive' }, (err, doc) => {
                         if (err) {
                             _logger.error(err);
                         }
                     })
-                    ChargingStation.updateOne({ _id: station._id }, { statusNotification: 'SuspendedEVSE' }, (err, status) => {
+                    ChargingStation.updateOne({ _id: station._id }, { statusNotification: 'Disconnected' }, (err, status) => {
                         if (err) {
                             serverLogger.error(err);
                         }

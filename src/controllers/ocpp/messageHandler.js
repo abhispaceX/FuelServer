@@ -6,6 +6,9 @@ const { VALID_ACTIONS, SERVER_INIT_ACTIONS, MESSAGE_TYPE } = require('./ocpp');
 const logger = require("../../utils/logger");
 const serverLogger = logger();
 const { sendUISocketMessage } = require("../../utils/ocpp/socketCommunication");
+const { ChargingStation } = require("../../data/db/models/mdl-chargingStation");
+const { ChargingStationSession } = require("../../data/db/models/mdl-chargingStationSession");
+const { User } = require("../../data/db/models/mdl-spotlightUser");
 
 function messageHandler(device, station, message, ocppClients, wsUI, req, res, next) {
     try {
@@ -62,9 +65,17 @@ function messageHandler(device, station, message, ocppClients, wsUI, req, res, n
             }
         }
         else {
-            sendUISocketMessage(wsUI, 'OCPP Client is offline, and is not connected to the Network.')
-            _logger.info('OCPP Client is offline, and is not connected to the Network.')
-            if (res) res.status(503).json({ status: 503, message: 'OCPP Client is offline, and is not connected to the Network.' })
+            if (message[2] === 'RemoteStopTransaction') {
+                ChargingStation.findById(station._id, async (err, cs) => {
+                    await ChargingStationSession.updateOne({ _id: cs.connectors[message[3].connectorId - 1].activeSession }, { status: 'remoteStop' });
+                    await User.updateOne({activeSession: cs.connectors[message[3].connectorId - 1].activeSession}, {$unset: { activeSession: 1 }})
+                    if (res) res.status(202).json({ status: 202, message: 'Device is offline, hence changed session status to Remote Stop' })
+                })
+            } else {
+                sendUISocketMessage(wsUI, 'OCPP Client is offline, and is not connected to the Network.')
+                _logger.info('OCPP Client is offline, and is not connected to the Network.')
+                if (res) res.status(503).json({ status: 503, message: 'OCPP Client is offline, and is not connected to the Network.' })
+            }
         }
     }
     catch (err) {

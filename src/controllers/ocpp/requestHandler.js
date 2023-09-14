@@ -11,6 +11,7 @@ let _logger;
 const { sendUISocketMessage } = require('../../utils/ocpp/socketCommunication');
 const { Device } = require('../../data/db/models/mdl-device');
 const { Project } = require('../../data/db/models/mdl-project');
+const logger = require('../../utils/logger');
 
 function requestHandler(
     ws,
@@ -293,77 +294,88 @@ function sendConfirmationRequest(wsOCPPClient, message, station, wsUI, cbres, cb
 async function sendSessionRequest(ws, req, station, wsUI, cbres, cbrej, tx) {
     let [messageType, messageId, action, payload] = req;
     let resp;
-    if (tx.transaction._doc.transactionAction === 'RemoteStartTransaction') {
-        let listener = (raw) => {
-            if (ws.isAlive === true) {
-                if (Buffer.isBuffer(raw)) {
-                    raw = raw.toString();
-                }
-                let msg = JSON.parse(raw.data);
-                if (msg[2] === 'StartTransaction' && msg[3].idTag === payload.idTag) {
-                    let log = 'StartTransaction ' + msg[1] + ' initiated by RemoteStartTransaction: ' + req;
-                    _logger.info(log);
-                    sendUISocketMessage(wsUI, log);
-                    cbres({ status: 200, message: log, transaction: tx.transaction, startTransaction: msg });
-                    ws.removeEventListener("message", listener);
+    try {
+        if (tx.transaction._doc.transactionAction === 'RemoteStartTransaction') {
+            let listener = (raw) => {
+                if (ws.isAlive === true) {
+                    if (Buffer.isBuffer(raw)) {
+                        raw = raw.toString();
+                    }
+                    let msg = JSON.parse(raw.data);
+                    if (msg[2] === 'StartTransaction' && msg[3].idTag === payload.idTag) {
+                        let log = 'StartTransaction ' + msg[1] + ' initiated by RemoteStartTransaction: ' + req;
+                        _logger.info(log);
+                        sendUISocketMessage(wsUI, log);
+                        cbres({ status: 200, message: log, transaction: tx.transaction, startTransaction: msg });
+                        ws.removeEventListener("message", listener);
+                    }
                 }
             }
+            ws.addEventListener("message", listener);
+            resp = await handleServerRequestMessage(req, station);
+            ws.send(resp, (err) => {
+                if (err) {
+                    _logger.error('Websocket Error: ' + err);
+                    tx.status = 'Invalid';
+                    tx.transaction.idTag = '{ expiryDate:' + new Date() + ' }';
+                    tx.transaction.save((err, saveStatus) => {
+                        cbrej({ status: 400, message: err, transaction: tx.transaction });
+                    });
+                }
+                else {
+                    let message = action + ' Request sent to ' + station.boxSerialNumber + ' with the following payload: ' + resp
+                    sendUISocketMessage(wsUI, message)
+                    _logger.info(message);
+                }
+            });
         }
-        ws.addEventListener("message", listener);
-        resp = await handleServerRequestMessage(req, station);
-        ws.send(resp, (err) => {
-            if (err) {
-                _logger.error('Websocket Error: ' + err);
-                tx.status = 'Invalid';
-                tx.transaction.idTag = '{ expiryDate:' + new Date() + ' }';
-                tx.transaction.save((err, saveStatus) => {
-                    cbrej({ status: 400, message: err, transaction: tx.transaction });
-                });
-            }
-            else {
-                let message = action + ' Request sent to ' + station.boxSerialNumber + ' with the following payload: ' + resp
-                sendUISocketMessage(wsUI, message)
-                _logger.info(message);
-            }
-        });
-    }
-    else if (tx.transaction._doc.transactionAction === 'RemoteStopTransaction') {
-        let listener = (raw) => {
-            if (ws.isAlive === true) {
-                if (Buffer.isBuffer(raw)) {
-                    raw = raw.toString();
+        else if (tx.transaction._doc.transactionAction === 'RemoteStopTransaction') {
+            ChargingStation.findById(station._id, async (err, cs) => {
+                if (err) {
+                    logger.error(err);
                 }
-                let msg = JSON.parse(raw.data);
-                if (msg[2] === 'StopTransaction' && msg[3].transactionId === payload.transactionId) {
-                    let log = 'StopTransaction ' + msg[1] + ' initiated by RemoteStopTransaction: ' + req;
-                    _logger.info(log);
-                    sendUISocketMessage(wsUI, log);
-                    cbres({ status: 200, message: log, transaction: tx.transaction, startTransaction: msg });
-                    ws.removeEventListener("message", listener);
+                else {
+                    let listener = (raw) => {
+                        if (ws.isAlive === true) {
+                            if (Buffer.isBuffer(raw)) {
+                                raw = raw.toString();
+                            }
+                            let msg = JSON.parse(raw.data);
+                            if (msg[2] === 'StopTransaction' && msg[3].transactionId === payload.transactionId) {
+                                let log = 'StopTransaction ' + msg[1] + ' initiated by RemoteStopTransaction: ' + req;
+                                _logger.info(log);
+                                sendUISocketMessage(wsUI, log);
+                                cbres({ status: 200, message: log, transaction: tx.transaction, startTransaction: msg });
+                                ws.removeEventListener("message", listener);
+                            }
+                        }
+                    }
+                    ws.addEventListener("message", listener);
+                    req[3] = { transactionId: payload.transactionId }
+                    resp = await handleServerRequestMessage(req, station);
+                    ws.send(resp, (err) => {
+                        if (err) {
+                            _logger.error('Websocket Error: ' + err);
+                            tx.status = 'Invalid';
+                            tx.transaction.idTag = '{ expiryDate:' + new Date() + ' }';
+                            tx.transaction.save((err, saveStatus) => {
+                                cbrej({ status: 400, message: err, transaction: tx.transaction });
+                            });
+                        }
+                        else {
+                            let message = action + ' Request sent to ' + station.boxSerialNumber + ' with the following payload: ' + resp
+                            sendUISocketMessage(wsUI, message)
+                            _logger.info(message);
+                        }
+                    });
                 }
-            }
+            })
         }
-        ws.addEventListener("message", listener);
-        req[3] = { transactionId: payload.transactionId }
-        resp = await handleServerRequestMessage(req, station);
-        ws.send(resp, (err) => {
-            if (err) {
-                _logger.error('Websocket Error: ' + err);
-                tx.status = 'Invalid';
-                tx.transaction.idTag = '{ expiryDate:' + new Date() + ' }';
-                tx.transaction.save((err, saveStatus) => {
-                    cbrej({ status: 400, message: err, transaction: tx.transaction });
-                });
-            }
-            else {
-                let message = action + ' Request sent to ' + station.boxSerialNumber + ' with the following payload: ' + resp
-                sendUISocketMessage(wsUI, message)
-                _logger.info(message);
-            }
-        });
-    }
-    else {
-        cbrej({ status: 500, message: 'Invalid Transaction', transaction: tx.transaction });
+        else {
+            cbrej({ status: 500, message: 'Invalid Transaction', transaction: tx.transaction });
+        }
+    } catch (err) {
+        logger.error(err);
     }
 }
 

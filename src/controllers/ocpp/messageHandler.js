@@ -67,9 +67,16 @@ function messageHandler(device, station, message, ocppClients, wsUI, req, res, n
         else {
             if (message[2] === 'RemoteStopTransaction') {
                 ChargingStation.findById(station._id, async (err, cs) => {
-                    await ChargingStationSession.updateOne({ _id: cs.connectors[message[3].connectorId - 1].activeSession }, { status: 'remoteStop' });
-                    await User.updateOne({activeSession: cs.connectors[message[3].connectorId - 1].activeSession}, {$unset: { activeSession: 1 }})
-                    if (res) res.status(202).json({ status: 202, message: 'Device is offline, hence changed session status to Remote Stop' })
+                    if (cs.connectors[message[3].connectorId - 1].activeSession) {
+                        await ChargingStationSession.updateOne({ _id: cs.connectors[message[3].connectorId - 1].activeSession }, { status: 'remoteStop' });
+                        await User.updateOne({ activeSession: cs.connectors[message[3].connectorId - 1].activeSession }, { $unset: { activeSession: 1 } })
+                        if (res) res.status(202).json({ status: 202, message: 'Device is offline, hence changed session status to Remote Stop' })
+                    }
+                    else {
+                        sendUISocketMessage(wsUI, 'OCPP Client is offline, and has no Active Sessions to the associated connector')
+                        _logger.info('OCPP Client is offline, and has no Active Sessions to the associated connector.')
+                        if (res) res.status(503).json({ status: 503, message: 'OCPP Client is offline, and has no Active Sessions to the associated connector' })
+                    }
                 })
             } else {
                 sendUISocketMessage(wsUI, 'OCPP Client is offline, and is not connected to the Network.')

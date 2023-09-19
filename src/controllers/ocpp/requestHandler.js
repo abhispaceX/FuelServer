@@ -105,16 +105,16 @@ async function handleConfMessage(action, message, station) {
                         let recentEnergyConsumption = 0;
                         if (doc[0].meterValues && Array.isArray(doc[0].meterValues)) {
                             doc[0].meterValues.push(message[3].meterValue[0].sampledValue);
-                            recentEnergyConsumption = doc[0].meterValues[doc[0].meterValues.length - 1].find(e => { return (e.measurand === 'Energy.Active.Import.Register' || e.unit === "Wh") })
+                            recentEnergyConsumption = Number(doc[0].meterValues[doc[0].meterValues.length - 1].find(e => { return (e.measurand === 'Energy.Active.Import.Register' || e.unit === "Wh") }).value) - Number(doc[0].meterValues[0].find(e => { return (e.measurand === 'Energy.Active.Import.Register' || e.unit === "Wh") }).value)
                         }
                         else {
                             doc[0].meterValues = [message[3].meterValue[0].sampledValue]
-                            recentEnergyConsumption = doc[0].meterValues[doc[0].meterValues.length - 1].find(e => { return (e.measurand === 'Energy.Active.Import.Register' || e.unit === "Wh") })
+                            recentEnergyConsumption = Number(doc[0].meterValues[doc[0].meterValues.length - 1].find(e => { return (e.measurand === 'Energy.Active.Import.Register' || e.unit === "Wh") }).value) - Number(doc[0].meterValues[0].find(e => { return (e.measurand === 'Energy.Active.Import.Register' || e.unit === "Wh") }).value)
                         }
                         ChargingStation.findById(doc[0].chargingStation).then(cs => {
                             Device.findById(cs.deviceId).lean().then(device => {
                                 Project.findById(device.projectId).lean().then(async project => {
-                                    let energyVal = Number(recentEnergyConsumption.value);
+                                    let energyVal = recentEnergyConsumption;
                                     doc[0].amount = ((station.pricingPolicy?.price || 0) + (project.sessionTariff?.price || 0)) * parseFloat(energyVal) / 1000 + (project.serviceFee.price || 0);
                                     _logger.info('Meter Value: ' + [message[3].meterValue[0].sampledValue])
                                     doc[0].save((saveErr, saveStatus) => {

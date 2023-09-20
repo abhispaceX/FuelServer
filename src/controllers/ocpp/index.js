@@ -161,29 +161,31 @@ function spawnClient(endpoint, station, device, pushOcppClient, popOcppClient) {
                         if (ocppClient) {
                             serverLogger.info('Websocket: ' + req.url + ' responded with a pong');
                             wss.clients.forEach(e => { if (e.protocol === 'logger') wsUI = e; else { return; } });
-                            ChargingStation.findById(station._id, async (err, cs) => {
+                            ChargingStation.findById(station._id, (err, cs) => {
                                 if (err) {
                                     logger.error(err);
                                     throw (err);
                                 }
-                                for (let i of cs.connectors) {
-                                    if (i.activeSession) {
-                                        let css = await ChargingStationSession.findById(i.activeSession);
-                                        if (css.status === 'remoteStop') {
-                                            //Stop transaction request to the charger.
-                                            Device.findById(cs._doc.deviceId, (err, device) => {
-                                                if (err) {
-                                                    logger.error(err);
-                                                    throw (err);
+                                Device.findById(cs._doc.deviceId, async (err, device) => {
+                                    if (err) {
+                                        logger.error(err);
+                                        throw (err);
+                                    }
+                                    else {
+                                        for (let i of cs.connectors) {
+                                            let msg = '[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":' + i.connectorNumber + '}]';
+                                            ocppController.messageHandler(device, cs, JSON.parse(msg), ocppClients, wsUI);
+                                            if (i.activeSession) {
+                                                let css = await ChargingStationSession.findById(i.activeSession);
+                                                if (css.status === 'remoteStop') {
+                                                    let remoteStopMessage =  [2, "000REMOTETRIG", 'RemoteStopTransaction', { transactionId: css.initiationDate, connectorId: 1 }]
+                                                    //Stop transaction request to the charger.
+                                                    ocppController.messageHandler(device, cs, remoteStopMessage, ocppClients, wsUI);
                                                 }
-                                                else {
-                                                    const _logger = logger(device.providerName + '/' + cs.boxSerialNumber)
-                                                    requestHandler(ws, cs, [2, null, 'RemoteStopTransaction', {transactionId: css.initiationDate, connectorId: 1}], true, null, _logger)
-                                                }
-                                            })
+                                            }
                                         }
                                     }
-                                }
+                                })
                             })
                         }
                         else {

@@ -22,7 +22,7 @@ function messageHandler(device, station, message, ocppClients, wsUI, req, res, n
             let isValidAction = VALID_ACTIONS.includes(action);
             let isServerAction = SERVER_INIT_ACTIONS.includes(action);
             // let payload = getPayload(station, action, request, { transactionId, meter });
-            let isServerRequest = messageType === 2 && isValidAction && isServerAction && ((req && res) || (messageId === "000STATUSTRIG" || messageId === "000BOOTTRIG"));
+            let isServerRequest = messageType === 2 && isValidAction && isServerAction && ((req && res) || (messageId === "000STATUSTRIG" || messageId === "000BOOTTRIG" || messageId === "000REMOTETRIG"));
             let messageTypeText = MESSAGE_TYPE[`${messageType}`] || undefined;
             let isValidPayload = true //validatePayload(payload, action, messageTypeText); // TODO: add validator 
             let isValidRequest = isValidAction && isValidPayload;

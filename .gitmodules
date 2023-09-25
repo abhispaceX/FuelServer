@@ -1,3 +1,6 @@
 [submodule "src/data/db"]
 	path = src/data/db
 	url = https://github.com/Wavefuel/db.git
+[submodule "data"]
+	path = data
+	url = https://github.com/Wavefuel/data.git

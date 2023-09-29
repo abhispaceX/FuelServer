@@ -34,6 +34,7 @@
     "path": "^0.12.7",
     "util": "^0.12.4",
     "uuid": "^9.0.0",
+    "wavefuel-utils": "^0.0.8",
     "winston": "^3.8.1",
     "winston-mongodb": "^5.0.7",
     "ws": "^8.8.0"

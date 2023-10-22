@@ -17,10 +17,10 @@
             "name": "Server",
             "type": "node",
             "request": "launch",
-            "runtimeExecutable": "nodemon",
-            "runtimeArgs": ["--preserve-symlinks"],
-            "program": "${workspaceFolder}/index.js",
-            "cwd": "${workspaceFolder}",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": [
+                "run-script",
+                "dev"],
             "restart": true,
             "skipFiles": [
                 "<node_internals>/**"

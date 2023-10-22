@@ -1,0 +1,659 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/postgresClient"
+}
+
+generator pothos {
+  provider     = "prisma-pothos-types"
+  clientOutput = "../generated/postgresClient"
+  output       = "./types/pg-pothos-types.ts"
+}
+
+// generator pothosCrud {
+//   provider            = "prisma-generator-pothos-codegen"
+//   generatorConfigPath = "./config/pg_pothos.config.js"
+//   // You may also set the `generatorConfigPath` via the `POTHOS_CRUD_CONFIG_PATH` environment variable.
+//   // The environment variable will override the path hardcoded here.
+// }
+
+generator erd {
+  provider                  = "prisma-erd-generator"
+  output                    = "./docs/postgres/PG_ERD.svg"
+  theme                     = "forest"
+  mmdcPath                  = "./node_modules/.bin"
+  includeRelationFromFields = true
+}
+
+generator docs {
+  provider = "node ./node_modules/prisma-docs-generator"
+  output   = "./docs/postgres/"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("POSTGRES_DB_URI")
+}
+
+enum ApplicationId {
+  LTH
+  FUS
+  SPT
+  PSM
+  HLO
+}
+
+enum ServiceType {
+  IT_SERVICES
+  CONSULTING
+  MARKETING
+  FINANCIAL_SERVICES
+  HEALTHCARE
+  EDUCATION
+  RETAIL
+  MANUFACTURING
+  TRANSPORTATION
+  HOSPITALITY
+  TELECOMMUNICATIONS
+  ENERGY
+  MEDIA
+  IOT
+  OTHER
+}
+
+enum Occupation {
+  EMPLOYEE
+  MANAGER
+  CEO
+  CFO
+  CTO
+  CIO
+  HR_MANAGER
+  MARKETING_MANAGER
+  SALES_MANAGER
+  PROJECT_MANAGER
+  SOFTWARE_ENGINEER
+  HARDWARE_ENGINEER
+  DATA_ANALYST
+  BUSINESS_ANALYST
+  DESIGNER
+  CUSTOMER_SUPPORT
+  ADMINISTRATIVE_STAFF
+  INTERN
+  OTHER
+}
+
+enum Industry {
+  AGRICULTURE
+  AUTOMOTIVE
+  BANKING_FINANCE
+  CONSTRUCTION
+  EDUCATION
+  ENERGY
+  HEALTHCARE
+  HOSPITALITY
+  INFORMATION_TECHNOLOGY
+  MANUFACTURING
+  MEDIA_ENTERTAINMENT
+  REAL_ESTATE
+  RETAIL
+  TELECOMMUNICATIONS
+  TRANSPORTATION
+  OTHER
+}
+
+enum CycleOccurance {
+  HOURLY
+  DAILY
+  MONTHLY
+  YEARLY
+}
+
+enum LocationType {
+  CITY
+  SUBURB
+  TOWN
+  VILLAGE
+  RURAL_AREA
+  COUNTRY
+  CONTINENT
+  OFFICE_BUILDING
+  FACTORY
+  WAREHOUSE
+  RETAIL_STORE
+  RESTAURANT
+  HOTEL
+  HOSPITAL
+  SCHOOL
+  UNIVERSITY
+  AIRPORT
+  PORT
+  TRAIN_STATION
+  BUS_STATION
+  PARK
+  BEACH
+  MOUNTAIN
+  FOREST
+  DESERT
+  ISLAND
+  RESIDENTIAL
+  INDUSTRIAL
+  MUNICIPAL
+  OTHER
+}
+
+enum IssueType {
+  HARDWARE
+  SOFTWARE
+  NETWORK
+  ACCOUNT_ACCESS
+  PAYMENT
+  BILLING
+  PRODUCT_RETURN
+  SHIPPING
+  CUSTOMER_SERVICE
+  TECHNICAL_SUPPORT
+  WARRANTY
+  REPAIR
+  INSTALLATION
+  UPGRADE
+  MAINTENANCE
+  REFUND
+  COMPLAINT
+  SUGGESTION
+  OTHER
+}
+
+model Organization {
+  id          String        @id @default(uuid())
+  name        String        @unique
+  serviceType ServiceType   @default(IOT)
+  Account     Account[]
+  asset       String[] //! Mongo ID - Asset Table
+  Project     Project[]
+  item        String[] //! Mongo ID - Item Table
+  Vendor      Vendor[]
+  VendorType  VendorType[]
+  Role        Role[]
+  ProjectType ProjectType[]
+  isDeleted   Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@map("organizations")
+}
+
+model VendorType {
+  id             String       @id @default(uuid())
+  name           String
+  organizationId String
+  Organization   Organization @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  Vendor         Vendor[]
+
+  @@unique([name, organizationId])
+}
+
+model Vendor {
+  id             String       @id @default(uuid())
+  Organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId String
+  name           String
+  VendorType     VendorType?   @relation(fields: [vendorTypeId], references: [id])
+  vendorTypeId     String?    
+  industry       Industry     @default(MANUFACTURING)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([name, organizationId])
+}
+
+model Account {
+  id              String                   @id @default(uuid())
+  Organization    Organization             @relation(fields: [organizationId], references: [id])
+  organizationId  String
+  email           String
+  passwordHash    String?
+  salt            String?
+  phoneNumber     String
+  User            User                     @relation(fields: [userId], references: [id])
+  userId          String                   @unique
+  AccessContext   ApplicationAccessContext @relation(fields: [accessContextId], references: [id])
+  Role            ApplicationRoleContext   @relation(fields: [roleId], references: [id])
+  asset           String[] //! Mongo ID - Asset Table
+  Project         Project[]
+  accessContextId String                   @unique
+  roleId          String
+  isDeleted       Boolean                  @default(false)
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  @@unique([email, phoneNumber, organizationId])
+  @@map("accounts")
+}
+
+model User {
+  id            String          @id @default(uuid())
+  silhouetteId  String? //! Mongo ID - Asset Table
+  firstName     String
+  lastName      String
+  Address       Address?        @relation(fields: [addressId], references: [id])
+  dob           DateTime?
+  occupation    Occupation?
+  profileStatus Boolean?
+  addressId     String?
+  isDeleted     Boolean         @default(false)
+  Account       Account?
+  Ticket        Ticket[]
+  ServiceReport ServiceReport[]
+  ServiceLog    ServiceLog[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@map("users")
+}
+
+model ApplicationRoleContext {
+  id               String    @id @default(uuid())
+  PSM              Role?     @relation("psmRoleContext", fields: [psmRoleContextId], references: [id])
+  LHT              Role?     @relation("lhtRoleContext", fields: [lhtRoleContextId], references: [id])
+  HLO              Role?     @relation("hloRoleContext", fields: [hloRoleContextId], references: [id])
+  FUS              Role?     @relation("fusRoleContext", fields: [fusRoleContextId], references: [id])
+  psmRoleContextId String?
+  lhtRoleContextId String?
+  hloRoleContextId String?
+  fusRoleContextId String?
+  Account          Account[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model ApplicationAccessContext {
+  id                 String         @id @default(uuid())
+  accessToken        String?
+  PSM                AccessContext? @relation("psmAccessContext", fields: [psmAccessContextId], references: [id])
+  LHT                AccessContext? @relation("lhtAccessContext", fields: [lhtAccessContextId], references: [id])
+  HLO                AccessContext? @relation("hloAccessContext", fields: [hloAccessContextId], references: [id])
+  FUS                AccessContext? @relation("fusAccessContext", fields: [fusAccessContextId], references: [id])
+  psmAccessContextId String?
+  lhtAccessContextId String?
+  hloAccessContextId String?
+  fusAccessContextId String?
+  Account            Account?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+}
+
+model AccessContext {
+  id                          String                     @id @default(uuid())
+  routes                      Json[]
+  methods                     Json[]
+  actions                     Json[]
+  params                      Json[]
+  query                       Json[]
+  expirationDate              DateTime?
+  Role                        Role[]
+  PSMApplicationAccessContext ApplicationAccessContext[] @relation("psmAccessContext")
+  LHTApplicationAccessContext ApplicationAccessContext[] @relation("lhtAccessContext")
+  HLOApplicationAccessContext ApplicationAccessContext[] @relation("hloAccessContext")
+  FUSApplicationAccessContext ApplicationAccessContext[] @relation("fusAccessContext")
+  createdAt                   DateTime                   @default(now())
+  updatedAt                   DateTime                   @updatedAt
+}
+
+model Role {
+  id                        String                   @id @default(uuid())
+  name                      String
+  AccessContext             AccessContext            @relation(fields: [accessContextId], references: [id])
+  accessContextId           String
+  organizationId            String
+  PSMApplicationRoleContext ApplicationRoleContext[] @relation("psmRoleContext")
+  LHTApplicationRoleContext ApplicationRoleContext[] @relation("lhtRoleContext")
+  HLOApplicationRoleContext ApplicationRoleContext[] @relation("hloRoleContext")
+  FUSApplicationRoleContext ApplicationRoleContext[] @relation("fusRoleContext")
+  Organization              Organization             @relation(fields: [organizationId], references: [id])
+  createdAt                 DateTime                 @default(now())
+  updatedAt                 DateTime                 @updatedAt
+
+  @@unique([name, organizationId])
+}
+
+model Document {
+  id                String              @id @default(uuid())
+  name              String
+  type              String?
+  url               String
+  Project           Project?            @relation(fields: [projectId], references: [id])
+  projectId         String?
+  ServiceReport     ServiceReport[]
+  MaintenanceReport MaintenanceReport[]
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+}
+
+model ProjectType {
+  id             String       @id @default(uuid())
+  name           String       
+  Project        Project[]
+  organizationId String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  Organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([name, organizationId])
+}
+
+// TODO: Need to Review and Validate
+model Project {
+  id                String              @id @default(uuid())
+  name              String
+  description       String?
+  status            Boolean?
+  ProjectType       ProjectType?        @relation(fields: [projectTypeId], references: [id])
+  projectTypeId       String?
+  OperatingUnit     OperatingUnit[]
+  assets            String[] //! Mongo ID - Asset Table
+  Account           Account[]
+  accessCategory    String?
+  Address           Address?            @relation(fields: [addressId], references: [id])
+  installationDate  DateTime?
+  Document          Document[]
+  serviceReport     String?
+  isLocked          Boolean             @default(false)
+  isDeleted         Boolean             @default(false)
+  Organization      Organization        @relation(fields: [organizationId], references: [id])
+  organizationId    String
+  addressId         String?
+  ServiceReport     ServiceReport[]
+  Ticket            Ticket[]
+  OperatingUnitType OperatingUnitType[]
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@unique([name, organizationId])
+}
+
+model OperatingUnitType {
+  id            String          @id @default(uuid())
+  name          String          
+  projectId     String
+  OperatingUnit OperatingUnit[]
+  Project       Project         @relation(fields: [projectId], references: [id])
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@unique([name, projectId])
+}
+
+// TODO: Need to Review and Validate
+model OperatingUnit {
+  operatingUnitId   String             @default(uuid())
+  Project           Project            @relation(fields: [projectId], references: [id])
+  projectId         String
+  name              String
+  Address           Address?           @relation(fields: [addressId], references: [id])
+  OperatingUnitType OperatingUnitType? @relation(fields: [operatingUnitTypeId], references: [id])
+  operatingUnitTypeId String?
+  assets            String[] //! Mongo ID - Asset Table
+  Segment           Segment[]
+  Trigger           Trigger[]
+  SegmentType       SegmentType[]
+  addressId         String?
+  isDeleted         Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@id(fields: [projectId, operatingUnitId], name: "id")
+  @@unique([name, projectId])
+}
+
+model SegmentType {
+  id              String        @id @default(uuid())
+  name            String        
+  Segment         Segment[]
+  operatingUnitId String
+  projectId       String
+  OperatingUnit   OperatingUnit @relation(fields: [projectId, operatingUnitId], references: [projectId, operatingUnitId])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([name, operatingUnitId])
+}
+
+// TODO: Need to Review and Validate
+model Segment {
+  segmentId       String        @default(uuid())
+  OperatingUnit   OperatingUnit @relation(fields: [projectId, operatingUnitId], references: [projectId, operatingUnitId])
+  operatingUnitId String
+  projectId       String
+  name            String
+  SegmentType     SegmentType?  @relation(fields: [segmentTypeId], references: [id])
+  segmentTypeId     String?
+  asset           String[] //! Mongo ID - Asset Table
+  Routine         Routine[]
+  Scene           Scene[]
+  isDeleted       Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@id(fields: [projectId, operatingUnitId, segmentId], name: "id", map: "id")
+  @@unique([name, operatingUnitId])
+}
+
+model Scene {
+  id              String           @id @default(uuid())
+  projectId       String
+  Segment         Segment          @relation(fields: [projectId, operatingUnitId, segmentId], references: [projectId, operatingUnitId, segmentId])
+  segmentId       String
+  operatingUnitId String
+  name            String
+  ActionSequence  ActionSequence[]
+  status          Boolean          @default(false)
+  AutomationLog   AutomationLog[]
+  Routine         Routine[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model Routine {
+  id              String          @id @default(uuid())
+  name            String
+  Scene           Scene           @relation(fields: [sceneId], references: [id])
+  sceneId         String
+  Schedule        Schedule        @relation(fields: [scheduleId], references: [id])
+  scheduleId      String
+  AutomationLog   AutomationLog[]
+  Segment         Segment?        @relation(fields: [projectId, operatingUnitId, segmentId], references: [projectId, operatingUnitId, segmentId])
+  projectId       String?
+  operatingUnitId String?
+  segmentId       String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model Trigger {
+  id              String           @id @default(uuid())
+  name            String
+  ActionSequence  ActionSequence[]
+  event           Event            @relation(fields: [eventId], references: [id])
+  eventId         String
+  AutomationLog   AutomationLog[]
+  OperatingUnit   OperatingUnit?   @relation(fields: [projectId, operatingUnitId], references: [projectId, operatingUnitId])
+  projectId       String?
+  operatingUnitId String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model AutomationLog {
+  id             String           @id @default(uuid())
+  ActionSequence ActionSequence[]
+  fromDate       DateTime         @default(now())
+  toDate         DateTime?
+  Scene          Scene?           @relation(fields: [sceneId], references: [id])
+  sceneId        String?
+  Routine        Routine?         @relation(fields: [routineId], references: [id])
+  routineId      String?
+  Trigger        Trigger?         @relation(fields: [triggerId], references: [id])
+  triggerId      String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model Cycle {
+  id        String         @id @default(uuid())
+  occurance CycleOccurance @default(DAILY)
+  Schedule  Schedule[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+}
+
+model Schedule {
+  id             String           @id @default(uuid())
+  ActionSequence ActionSequence[]
+  cycle          Cycle            @relation(fields: [cycleId], references: [id])
+  Routine        Routine[]
+  cycleId        String
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model EventType {
+  id        String   @id @default(uuid())
+  name      String
+  Event     Event[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Event {
+  id               String         @id @default(uuid())
+  device           String[] //! Mongo ID - Device Table
+  EventType        EventType      @relation(fields: [eventTypeId], references: [id])
+  Condition        Condition?     @relation(fields: [conditionId], references: [id])
+  conditionId      String?
+  ActionSequence   ActionSequence @relation(fields: [actionSequenceId], references: [id])
+  actionSequenceId String
+  Trigger          Trigger[]
+  eventTypeId      String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+model ActionSequence {
+  id              String         @id @default(uuid())
+  action          String //! Mongo ID - Action Table
+  time            DateTime
+  order           Int
+  Scene           Scene?         @relation(fields: [sceneId], references: [id])
+  sceneId         String?
+  Trigger         Trigger?       @relation(fields: [triggerId], references: [id])
+  triggerId       String?
+  AutomationLog   AutomationLog? @relation(fields: [automationLogId], references: [id])
+  automationLogId String?
+  Schedule        Schedule?      @relation(fields: [scheduleId], references: [id])
+  scheduleId      String?
+  Event           Event[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model Condition {
+  id        String   @id @default(uuid())
+  parameter String //! Mongo ID - Parameter Table
+  rangeMin  Float?
+  rangeMax  Float?
+  isMet     Boolean?
+  Event     Event[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Address {
+  id            String          @id @default(uuid())
+  house         String?
+  block         String?
+  street        String?
+  city          String?
+  state         String?
+  country       String?
+  zip           Int
+  isDeleted     Boolean         @default(false)
+  User          User[]
+  Project       Project[]
+  OperatingUnit OperatingUnit[]
+  Location      Location[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model Location {
+  id           String       @id @default(uuid())
+  Address      Address?     @relation(fields: [addressId], references: [id])
+  addressId    String?
+  lat          Float?
+  lon          Float?
+  isDeleted    Boolean      @default(false)
+  LocationType LocationType @default(RESIDENTIAL)
+  hierarcy     Json?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model ServiceReport {
+  id                String              @id @default(uuid())
+  projectId         String
+  MaintenanceReport MaintenanceReport[]
+  maintenanceUser   String
+  warrantyDocument  String?
+  ticketId          String?
+  Ticket            Ticket?             @relation(fields: [ticketId], references: [id])
+  Project           Project             @relation(fields: [projectId], references: [id])
+  Document          Document?           @relation(fields: [warrantyDocument], references: [id])
+  User              User                @relation(fields: [maintenanceUser], references: [id])
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+}
+
+model Ticket {
+  id                String          @id @default(uuid())
+  userId            String
+  issueType         IssueType       @default(MAINTENANCE)
+  issueRaised       DateTime?
+  ticketDescription String?
+  deviceId          String //! Mongo ID - Device Table
+  projectId         String?
+  ServiceReport     ServiceReport[]
+  Project           Project?        @relation(fields: [projectId], references: [id])
+  User              User            @relation(fields: [userId], references: [id])
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+
+model ServiceLog {
+  id                String              @id @default(uuid())
+  deviceLogs        String[] //! Mongo ID - Transaction (Filter for Device) Table
+  issueType         IssueType           @default(MAINTENANCE)
+  issueRaised       DateTime?
+  serviceDate       DateTime?
+  serviceStaff      String?
+  ServiceStaff      User?               @relation(fields: [serviceStaff], references: [id])
+  MaintenanceReport MaintenanceReport[]
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+}
+
+model MaintenanceReport {
+  id              String         @id @default(uuid())
+  documentId      String
+  serviceLogId    String?
+  serviceReportId String?
+  Document        Document       @relation(fields: [documentId], references: [id])
+  ServiceLog      ServiceLog?    @relation(fields: [serviceLogId], references: [id])
+  ServiceReport   ServiceReport? @relation(fields: [serviceReportId], references: [id])
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}

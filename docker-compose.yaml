@@ -1,46 +1,108 @@
+# version: "3.8"
+# services:
+#   # fuel-server-stage:
+#   #   container_name: fuel-server-prod
+#   #   restart: on-failure
+#   #   build:
+#   #     context: .
+#   #     dockerfile: ./Dockerfile
+#   #   image: fuel-server:latest
+#   #   volumes:
+#   #     - ./src:/src
+#   #   environment:
+#   #     - PORT=3000
+#   #     - MONGODB_LOCAL_URL=mongodb://localhost:27017/FuelServer
+#   #     - MONGODB_URI=mongodb+srv://EC2-Fuel-Server:0sw0YRtuPn8P4abB@wavefuel.c7x4xwl.mongodb.net/stage?retryWrites=true&w=majority
+#   #     - MONGOUSER=EC2-Fuel-Server
+#   #     - OCPPServer= 'ws://fuel.wavefuel.in:8080/ocpp/'
+#   #     - OCPPPORT=3080
+#   #     - NODE_ENV=production
+#   #   ports:
+#   #     - "8000:3000"
+#   #     - "8080:3080"
+#   #   command: >
+#   #     sh -c "node --max_old_space_size=1000 index.js --production"
+#   fuel-server-prod:
+#     container_name: fuel-server-prod
+#     restart: on-failure
+#     build:
+#       context: .
+#       dockerfile: ./Dockerfile
+#     image: fuel-server-prod:latest
+#     volumes:
+#       - ./src:/src
+#     environment:
+#       - PORT=3000
+#       - MONGODB_LOCAL_URL=mongodb://localhost:27017/FuelServer
+#       - MONGODB_URI=mongodb+srv://EC2-Fuel-Server:k1W6aklsw6y3BXwu@sensoranalytics.zzt2w.mongodb.net/prod?retryWrites=true&w=majority
+#       - MONGOUSER=EC2-Fuel-Server
+#       - OCPPServer= 'ws://fuel.wavefuel.in:8080/ocpp/'
+#       - OCPPPORT=3080
+#       - NODE_ENV=production
+#     ports:
+#       - "8000:3000"
+#       - "8080:3080"
+#     command: >
+#       sh -c "node --max_old_space_size=1000 index.js --production"
+
 version: "3.8"
+networks:
+    monitoring:
+        driver: bridge
+volumes:
+    prometheus_data: {}
+    grafana_data: {}
 services:
-  # fuel-server-stage:
-  #   container_name: fuel-server-prod
-  #   restart: on-failure
-  #   build:
-  #     context: .
-  #     dockerfile: ./Dockerfile
-  #   image: fuel-server:latest
-  #   volumes:
-  #     - ./src:/src
-  #   environment:
-  #     - PORT=3000
-  #     - MONGODB_LOCAL_URL=mongodb://localhost:27017/FuelServer
-  #     - MONGODB_URI=mongodb+srv://EC2-Fuel-Server:0sw0YRtuPn8P4abB@wavefuel.c7x4xwl.mongodb.net/stage?retryWrites=true&w=majority
-  #     - MONGOUSER=EC2-Fuel-Server
-  #     - OCPPServer= 'ws://fuel.wavefuel.in:8080/ocpp/'
-  #     - OCPPPORT=3080
-  #     - NODE_ENV=production
-  #   ports:
-  #     - "8000:3000"
-  #     - "8080:3080"
-  #   command: >
-  #     sh -c "node --max_old_space_size=1000 index.js --production"
-  fuel-server-prod:
-    container_name: fuel-server-prod
-    restart: on-failure
-    build:
-      context: .
-      dockerfile: ./Dockerfile
-    image: fuel-server-prod:latest
-    volumes:
-      - ./src:/src
-    environment:
-      - PORT=3000
-      - MONGODB_LOCAL_URL=mongodb://localhost:27017/FuelServer
-      - MONGODB_URI=mongodb+srv://EC2-Fuel-Server:k1W6aklsw6y3BXwu@sensoranalytics.zzt2w.mongodb.net/prod?retryWrites=true&w=majority
-      - MONGOUSER=EC2-Fuel-Server
-      - OCPPServer= 'ws://fuel.wavefuel.in:8080/ocpp/'
-      - OCPPPORT=3080
-      - NODE_ENV=production
-    ports:
-      - "8000:3000"
-      - "8080:3080"
-    command: >
-      sh -c "node --max_old_space_size=1000 index.js --production"
+    prometheus:
+        image: prom/prometheus:v2.20.1
+        container_name: prometheus
+        volumes:
+            - ./src/monitors/prometheus:/etc/prometheus
+            - prometheus_data:/prometheus
+        ports:
+            - 9001:9090
+        expose:
+            - 9001
+        networks:
+            - monitoring
+    grafana:
+        image: grafana/grafana:7.1.5
+        container_name: grafana
+        volumes:
+            - grafana_data:/var/lib/grafana
+            - ./src/monitors/grafana/provisioning:/etc/grafana/provisioning
+        environment:
+            - GF_AUTH_DISABLE_LOGIN_FORM=false
+            - GF_AUTH_ANONYMOUS_ENABLED=false
+            - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+            - GF_SERVER_HTTP_PORT=9000
+        ports:
+            - 9000:9000
+        expose:
+            - 9000
+        networks:
+            - monitoring
+    fuel-server-development:
+        container_name: fuel-server-development
+        restart: on-failure
+        build:
+            context: .
+            dockerfile: ./dockerfile
+        image: fuel-server-development:latest
+        volumes:
+            - ./src:/src
+        environment:
+            - PORT=8050
+            - POSTGRES_DB_URI="postgresql://mrpurple:7Purple$amosa@localhost:5432/postgres"
+            - MONGODB_URI=mongodb+srv://mrpurple:TXMGMH1OHDUmBrlG@wf-iot.pddojoy.mongodb.net/test?retryWrites=true&w=majority
+            - MONGOUSER=EC2-Fuel-Server
+            - OCPPServer= 'ws://fuel.wavefuel.in:8080/ocpp/'
+            - OCPPPORT=8085
+            - NODE_ENV=production
+        ports:
+            - "8050:8050"
+            - "8085:8085"
+        command: >
+            sh -c "node --max_old_space_size=1000 dist/index.js --production"
+        networks:
+            - monitoring

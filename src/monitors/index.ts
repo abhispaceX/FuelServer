@@ -5,14 +5,9 @@ import * as promClient from "prom-client";
 
 import { Application, Request, Response } from "express";
 
-import { logger } from "wavefuel-utils";
+import { serverLogger } from "../middleware/logger/serverLogger";
 
 const cluster = _cluster as any as _cluster.Cluster;
-
-let PROJECT_ROOT = path.dirname(__dirname);
-const serverLogger = logger.initiateLogger(
-	path.join(PROJECT_ROOT, "logs/server")
-);
 
 const counter = (register: any) => {
 	const c = new promClient.Counter({
@@ -173,51 +168,51 @@ export const handleMonitors = (server: Application) => {
 		if (req.query.deviceRoute) {
 			res.sendFile(
 				path.join(
-					PROJECT_ROOT,
+					'../../',
 					"logs/device/" + req.query.deviceRoute + "/combined.log"
 				)
 			);
-		} else res.sendFile(path.join(PROJECT_ROOT, "logs/server/combined.log"));
+		} else res.sendFile(path.join('../../', "logs/server/combined.log"));
 	});
 	server.get("/logs/error", function (req, res) {
 		if (req.query.deviceRoute) {
 			res.sendFile(
 				path.join(
-					PROJECT_ROOT,
+					'../../',
 					"logs/device/" + req.query.deviceRoute + "/error.log"
 				)
 			);
-		} else res.sendFile(path.join(PROJECT_ROOT, "logs/server/error.log"));
+		} else res.sendFile(path.join('../../', "logs/server/error.log"));
 	});
 	server.get("/logs/exceptions", function (req, res) {
 		if (req.query.deviceRoute) {
 			res.sendFile(
 				path.join(
-					PROJECT_ROOT,
+					'../../',
 					"logs/device/" + req.query.deviceRoute + "/exceptions.log"
 				)
 			);
-		} else res.sendFile(path.join(PROJECT_ROOT, "logs/server/exceptions.log"));
+		} else res.sendFile(path.join('../../', "logs/server/exceptions.log"));
 	});
 	server.get("/logs/rejections", function (req, res) {
 		if (req.query.deviceRoute) {
 			res.sendFile(
 				path.join(
-					PROJECT_ROOT,
+					'../../',
 					"logs/device/" + req.query.deviceRoute + "/rejections.log"
 				)
 			);
-		} else res.sendFile(path.join(PROJECT_ROOT, "logs/server/rejections.log"));
+		} else res.sendFile(path.join('../../', "logs/server/rejections.log"));
 	});
 
 	server.get("/logs/performance", function (req, res) {
 		if (req.query.deviceRoute) {
 			res.sendFile(
 				path.join(
-					PROJECT_ROOT,
+					'../../',
 					"logs/device/" + req.query.deviceRoute + "/memory.log"
 				)
 			);
-		} else res.sendFile(path.join(PROJECT_ROOT, "logs/server/memory.log"));
+		} else res.sendFile(path.join('../../', "logs/server/memory.log"));
 	});
 };

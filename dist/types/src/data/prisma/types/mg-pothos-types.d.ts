@@ -1,4 +1,4 @@
-import type { Prisma, Item, ItemType, ItemMetadata, ItemConfiguration, Device, Asset, ConnectionPolicy, AccessPolicy, Parameter, Transaction, Action, Certificate, Connection, CommunicationPolicy, MessagingPolicy, Notification, Reciept, Silhouette, ActivityLog, ViewLog, InteractionLog, PricingPolicy } from "../generated/mongoClient";
+import type { Prisma, Item, ItemType, ItemConfiguration, Device, Asset, ConnectionPolicy, AccessPolicy, Parameter, Transaction, Action, Certificate, Connection, CommunicationPolicy, MessagingPolicy, Notification, Reciept, Silhouette, ActivityLog, ViewLog, InteractionLog, PricingPolicy } from "../generated/mongoClient";
 export default interface PrismaTypes {
     Item: {
         Name: "Item";
@@ -10,7 +10,7 @@ export default interface PrismaTypes {
         Where: Prisma.ItemWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Asset" | "Device" | "ItemType" | "ItemConfiguration" | "ItemMetadata" | "CommunicationPolicy";
+        RelationName: "Asset" | "Device" | "ItemType" | "ItemConfiguration" | "CommunicationPolicy";
         ListRelations: "Asset" | "Device";
         Relations: {
             Asset: {
@@ -22,19 +22,15 @@ export default interface PrismaTypes {
                 Name: "Device";
             };
             ItemType: {
-                Shape: ItemType;
+                Shape: ItemType | null;
                 Name: "ItemType";
             };
             ItemConfiguration: {
-                Shape: ItemConfiguration | null;
+                Shape: ItemConfiguration;
                 Name: "ItemConfiguration";
             };
-            ItemMetadata: {
-                Shape: ItemMetadata | null;
-                Name: "ItemMetadata";
-            };
             CommunicationPolicy: {
-                Shape: CommunicationPolicy | null;
+                Shape: CommunicationPolicy;
                 Name: "CommunicationPolicy";
             };
         };
@@ -54,25 +50,6 @@ export default interface PrismaTypes {
         Relations: {
             Item: {
                 Shape: Item[];
-                Name: "Item";
-            };
-        };
-    };
-    ItemMetadata: {
-        Name: "ItemMetadata";
-        Shape: ItemMetadata;
-        Include: Prisma.ItemMetadataInclude;
-        Select: Prisma.ItemMetadataSelect;
-        OrderBy: Prisma.ItemMetadataOrderByWithRelationInput;
-        WhereUnique: Prisma.ItemMetadataWhereUniqueInput;
-        Where: Prisma.ItemMetadataWhereInput;
-        Create: {};
-        Update: {};
-        RelationName: "Item";
-        ListRelations: never;
-        Relations: {
-            Item: {
-                Shape: Item | null;
                 Name: "Item";
             };
         };

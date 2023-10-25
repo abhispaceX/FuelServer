@@ -2,18 +2,15 @@ import express, { NextFunction, Request, Response } from 'express';
 
 import { createItemType } from '../../data/services/srvc-itemType';
 import { logger } from 'wavefuel-utils';
-import path from 'path';
-
-const PROJECT_ROOT = path.dirname(__dirname);
-const serverLogger = logger.initiateLogger(
-    path.join(PROJECT_ROOT, "logs/server")
-);
+import { serverLogger } from '../../middleware/logger/serverLogger';
 
 const router = express.Router();
 
 router.post('/create', async (req: Request, res: Response, next: NextFunction) => {
     try {
-        let item = await createItemType(req.body.itemType);
+        let itemType = await createItemType(req.body);
+        serverLogger.info('Item Type Successfully Generated:' + itemType.id);
+        res.status(200).json({message:'Item Type Successfully Generated', data: itemType})
     }
     catch(err) {
         serverLogger.error(err);

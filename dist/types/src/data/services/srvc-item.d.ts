@@ -2,13 +2,12 @@ import { PrismaClient as mongoClient, Prisma as mongoPrisma } from "../prisma/ge
 import { PrismaClient as postgresClient } from "../prisma/generated/postgresClient";
 export interface CreateItem {
     item: mongoPrisma.XOR<mongoPrisma.ItemCreateInput, mongoPrisma.ItemUncheckedCreateInput>;
-    itemMetadata: mongoPrisma.XOR<mongoPrisma.ItemMetadataCreateInput, mongoPrisma.ItemMetadataUncheckedCreateInput>;
-    communicationPolicy: mongoPrisma.XOR<mongoPrisma.CommunicationPolicyCreateInput, mongoPrisma.CommunicationPolicyUncheckedCreateInput>;
+    communicationPolicy: mongoPrisma.CommunicationPolicyWhereUniqueInput;
+    itemType: mongoPrisma.ItemTypeWhereUniqueInput;
     [key: string]: any;
 }
 export interface DeleteItem {
     item: mongoPrisma.ItemDeleteArgs;
-    itemMetadata?: mongoPrisma.ItemMetadataDeleteArgs;
     itemConfiguration?: mongoPrisma.ItemConfigurationDeleteArgs;
     communicationPolicy?: mongoPrisma.CommunicationPolicyDeleteArgs;
     [key: string]: any;
@@ -37,9 +36,9 @@ export declare function createItem(data: CreateItem, postgresTx?: postgresClient
     vendor: string;
     itemCode: string;
     itemTypeId: string;
-    metadata: string | null;
-    configuration: string | null;
-    communicationPolicyId: string | null;
+    metadata: mongoPrisma.JsonValue;
+    configuration: string;
+    communicationPolicyId: string;
     firmware: number | null;
     description: string | null;
     tags: string[];
@@ -63,9 +62,9 @@ export declare function deleteItem(data: DeleteItem, postgresTx?: postgresClient
     vendor: string;
     itemCode: string;
     itemTypeId: string;
-    metadata: string | null;
-    configuration: string | null;
-    communicationPolicyId: string | null;
+    metadata: mongoPrisma.JsonValue;
+    configuration: string;
+    communicationPolicyId: string;
     firmware: number | null;
     description: string | null;
     tags: string[];
@@ -89,9 +88,9 @@ export declare function readItem(data: ReadItem, postgresTx?: postgresClient, mo
     vendor: string;
     itemCode: string;
     itemTypeId: string;
-    metadata: string | null;
-    configuration: string | null;
-    communicationPolicyId: string | null;
+    metadata: mongoPrisma.JsonValue;
+    configuration: string;
+    communicationPolicyId: string;
     firmware: number | null;
     description: string | null;
     tags: string[];
@@ -115,9 +114,9 @@ export declare function updateItem(data: UpdateItem, postgresTx?: postgresClient
     vendor: string;
     itemCode: string;
     itemTypeId: string;
-    metadata: string | null;
-    configuration: string | null;
-    communicationPolicyId: string | null;
+    metadata: mongoPrisma.JsonValue;
+    configuration: string;
+    communicationPolicyId: string;
     firmware: number | null;
     description: string | null;
     tags: string[];

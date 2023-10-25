@@ -125,8 +125,8 @@ export declare function deleteOperatingUnit(data: DeleteOperatingUnit, postgresT
     name: string;
     isDeleted: boolean;
     addressId: string | null;
-    projectId: string;
     assets: string[];
+    projectId: string;
     operatingUnitId: string;
     operatingUnitTypeId: string | null;
 }>;

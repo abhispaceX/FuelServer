@@ -127,14 +127,6 @@ exports.Prisma.ItemTypeScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.ItemMetadataScalarFieldEnum = {
-  id: 'id',
-  field: 'field',
-  isDeleted: 'isDeleted',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-};
-
 exports.Prisma.ItemConfigurationScalarFieldEnum = {
   id: 'id',
   field: 'field',
@@ -500,7 +492,6 @@ exports.CurrencyType = exports.$Enums.CurrencyType = {
 exports.Prisma.ModelName = {
   Item: 'Item',
   ItemType: 'ItemType',
-  ItemMetadata: 'ItemMetadata',
   ItemConfiguration: 'ItemConfiguration',
   Device: 'Device',
   Asset: 'Asset',

@@ -181,20 +181,19 @@ model Item {
   image                 String? //! Postgres ID - Document Table
   vendor                String //! Postgres ID - Vendor Table
   itemCode              String
-  itemTypeId            String               @db.ObjectId
-  metadata              String?              @unique @db.ObjectId
-  configuration         String?              @unique @db.ObjectId
-  communicationPolicyId String?              @db.ObjectId
+  itemTypeId            String              @db.ObjectId
+  metadata              Json?              
+  configuration         String              @unique @db.ObjectId
+  communicationPolicyId String              @db.ObjectId
   firmware              Float?
   description           String?
   tags                  String[]
   isDeleted             Boolean              @default(false)
   Asset                 Asset[]
   Device                Device[]
-  ItemType              ItemType             @relation(fields: [itemTypeId], references: [id])
-  ItemConfiguration     ItemConfiguration?   @relation(fields: [configuration], references: [id])
-  ItemMetadata          ItemMetadata?        @relation(fields: [metadata], references: [id])
-  CommunicationPolicy   CommunicationPolicy? @relation(fields: [communicationPolicyId], references: [id])
+  ItemType              ItemType?            @relation(fields: [itemTypeId], references: [id])
+  ItemConfiguration     ItemConfiguration    @relation(fields: [configuration], references: [id])
+  CommunicationPolicy   CommunicationPolicy  @relation(fields: [communicationPolicyId], references: [id])
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
 
@@ -204,27 +203,17 @@ model Item {
 
 model ItemType {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  name        String   
-  vendorId String 
+  name        String   @unique  
+  vendorId    String 
   description String?
   Item        Item[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   @@unique([name, vendorId])
 }
-
-model ItemMetadata {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  field     Json
-  isDeleted Boolean  @default(false)
-  Item      Item?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
 model ItemConfiguration {
   id          String     @id @default(auto()) @map("_id") @db.ObjectId
-  field       Json
+  field       Json?
   parameterId String?    @db.ObjectId
   Item        Item?
   Parameter   Parameter? @relation(fields: [parameterId], references: [id])
@@ -364,7 +353,7 @@ model Connection {
 
 model CommunicationPolicy {
   id                    String             @id @default(auto()) @map("_id") @db.ObjectId
-  name                  String
+  name                  String             @unique
   version               Float?
   bootMessage           String?            @db.ObjectId
   statusValidateMessage String?            @db.ObjectId

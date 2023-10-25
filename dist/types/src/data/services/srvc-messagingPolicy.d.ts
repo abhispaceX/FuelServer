@@ -85,18 +85,6 @@ export declare function deleteMessagingPolicy(data: DeleteMessagingPolicy, postg
         TerminateMessage: number;
         Transaction: number;
     };
-    topic: string;
-    QOS: number;
-    retain: boolean | null;
-    messageExpiry: Date | null;
-    responseTopic: string | null;
-    correlationData: string | null;
-    payloadFormat: string;
-    confPayloadFormat: string;
-    frequency: number | null;
-    isLoggedMessage: boolean;
-    messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
-    CustomMessage: string[];
     BootMessage: {
         id: string;
         name: string;
@@ -130,6 +118,18 @@ export declare function deleteMessagingPolicy(data: DeleteMessagingPolicy, postg
         createdAt: Date;
         updatedAt: Date;
     }[];
+    topic: string;
+    QOS: number;
+    retain: boolean | null;
+    messageExpiry: Date | null;
+    responseTopic: string | null;
+    correlationData: string | null;
+    payloadFormat: string;
+    confPayloadFormat: string;
+    frequency: number | null;
+    isLoggedMessage: boolean;
+    messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
+    CustomMessage: string[];
 }>;
 /**
  * Finds and retrieves organizations from a database based on specified criteria.

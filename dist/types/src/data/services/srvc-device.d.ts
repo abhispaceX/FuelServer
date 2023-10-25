@@ -61,9 +61,9 @@ export declare function deleteDevice(data: DeleteDevice, postgresTx?: postgresCl
         vendor: string;
         itemCode: string;
         itemTypeId: string;
-        metadata: string | null;
-        configuration: string | null;
-        communicationPolicyId: string | null;
+        metadata: mongoPrisma.JsonValue;
+        configuration: string;
+        communicationPolicyId: string;
         firmware: number | null;
         description: string | null;
         tags: string[];

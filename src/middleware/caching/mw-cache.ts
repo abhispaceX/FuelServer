@@ -1,6 +1,7 @@
 import express, { NextFunction, Request, Response } from "express";
 
 import RedisCache from "./redisCacheHandler"; // Assume RedisCache class is in the same directory
+import { serverLogger } from "../logger/serverLogger";
 
 type FetchFunction = () => Promise<any>;
 type WriteFunction = (data: any) => Promise<any>;
@@ -22,41 +23,53 @@ export function cacheMiddleware(
 	};
 	const redisModule = new RedisCache(options);
 	return async (req: Request, res: Response, next: NextFunction) => {
-		const key = req.originalUrl || req.url;
-		const score = Date.now();
-		// Cache-Aside:
-		// Checks the cache first, and if the data is not there, it fetches from the data store.
-		// Once fetched, it's placed into the cache for subsequent requests.
-		if (strategy === "CacheAside" || !strategy) {
-			const cachedData = await redisModule.getFromCache(key, 0, -1);
-			if (cachedData) {
-				res.json(cachedData);
-			} else {
-				res.locals.cacheKey = key;
-				next();
+		try {
+			const url = req.originalUrl || req.url;
+			const body = req.body;
+			const key = JSON.stringify({url: req.originalUrl, body: req.body})
+			const score = Date.now();
+			// Cache-Aside:
+			// Checks the cache first, and if the data is not there, it fetches from the data store.
+			// Once fetched, it's placed into the cache for subsequent requests.
+			if (strategy === "CacheAside" || !strategy) {
+				const cachedData = await redisModule.getFromCache(key, 0, -1);
+				if (cachedData.length > 0) {
+					res.json({data: JSON.parse(cachedData[0]), cache: true});
+				} else {
+					res.locals.cacheModule = redisModule;
+					res.locals.cacheKey = key;
+					next();
+				}
 			}
-		}
-		// Write-Through:
-		// Writes data directly into the cache and the backing store at the same time.
-		else if (strategy === "WriteThrough" && writeFn) {
-			const data = req.body;
-			const cachedData = await writeFn(data);
-			await redisModule.addToCache(key, score, JSON.stringify(cachedData));
-			res.json(cachedData);
-		}
-		// Read-Through:
-		// Populates a cache as a side effect of read operations from the data store.
-		else if (strategy === "ReadThrough" && fetchFn) {
-			const cachedData = await redisModule.getFromCache(key, 0, -1);
-			if (cachedData) {
-				res.json(cachedData);
-			} 
-			else {
-				const cachedData = await fetchFn();
+			// Write-Through:
+			// Writes data directly into the cache and the backing store at the same time.
+			else if (strategy === "WriteThrough" && writeFn) {
+				const data = req.body;
+				const cachedData = await writeFn(data);
 				await redisModule.addToCache(key, score, JSON.stringify(cachedData));
 				res.json(cachedData);
 			}
-		} else {
+			// Read-Through:
+			// Populates a cache as a side effect of read operations from the data store.
+			else if (strategy === "ReadThrough" && fetchFn) {
+				const cachedData = await redisModule.getFromCache(key, 0, -1);
+				if (cachedData) {
+					res.json({data: JSON.parse(cachedData[0]), cache: true});
+				} 
+				else {
+					const cachedData = await fetchFn();
+					await redisModule.addToCache(key, score, JSON.stringify(cachedData));
+					res.locals.cacheModule = redisModule;
+					res.locals.cacheKey = key;
+					next();
+					//res.json(cachedData);
+				}
+			} else {
+				next();
+			}
+		}
+		catch(err) {
+			serverLogger.error(err);
 			next();
 		}
 	};

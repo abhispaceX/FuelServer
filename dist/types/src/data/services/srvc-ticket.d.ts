@@ -95,10 +95,10 @@ export declare function deleteTicket(data: DeleteTicket, postgresTx?: postgresCl
         User: number;
     };
     deviceId: string;
+    userId: string;
     issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
     issueRaised: Date | null;
     ticketDescription: string | null;
-    userId: string;
     projectId: string | null;
 }>;
 /**

@@ -1,6 +1,8 @@
-import { NextFunction, Request, Response } from "express";
+import { NextFunction, Request, Response, response } from "express";
 
+import colors from 'colors/safe';
 import path from "path";
+import { serverLogger } from "./serverLogger";
 import winston from "winston";
 
 const { combine, timestamp, printf, metadata } = winston.format;
@@ -26,7 +28,7 @@ const customLevels = {
 };
 
 // Project root directory
-const PROJECT_ROOT = path.dirname(__dirname);
+const projectRoot = path.join(__dirname, '../../../logs/server');
 
 // Enable colors for log levels
 winston.addColors(customLevels.colors);
@@ -36,21 +38,22 @@ winston.addColors(customLevels.colors);
  */
 const logger = winston.createLogger({
 	levels: customLevels.levels,
-	format: combine(
-		timestamp(),
-		printf(({ level, timestamp, message }: any): string => {
-			return `[${level}] - ${timestamp}: ${message}`;
-		}),
-		metadata({ fillExcept: ["message", "level", "timestamp"] })
-	),
+    defaultMeta: { default: null },
+    format: combine(
+      //winston.format.colorize(),
+      timestamp(),
+      printf(({ level, timestamp, message }): string => {
+        return `[${level}] - ${timestamp}: ${message}`;
+      }),
+      metadata({ fillExcept: ["message", "level", "timestamp"] })
+    ),
 	transports: [
-		new winston.transports.Console(),
 		new winston.transports.File({
+			level: "response",
 			filename: path.join(
-				PROJECT_ROOT,
-				"logs/server",
+				projectRoot,
 				"request-response.log"
-			),
+			)
 		}),
 	],
 });
@@ -72,6 +75,7 @@ const logRequestsAndResponse = (
 
 	// Log incoming request
 	logger.log("request", `${method} -- ${originalUrl}`);
+	//serverLogger.info(`${method} -- ${originalUrl}`)
 
 	// Log outgoing response
 	res.on("finish", () => {
@@ -81,6 +85,7 @@ const logRequestsAndResponse = (
 			"response",
 			`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`
 		);
+		//serverLogger.info(`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`)
 	});
 
 	// Move to the next middleware

@@ -13,11 +13,12 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import dotenv from "dotenv";
 import {extendResponseJSON} from "./middleware/communication/mw-response";
-import logRequestsAndResponse from "./middleware/communication/mw-requestResponseLogger";
+import logRequestsAndResponse from "./middleware/logger/requestResponseLogger";
 import { logger } from "wavefuel-utils";
 import path from "path";
 import rateLimit from "express-rate-limit";
 import readline from "readline";
+import { serverLogger } from "./middleware/logger/serverLogger";
 import setRoutes from './routes/index';
 
 dotenv.config();
@@ -27,12 +28,8 @@ dotenv.config();
  * @return {Application} Express application instance
  */
 export function startServer(): Application {
-	const PROJECT_ROOT = path.dirname(__dirname);
 	const port = process.env.PORT || 3001;
 	const ocppPort = process.env.OCPPPORT || 3080;
-	const serverLogger = logger.initiateLogger(
-		path.join(PROJECT_ROOT, "logs/server")
-	);
 
 	/**
 	 * Rate Limiter Configuration

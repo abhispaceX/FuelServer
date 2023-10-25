@@ -22,7 +22,6 @@ export { createEventType, readEventType, updateEventType, deleteEventType } from
 export { createInteractionLog, readInteractionLog, updateInteractionLog, deleteInteractionLog } from "./srvc-interactionLog";
 export { createItem, readItem, updateItem, deleteItem } from "./srvc-item";
 export { createItemConfiguration, readItemConfiguration, updateItemConfiguration, deleteItemConfiguration } from "./srvc-itemConfiguration";
-export { createItemMetadata, readItemMetadata, updateItemMetadata, deleteItemMetadata } from "./srvc-itemMetadata";
 export { createItemType, readItemType, updateItemType, deleteItemType } from "./srvc-itemType";
 export { createLocation, readLocation, updateLocation, deleteLocation } from "./srvc-location";
 export { createMaintenanceReport, readMaintenanceReport, updateMaintenanceReport, deleteMaintenanceReport } from "./srvc-maintenanceReport";

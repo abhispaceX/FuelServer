@@ -6,13 +6,8 @@ import express, { NextFunction, Request, Response } from "express";
 import { VALID_ACTIONS } from "../../controllers/ocpp/ocpp";
 import { getOcppClients } from "../../controllers/ocpp/index";
 import { logger } from "wavefuel-utils";
-import path from "path";
 import { readAsset } from "../../data/services/srvc-asset";
-
-const PROJECT_ROOT = path.dirname(__dirname);
-const serverLogger = logger.initiateLogger(
-	path.join(PROJECT_ROOT, "logs/server")
-);
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 interface OCPPRequest extends Request {
 	ocppAction?: string;

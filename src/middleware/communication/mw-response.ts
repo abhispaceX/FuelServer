@@ -27,20 +27,27 @@ export const extendResponseJSON = (
 	 * Custom JSON sender method.
 	 * 
 	 * @param {number} statusCode - HTTP status code.
-	 * @param {object} data - Data to be sent in response.
+	 * @param {object} response - Data to be sent in response.
 	 */
 	res.customJson = function (
 		statusCode: number,
-		data: { error?: Error; message?: string; cache: boolean; data: any }
+		response: { error?: Error; message?: string; cache: boolean; data: any }
 	) {
 		// Create a timestamp in UTC
 		const timestamp = new Date().toUTCString();
-
+		const message = () => {
+			if(response.error) return response.error.stack
+			else if(response.message) return response.message
+			else return null
+		}
 		// Combine all data into a single payload
 		const payload = {
+			...response,
 			status: statusCode,
 			timestamp,
-			...data,
+			cache: response.cache || false,
+			error: {...response.error, stack: response.error?.stack, message: response.error?.message} || null,
+			message: message(),
 		};
 
 		// Use the original res.json method to send the response
@@ -53,14 +60,15 @@ export const extendResponseJSON = (
 	 * @param {object} data - Data to be sent in response.
 	 * @returns {Response} - The modified Response object.
 	 */
-	res.json = function (data: {
+	res.json = function (response: {
 		error?: Error;
 		message?: string;
-		cache: boolean;
+		cache?: boolean;
 		data: any;
 	}) {
+
 		const currentStatusCode = res.statusCode || 200;
-		res.customJson(currentStatusCode, data);
+		res.customJson(currentStatusCode, response);
 		return res;
 	};
 

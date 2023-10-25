@@ -18,15 +18,14 @@ export function cacheMiddleware(
 	fetchFn?: FetchFunction,
 	writeFn?: WriteFunction
 ) {
-	const options = {
-		url: process.env.REDIS_URL || "redis://localhost:6379",
-	};
-	const redisModule = new RedisCache(options);
 	return async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			const url = req.originalUrl || req.url;
-			const body = req.body;
-			const key = JSON.stringify({url: req.originalUrl, body: req.body})
+			const options = {
+				url: process.env.REDIS_URL || "redis://localhost:6379",
+			};
+			const redisModule = new RedisCache(options);
+			redisModule.connect();
+			const key = JSON.stringify({url: req.originalUrl || req.url, body: req.body})
 			const score = Date.now();
 			// Cache-Aside:
 			// Checks the cache first, and if the data is not there, it fetches from the data store.
@@ -34,6 +33,7 @@ export function cacheMiddleware(
 			if (strategy === "CacheAside" || !strategy) {
 				const cachedData = await redisModule.getFromCache(key, 0, -1);
 				if (cachedData.length > 0) {
+					redisModule.disconnect();
 					res.json({data: JSON.parse(cachedData[0]), cache: true});
 				} else {
 					res.locals.cacheModule = redisModule;
@@ -47,13 +47,15 @@ export function cacheMiddleware(
 				const data = req.body;
 				const cachedData = await writeFn(data);
 				await redisModule.addToCache(key, score, JSON.stringify(cachedData));
-				res.json(cachedData);
+				redisModule.disconnect();
+				res.json({data: JSON.parse(cachedData[0]), cache: true});
 			}
 			// Read-Through:
 			// Populates a cache as a side effect of read operations from the data store.
 			else if (strategy === "ReadThrough" && fetchFn) {
 				const cachedData = await redisModule.getFromCache(key, 0, -1);
 				if (cachedData) {
+					redisModule.disconnect();
 					res.json({data: JSON.parse(cachedData[0]), cache: true});
 				} 
 				else {
@@ -62,7 +64,6 @@ export function cacheMiddleware(
 					res.locals.cacheModule = redisModule;
 					res.locals.cacheKey = key;
 					next();
-					//res.json(cachedData);
 				}
 			} else {
 				next();

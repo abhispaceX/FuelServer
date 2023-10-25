@@ -6,15 +6,11 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-const wavefuel_utils_1 = require("wavefuel-utils");
 const cluster_1 = __importDefault(require("cluster"));
 // Imports
 const os_1 = __importDefault(require("os"));
-const path_1 = __importDefault(require("path"));
+const serverLogger_1 = require("./src/middleware/logger/serverLogger");
 const server_1 = require("./src/server");
-// Initialize Logger
-const serverLogger = wavefuel_utils_1.logger.initiateLogger("./logs/server");
-global.projectRoot = path_1.default.join(__dirname, "./logs/server");
 // Fetch Configuration
 const port = process.env.PORT || 3001;
 const totalCPUs = os_1.default.cpus().length;
@@ -26,7 +22,7 @@ if (cluster_1.default.isPrimary && process.env.NODE_ENV === "production") {
     /**
      * Log information about the Primary process.
      */
-    serverLogger.info(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${totalCPUs} CPU Cores.`);
+    serverLogger_1.serverLogger.info(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${totalCPUs} CPU Cores.`);
     /**
      * Forks worker processes for each CPU core.
      */
@@ -40,7 +36,7 @@ if (cluster_1.default.isPrimary && process.env.NODE_ENV === "production") {
      * @param {string} signal - The signal that killed the process
      */
     cluster_1.default.on("exit", (worker, code, signal) => {
-        serverLogger.info(`Worker PID:${worker.process.pid} died, Instantiating another Worker.`);
+        serverLogger_1.serverLogger.info(`Worker PID:${worker.process.pid} died, Instantiating another Worker.`);
         cluster_1.default.fork();
     });
 }
@@ -50,4 +46,4 @@ else {
      */
     (0, server_1.startServer)();
 }
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiaW5kZXguanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi9pbmRleC50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiO0FBQUE7O0dBRUc7Ozs7O0FBRUgsbURBQWdEO0FBRWhELHNEQUE4QjtBQUM5QixVQUFVO0FBQ1YsNENBQW9CO0FBQ3BCLGdEQUF3QjtBQUN4Qix5Q0FBMkM7QUFPM0Msb0JBQW9CO0FBQ3BCLE1BQU0sWUFBWSxHQUFHLHVCQUFNLENBQUMsY0FBYyxDQUFDLGVBQWUsQ0FBQyxDQUFDO0FBQzVELE1BQU0sQ0FBQyxXQUFXLEdBQUcsY0FBSSxDQUFDLElBQUksQ0FBQyxTQUFTLEVBQUUsZUFBZSxDQUFDLENBQUM7QUFFM0Qsc0JBQXNCO0FBQ3RCLE1BQU0sSUFBSSxHQUFHLE9BQU8sQ0FBQyxHQUFHLENBQUMsSUFBSSxJQUFJLElBQUksQ0FBQztBQUN0QyxNQUFNLFNBQVMsR0FBRyxZQUFFLENBQUMsSUFBSSxFQUFFLENBQUMsTUFBTSxDQUFDO0FBRW5DOzs7R0FHRztBQUNILElBQUksaUJBQU8sQ0FBQyxTQUFTLElBQUksT0FBTyxDQUFDLEdBQUcsQ0FBQyxRQUFRLEtBQUssWUFBWSxFQUFFO0lBQy9EOztPQUVHO0lBQ0gsWUFBWSxDQUFDLElBQUksQ0FDaEIsaURBQWlELElBQUksVUFBVSxPQUFPLENBQUMsR0FBRyxRQUFRLFNBQVMsYUFBYSxDQUN4RyxDQUFDO0lBRUY7O09BRUc7SUFDSCxLQUFLLElBQUksQ0FBQyxHQUFHLENBQUMsRUFBRSxDQUFDLEdBQUcsU0FBUyxFQUFFLENBQUMsRUFBRSxFQUFFO1FBQ25DLGlCQUFPLENBQUMsSUFBSSxFQUFFLENBQUM7S0FDZjtJQUVEOzs7OztPQUtHO0lBQ0gsaUJBQU8sQ0FBQyxFQUFFLENBQUMsTUFBTSxFQUFFLENBQUMsTUFBVyxFQUFFLElBQVksRUFBRSxNQUFjLEVBQUUsRUFBRTtRQUNoRSxZQUFZLENBQUMsSUFBSSxDQUNoQixjQUFjLE1BQU0sQ0FBQyxPQUFPLENBQUMsR0FBRyxzQ0FBc0MsQ0FDdEUsQ0FBQztRQUNGLGlCQUFPLENBQUMsSUFBSSxFQUFFLENBQUM7SUFDaEIsQ0FBQyxDQUFDLENBQUM7Q0FDSDtLQUFNO0lBQ047O09BRUc7SUFDSCxJQUFBLG9CQUFXLEdBQUUsQ0FBQztDQUNkIn0=
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiaW5kZXguanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi9pbmRleC50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiO0FBQUE7O0dBRUc7Ozs7O0FBSUgsc0RBQThCO0FBQzlCLFVBQVU7QUFDViw0Q0FBb0I7QUFFcEIsdUVBQW9FO0FBQ3BFLHlDQUEyQztBQUUzQyxzQkFBc0I7QUFDdEIsTUFBTSxJQUFJLEdBQUcsT0FBTyxDQUFDLEdBQUcsQ0FBQyxJQUFJLElBQUksSUFBSSxDQUFDO0FBQ3RDLE1BQU0sU0FBUyxHQUFHLFlBQUUsQ0FBQyxJQUFJLEVBQUUsQ0FBQyxNQUFNLENBQUM7QUFFbkM7OztHQUdHO0FBQ0gsSUFBSSxpQkFBTyxDQUFDLFNBQVMsSUFBSSxPQUFPLENBQUMsR0FBRyxDQUFDLFFBQVEsS0FBSyxZQUFZLEVBQUU7SUFDL0Q7O09BRUc7SUFDSCwyQkFBWSxDQUFDLElBQUksQ0FDaEIsaURBQWlELElBQUksVUFBVSxPQUFPLENBQUMsR0FBRyxRQUFRLFNBQVMsYUFBYSxDQUN4RyxDQUFDO0lBRUY7O09BRUc7SUFDSCxLQUFLLElBQUksQ0FBQyxHQUFHLENBQUMsRUFBRSxDQUFDLEdBQUcsU0FBUyxFQUFFLENBQUMsRUFBRSxFQUFFO1FBQ25DLGlCQUFPLENBQUMsSUFBSSxFQUFFLENBQUM7S0FDZjtJQUVEOzs7OztPQUtHO0lBQ0gsaUJBQU8sQ0FBQyxFQUFFLENBQUMsTUFBTSxFQUFFLENBQUMsTUFBVyxFQUFFLElBQVksRUFBRSxNQUFjLEVBQUUsRUFBRTtRQUNoRSwyQkFBWSxDQUFDLElBQUksQ0FDaEIsY0FBYyxNQUFNLENBQUMsT0FBTyxDQUFDLEdBQUcsc0NBQXNDLENBQ3RFLENBQUM7UUFDRixpQkFBTyxDQUFDLElBQUksRUFBRSxDQUFDO0lBQ2hCLENBQUMsQ0FBQyxDQUFDO0NBQ0g7S0FBTTtJQUNOOztPQUVHO0lBQ0gsSUFBQSxvQkFBVyxHQUFFLENBQUM7Q0FDZCJ9

@@ -23,18 +23,29 @@ class RedisCache {
 	constructor(options: RedisClientOptions) {
 		try {
 			this.client = redis.createClient(options);
-			this.client.connect();
 		} catch (err) {
 			serverLogger.error(`Failed to create Redis client: ${err}`);
 			throw err;
 		}
 
-		this.client.on("connect", () => {
-			serverLogger.info("Connected to Redis");
-		});
-
 		this.client.on("error", (err: Error) => {
 			serverLogger.error(`Redis error: ${err}`);
+		});
+
+		this.client.on("connect", () => {
+			serverLogger.info("Successfully connected to Redis");
+		});
+
+		this.client.on("reconnecting", () => {
+			serverLogger.info("Reconnecting to Redis");
+		});
+
+		this.client.on("end", () => {
+			serverLogger.info("Disconnected from Redis");
+		});
+
+		this.client.on("warning", (warning: any) => {
+			serverLogger.warn(`Redis warning: ${warning}`);
 		});
 	}
 
@@ -47,14 +58,14 @@ class RedisCache {
 	 * @param expireInSeconds - Optional expiration time in seconds.
 	 * @throws Will throw an error if adding to cache fails.
 	 */
-	public async addToCache(key: string, score: number, value: string, expireInSeconds: number = 30): Promise<void> {
+	public async addToCache(key: string, score: number, value: string, expireInSeconds?: number): Promise<void> {
 		if (!this.client.isOpen && !this.client.isReady) {
 			serverLogger.error("Redis client is closed. Cannot add to cache.");
 			throw new Error("Redis client is closed");
 		}
 		try {
 			await this.client.zAdd(key, { score: score, value: value });
-			await this.client.expire(key, expireInSeconds);
+			if (expireInSeconds) await this.client.expire(key, expireInSeconds);
 		} catch (err) {
 			serverLogger.error(`Failed to add to cache: ${err}`);
 			throw err;
@@ -111,6 +122,27 @@ class RedisCache {
 			serverLogger.error(`Failed to evict from cache: ${err}`);
 			throw err;
 		}
+	}
+
+	/**
+	 * Connects to the Redis server.
+	 *
+	 * @throws Will throw an error if the connection fails.
+	 */
+	public async connect(): Promise<void> {
+		return new Promise<void>((resolve, reject) => {
+			try {
+				this.client.connect();
+				this.client.on("ready", () => {
+					serverLogger.info("Client is ready to execute commands...");
+					resolve();
+				});
+		
+			} catch (err) {
+				serverLogger.error(`Failed to connect to Redis: ${err}`);
+				reject(err);
+			}
+		});
 	}
 
 	/**

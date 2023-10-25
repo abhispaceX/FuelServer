@@ -1,44 +1,46 @@
-import { RedisClientOptions } from 'redis';
-/**
- * @class RedisCache
- * @description A class that provides methods for connecting to Redis and implementing caching operations
- */
+import { RedisClientOptions } from "redis";
 declare class RedisCache {
     private client;
-    private zaddAsync;
-    private zremrangebyrankAsync;
-    private zrangeAsync;
     /**
-     * @constructor
-     * @param {RedisClientOptions} options - The Redis client options
+     * Creates a RedisCache instance.
+     *
+     * @param options - The Redis client options.
+     * @throws Will throw an error if Redis client fails to create.
      */
     constructor(options: RedisClientOptions);
     /**
-     * @method addToCache
-     * @description Adds data to the cache using a sorted set
-     * @param {ICacheData} data - The data to add to the cache
+     * Adds data to the cache.
+     *
+     * @param key - The key for the cache.
+     * @param score - The score for sorting in the Redis set.
+     * @param value - The value to be stored.
+     * @param expireInSeconds - Optional expiration time in seconds.
+     * @throws Will throw an error if adding to cache fails.
      */
-    addToCache(key: string, score: number, value: string): Promise<void>;
+    addToCache(key: string, score: number, value: string, expireInSeconds?: number): Promise<void>;
     /**
-     * @method getFromCache
-     * @description Retrieves data from the cache using a sorted set
-     * @param {string} key - The sorted set's key
-     * @param {number} min - The minimum score for the range
-     * @param {number} max - The maximum score for the range
-     * @returns {Promise<string[]>} - A promise that resolves with the data from the cache
+     * Retrieves data from the cache.
+     *
+     * @param key - The key for the cache.
+     * @param min - The minimum range for zRange.
+     * @param max - The maximum range for zRange.
+     * @returns An array of strings retrieved from the cache.
+     * @throws Will throw an error if retrieval from cache fails.
      */
     getFromCache(key: string, min: number, max: number): Promise<string[]>;
     /**
-     * @method evictCache
-     * @description Implements an eviction policy based on either LRU or LFU algorithms
-     * @param {string} key - The sorted set's key
-     * @param {number} maxSize - The maximum size of the sorted set
-     * @param {('LRU'|'LFU')} policy - The eviction policy, either 'LRU' or 'LFU' (default: 'LRU')
+     * Evicts data from the cache based on the given eviction policy.
+     *
+     * @param key - The key for the cache.
+     * @param maxSize - The maximum size for the cache.
+     * @param policy - The eviction policy ("LRU" or "LFU").
+     * @throws Will throw an error if eviction fails.
      */
-    evictCache(key: string, maxSize: number, policy?: 'LRU' | 'LFU'): Promise<void>;
+    evictCache(key: string, maxSize: number, policy?: "LRU" | "LFU"): Promise<void>;
     /**
-     * @method disconnect
-     * @description Disconnects from the Redis server
+     * Disconnects the Redis client.
+     *
+     * @throws Will throw an error if disconnection fails.
      */
     disconnect(): void;
 }

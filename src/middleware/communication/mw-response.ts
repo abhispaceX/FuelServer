@@ -31,7 +31,7 @@ export const extendResponseJSON = (
 	 */
 	res.customJson = function (
 		statusCode: number,
-		response: { error?: Error; message?: string; cache: boolean; data: any }
+		response: { error?: Error; message?: string; cache: boolean; data: any, status: number }
 	) {
 		// Create a timestamp in UTC
 		const timestamp = new Date().toUTCString();
@@ -44,6 +44,7 @@ export const extendResponseJSON = (
 		const payload = {
 			...response,
 			status: statusCode,
+			customStatus: response.status,
 			timestamp,
 			cache: response.cache || false,
 			error: {...response.error, stack: response.error?.stack, message: response.error?.message} || null,

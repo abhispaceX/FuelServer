@@ -24,80 +24,122 @@ var __importStar = (this && this.__importStar) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const redis = __importStar(require("redis"));
-const util_1 = require("util");
-/**
- * @class RedisCache
- * @description A class that provides methods for connecting to Redis and implementing caching operations
- */
+const serverLogger_1 = require("../logger/serverLogger");
 class RedisCache {
     client;
-    zaddAsync;
-    zremrangebyrankAsync;
-    zrangeAsync;
     /**
-     * @constructor
-     * @param {RedisClientOptions} options - The Redis client options
+     * Creates a RedisCache instance.
+     *
+     * @param options - The Redis client options.
+     * @throws Will throw an error if Redis client fails to create.
      */
     constructor(options) {
-        this.client = redis.createClient(options);
-        this.client.on('connect', () => {
-            console.log('Connected to Redis');
+        try {
+            this.client = redis.createClient(options);
+            this.client.connect();
+        }
+        catch (err) {
+            serverLogger_1.serverLogger.error(`Failed to create Redis client: ${err}`);
+            throw err;
+        }
+        this.client.on("connect", () => {
+            serverLogger_1.serverLogger.info("Connected to Redis");
         });
-        this.client.on('error', (err) => {
-            console.error(`Redis error: ${err}`);
+        this.client.on("error", (err) => {
+            serverLogger_1.serverLogger.error(`Redis error: ${err}`);
         });
-        this.zaddAsync = (0, util_1.promisify)(this.client.zAdd).bind(this.client);
-        this.zremrangebyrankAsync = (0, util_1.promisify)(this.client.zRemRangeByRank).bind(this.client);
-        this.zrangeAsync = (0, util_1.promisify)(this.client.zRange).bind(this.client);
     }
     /**
-     * @method addToCache
-     * @description Adds data to the cache using a sorted set
-     * @param {ICacheData} data - The data to add to the cache
+     * Adds data to the cache.
+     *
+     * @param key - The key for the cache.
+     * @param score - The score for sorting in the Redis set.
+     * @param value - The value to be stored.
+     * @param expireInSeconds - Optional expiration time in seconds.
+     * @throws Will throw an error if adding to cache fails.
      */
-    async addToCache(key, score, value) {
-        await this.zaddAsync(key, score, value);
-    }
-    /**
-     * @method getFromCache
-     * @description Retrieves data from the cache using a sorted set
-     * @param {string} key - The sorted set's key
-     * @param {number} min - The minimum score for the range
-     * @param {number} max - The maximum score for the range
-     * @returns {Promise<string[]>} - A promise that resolves with the data from the cache
-     */
-    async getFromCache(key, min, max) {
-        const data = await this.zrangeAsync(key, min, max);
-        return data;
-    }
-    /**
-     * @method evictCache
-     * @description Implements an eviction policy based on either LRU or LFU algorithms
-     * @param {string} key - The sorted set's key
-     * @param {number} maxSize - The maximum size of the sorted set
-     * @param {('LRU'|'LFU')} policy - The eviction policy, either 'LRU' or 'LFU' (default: 'LRU')
-     */
-    async evictCache(key, maxSize, policy = 'LRU') {
-        const currentSize = await this.zrangeAsync(key, 0, -1);
-        if (currentSize.length >= maxSize) {
-            if (policy === 'LRU') {
-                // Remove the least recently used item
-                await this.zremrangebyrankAsync(key, 0, 0);
-            }
-            else if (policy === 'LFU') {
-                // Assume score is used as the frequency counter for LFU
-                // Remove the least frequently used item
-                await this.zremrangebyrankAsync(key, 0, 0);
-            }
+    async addToCache(key, score, value, expireInSeconds = 30) {
+        if (!this.client.isOpen && !this.client.isReady) {
+            serverLogger_1.serverLogger.error("Redis client is closed. Cannot add to cache.");
+            throw new Error("Redis client is closed");
+        }
+        try {
+            await this.client.zAdd(key, { score: score, value: value });
+            await this.client.expire(key, expireInSeconds);
+        }
+        catch (err) {
+            serverLogger_1.serverLogger.error(`Failed to add to cache: ${err}`);
+            throw err;
         }
     }
     /**
-     * @method disconnect
-     * @description Disconnects from the Redis server
+     * Retrieves data from the cache.
+     *
+     * @param key - The key for the cache.
+     * @param min - The minimum range for zRange.
+     * @param max - The maximum range for zRange.
+     * @returns An array of strings retrieved from the cache.
+     * @throws Will throw an error if retrieval from cache fails.
+     */
+    async getFromCache(key, min, max) {
+        if (!this.client.isOpen && !this.client.isReady) {
+            serverLogger_1.serverLogger.error("Redis client is closed. Cannot add to cache.");
+            throw new Error("Redis client is closed");
+        }
+        try {
+            const data = await this.client.zRange(key, min, max);
+            return data;
+        }
+        catch (err) {
+            serverLogger_1.serverLogger.error(`Failed to get from cache: ${err}`);
+            throw err;
+        }
+    }
+    /**
+     * Evicts data from the cache based on the given eviction policy.
+     *
+     * @param key - The key for the cache.
+     * @param maxSize - The maximum size for the cache.
+     * @param policy - The eviction policy ("LRU" or "LFU").
+     * @throws Will throw an error if eviction fails.
+     */
+    async evictCache(key, maxSize, policy = "LRU") {
+        if (!this.client.isOpen && !this.client.isReady) {
+            serverLogger_1.serverLogger.error("Redis client is closed. Cannot add to cache.");
+            throw new Error("Redis client is closed");
+        }
+        try {
+            const currentSize = await this.client.zRange(key, 0, -1);
+            if (currentSize.length >= maxSize) {
+                if (policy === "LRU") {
+                    await this.client.zRemRangeByRank(key, 0, 0);
+                }
+                else if (policy === "LFU") {
+                    await this.client.zRemRangeByRank(key, 0, 0);
+                }
+            }
+        }
+        catch (err) {
+            serverLogger_1.serverLogger.error(`Failed to evict from cache: ${err}`);
+            throw err;
+        }
+    }
+    /**
+     * Disconnects the Redis client.
+     *
+     * @throws Will throw an error if disconnection fails.
      */
     disconnect() {
-        this.client.quit();
+        if (!this.client.isOpen && !this.client.isReady) {
+            try {
+                this.client.quit();
+            }
+            catch (err) {
+                serverLogger_1.serverLogger.error(`Failed to disconnect from Redis: ${err}`);
+                throw err;
+            }
+        }
     }
 }
 exports.default = RedisCache;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoicmVkaXNDYWNoZUhhbmRsZXIuanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi9zcmMvbWlkZGxld2FyZS9jYWNoaW5nL3JlZGlzQ2FjaGVIYW5kbGVyLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7QUFBQSw2Q0FBK0I7QUFHL0IsK0JBQWlDO0FBUWpDOzs7R0FHRztBQUNILE1BQU0sVUFBVTtJQUNOLE1BQU0sQ0FBTTtJQUNaLFNBQVMsQ0FBaUU7SUFDMUUsb0JBQW9CLENBQWdFO0lBQ3BGLFdBQVcsQ0FBa0U7SUFFckY7OztPQUdHO0lBQ0gsWUFBWSxPQUEyQjtRQUNyQyxJQUFJLENBQUMsTUFBTSxHQUFHLEtBQUssQ0FBQyxZQUFZLENBQUMsT0FBTyxDQUFDLENBQUM7UUFFMUMsSUFBSSxDQUFDLE1BQU0sQ0FBQyxFQUFFLENBQUMsU0FBUyxFQUFFLEdBQUcsRUFBRTtZQUM3QixPQUFPLENBQUMsR0FBRyxDQUFDLG9CQUFvQixDQUFDLENBQUM7UUFDcEMsQ0FBQyxDQUFDLENBQUM7UUFFSCxJQUFJLENBQUMsTUFBTSxDQUFDLEVBQUUsQ0FBQyxPQUFPLEVBQUUsQ0FBQyxHQUFVLEVBQUUsRUFBRTtZQUNyQyxPQUFPLENBQUMsS0FBSyxDQUFDLGdCQUFnQixHQUFHLEVBQUUsQ0FBQyxDQUFDO1FBQ3ZDLENBQUMsQ0FBQyxDQUFDO1FBRUgsSUFBSSxDQUFDLFNBQVMsR0FBRyxJQUFBLGdCQUFTLEVBQUMsSUFBSSxDQUFDLE1BQU0sQ0FBQyxJQUFJLENBQUMsQ0FBQyxJQUFJLENBQUMsSUFBSSxDQUFDLE1BQU0sQ0FBQyxDQUFDO1FBQy9ELElBQUksQ0FBQyxvQkFBb0IsR0FBRyxJQUFBLGdCQUFTLEVBQUMsSUFBSSxDQUFDLE1BQU0sQ0FBQyxlQUFlLENBQUMsQ0FBQyxJQUFJLENBQUMsSUFBSSxDQUFDLE1BQU0sQ0FBQyxDQUFDO1FBQ3JGLElBQUksQ0FBQyxXQUFXLEdBQUcsSUFBQSxnQkFBUyxFQUFDLElBQUksQ0FBQyxNQUFNLENBQUMsTUFBTSxDQUFDLENBQUMsSUFBSSxDQUFDLElBQUksQ0FBQyxNQUFNLENBQUMsQ0FBQztJQUNyRSxDQUFDO0lBRUQ7Ozs7T0FJRztJQUNJLEtBQUssQ0FBQyxVQUFVLENBQUMsR0FBVyxFQUFFLEtBQWEsRUFBRSxLQUFhO1FBQy9ELE1BQU0sSUFBSSxDQUFDLFNBQVMsQ0FBQyxHQUFHLEVBQUUsS0FBSyxFQUFFLEtBQUssQ0FBQyxDQUFDO0lBQzFDLENBQUM7SUFFRDs7Ozs7OztPQU9HO0lBQ0ksS0FBSyxDQUFDLFlBQVksQ0FBQyxHQUFXLEVBQUUsR0FBVyxFQUFFLEdBQVc7UUFDN0QsTUFBTSxJQUFJLEdBQUcsTUFBTSxJQUFJLENBQUMsV0FBVyxDQUFDLEdBQUcsRUFBRSxHQUFHLEVBQUUsR0FBRyxDQUFDLENBQUM7UUFDbkQsT0FBTyxJQUFJLENBQUM7SUFDZCxDQUFDO0lBRUQ7Ozs7OztPQU1HO0lBQ0ksS0FBSyxDQUFDLFVBQVUsQ0FBQyxHQUFXLEVBQUUsT0FBZSxFQUFFLFNBQXdCLEtBQUs7UUFDakYsTUFBTSxXQUFXLEdBQUcsTUFBTSxJQUFJLENBQUMsV0FBVyxDQUFDLEdBQUcsRUFBRSxDQUFDLEVBQUUsQ0FBQyxDQUFDLENBQUMsQ0FBQztRQUV2RCxJQUFJLFdBQVcsQ0FBQyxNQUFNLElBQUksT0FBTyxFQUFFO1lBQ2pDLElBQUksTUFBTSxLQUFLLEtBQUssRUFBRTtnQkFDcEIsc0NBQXNDO2dCQUN0QyxNQUFNLElBQUksQ0FBQyxvQkFBb0IsQ0FBQyxHQUFHLEVBQUUsQ0FBQyxFQUFFLENBQUMsQ0FBQyxDQUFDO2FBQzVDO2lCQUFNLElBQUksTUFBTSxLQUFLLEtBQUssRUFBRTtnQkFDM0Isd0RBQXdEO2dCQUN4RCx3Q0FBd0M7Z0JBQ3hDLE1BQU0sSUFBSSxDQUFDLG9CQUFvQixDQUFDLEdBQUcsRUFBRSxDQUFDLEVBQUUsQ0FBQyxDQUFDLENBQUM7YUFDNUM7U0FDRjtJQUNILENBQUM7SUFFRDs7O09BR0c7SUFDSSxVQUFVO1FBQ2YsSUFBSSxDQUFDLE1BQU0sQ0FBQyxJQUFJLEVBQUUsQ0FBQztJQUNyQixDQUFDO0NBQ0Y7QUFFRCxrQkFBZSxVQUFVLENBQUMifQ==
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoicmVkaXNDYWNoZUhhbmRsZXIuanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi9zcmMvbWlkZGxld2FyZS9jYWNoaW5nL3JlZGlzQ2FjaGVIYW5kbGVyLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7QUFBQSw2Q0FBK0I7QUFJL0IseURBQXNEO0FBUXRELE1BQU0sVUFBVTtJQUNQLE1BQU0sQ0FBTTtJQUVwQjs7Ozs7T0FLRztJQUVILFlBQVksT0FBMkI7UUFDdEMsSUFBSTtZQUNILElBQUksQ0FBQyxNQUFNLEdBQUcsS0FBSyxDQUFDLFlBQVksQ0FBQyxPQUFPLENBQUMsQ0FBQztZQUMxQyxJQUFJLENBQUMsTUFBTSxDQUFDLE9BQU8sRUFBRSxDQUFDO1NBQ3RCO1FBQUMsT0FBTyxHQUFHLEVBQUU7WUFDYiwyQkFBWSxDQUFDLEtBQUssQ0FBQyxrQ0FBa0MsR0FBRyxFQUFFLENBQUMsQ0FBQztZQUM1RCxNQUFNLEdBQUcsQ0FBQztTQUNWO1FBRUQsSUFBSSxDQUFDLE1BQU0sQ0FBQyxFQUFFLENBQUMsU0FBUyxFQUFFLEdBQUcsRUFBRTtZQUM5QiwyQkFBWSxDQUFDLElBQUksQ0FBQyxvQkFBb0IsQ0FBQyxDQUFDO1FBQ3pDLENBQUMsQ0FBQyxDQUFDO1FBRUgsSUFBSSxDQUFDLE1BQU0sQ0FBQyxFQUFFLENBQUMsT0FBTyxFQUFFLENBQUMsR0FBVSxFQUFFLEVBQUU7WUFDdEMsMkJBQVksQ0FBQyxLQUFLLENBQUMsZ0JBQWdCLEdBQUcsRUFBRSxDQUFDLENBQUM7UUFDM0MsQ0FBQyxDQUFDLENBQUM7SUFDSixDQUFDO0lBRUQ7Ozs7Ozs7O09BUUc7SUFDSSxLQUFLLENBQUMsVUFBVSxDQUFDLEdBQVcsRUFBRSxLQUFhLEVBQUUsS0FBYSxFQUFFLGtCQUEwQixFQUFFO1FBQzlGLElBQUksQ0FBQyxJQUFJLENBQUMsTUFBTSxDQUFDLE1BQU0sSUFBSSxDQUFDLElBQUksQ0FBQyxNQUFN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

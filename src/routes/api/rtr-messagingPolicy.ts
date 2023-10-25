@@ -1,17 +1,95 @@
+import { createMessagingPolicy, deleteMessagingPolicy, readMessagingPolicy, updateMessagingPolicy } from '../../data/services/srvc-messagingPolicy';
 import express, { NextFunction, Request, Response } from 'express';
+
+import { cacheMiddleware } from '../../middleware/caching/mw-cache';
+import { mongo } from '../../data/prisma';
+import { serverLogger } from '../../middleware/logger/serverLogger';
 
 const router = express.Router();
 
-router.post('/create', (req: Request, res: Response, next: NextFunction) => {
+router.post('/create', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        let messagingPolicy = await createMessagingPolicy(req.body);
+        serverLogger.info('MessagingPolicy Successfully Generated:' + messagingPolicy.id);
+        res.status(200).json({message:'MessagingPolicy Successfully Generated', data: messagingPolicy})
+    }
+    catch(err) {
+        serverLogger.error(err);
+        res.status(400).json({error: err, data: null});
+    }
 });
 
-router.get('/read', (req: Request, res: Response, next: NextFunction) => {
+
+router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let messagingPolicy = await readMessagingPolicy(req.body);
+		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(messagingPolicy), 60);
+		serverLogger.info("MessagingPolicy Read Successfully");
+		res.status(200).json({ message: "MessagingPolicy Read Successfully", cache: false, data: messagingPolicy });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
-router.post('/update', (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/one/:messagingPolicyId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let messagingPolicy = await mongo.messagingPolicy.findFirst({
+			where: {
+				id: req.params.messagingPolicyId,
+			},
+		});
+		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(messagingPolicy));
+		serverLogger.info("MessagingPolicy: " + JSON.stringify(messagingPolicy));
+		res.status(200).json({ message: "MessagingPolicy Read Successfully", cache: false, data: messagingPolicy });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
-router.post('/delete', (req: Request, res: Response, next: NextFunction) => {
+router.post("/update/one/:messagingPolicyId", async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let messagingPolicy: any = await updateMessagingPolicy(req.body)
+		serverLogger.info("MessagingPolicy Deleted Successfully: " + messagingPolicy.id);
+		res.status(200).json({ message: "MessagingPolicy Updated Successfully: " + messagingPolicy.id, cache: false, data: messagingPolicy });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
+});
+
+router.post("/delete/one/:messagingPolicyId", async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let messagingPolicy: any = await deleteMessagingPolicy(req.body)
+		serverLogger.info("MessagingPolicy Deleted Successfully: " + messagingPolicy.id);
+		res.status(200).json({ message: "MessagingPolicy Deleted Successfully: " + messagingPolicy.id, cache: false, data: messagingPolicy });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
+});
+
+router.post("/update/many", async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let messagingPolicy: any = await mongo.messagingPolicy.updateMany(req.body)
+		serverLogger.info(messagingPolicy.count + " MessagingPolicy Updated Successfully: ");
+		res.status(200).json({ message: messagingPolicy.count + " MessagingPolicy Updated Successfully: ", cache: false, data: messagingPolicy });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
+});
+
+router.post("/delete/many", async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let messagingPolicy: any = await mongo.messagingPolicy.deleteMany(req.body)
+		serverLogger.info(messagingPolicy.count + " MessagingPolicy Deleted Successfully: ");
+		res.status(200).json({ message: messagingPolicy.count + " MessagingPolicy Deleted Successfully: ", cache: false, data: messagingPolicy });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 export default router

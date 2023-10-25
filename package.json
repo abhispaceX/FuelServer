@@ -26,7 +26,9 @@
   "author": "Wavefuel",
   "license": "ISC",
   "dependencies": {
+    "@aws-sdk/client-iot": "^3.435.0",
     "@aws-sdk/client-iot-data-plane": "^3.388.0",
+    "aws-sdk": "^2.1480.0",
     "body-parser": "^1.20.0",
     "cd": "^0.3.3",
     "check-internet-connected": "^2.0.6",

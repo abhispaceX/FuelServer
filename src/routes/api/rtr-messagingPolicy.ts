@@ -48,11 +48,12 @@ router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response,
 	}
 });
 
-router.get("/read/one/:messagingPolicyId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/read/one/:messagingPolicyId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let readInput = {
 			messagingPolicy: {
 				where: { id: req.params.messagingPolicyId },
+				...req.body.messagingPolicy
 			}
 		};
 		let messagingPolicy = await ctrlReadMessagingPolicy(readInput);

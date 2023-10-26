@@ -58,11 +58,12 @@ router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response,
 	}
 });
 
-router.get("/read/one/:deviceId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/read/one/:deviceId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let readInput = {
 			device: {
 				where: { id: req.params.deviceId },
+				...req.body.device
 			}
 		};
 		let device = await ctrlReadDevice(readInput);
@@ -95,11 +96,12 @@ router.post("/update/one/:deviceId", async (req: Request, res: Response, next: N
 	}
 });
 
-router.get("/delete/one/:deviceId", async (req: Request, res: Response, next: NextFunction) => {
+router.post("/delete/one/:deviceId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let deleteInput = {
 			device: {
 				where: { id: req.params.deviceId },
+				...req.body.device
 			}
 		};
 		let device = await ctrlDeleteDevice(deleteInput);

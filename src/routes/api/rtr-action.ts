@@ -58,11 +58,12 @@ router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response,
 	}
 });
 
-router.get("/read/one/:actionId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/read/one/:actionId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let readInput = {
 			action: {
 				where: { id: req.params.actionId },
+				...req.body.action
 			}
 		};
 		let action = await ctrlReadAction(readInput);

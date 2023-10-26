@@ -49,11 +49,12 @@ router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response,
 	}
 });
 
-router.get("/read/one/:itemTypeId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/read/one/:itemTypeId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let readInput = {
 			itemType: {
 				where: { id: req.params.itemTypeId },
+				...req.body.itemType
 			}
 		};
 		let itemType = await ctrlReadItemType(readInput);

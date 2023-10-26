@@ -1,4 +1,4 @@
-import { createOneItemType, deleteOneItemType, readAllItemType, updateItemType } from '../../data/services/srvc-itemType';
+import { createManyItemType, createOneItemType, deleteOneItemType, readManyItemType, updateOneItemType } from '../../data/services/srvc-itemType';
 import express, { NextFunction, Request, Response } from 'express';
 
 import { cacheMiddleware } from '../../middleware/caching/mw-cache';
@@ -20,10 +20,21 @@ router.post('/create', async (req: Request, res: Response, next: NextFunction) =
     }
 });
 
+router.post('/create/many', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        let itemType = await createManyItemType(req.body);
+        serverLogger.info('Item Type Successfully Generated:' + itemType);
+        res.status(200).json({message:'Item Type Successfully Generated', data: itemType})
+    }
+    catch(err) {
+        serverLogger.error(err);
+        res.status(400).json({error: err, data: null});
+    }
+});
 
 router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let itemType = await readAllItemType(req.body);
+		let itemType = await readManyItemType(req.body);
 		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemType), 60);
 		serverLogger.info("ItemTypes Read Successfully");
 		res.status(200).json({ message: "ItemTypes Read Successfully", cache: false, data: itemType });
@@ -51,7 +62,7 @@ router.get("/read/one/:itemTypeId", cacheMiddleware(), async (req: Request, res:
 
 router.post("/update/one/:itemTypeId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let itemType: any = await updateItemType(req.body)
+		let itemType: any = await updateOneItemType(req.body)
 		serverLogger.info("ItemType Deleted Successfully: " + itemType.id);
 		res.status(200).json({ message: "ItemType Updated Successfully: " + itemType.id, cache: false, data: itemType });
 	} catch (err) {

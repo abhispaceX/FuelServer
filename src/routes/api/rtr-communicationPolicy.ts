@@ -1,4 +1,4 @@
-import { createOneCommunicationPolicy, deleteOneCommunicationPolicy, readAllCommunicationPolicy, updateCommunicationPolicy } from '../../data/services/srvc-communicationPolicy';
+import { createManyCommunicationPolicy, createOneCommunicationPolicy, deleteOneCommunicationPolicy, readManyCommunicationPolicy, updateOneCommunicationPolicy } from '../../data/services/srvc-communicationPolicy';
 import express, { NextFunction, Request, Response } from 'express';
 
 import { cacheMiddleware } from '../../middleware/caching/mw-cache';
@@ -20,10 +20,22 @@ router.post('/create', async (req: Request, res: Response, next: NextFunction) =
     }
 });
 
+router.post('/create/many', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        let communicationPolicy = await createManyCommunicationPolicy(req.body);
+        serverLogger.info('Communication Policy Successfully Generated:' + communicationPolicy);
+        res.status(200).json({message:'Communication Policy Successfully Generated', data: communicationPolicy})
+    }
+    catch(err) {
+        serverLogger.error(err);
+        res.status(400).json({error: err, data: null});
+    }
+});
+
 
 router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let communicationPolicy = await readAllCommunicationPolicy(req.body);
+		let communicationPolicy = await readManyCommunicationPolicy(req.body);
 		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(communicationPolicy), 60);
 		serverLogger.info("CommunicationPolicies Read Successfully");
 		res.status(200).json({ message: "CommunicationPolicies Read Successfully", cache: false, data: communicationPolicy });
@@ -51,7 +63,7 @@ router.get("/read/one/:communicationPolicyId", cacheMiddleware(), async (req: Re
 
 router.post("/update/one/:communicationPolicyId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let communicationPolicy: any = await updateCommunicationPolicy(req.body)
+		let communicationPolicy: any = await updateOneCommunicationPolicy(req.body)
 		serverLogger.info("CommunicationPolicy Deleted Successfully: " + communicationPolicy.id);
 		res.status(200).json({ message: "CommunicationPolicy Updated Successfully: " + communicationPolicy.id, cache: false, data: communicationPolicy });
 	} catch (err) {

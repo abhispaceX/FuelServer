@@ -1,4 +1,4 @@
-import { createTransaction, deleteTransaction, readManyTransaction, updateOneTransaction } from '../../data/services/srvc-transaction';
+import { createManyTransaction, createOneTransaction, deleteOneTransaction, readManyTransaction, updateOneTransaction } from '../../data/services/srvc-transaction';
 import express, { NextFunction, Request, Response } from 'express';
 
 import { cacheMiddleware } from '../../middleware/caching/mw-cache';
@@ -9,8 +9,20 @@ const router = express.Router();
 
 router.post('/create', async (req: Request, res: Response, next: NextFunction) => {
     try {
-        let transaction = await createTransaction(req.body);
+        let transaction = await createOneTransaction(req.body);
         serverLogger.info('Transaction Successfully Generated:' + transaction.id);
+        res.status(200).json({message:'Transaction Successfully Generated', data: transaction})
+    }
+    catch(err) {
+        serverLogger.error(err);
+        res.status(400).json({error: err, data: null});
+    }
+});
+
+router.post('/create/many', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        let transaction = await createManyTransaction(req.body);
+        serverLogger.info('Transaction Successfully Generated:' + transaction);
         res.status(200).json({message:'Transaction Successfully Generated', data: transaction})
     }
     catch(err) {
@@ -61,7 +73,7 @@ router.post("/update/one/:transactionId", async (req: Request, res: Response, ne
 
 router.post("/delete/one/:transactionId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let transaction: any = await deleteTransaction(req.body)
+		let transaction: any = await deleteOneTransaction(req.body)
 		serverLogger.info("Transaction Deleted Successfully: " + transaction.id);
 		res.status(200).json({ message: "Transaction Deleted Successfully: " + transaction.id, cache: false, data: transaction });
 	} catch (err) {

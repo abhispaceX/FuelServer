@@ -1,4 +1,4 @@
-import { createAction, deleteAction, readManyAction, updateOneAction } from '../../data/services/srvc-action';
+import { createManyAction, createOneAction, deleteOneAction, readManyAction, updateOneAction } from '../../data/services/srvc-action';
 import express, { NextFunction, Request, Response } from 'express';
 
 import { cacheMiddleware } from '../../middleware/caching/mw-cache';
@@ -9,8 +9,21 @@ const router = express.Router();
 
 router.post('/create', async (req: Request, res: Response, next: NextFunction) => {
     try {
-        let action = await createAction(req.body);
+        let action = await createOneAction(req.body);
         serverLogger.info('Action Successfully Generated:' + action.id);
+        res.status(200).json({message:'Action Successfully Generated', data: action})
+    }
+    catch(err) {
+        serverLogger.error(err);
+        res.status(400).json({error: err, data: null});
+    }
+});
+
+
+router.post('/create/many', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        let action = await createManyAction(req.body);
+        serverLogger.info('Action Successfully Generated:' + action);
         res.status(200).json({message:'Action Successfully Generated', data: action})
     }
     catch(err) {
@@ -61,7 +74,7 @@ router.post("/update/one/:actionId", async (req: Request, res: Response, next: N
 
 router.post("/delete/one/:actionId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action: any = await deleteAction(req.body)
+		let action: any = await deleteOneAction(req.body)
 		serverLogger.info("Action Deleted Successfully: " + action.id);
 		res.status(200).json({ message: "Action Deleted Successfully: " + action.id, cache: false, data: action });
 	} catch (err) {

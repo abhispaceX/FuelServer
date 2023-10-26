@@ -1,4 +1,4 @@
-import { createDevice, deleteDevice, readManyDevice, updateOneDevice } from '../../data/services/srvc-device';
+import { createManyDevice, createOneDevice, deleteOneDevice, readManyDevice, updateOneDevice } from '../../data/services/srvc-device';
 import express, { NextFunction, Request, Response } from 'express';
 
 import { cacheMiddleware } from '../../middleware/caching/mw-cache';
@@ -14,9 +14,20 @@ router.post("/create", async (req: Request, res: Response, next: NextFunction) =
 		});
 		let modDeviceCreate = req.body;
 		modDeviceCreate.item = { id: item.id };
-		let device = await createDevice(modDeviceCreate);
+		let device = await createOneDevice(modDeviceCreate);
 		serverLogger.info("Device Created Successfully: " + device.id);
 		res.status(200).json({ message: "Device Created Successfully: " + device.id, cache: false, data: device });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
+});
+
+router.post("/create/many", async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let device = await createManyDevice(req.body);
+		serverLogger.info("Device Created Successfully: " + device);
+		res.status(200).json({ message: "Device Created Successfully: " + device, cache: false, data: device });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null, cache: false });
@@ -64,7 +75,7 @@ router.post("/update/one/:deviceId", async (req: Request, res: Response, next: N
 
 router.post("/delete/one/:deviceId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let device: any = await deleteDevice(req.body)
+		let device: any = await deleteOneDevice(req.body)
 		serverLogger.info("Device Deleted Successfully: " + device.id);
 		res.status(200).json({ message: "Device Deleted Successfully: " + device.id, cache: false, data: device });
 	} catch (err) {

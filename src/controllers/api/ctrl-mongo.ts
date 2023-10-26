@@ -1,4 +1,10 @@
 import {
+	CreateOneAction,
+	DeleteOneAction,
+	ReadManyAction,
+	ReadOneAction,
+	UpdateManyAction,
+	UpdateOneAction,
 	createManyAction,
 	createOneAction,
 	deleteManyAction,
@@ -9,6 +15,12 @@ import {
 	updateOneAction,
 } from "../../data/services/srvc-action";
 import {
+	CreateOneCommunicationPolicy,
+	DeleteOneCommunicationPolicy,
+	ReadManyCommunicationPolicy,
+	ReadOneCommunicationPolicy,
+	UpdateManyCommunicationPolicy,
+	UpdateOneCommunicationPolicy,
 	createManyCommunicationPolicy,
 	createOneCommunicationPolicy,
 	deleteManyCommunicationPolicy,
@@ -19,6 +31,12 @@ import {
 	updateOneCommunicationPolicy,
 } from "../../data/services/srvc-communicationPolicy";
 import {
+	CreateOneDevice,
+	DeleteOneDevice,
+	ReadManyDevice,
+	ReadOneDevice,
+	UpdateManyDevice,
+	UpdateOneDevice,
 	createManyDevice,
 	createOneDevice,
 	deleteManyDevice,
@@ -29,6 +47,12 @@ import {
 	updateOneDevice,
 } from "../../data/services/srvc-device";
 import {
+	CreateOneItem,
+	DeleteOneItem,
+	ReadManyItem,
+	ReadOneItem,
+	UpdateManyItem,
+	UpdateOneItem,
 	createManyItem,
 	createOneItem,
 	deleteManyItem,
@@ -39,6 +63,12 @@ import {
 	updateOneItem,
 } from "../../data/services/srvc-item";
 import {
+	CreateOneItemType,
+	DeleteOneItemType,
+	ReadManyItemType,
+	ReadOneItemType,
+	UpdateManyItemType,
+	UpdateOneItemType,
 	createManyItemType,
 	createOneItemType,
 	deleteManyItemType,
@@ -49,6 +79,12 @@ import {
 	updateOneItemType,
 } from "../../data/services/srvc-itemType";
 import {
+	CreateOneMessagingPolicy,
+	DeleteOneMessagingPolicy,
+	ReadManyMessagingPolicy,
+	ReadOneMessagingPolicy,
+	UpdateManyMessagingPolicy,
+	UpdateOneMessagingPolicy,
 	createManyMessagingPolicy,
 	createOneMessagingPolicy,
 	deleteManyMessagingPolicy,
@@ -59,6 +95,12 @@ import {
 	updateOneMessagingPolicy,
 } from "../../data/services/srvc-messagingPolicy";
 import {
+	CreateOneTransaction,
+	DeleteOneTransaction,
+	ReadManyTransaction,
+	ReadOneTransaction,
+	UpdateManyTransaction,
+	UpdateOneTransaction,
 	createManyTransaction,
 	createOneTransaction,
 	deleteManyTransaction,
@@ -73,822 +115,562 @@ import express, { NextFunction, Request, Response } from "express";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-export async function ctrlCreateAction(req: Request, res: Response, next: NextFunction): Promise<Object> {
+export async function ctrlCreateAction(data: CreateOneAction): Promise<Object> {
 	try {
-		let action = await createOneAction(req.body);
+		let action = await createOneAction(data);
 		serverLogger.info("Action Successfully Generated: " + action.id);
 		return action;
 	} catch (err) {
-		serverLogger.error(err);
 		throw err;
 	}
 }
 
-export async function ctrlCreateManyAction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateManyAction(data: CreateOneAction[]) {
 	try {
-		let actions = await createManyAction(req.body);
-		serverLogger.info(actions.length + " Action Successfully Generated");
+		let actions = await createManyAction(data);
+		serverLogger.info(actions.length + " Actions Successfully Generated");
 		return actions;
 	} catch (err) {
-		serverLogger.error(err);
 		throw err;
 	}
 }
 
-export async function ctrlReadAction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadAction(data: ReadOneAction) {
 	try {
-		let action = await readOneAction({ action: { where: { id: req.params.actionId } } });
-		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(action));
+		let action = await readOneAction(data);
 		serverLogger.info("Action Retrieved Successfully: " + action?.id);
 		return action;
 	} catch (err) {
-		serverLogger.error(err);
 		throw err;
 	}
 }
 
-export async function ctrlReadManyAction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadManyAction(data: ReadManyAction) {
 	try {
-		let actions = await readManyAction(req.body);
-		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions));
+		let actions = await readManyAction(data);
 		serverLogger.info(actions.length + " Actions Successfully Retrieved");
 		return actions;
 	} catch (err) {
-		serverLogger.error(err);
 		throw err;
 	}
 }
 
-export async function ctrlDeleteAction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteAction(data: DeleteOneAction) {
 	try {
-		let action: any = await deleteOneAction(req.body);
+		let action: any = await deleteOneAction(data);
 		serverLogger.info("Action Deleted Successfully: " + action.id);
-		res.status(200).json({
-			message: "Action Deleted Successfully: " + action.id,
-			cache: false,
-			data: action,
-		});
+		return action;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteManyAction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteManyAction(data: DeleteOneAction[]) {
 	try {
-		let action: any = await deleteManyAction(req.body);
-		serverLogger.info(action.count + " Action Deleted Successfully: ");
-		res.status(200).json({
-			message: action.count + " Action Deleted Successfully: ",
-			cache: false,
-			data: action,
-		});
+		let actions: any = await deleteManyAction(data);
+		serverLogger.info(actions.count + " Actions Deleted Successfully: ");
+		return actions;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateAction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateAction(data: UpdateOneAction) {
 	try {
-		let action: any = await updateOneAction(req.body);
-		serverLogger.info("Action Deleted Successfully: " + action.id);
-		res.status(200).json({
-			message: "Action Updated Successfully: " + action.id,
-			cache: false,
-			data: action,
-		});
+		let action: any = await updateOneAction(data);
+		serverLogger.info("Action Updated Successfully: " + action.id);
+		return action;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateManyAction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateManyAction(data: UpdateManyAction) {
 	try {
-		let action: any = await updateManyAction(req.body);
-		serverLogger.info(action.count + " Action Updated Successfully: ");
-		res.status(200).json({
-			message: action.count + " Action Updated Successfully: ",
-			cache: false,
-			data: action,
-		});
+		let actions = await updateManyAction(data);
+		serverLogger.info(actions.count + " Actions Updated Successfully: ");
+		return actions;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlCreateCommunicationPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateCommunicationPolicy(data: CreateOneCommunicationPolicy): Promise<Object> {
 	try {
-		let communicationPolicy = await createOneCommunicationPolicy(req.body);
-		serverLogger.info("Communication Policy Successfully Generated:" + communicationPolicy.id);
-		res.status(200).json({ message: "Communication Policy Successfully Generated", data: communicationPolicy });
+		let communicationPolicy = await createOneCommunicationPolicy(data);
+		serverLogger.info("CommunicationPolicy Successfully Generated: " + communicationPolicy.id);
+		return communicationPolicy;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err;
 	}
 }
 
-export async function ctrlCreateManyCommunicationPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateManyCommunicationPolicy(data: CreateOneCommunicationPolicy[]) {
 	try {
-		let communicationPolicy = await createManyCommunicationPolicy(req.body);
-		serverLogger.info("Communication Policy Successfully Generated:" + communicationPolicy);
-		res.status(200).json({ message: "Communication Policy Successfully Generated", data: communicationPolicy });
+		let communicationPolicys = await createManyCommunicationPolicy(data);
+		serverLogger.info(communicationPolicys.length + " CommunicationPolicys Successfully Generated");
+		return communicationPolicys;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err;
 	}
 }
 
-export async function ctrlReadCommunicationPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadCommunicationPolicy(data: ReadOneCommunicationPolicy) {
 	try {
-		let communicationPolicy = await readOneCommunicationPolicy(req.body);
-		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(communicationPolicy));
-		serverLogger.info("CommunicationPolicy: " + JSON.stringify(communicationPolicy));
-		res.status(200).json({
-			message: "CommunicationPolicy Read Successfully",
-			cache: false,
-			data: communicationPolicy,
-		});
+		let communicationPolicy = await readOneCommunicationPolicy(data);
+		serverLogger.info("CommunicationPolicy Retrieved Successfully: " + communicationPolicy?.id);
+		return communicationPolicy;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlReadManyCommunicationPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadManyCommunicationPolicy(data: ReadManyCommunicationPolicy) {
 	try {
-		let communicationPolicy = await readManyCommunicationPolicy(req.body);
-		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(communicationPolicy), 60);
-		serverLogger.info("CommunicationPolicies Read Successfully");
-		res.status(200).json({
-			message: "CommunicationPolicies Read Successfully",
-			cache: false,
-			data: communicationPolicy,
-		});
+		let communicationPolicys = await readManyCommunicationPolicy(data);
+		serverLogger.info(communicationPolicys.length + " CommunicationPolicys Successfully Retrieved");
+		return communicationPolicys;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteCommunicationPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteCommunicationPolicy(data: DeleteOneCommunicationPolicy) {
 	try {
-		let communicationPolicy: any = await deleteOneCommunicationPolicy(req.body);
+		let communicationPolicy: any = await deleteOneCommunicationPolicy(data);
 		serverLogger.info("CommunicationPolicy Deleted Successfully: " + communicationPolicy.id);
-		res.status(200).json({
-			message: "CommunicationPolicy Deleted Successfully: " + communicationPolicy.id,
-			cache: false,
-			data: communicationPolicy,
-		});
+		return communicationPolicy;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteManyCommunicationPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteManyCommunicationPolicy(data: DeleteOneCommunicationPolicy[]) {
 	try {
-		let communicationPolicy: any = await deleteManyCommunicationPolicy(req.body);
-		serverLogger.info(communicationPolicy.count + " CommunicationPolicies Deleted Successfully: ");
-		res.status(200).json({
-			message: communicationPolicy.count + " CommunicationPolicies Deleted Successfully: ",
-			cache: false,
-			data: communicationPolicy,
-		});
+		let communicationPolicys: any = await deleteManyCommunicationPolicy(data);
+		serverLogger.info(communicationPolicys.count + " CommunicationPolicys Deleted Successfully: ");
+		return communicationPolicys;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateCommunicationPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateCommunicationPolicy(data: UpdateOneCommunicationPolicy) {
 	try {
-		let communicationPolicy: any = await updateOneCommunicationPolicy(req.body);
-		serverLogger.info("CommunicationPolicy Deleted Successfully: " + communicationPolicy.id);
-		res.status(200).json({
-			message: "CommunicationPolicy Updated Successfully: " + communicationPolicy.id,
-			cache: false,
-			data: communicationPolicy,
-		});
+		let communicationPolicy: any = await updateOneCommunicationPolicy(data);
+		serverLogger.info("CommunicationPolicy Updated Successfully: " + communicationPolicy.id);
+		return communicationPolicy;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateManyCommunicationPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateManyCommunicationPolicy(data: UpdateManyCommunicationPolicy) {
 	try {
-		let communicationPolicy: any = await updateManyCommunicationPolicy(req.body);
-		serverLogger.info(communicationPolicy.count + " CommunicationPolicies Updated Successfully: ");
-		res.status(200).json({
-			message: communicationPolicy.count + " CommunicationPolicies Updated Successfully: ",
-			cache: false,
-			data: communicationPolicy,
-		});
+		let communicationPolicys = await updateManyCommunicationPolicy(data);
+		serverLogger.info(communicationPolicys.count + " CommunicationPolicys Updated Successfully: ");
+		return communicationPolicys;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlCreateDevice(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 	try {
-		let device = await createOneDevice(req.body);
-		serverLogger.info("Device Successfully Generated:" + device.id);
-		res.status(200).json({
-			message: "Device Successfully Generated",
-			data: device,
-		});
+		let device = await createOneDevice(data);
+		serverLogger.info("Device Successfully Generated: " + device.id);
+		return device;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err;
 	}
 }
 
-export async function ctrlCreateManyDevice(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateManyDevice(data: CreateOneDevice[]) {
 	try {
-		let device = await createManyDevice(req.body);
-		serverLogger.info("Device Successfully Generated:" + device);
-		res.status(200).json({
-			message: "Device Successfully Generated",
-			data: device,
-		});
+		let devices = await createManyDevice(data);
+		serverLogger.info(devices.length + " Devices Successfully Generated");
+		return devices;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err;
 	}
 }
 
-export async function ctrlReadDevice(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadDevice(data: ReadOneDevice) {
 	try {
-		let device = await readOneDevice(req.body);
-		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(device));
-		serverLogger.info("Device: " + JSON.stringify(device));
-		res.status(200).json({
-			message: "Device Read Successfully",
-			cache: false,
-			data: device,
-		});
+		let device = await readOneDevice(data);
+		serverLogger.info("Device Retrieved Successfully: " + device?.id);
+		return device;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlReadManyDevice(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadManyDevice(data: ReadManyDevice) {
 	try {
-		let device = await readManyDevice(req.body);
-		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(device), 60);
-		serverLogger.info("Device Read Successfully");
-		res.status(200).json({
-			message: "Device Read Successfully",
-			cache: false,
-			data: device,
-		});
+		let devices = await readManyDevice(data);
+		serverLogger.info(devices.length + " Devices Successfully Retrieved");
+		return devices;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteDevice(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteDevice(data: DeleteOneDevice) {
 	try {
-		let device: any = await deleteOneDevice(req.body);
+		let device: any = await deleteOneDevice(data);
 		serverLogger.info("Device Deleted Successfully: " + device.id);
-		res.status(200).json({
-			message: "Device Deleted Successfully: " + device.id,
-			cache: false,
-			data: device,
-		});
+		return device;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteManyDevice(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteManyDevice(data: DeleteOneDevice[]) {
 	try {
-		let device: any = await deleteManyDevice(req.body);
-		serverLogger.info(device.count + " Device Deleted Successfully: ");
-		res.status(200).json({
-			message: device.count + " Device Deleted Successfully: ",
-			cache: false,
-			data: device,
-		});
+		let devices: any = await deleteManyDevice(data);
+		serverLogger.info(devices.count + " Devices Deleted Successfully: ");
+		return devices;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateDevice(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateDevice(data: UpdateOneDevice) {
 	try {
-		let device: any = await updateOneDevice(req.body);
-		serverLogger.info("Device Deleted Successfully: " + device.id);
-		res.status(200).json({
-			message: "Device Updated Successfully: " + device.id,
-			cache: false,
-			data: device,
-		});
+		let device: any = await updateOneDevice(data);
+		serverLogger.info("Device Updated Successfully: " + device.id);
+		return device;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateManyDevice(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateManyDevice(data: UpdateManyDevice) {
 	try {
-		let device: any = await updateManyDevice(req.body);
-		serverLogger.info(device.count + " Device Updated Successfully: ");
-		res.status(200).json({
-			message: device.count + " Device Updated Successfully: ",
-			cache: false,
-			data: device,
-		});
+		let devices = await updateManyDevice(data);
+		serverLogger.info(devices.count + " Devices Updated Successfully: ");
+		return devices;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlCreateItem(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateItem(data: CreateOneItem): Promise<Object> {
 	try {
-		let item = await createOneItem(req.body);
-		serverLogger.info("Item Successfully Generated:" + item.id);
-		res.status(200).json({
-			message: "Item Successfully Generated",
-			data: item,
-		});
+		let item = await createOneItem(data);
+		serverLogger.info("Item Successfully Generated: " + item.id);
+		return item;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err;
 	}
 }
 
-export async function ctrlCreateManyItem(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateManyItem(data: CreateOneItem[]) {
 	try {
-		let item = await createManyItem(req.body);
-		serverLogger.info("Item Successfully Generated:" + item);
-		res.status(200).json({
-			message: "Item Successfully Generated",
-			data: item,
-		});
+		let items = await createManyItem(data);
+		serverLogger.info(items.length + " Items Successfully Generated");
+		return items;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err;
 	}
 }
 
-export async function ctrlReadItem(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadItem(data: ReadOneItem) {
 	try {
-		let item = await readOneItem(req.body);
-		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(item));
-		serverLogger.info("Item: " + JSON.stringify(item));
-		res.status(200).json({
-			message: "Item Read Successfully",
-			cache: false,
-			data: item,
-		});
+		let item = await readOneItem(data);
+		serverLogger.info("Item Retrieved Successfully: " + item?.id);
+		return item;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlReadManyItem(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadManyItem(data: ReadManyItem) {
 	try {
-		let item = await readManyItem(req.body);
-		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(item), 60);
-		serverLogger.info("Item Read Successfully");
-		res.status(200).json({
-			message: "Item Read Successfully",
-			cache: false,
-			data: item,
-		});
+		let items = await readManyItem(data);
+		serverLogger.info(items.length + " Items Successfully Retrieved");
+		return items;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteItem(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteItem(data: DeleteOneItem) {
 	try {
-		let item: any = await deleteOneItem(req.body);
+		let item: any = await deleteOneItem(data);
 		serverLogger.info("Item Deleted Successfully: " + item.id);
-		res.status(200).json({
-			message: "Item Deleted Successfully: " + item.id,
-			cache: false,
-			data: item,
-		});
+		return item;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteManyItem(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteManyItem(data: DeleteOneItem[]) {
 	try {
-		let item: any = await deleteManyItem(req.body);
-		serverLogger.info(item.count + " Item Deleted Successfully: ");
-		res.status(200).json({
-			message: item.count + " Item Deleted Successfully: ",
-			cache: false,
-			data: item,
-		});
+		let items: any = await deleteManyItem(data);
+		serverLogger.info(items.count + " Items Deleted Successfully: ");
+		return items;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateItem(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateItem(data: UpdateOneItem) {
 	try {
-		let item: any = await updateOneItem(req.body);
-		serverLogger.info("Item Deleted Successfully: " + item.id);
-		res.status(200).json({
-			message: "Item Updated Successfully: " + item.id,
-			cache: false,
-			data: item,
-		});
+		let item: any = await updateOneItem(data);
+		serverLogger.info("Item Updated Successfully: " + item.id);
+		return item;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateManyItem(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateManyItem(data: UpdateManyItem) {
 	try {
-		let item: any = await updateManyItem(req.body);
-		serverLogger.info(item.count + " Item Updated Successfully: ");
-		res.status(200).json({
-			message: item.count + " Item Updated Successfully: ",
-			cache: false,
-			data: item,
-		});
+		let items = await updateManyItem(data);
+		serverLogger.info(items.count + " Items Updated Successfully: ");
+		return items;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlCreateItemType(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateItemType(data: CreateOneItemType): Promise<Object> {
 	try {
-		let itemType = await createOneItemType(req.body);
-		serverLogger.info("ItemType Successfully Generated:" + itemType.id);
-		res.status(200).json({
-			message: "ItemType Successfully Generated",
-			data: itemType,
-		});
+		let itemType = await createOneItemType(data);
+		serverLogger.info("ItemType Successfully Generated: " + itemType.id);
+		return itemType;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err;
 	}
 }
 
-export async function ctrlCreateManyItemType(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateManyItemType(data: CreateOneItemType[]) {
 	try {
-		let itemType = await createManyItemType(req.body);
-		serverLogger.info("ItemType Successfully Generated:" + itemType);
-		res.status(200).json({
-			message: "ItemType Successfully Generated",
-			data: itemType,
-		});
+		let itemTypes = await createManyItemType(data);
+		serverLogger.info(itemTypes.length + " ItemTypes Successfully Generated");
+		return itemTypes;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err;
 	}
 }
 
-export async function ctrlReadItemType(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadItemType(data: ReadOneItemType) {
 	try {
-		let itemType = await readOneItemType(req.body);
-		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemType));
-		serverLogger.info("ItemType: " + JSON.stringify(itemType));
-		res.status(200).json({
-			message: "ItemType Read Successfully",
-			cache: false,
-			data: itemType,
-		});
+		let itemType = await readOneItemType(data);
+		serverLogger.info("ItemType Retrieved Successfully: " + itemType?.id);
+		return itemType;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlReadManyItemType(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadManyItemType(data: ReadManyItemType) {
 	try {
-		let itemType = await readManyItemType(req.body);
-		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemType), 60);
-		serverLogger.info("ItemType Read Successfully");
-		res.status(200).json({
-			message: "ItemType Read Successfully",
-			cache: false,
-			data: itemType,
-		});
+		let itemTypes = await readManyItemType(data);
+		serverLogger.info(itemTypes.length + " ItemTypes Successfully Retrieved");
+		return itemTypes;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteItemType(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteItemType(data: DeleteOneItemType) {
 	try {
-		let itemType: any = await deleteOneItemType(req.body);
+		let itemType: any = await deleteOneItemType(data);
 		serverLogger.info("ItemType Deleted Successfully: " + itemType.id);
-		res.status(200).json({
-			message: "ItemType Deleted Successfully: " + itemType.id,
-			cache: false,
-			data: itemType,
-		});
+		return itemType;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteManyItemType(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteManyItemType(data: DeleteOneItemType[]) {
 	try {
-		let itemType: any = await deleteManyItemType(req.body);
-		serverLogger.info(itemType.count + " ItemType Deleted Successfully: ");
-		res.status(200).json({
-			message: itemType.count + " ItemType Deleted Successfully: ",
-			cache: false,
-			data: itemType,
-		});
+		let itemTypes: any = await deleteManyItemType(data);
+		serverLogger.info(itemTypes.count + " ItemTypes Deleted Successfully: ");
+		return itemTypes;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateItemType(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateItemType(data: UpdateOneItemType) {
 	try {
-		let itemType: any = await updateOneItemType(req.body);
-		serverLogger.info("ItemType Deleted Successfully: " + itemType.id);
-		res.status(200).json({
-			message: "ItemType Updated Successfully: " + itemType.id,
-			cache: false,
-			data: itemType,
-		});
+		let itemType: any = await updateOneItemType(data);
+		serverLogger.info("ItemType Updated Successfully: " + itemType.id);
+		return itemType;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateManyItemType(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateManyItemType(data: UpdateManyItemType) {
 	try {
-		let itemType: any = await updateManyItemType(req.body);
-		serverLogger.info(itemType.count + " ItemType Updated Successfully: ");
-		res.status(200).json({
-			message: itemType.count + " ItemType Updated Successfully: ",
-			cache: false,
-			data: itemType,
-		});
+		let itemTypes = await updateManyItemType(data);
+		serverLogger.info(itemTypes.count + " ItemTypes Updated Successfully: ");
+		return itemTypes;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlCreateMessagingPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateMessagingPolicy(data: CreateOneMessagingPolicy): Promise<Object> {
 	try {
-		let messagingPolicy = await createOneMessagingPolicy(req.body);
-		serverLogger.info("MessagingPolicy Successfully Generated:" + messagingPolicy.id);
-		res.status(200).json({
-			message: "MessagingPolicy Successfully Generated",
-			data: messagingPolicy,
-		});
+		let messagingPolicy = await createOneMessagingPolicy(data);
+		serverLogger.info("MessagingPolicy Successfully Generated: " + messagingPolicy.id);
+		return messagingPolicy;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err;
 	}
 }
 
-export async function ctrlCreateManyMessagingPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateManyMessagingPolicy(data: CreateOneMessagingPolicy[]) {
 	try {
-		let messagingPolicy = await createManyMessagingPolicy(req.body);
-		serverLogger.info("MessagingPolicy Successfully Generated:" + messagingPolicy);
-		res.status(200).json({
-			message: "MessagingPolicy Successfully Generated",
-			data: messagingPolicy,
-		});
+		let messagingPolicys = await createManyMessagingPolicy(data);
+		serverLogger.info(messagingPolicys.length + " MessagingPolicys Successfully Generated");
+		return messagingPolicys;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err;
 	}
 }
 
-export async function ctrlReadMessagingPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadMessagingPolicy(data: ReadOneMessagingPolicy) {
 	try {
-		let messagingPolicy = await readOneMessagingPolicy(req.body);
-		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(messagingPolicy));
-		serverLogger.info("MessagingPolicy: " + JSON.stringify(messagingPolicy));
-		res.status(200).json({
-			message: "MessagingPolicy Read Successfully",
-			cache: false,
-			data: messagingPolicy,
-		});
+		let messagingPolicy = await readOneMessagingPolicy(data);
+		serverLogger.info("MessagingPolicy Retrieved Successfully: " + messagingPolicy?.id);
+		return messagingPolicy;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlReadManyMessagingPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadManyMessagingPolicy(data: ReadManyMessagingPolicy) {
 	try {
-		let messagingPolicy = await readManyMessagingPolicy(req.body);
-		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(messagingPolicy), 60);
-		serverLogger.info("MessagingPolicy Read Successfully");
-		res.status(200).json({
-			message: "MessagingPolicy Read Successfully",
-			cache: false,
-			data: messagingPolicy,
-		});
+		let messagingPolicys = await readManyMessagingPolicy(data);
+		serverLogger.info(messagingPolicys.length + " MessagingPolicys Successfully Retrieved");
+		return messagingPolicys;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteMessagingPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteMessagingPolicy(data: DeleteOneMessagingPolicy) {
 	try {
-		let messagingPolicy: any = await deleteOneMessagingPolicy(req.body);
+		let messagingPolicy: any = await deleteOneMessagingPolicy(data);
 		serverLogger.info("MessagingPolicy Deleted Successfully: " + messagingPolicy.id);
-		res.status(200).json({
-			message: "MessagingPolicy Deleted Successfully: " + messagingPolicy.id,
-			cache: false,
-			data: messagingPolicy,
-		});
+		return messagingPolicy;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteManyMessagingPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteManyMessagingPolicy(data: DeleteOneMessagingPolicy[]) {
 	try {
-		let messagingPolicy: any = await deleteManyMessagingPolicy(req.body);
-		serverLogger.info(messagingPolicy.count + " MessagingPolicy Deleted Successfully: ");
-		res.status(200).json({
-			message: messagingPolicy.count + " MessagingPolicy Deleted Successfully: ",
-			cache: false,
-			data: messagingPolicy,
-		});
+		let messagingPolicys: any = await deleteManyMessagingPolicy(data);
+		serverLogger.info(messagingPolicys.count + " MessagingPolicys Deleted Successfully: ");
+		return messagingPolicys;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateMessagingPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateMessagingPolicy(data: UpdateOneMessagingPolicy) {
 	try {
-		let messagingPolicy: any = await updateOneMessagingPolicy(req.body);
-		serverLogger.info("MessagingPolicy Deleted Successfully: " + messagingPolicy.id);
-		res.status(200).json({
-			message: "MessagingPolicy Updated Successfully: " + messagingPolicy.id,
-			cache: false,
-			data: messagingPolicy,
-		});
+		let messagingPolicy: any = await updateOneMessagingPolicy(data);
+		serverLogger.info("MessagingPolicy Updated Successfully: " + messagingPolicy.id);
+		return messagingPolicy;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateManyMessagingPolicy(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateManyMessagingPolicy(data: UpdateManyMessagingPolicy) {
 	try {
-		let messagingPolicy: any = await updateManyMessagingPolicy(req.body);
-		serverLogger.info(messagingPolicy.count + " MessagingPolicy Updated Successfully: ");
-		res.status(200).json({
-			message: messagingPolicy.count + " MessagingPolicy Updated Successfully: ",
-			cache: false,
-			data: messagingPolicy,
-		});
+		let messagingPolicys = await updateManyMessagingPolicy(data);
+		serverLogger.info(messagingPolicys.count + " MessagingPolicys Updated Successfully: ");
+		return messagingPolicys;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlCreateTransaction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateTransaction(data: CreateOneTransaction): Promise<Object> {
 	try {
-		let transaction = await createOneTransaction(req.body);
-		serverLogger.info("Transaction Successfully Generated:" + transaction.id);
-		res.status(200).json({
-			message: "Transaction Successfully Generated",
-			data: transaction,
-		});
+		let transaction = await createOneTransaction(data);
+		serverLogger.info("Transaction Successfully Generated: " + transaction.id);
+		return transaction;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err;
 	}
 }
 
-export async function ctrlCreateManyTransaction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateManyTransaction(data: CreateOneTransaction[]) {
 	try {
-		let transaction = await createManyTransaction(req.body);
-		serverLogger.info("Transaction Successfully Generated:" + transaction);
-		res.status(200).json({
-			message: "Transaction Successfully Generated",
-			data: transaction,
-		});
+		let transactions = await createManyTransaction(data);
+		serverLogger.info(transactions.length + " Transactions Successfully Generated");
+		return transactions;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err;
 	}
 }
 
-export async function ctrlReadTransaction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadTransaction(data: ReadOneTransaction) {
 	try {
-		let transaction = await readOneTransaction(req.body);
-		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(transaction));
-		serverLogger.info("Transaction: " + JSON.stringify(transaction));
-		res.status(200).json({
-			message: "Transaction Read Successfully",
-			cache: false,
-			data: transaction,
-		});
+		let transaction = await readOneTransaction(data);
+		serverLogger.info("Transaction Retrieved Successfully: " + transaction?.id);
+		return transaction;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlReadManyTransaction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlReadManyTransaction(data: ReadManyTransaction) {
 	try {
-		let transaction = await readManyTransaction(req.body);
-		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(transaction), 60);
-		serverLogger.info("Transaction Read Successfully");
-		res.status(200).json({
-			message: "Transaction Read Successfully",
-			cache: false,
-			data: transaction,
-		});
+		let transactions = await readManyTransaction(data);
+		serverLogger.info(transactions.length + " Transactions Successfully Retrieved");
+		return transactions;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteTransaction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteTransaction(data: DeleteOneTransaction) {
 	try {
-		let transaction: any = await deleteOneTransaction(req.body);
+		let transaction: any = await deleteOneTransaction(data);
 		serverLogger.info("Transaction Deleted Successfully: " + transaction.id);
-		res.status(200).json({
-			message: "Transaction Deleted Successfully: " + transaction.id,
-			cache: false,
-			data: transaction,
-		});
+		return transaction;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlDeleteManyTransaction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlDeleteManyTransaction(data: DeleteOneTransaction[]) {
 	try {
-		let transaction: any = await deleteManyTransaction(req.body);
-		serverLogger.info(transaction.count + " Transaction Deleted Successfully: ");
-		res.status(200).json({
-			message: transaction.count + " Transaction Deleted Successfully: ",
-			cache: false,
-			data: transaction,
-		});
+		let transactions: any = await deleteManyTransaction(data);
+		serverLogger.info(transactions.count + " Transactions Deleted Successfully: ");
+		return transactions;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateTransaction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateTransaction(data: UpdateOneTransaction) {
 	try {
-		let transaction: any = await updateOneTransaction(req.body);
-		serverLogger.info("Transaction Deleted Successfully: " + transaction.id);
-		res.status(200).json({
-			message: "Transaction Updated Successfully: " + transaction.id,
-			cache: false,
-			data: transaction,
-		});
+		let transaction: any = await updateOneTransaction(data);
+		serverLogger.info("Transaction Updated Successfully: " + transaction.id);
+		return transaction;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 
-export async function ctrlUpdateManyTransaction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlUpdateManyTransaction(data: UpdateManyTransaction) {
 	try {
-		let transaction: any = await updateManyTransaction(req.body);
-		serverLogger.info(transaction.count + " Transaction Updated Successfully: ");
-		res.status(200).json({
-			message: transaction.count + " Transaction Updated Successfully: ",
-			cache: false,
-			data: transaction,
-		});
+		let transactions = await updateManyTransaction(data);
+		serverLogger.info(transactions.count + " Transactions Updated Successfully: ");
+		return transactions;
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }

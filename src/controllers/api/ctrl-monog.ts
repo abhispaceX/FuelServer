@@ -1,16 +1,19 @@
-import { createManyAction, createOneAction, deleteOneAction, readManyAction, updateOneAction } from "../../data/services/srvc-action";
+import { createManyAction, createOneAction, deleteManyAction, deleteOneAction, readManyAction, readOneAction, updateManyAction, updateOneAction } from "../../data/services/srvc-action";
 import {
 	createManyCommunicationPolicy,
 	createOneCommunicationPolicy,
+	deleteManyCommunicationPolicy,
 	deleteOneCommunicationPolicy,
 	readManyCommunicationPolicy,
+	readOneCommunicationPolicy,
+	updateManyCommunicationPolicy,
 	updateOneCommunicationPolicy,
 } from "../../data/services/srvc-communicationPolicy";
-import { createManyDevice, createOneDevice, deleteOneDevice, readManyDevice, updateOneDevice } from '../../data/services/srvc-device';
-import { createManyItem, createOneItem, deleteOneItem, readManyItem, updateOneItem } from "../../data/services/srvc-item";
-import { createManyItemType, createOneItemType, deleteOneItemType, readManyItemType, updateOneItemType } from '../../data/services/srvc-itemType';
-import { createManyMessagingPolicy, createOneMessagingPolicy, deleteOneMessagingPolicy, readManyMessagingPolicy, updateOneMessagingPolicy } from '../../data/services/srvc-messagingPolicy';
-import { createManyTransaction, createOneTransaction, deleteOneTransaction, readManyTransaction, updateOneTransaction } from '../../data/services/srvc-transaction';
+import { createManyDevice, createOneDevice, deleteManyDevice, deleteOneDevice, readManyDevice, readOneDevice, updateManyDevice, updateOneDevice } from '../../data/services/srvc-device';
+import { createManyItem, createOneItem, deleteManyItem, deleteOneItem, readManyItem, readOneItem, updateManyItem, updateOneItem } from "../../data/services/srvc-item";
+import { createManyItemType, createOneItemType, deleteManyItemType, deleteOneItemType, readManyItemType, readOneItemType, updateManyItemType, updateOneItemType } from '../../data/services/srvc-itemType';
+import { createManyMessagingPolicy, createOneMessagingPolicy, deleteManyMessagingPolicy, deleteOneMessagingPolicy, readManyMessagingPolicy, readOneMessagingPolicy, updateManyMessagingPolicy, updateOneMessagingPolicy } from '../../data/services/srvc-messagingPolicy';
+import { createManyTransaction, createOneTransaction, deleteManyTransaction, deleteOneTransaction, readManyTransaction, readOneTransaction, updateManyTransaction, updateOneTransaction } from '../../data/services/srvc-transaction';
 import express, { NextFunction, Request, Response } from "express";
 
 import { mongo } from "../../data/prisma";
@@ -46,11 +49,7 @@ export async function ctrlCreateManyAction(req: Request, res: Response, next: Ne
 
 export async function ctrlReadAction(req: Request, res: Response, next: NextFunction) {
 	try {
-		let action = await mongo.action.findFirst({
-			where: {
-				id: req.params.actionId,
-			},
-		});
+		let action = await readOneAction(req.body);
 		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(action));
 		serverLogger.info("Action: " + JSON.stringify(action));
 		res.status(200).json({
@@ -97,7 +96,7 @@ export async function ctrlDeleteAction(req: Request, res: Response, next: NextFu
 
 export async function ctrlDeleteManyAction(req: Request, res: Response, next: NextFunction) {
 	try {
-		let action: any = await mongo.action.deleteMany(req.body);
+		let action: any = await deleteManyAction(req.body);
 		serverLogger.info(action.count + " Action Deleted Successfully: ");
 		res.status(200).json({
 			message: action.count + " Action Deleted Successfully: ",
@@ -127,7 +126,7 @@ export async function ctrlUpdateAction(req: Request, res: Response, next: NextFu
 
 export async function ctrlUpdateManyAction(req: Request, res: Response, next: NextFunction) {
 	try {
-		let action: any = await mongo.action.updateMany(req.body);
+		let action: any = await updateManyAction(req.body);
 		serverLogger.info(action.count + " Action Updated Successfully: ");
 		res.status(200).json({
 			message: action.count + " Action Updated Successfully: ",
@@ -164,11 +163,7 @@ export async function ctrlCreateManyCommunicationPolicy(req: Request, res: Respo
 
 export async function ctrlReadCommunicationPolicy(req: Request, res: Response, next: NextFunction) {
 	try {
-		let communicationPolicy = await mongo.communicationPolicy.findFirst({
-			where: {
-				id: req.params.communicationPolicyId,
-			},
-		});
+		let communicationPolicy = await readOneCommunicationPolicy(req.body);
 		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(communicationPolicy));
 		serverLogger.info("CommunicationPolicy: " + JSON.stringify(communicationPolicy));
 		res.status(200).json({
@@ -215,7 +210,7 @@ export async function ctrlDeleteCommunicationPolicy(req: Request, res: Response,
 
 export async function ctrlDeleteManyCommunicationPolicy(req: Request, res: Response, next: NextFunction) {
 	try {
-		let communicationPolicy: any = await mongo.communicationPolicy.deleteMany(req.body);
+		let communicationPolicy: any = await deleteManyCommunicationPolicy(req.body);
 		serverLogger.info(communicationPolicy.count + " CommunicationPolicies Deleted Successfully: ");
 		res.status(200).json({
 			message: communicationPolicy.count + " CommunicationPolicies Deleted Successfully: ",
@@ -245,7 +240,7 @@ export async function ctrlUpdateCommunicationPolicy(req: Request, res: Response,
 
 export async function ctrlUpdateManyCommunicationPolicy(req: Request, res: Response, next: NextFunction) {
 	try {
-		let communicationPolicy: any = await mongo.communicationPolicy.updateMany(req.body);
+		let communicationPolicy: any = await updateManyCommunicationPolicy(req.body);
 		serverLogger.info(communicationPolicy.count + " CommunicationPolicies Updated Successfully: ");
 		res.status(200).json({
 			message: communicationPolicy.count + " CommunicationPolicies Updated Successfully: ",
@@ -288,11 +283,7 @@ export async function ctrlCreateManyDevice(req: Request, res: Response, next: Ne
 
 export async function ctrlReadDevice(req: Request, res: Response, next: NextFunction) {
 	try {
-		let device = await mongo.device.findFirst({
-			where: {
-				id: req.params.deviceId,
-			},
-		});
+		let device = await readOneDevice(req.body);
 		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(device));
 		serverLogger.info("Device: " + JSON.stringify(device));
 		res.status(200).json({
@@ -339,7 +330,7 @@ export async function ctrlDeleteDevice(req: Request, res: Response, next: NextFu
 
 export async function ctrlDeleteManyDevice(req: Request, res: Response, next: NextFunction) {
 	try {
-		let device: any = await mongo.device.deleteMany(req.body);
+		let device: any = await deleteManyDevice(req.body);
 		serverLogger.info(device.count + " Device Deleted Successfully: ");
 		res.status(200).json({
 			message: device.count + " Device Deleted Successfully: ",
@@ -369,7 +360,7 @@ export async function ctrlUpdateDevice(req: Request, res: Response, next: NextFu
 
 export async function ctrlUpdateManyDevice(req: Request, res: Response, next: NextFunction) {
 	try {
-		let device: any = await mongo.device.updateMany(req.body);
+		let device: any = await updateManyDevice(req.body);
 		serverLogger.info(device.count + " Device Updated Successfully: ");
 		res.status(200).json({
 			message: device.count + " Device Updated Successfully: ",
@@ -412,11 +403,7 @@ export async function ctrlCreateManyItem(req: Request, res: Response, next: Next
 
 export async function ctrlReadItem(req: Request, res: Response, next: NextFunction) {
 	try {
-		let item = await mongo.item.findFirst({
-			where: {
-				id: req.params.itemId,
-			},
-		});
+		let item = await readOneItem(req.body);
 		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(item));
 		serverLogger.info("Item: " + JSON.stringify(item));
 		res.status(200).json({
@@ -463,7 +450,7 @@ export async function ctrlDeleteItem(req: Request, res: Response, next: NextFunc
 
 export async function ctrlDeleteManyItem(req: Request, res: Response, next: NextFunction) {
 	try {
-		let item: any = await mongo.item.deleteMany(req.body);
+		let item: any = await deleteManyItem(req.body);
 		serverLogger.info(item.count + " Item Deleted Successfully: ");
 		res.status(200).json({
 			message: item.count + " Item Deleted Successfully: ",
@@ -493,7 +480,7 @@ export async function ctrlUpdateItem(req: Request, res: Response, next: NextFunc
 
 export async function ctrlUpdateManyItem(req: Request, res: Response, next: NextFunction) {
 	try {
-		let item: any = await mongo.item.updateMany(req.body);
+		let item: any = await updateManyItem(req.body);
 		serverLogger.info(item.count + " Item Updated Successfully: ");
 		res.status(200).json({
 			message: item.count + " Item Updated Successfully: ",
@@ -536,11 +523,7 @@ export async function ctrlCreateManyItemType(req: Request, res: Response, next: 
 
 export async function ctrlReadItemType(req: Request, res: Response, next: NextFunction) {
 	try {
-		let itemType = await mongo.itemType.findFirst({
-			where: {
-				id: req.params.itemTypeId,
-			},
-		});
+		let itemType = await readOneItemType(req.body);
 		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemType));
 		serverLogger.info("ItemType: " + JSON.stringify(itemType));
 		res.status(200).json({
@@ -587,7 +570,7 @@ export async function ctrlDeleteItemType(req: Request, res: Response, next: Next
 
 export async function ctrlDeleteManyItemType(req: Request, res: Response, next: NextFunction) {
 	try {
-		let itemType: any = await mongo.itemType.deleteMany(req.body);
+		let itemType: any = await deleteManyItemType(req.body);
 		serverLogger.info(itemType.count + " ItemType Deleted Successfully: ");
 		res.status(200).json({
 			message: itemType.count + " ItemType Deleted Successfully: ",
@@ -617,7 +600,7 @@ export async function ctrlUpdateItemType(req: Request, res: Response, next: Next
 
 export async function ctrlUpdateManyItemType(req: Request, res: Response, next: NextFunction) {
 	try {
-		let itemType: any = await mongo.itemType.updateMany(req.body);
+		let itemType: any = await updateManyItemType(req.body);
 		serverLogger.info(itemType.count + " ItemType Updated Successfully: ");
 		res.status(200).json({
 			message: itemType.count + " ItemType Updated Successfully: ",
@@ -660,11 +643,7 @@ export async function ctrlCreateManyMessagingPolicy(req: Request, res: Response,
 
 export async function ctrlReadMessagingPolicy(req: Request, res: Response, next: NextFunction) {
 	try {
-		let messagingPolicy = await mongo.messagingPolicy.findFirst({
-			where: {
-				id: req.params.messagingPolicyId,
-			},
-		});
+		let messagingPolicy = await readOneMessagingPolicy(req.body);
 		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(messagingPolicy));
 		serverLogger.info("MessagingPolicy: " + JSON.stringify(messagingPolicy));
 		res.status(200).json({
@@ -711,7 +690,7 @@ export async function ctrlDeleteMessagingPolicy(req: Request, res: Response, nex
 
 export async function ctrlDeleteManyMessagingPolicy(req: Request, res: Response, next: NextFunction) {
 	try {
-		let messagingPolicy: any = await mongo.messagingPolicy.deleteMany(req.body);
+		let messagingPolicy: any = await deleteManyMessagingPolicy(req.body);
 		serverLogger.info(messagingPolicy.count + " MessagingPolicy Deleted Successfully: ");
 		res.status(200).json({
 			message: messagingPolicy.count + " MessagingPolicy Deleted Successfully: ",
@@ -741,7 +720,7 @@ export async function ctrlUpdateMessagingPolicy(req: Request, res: Response, nex
 
 export async function ctrlUpdateManyMessagingPolicy(req: Request, res: Response, next: NextFunction) {
 	try {
-		let messagingPolicy: any = await mongo.messagingPolicy.updateMany(req.body);
+		let messagingPolicy: any = await updateManyMessagingPolicy(req.body);
 		serverLogger.info(messagingPolicy.count + " MessagingPolicy Updated Successfully: ");
 		res.status(200).json({
 			message: messagingPolicy.count + " MessagingPolicy Updated Successfully: ",
@@ -784,11 +763,7 @@ export async function ctrlCreateManyTransaction(req: Request, res: Response, nex
 
 export async function ctrlReadTransaction(req: Request, res: Response, next: NextFunction) {
 	try {
-		let transaction = await mongo.transaction.findFirst({
-			where: {
-				id: req.params.actionId,
-			},
-		});
+		let transaction = await readOneTransaction(req.body);
 		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(transaction));
 		serverLogger.info("Transaction: " + JSON.stringify(transaction));
 		res.status(200).json({
@@ -835,7 +810,7 @@ export async function ctrlDeleteTransaction(req: Request, res: Response, next: N
 
 export async function ctrlDeleteManyTransaction(req: Request, res: Response, next: NextFunction) {
 	try {
-		let transaction: any = await mongo.transaction.deleteMany(req.body);
+		let transaction: any = await deleteManyTransaction(req.body);
 		serverLogger.info(transaction.count + " Transaction Deleted Successfully: ");
 		res.status(200).json({
 			message: transaction.count + " Transaction Deleted Successfully: ",
@@ -865,7 +840,7 @@ export async function ctrlUpdateTransaction(req: Request, res: Response, next: N
 
 export async function ctrlUpdateManyTransaction(req: Request, res: Response, next: NextFunction) {
 	try {
-		let transaction: any = await mongo.transaction.updateMany(req.body);
+		let transaction: any = await updateManyTransaction(req.body);
 		serverLogger.info(transaction.count + " Transaction Updated Successfully: ");
 		res.status(200).json({
 			message: transaction.count + " Transaction Updated Successfully: ",

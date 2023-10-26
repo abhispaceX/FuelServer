@@ -7,7 +7,7 @@ const MQTTRouter = express.Router();
 
 const router = express.Router();
 
-router.use('/ocpp', OCPPRouter);
+//router.use('/ocpp', OCPPRouter);
 router.use('/iot', MQTTRouter);
 router.use('/ws', WSRouter);
 router.use('/:protocolName', HTTPRouter)

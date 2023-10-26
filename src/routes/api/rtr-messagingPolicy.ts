@@ -1,5 +1,5 @@
 import { createManyMessagingPolicy, createOneMessagingPolicy, deleteOneMessagingPolicy, readManyMessagingPolicy, updateOneMessagingPolicy } from '../../data/services/srvc-messagingPolicy';
-import { ctrlCreateManyMessagingPolicy, ctrlCreateMessagingPolicy, ctrlDeleteManyMessagingPolicy, ctrlDeleteMessagingPolicy, ctrlReadManyMessagingPolicy, ctrlReadMessagingPolicy, ctrlUpdateManyMessagingPolicy, ctrlUpdateMessagingPolicy } from '../../controllers/api/ctrl-monog';
+import { ctrlCreateManyMessagingPolicy, ctrlCreateMessagingPolicy, ctrlDeleteManyMessagingPolicy, ctrlDeleteMessagingPolicy, ctrlReadManyMessagingPolicy, ctrlReadMessagingPolicy, ctrlUpdateManyMessagingPolicy, ctrlUpdateMessagingPolicy } from '../../controllers/api/ctrl-mongo';
 import express, { NextFunction, Request, Response } from 'express';
 
 import { cacheMiddleware } from '../../middleware/caching/mw-cache';

@@ -5,9 +5,9 @@
         const char* ssid = "123";
         const char* password = "123";
         const char* mqtt_server = "aws-iot-endpoint.amazonaws.com";
-        const char* thingGroup = "HelloWorldGroup1";
-        const char* thingType = "HelloWorldGroup1";
-        const char* thingId = "123ABC";
+        const char* thingGroup = "HelloWorldGroup123";
+        const char* thingType = "HelloWorldGroup123";
+        const char* thingId = "123ABCF";
         
         // Root CA, Client Certificate, and Client Private Key
         const char* rootCACertificate = "-----BEGIN CERTIFICATE-----

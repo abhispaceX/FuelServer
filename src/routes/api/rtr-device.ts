@@ -8,7 +8,7 @@ import {
 	ctrlReadManyDevice,
 	ctrlUpdateDevice,
 	ctrlUpdateManyDevice,
-} from "../../controllers/api/ctrl-monog";
+} from "../../controllers/api/ctrl-mongo";
 import express, { NextFunction, Request, Response } from "express";
 
 import { cacheMiddleware } from "../../middleware/caching/mw-cache";

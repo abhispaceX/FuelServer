@@ -19,31 +19,25 @@ import express, { NextFunction, Request, Response } from "express";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-export async function ctrlCreateAction(req: Request, res: Response, next: NextFunction) {
+export async function ctrlCreateAction(req: Request, res: Response, next: NextFunction): Promise<Object> {
 	try {
 		let action = await createOneAction(req.body);
-		serverLogger.info("Action Successfully Generated:" + action.id);
-		res.status(200).json({
-			message: "Action Successfully Generated",
-			data: action,
-		});
+		serverLogger.info("Action Successfully Generated: " + action.id);
+		return action;
 	} catch (err) {
 		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err
 	}
 }
 
 export async function ctrlCreateManyAction(req: Request, res: Response, next: NextFunction) {
 	try {
-		let action = await createManyAction(req.body);
-		serverLogger.info("Action Successfully Generated:" + action);
-		res.status(200).json({
-			message: "Action Successfully Generated",
-			data: action,
-		});
+		let actions = await createManyAction(req.body);
+		serverLogger.info(actions.length + " Action Successfully Generated");
+		return actions;
 	} catch (err) {
 		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		throw err
 	}
 }
 
@@ -51,15 +45,11 @@ export async function ctrlReadAction(req: Request, res: Response, next: NextFunc
 	try {
 		let action = await readOneAction(req.body);
 		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(action));
-		serverLogger.info("Action: " + JSON.stringify(action));
-		res.status(200).json({
-			message: "Action Read Successfully",
-			cache: false,
-			data: action,
-		});
+		serverLogger.info("Action Read Operation Successfully Read: " + action?.id);
+		return action;
 	} catch (err) {
 		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err
 	}
 }
 

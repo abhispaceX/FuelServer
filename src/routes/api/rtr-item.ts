@@ -1,6 +1,6 @@
 import { createManyItem, createOneItem, deleteOneItem, readManyItem, updateOneItem } from "../../data/services/srvc-item";
 import { createOneItemType, readManyItemType } from "../../data/services/srvc-itemType";
-import { ctrlCreateItem, ctrlCreateManyItem, ctrlDeleteItem, ctrlDeleteManyItem, ctrlReadItem, ctrlReadManyItem, ctrlUpdateItem, ctrlUpdateManyItem } from "../../controllers/api/ctrl-monog";
+import { ctrlCreateItem, ctrlCreateManyItem, ctrlDeleteItem, ctrlDeleteManyItem, ctrlReadItem, ctrlReadManyItem, ctrlUpdateItem, ctrlUpdateManyItem } from "../../controllers/api/ctrl-mongo";
 import express, { NextFunction, Request, Response } from "express";
 
 import { cacheMiddleware } from "../../middleware/caching/mw-cache";

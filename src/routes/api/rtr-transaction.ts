@@ -1,4 +1,4 @@
-import { createTransaction, deleteTransaction, readTransaction, updateTransaction } from '../../data/services/srvc-transaction';
+import { createTransaction, deleteTransaction, readManyTransaction, updateOneTransaction } from '../../data/services/srvc-transaction';
 import express, { NextFunction, Request, Response } from 'express';
 
 import { cacheMiddleware } from '../../middleware/caching/mw-cache';
@@ -22,7 +22,7 @@ router.post('/create', async (req: Request, res: Response, next: NextFunction) =
 
 router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let transaction = await readTransaction(req.body);
+		let transaction = await readManyTransaction(req.body);
 		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(transaction), 60);
 		serverLogger.info("Transaction Read Successfully");
 		res.status(200).json({ message: "Transaction Read Successfully", cache: false, data: transaction });
@@ -50,7 +50,7 @@ router.get("/read/one/:transactionId", cacheMiddleware(), async (req: Request, r
 
 router.post("/update/one/:transactionId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let transaction: any = await updateTransaction(req.body)
+		let transaction: any = await updateOneTransaction(req.body)
 		serverLogger.info("Transaction Deleted Successfully: " + transaction.id);
 		res.status(200).json({ message: "Transaction Updated Successfully: " + transaction.id, cache: false, data: transaction });
 	} catch (err) {

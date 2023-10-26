@@ -1,4 +1,4 @@
-import { createMessagingPolicy, deleteMessagingPolicy, readMessagingPolicy, updateMessagingPolicy } from '../../data/services/srvc-messagingPolicy';
+import { createOneMessagingPolicy, deleteOneMessagingPolicy, readAllMessagingPolicy, updateMessagingPolicy } from '../../data/services/srvc-messagingPolicy';
 import express, { NextFunction, Request, Response } from 'express';
 
 import { cacheMiddleware } from '../../middleware/caching/mw-cache';
@@ -9,7 +9,7 @@ const router = express.Router();
 
 router.post('/create', async (req: Request, res: Response, next: NextFunction) => {
     try {
-        let messagingPolicy = await createMessagingPolicy(req.body);
+        let messagingPolicy = await createOneMessagingPolicy(req.body);
         serverLogger.info('MessagingPolicy Successfully Generated:' + messagingPolicy.id);
         res.status(200).json({message:'MessagingPolicy Successfully Generated', data: messagingPolicy})
     }
@@ -22,7 +22,7 @@ router.post('/create', async (req: Request, res: Response, next: NextFunction) =
 
 router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let messagingPolicy = await readMessagingPolicy(req.body);
+		let messagingPolicy = await readAllMessagingPolicy(req.body);
 		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(messagingPolicy), 60);
 		serverLogger.info("MessagingPolicy Read Successfully");
 		res.status(200).json({ message: "MessagingPolicy Read Successfully", cache: false, data: messagingPolicy });
@@ -61,7 +61,7 @@ router.post("/update/one/:messagingPolicyId", async (req: Request, res: Response
 
 router.post("/delete/one/:messagingPolicyId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let messagingPolicy: any = await deleteMessagingPolicy(req.body)
+		let messagingPolicy: any = await deleteOneMessagingPolicy(req.body)
 		serverLogger.info("MessagingPolicy Deleted Successfully: " + messagingPolicy.id);
 		res.status(200).json({ message: "MessagingPolicy Deleted Successfully: " + messagingPolicy.id, cache: false, data: messagingPolicy });
 	} catch (err) {

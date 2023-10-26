@@ -1,11 +1,11 @@
-import { createItem, deleteItem, readItem, updateItem } from "../../data/services/srvc-item";
-import { createItemType, readItemType } from "../../data/services/srvc-itemType";
+import { createOneItem, deleteOneItem, readAllItem, updateItem } from "../../data/services/srvc-item";
+import { createOneItemType, readAllItemType } from "../../data/services/srvc-itemType";
 import express, { NextFunction, Request, Response } from "express";
 
 import { cacheMiddleware } from "../../middleware/caching/mw-cache";
 import { logger } from "wavefuel-utils";
 import { mongo } from "../../data/prisma";
-import { readCommunicationPolicy } from "../../data/services/srvc-communicationPolicy";
+import { readAllCommunicationPolicy } from "../../data/services/srvc-communicationPolicy";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
@@ -21,7 +21,7 @@ router.post("/create", async (req: Request, res: Response, next: NextFunction) =
 		let modItemCreate = req.body;
 		modItemCreate.itemType = { id: itemType.id };
 		modItemCreate.communicationPolicy = { id: communicationPolicy.id };
-		let item = await createItem(modItemCreate);
+		let item = await createOneItem(modItemCreate);
 		serverLogger.info("Item Created Successfully: " + item.id);
 		res.status(200).json({ message: "Item Created Successfully: " + item.id, cache: false, data: item });
 	} catch (err) {
@@ -32,7 +32,7 @@ router.post("/create", async (req: Request, res: Response, next: NextFunction) =
 
 router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let item = await readItem(req.body);
+		let item = await readAllItem(req.body);
 		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(item), 60);
 		serverLogger.info("Items Read Successfully");
 		res.status(200).json({ message: "Items Read Successfully", cache: false, data: item });
@@ -71,7 +71,7 @@ router.post("/update/one/:itemId", async (req: Request, res: Response, next: Nex
 
 router.post("/delete/one/:itemId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let item: any = await deleteItem(req.body)
+		let item: any = await deleteOneItem(req.body)
 		serverLogger.info("Item Deleted Successfully: " + item.id);
 		res.status(200).json({ message: "Item Deleted Successfully: " + item.id, cache: false, data: item });
 	} catch (err) {

@@ -1,4 +1,4 @@
-import { createDevice, deleteDevice, readDevice, updateDevice } from '../../data/services/srvc-device';
+import { createDevice, deleteDevice, readManyDevice, updateOneDevice } from '../../data/services/srvc-device';
 import express, { NextFunction, Request, Response } from 'express';
 
 import { cacheMiddleware } from '../../middleware/caching/mw-cache';
@@ -25,7 +25,7 @@ router.post("/create", async (req: Request, res: Response, next: NextFunction) =
 
 router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let device = await readDevice(req.body);
+		let device = await readManyDevice(req.body);
 		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(device), 60);
 		serverLogger.info("Devices Read Successfully");
 		res.status(200).json({ message: "Devices Read Successfully", cache: false, data: device });
@@ -53,7 +53,7 @@ router.get("/read/one/:deviceId", cacheMiddleware(), async (req: Request, res: R
 
 router.post("/update/one/:deviceId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let device: any = await updateDevice(req.body)
+		let device: any = await mongo.device.update({where: {id: req.params.deviceId}, data: {...req.body}});
 		serverLogger.info("Device Deleted Successfully: " + device.id);
 		res.status(200).json({ message: "Device Updated Successfully: " + device.id, cache: false, data: device });
 	} catch (err) {

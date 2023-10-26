@@ -11,36 +11,128 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 router.post("/create", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlCreateItem(req, res, next);
+	try {
+		let item = await ctrlCreateItem(req.body);
+		res.status(200).json({
+			message: "Item Successfully Generated",
+			data: item,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
 });
 
 router.post("/create/many", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlCreateManyItem(req, res, next);
+	try {
+		let item = await ctrlCreateManyItem(req.body);
+		res.status(200).json({
+			message: "Items Successfully Generated",
+			data: item,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
 });
 
 router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
-	ctrlReadManyItem(req, res, next);
+	try {
+		let items = await ctrlReadManyItem(req.body);
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items));
+		res.status(200).json({
+			message: "Items Read Successfully",
+			cache: false,
+			data: items,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.get("/read/one/:itemId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
-	ctrlReadItem(req, res, next);
+	try {
+		let readInput = {
+			item: {
+				where: { id: req.params.itemId },
+			}
+		};
+		let item = await ctrlReadItem(readInput);
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(item));
+		res.status(200).json({
+			message: "Item Read Successfully",
+			cache: false,
+			data: item,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.post("/update/one/:itemId", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlUpdateItem(req, res, next);
+	try {
+		req.body.item.where = {
+			id: req.params.itemId,
+		};
+		let item = await ctrlUpdateItem(req.body);
+		res.status(200).json({
+			message: "Item Updated Successfully",
+			cache: false,
+			data: item,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
-router.post("/delete/one/:itemId", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlDeleteItem(req, res, next);
+router.get("/delete/one/:itemId", async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let deleteInput = {
+			item: {
+				where: { id: req.params.itemId },
+			}
+		};
+		let item = await ctrlDeleteItem(deleteInput);
+		res.status(200).json({
+			message: "Item Deleted Successfully",
+			cache: false,
+			data: item,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.post("/update/many", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlUpdateManyItem(req, res, next);
+	try {
+		let item = await ctrlUpdateManyItem(req.body);
+		res.status(200).json({
+			message: "Items Updated Successfully",
+			cache: false,
+			data: item,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.post("/delete/many", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlDeleteManyItem(req, res, next);
+	try {
+		let item = await ctrlDeleteManyItem(req.body);
+		res.status(200).json({
+			message: "Items Deleted Successfully",
+			cache: false,
+			data: item,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
-
 
 export default router;

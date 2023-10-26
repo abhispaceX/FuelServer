@@ -9,35 +9,128 @@ import { serverLogger } from '../../middleware/logger/serverLogger';
 
 const router = express.Router();
 router.post("/create", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlCreateItemType(req, res, next);
+	try {
+		let itemType = await ctrlCreateItemType(req.body);
+		res.status(200).json({
+			message: "ItemType Successfully Generated",
+			data: itemType,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
 });
 
 router.post("/create/many", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlCreateManyItemType(req, res, next);
+	try {
+		let itemType = await ctrlCreateManyItemType(req.body);
+		res.status(200).json({
+			message: "ItemTypes Successfully Generated",
+			data: itemType,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
 });
 
 router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
-	ctrlReadManyItemType(req, res, next);
+	try {
+		let itemTypes = await ctrlReadManyItemType(req.body);
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemTypes));
+		res.status(200).json({
+			message: "ItemTypes Read Successfully",
+			cache: false,
+			data: itemTypes,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.get("/read/one/:itemTypeId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
-	ctrlReadItemType(req, res, next);
+	try {
+		let readInput = {
+			itemType: {
+				where: { id: req.params.itemTypeId },
+			}
+		};
+		let itemType = await ctrlReadItemType(readInput);
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemType));
+		res.status(200).json({
+			message: "ItemType Read Successfully",
+			cache: false,
+			data: itemType,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.post("/update/one/:itemTypeId", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlUpdateItemType(req, res, next);
+	try {
+		req.body.itemType.where = {
+			id: req.params.itemTypeId,
+		};
+		let itemType = await ctrlUpdateItemType(req.body);
+		res.status(200).json({
+			message: "ItemType Updated Successfully",
+			cache: false,
+			data: itemType,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
-router.post("/delete/one/:itemTypeId", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlDeleteItemType(req, res, next);
+router.get("/delete/one/:itemTypeId", async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let deleteInput = {
+			itemType: {
+				where: { id: req.params.itemTypeId },
+			}
+		};
+		let itemType = await ctrlDeleteItemType(deleteInput);
+		res.status(200).json({
+			message: "ItemType Deleted Successfully",
+			cache: false,
+			data: itemType,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.post("/update/many", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlUpdateManyItemType(req, res, next);
+	try {
+		let itemType = await ctrlUpdateManyItemType(req.body);
+		res.status(200).json({
+			message: "ItemTypes Updated Successfully",
+			cache: false,
+			data: itemType,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.post("/delete/many", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlDeleteManyItemType(req, res, next);
+	try {
+		let itemType = await ctrlDeleteManyItemType(req.body);
+		res.status(200).json({
+			message: "ItemTypes Deleted Successfully",
+			cache: false,
+			data: itemType,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
-export default router
+export default router;

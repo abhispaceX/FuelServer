@@ -25,35 +25,128 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 const router = express.Router();
 
 router.post("/create", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlCreateCommunicationPolicy(req, res, next);
+	try {
+		let communicationPolicy = await ctrlCreateCommunicationPolicy(req.body);
+		res.status(200).json({
+			message: "CommunicationPolicy Successfully Generated",
+			data: communicationPolicy,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
 });
 
 router.post("/create/many", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlCreateManyCommunicationPolicy(req, res, next);
+	try {
+		let communicationPolicy = await ctrlCreateManyCommunicationPolicy(req.body);
+		res.status(200).json({
+			message: "CommunicationPolicies Successfully Generated",
+			data: communicationPolicy,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
 });
 
 router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
-	ctrlReadManyCommunicationPolicy(req, res, next);
+	try {
+		let communicationPolicys = await ctrlReadManyCommunicationPolicy(req.body);
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(communicationPolicys));
+		res.status(200).json({
+			message: "CommunicationPolicies Read Successfully",
+			cache: false,
+			data: communicationPolicys,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.get("/read/one/:communicationPolicyId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
-	ctrlReadCommunicationPolicy(req, res, next);
+	try {
+		let readInput = {
+			communicationPolicy: {
+				where: { id: req.params.communicationPolicyId },
+			}
+		};
+		let communicationPolicy = await ctrlReadCommunicationPolicy(readInput);
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(communicationPolicy));
+		res.status(200).json({
+			message: "CommunicationPolicy Read Successfully",
+			cache: false,
+			data: communicationPolicy,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.post("/update/one/:communicationPolicyId", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlUpdateCommunicationPolicy(req, res, next);
+	try {
+		req.body.communicationPolicy.where = {
+			id: req.params.communicationPolicyId,
+		};
+		let communicationPolicy = await ctrlUpdateCommunicationPolicy(req.body);
+		res.status(200).json({
+			message: "CommunicationPolicy Updated Successfully",
+			cache: false,
+			data: communicationPolicy,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
-router.post("/delete/one/:communicationPolicyId", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlDeleteCommunicationPolicy(req, res, next);
+router.get("/delete/one/:communicationPolicyId", async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let deleteInput = {
+			communicationPolicy: {
+				where: { id: req.params.communicationPolicyId },
+			}
+		};
+		let communicationPolicy = await ctrlDeleteCommunicationPolicy(deleteInput);
+		res.status(200).json({
+			message: "CommunicationPolicy Deleted Successfully",
+			cache: false,
+			data: communicationPolicy,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.post("/update/many", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlUpdateManyCommunicationPolicy(req, res, next);
+	try {
+		let communicationPolicy = await ctrlUpdateManyCommunicationPolicy(req.body);
+		res.status(200).json({
+			message: "CommunicationPolicies Updated Successfully",
+			cache: false,
+			data: communicationPolicy,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.post("/delete/many", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlDeleteManyCommunicationPolicy(req, res, next);
+	try {
+		let communicationPolicy = await ctrlDeleteManyCommunicationPolicy(req.body);
+		res.status(200).json({
+			message: "CommunicationPolicies Deleted Successfully",
+			cache: false,
+			data: communicationPolicy,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 export default router;

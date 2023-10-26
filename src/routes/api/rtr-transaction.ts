@@ -14,35 +14,128 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 router.post("/create", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlCreateTransaction(req, res, next);
+	try {
+		let transaction = await ctrlCreateTransaction(req.body);
+		res.status(200).json({
+			message: "Transaction Successfully Generated",
+			data: transaction,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
 });
 
 router.post("/create/many", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlCreateManyTransaction(req, res, next);
+	try {
+		let transaction = await ctrlCreateManyTransaction(req.body);
+		res.status(200).json({
+			message: "Transactions Successfully Generated",
+			data: transaction,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
 });
 
 router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
-	ctrlReadManyTransaction(req, res, next);
+	try {
+		let actions = await ctrlReadManyTransaction(req.body);
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions));
+		res.status(200).json({
+			message: "Transactions Read Successfully",
+			cache: false,
+			data: actions,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
-router.get("/read/one/:transactionId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
-	ctrlReadTransaction(req, res, next);
+router.get("/read/one/:actionId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let readInput = {
+			transaction: {
+				where: { id: req.params.actionId },
+			}
+		};
+		let transaction = await ctrlReadTransaction(readInput);
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(transaction));
+		res.status(200).json({
+			message: "Transaction Read Successfully",
+			cache: false,
+			data: transaction,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
-router.post("/update/one/:transactionId", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlUpdateTransaction(req, res, next);
+router.post("/update/one/:actionId", async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		req.body.transaction.where = {
+			id: req.params.actionId,
+		};
+		let transaction = await ctrlUpdateTransaction(req.body);
+		res.status(200).json({
+			message: "Transaction Updated Successfully",
+			cache: false,
+			data: transaction,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
-router.post("/delete/one/:transactionId", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlDeleteTransaction(req, res, next);
+router.get("/delete/one/:actionId", async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let deleteInput = {
+			transaction: {
+				where: { id: req.params.actionId },
+			}
+		};
+		let transaction = await ctrlDeleteTransaction(deleteInput);
+		res.status(200).json({
+			message: "Transaction Deleted Successfully",
+			cache: false,
+			data: transaction,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.post("/update/many", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlUpdateManyTransaction(req, res, next);
+	try {
+		let transaction = await ctrlUpdateManyTransaction(req.body);
+		res.status(200).json({
+			message: "Transactions Updated Successfully",
+			cache: false,
+			data: transaction,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 router.post("/delete/many", async (req: Request, res: Response, next: NextFunction) => {
-	ctrlDeleteManyTransaction(req, res, next);
+	try {
+		let transaction = await ctrlDeleteManyTransaction(req.body);
+		res.status(200).json({
+			message: "Transactions Deleted Successfully",
+			cache: false,
+			data: transaction,
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null, cache: false });
+	}
 });
 
 export default router;

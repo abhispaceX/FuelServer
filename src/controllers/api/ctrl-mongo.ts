@@ -207,9 +207,9 @@ export async function ctrlCreateCommunicationPolicy(data: CreateOneCommunication
 
 export async function ctrlCreateManyCommunicationPolicy(data: CreateOneCommunicationPolicy[]) {
 	try {
-		let communicationPolicys = await createManyCommunicationPolicy(data);
-		serverLogger.info(communicationPolicys.length + " CommunicationPolicys Successfully Generated");
-		return communicationPolicys;
+		let communicationPolicies = await createManyCommunicationPolicy(data);
+		serverLogger.info(communicationPolicies.length + " CommunicationPolicies Successfully Generated");
+		return communicationPolicies;
 	} catch (err) {
 		throw err;
 	}
@@ -227,9 +227,9 @@ export async function ctrlReadCommunicationPolicy(data: ReadOneCommunicationPoli
 
 export async function ctrlReadManyCommunicationPolicy(data: ReadManyCommunicationPolicy) {
 	try {
-		let communicationPolicys = await readManyCommunicationPolicy(data);
-		serverLogger.info(communicationPolicys.length + " CommunicationPolicys Successfully Retrieved");
-		return communicationPolicys;
+		let communicationPolicies = await readManyCommunicationPolicy(data);
+		serverLogger.info(communicationPolicies.length + " CommunicationPolicies Successfully Retrieved");
+		return communicationPolicies;
 	} catch (err) {
 		throw err;
 	}
@@ -247,9 +247,9 @@ export async function ctrlDeleteCommunicationPolicy(data: DeleteOneCommunication
 
 export async function ctrlDeleteManyCommunicationPolicy(data: DeleteOneCommunicationPolicy[]) {
 	try {
-		let communicationPolicys: any = await deleteManyCommunicationPolicy(data);
-		serverLogger.info(communicationPolicys.count + " CommunicationPolicys Deleted Successfully: ");
-		return communicationPolicys;
+		let communicationPolicies: any = await deleteManyCommunicationPolicy(data);
+		serverLogger.info(communicationPolicies.count + " CommunicationPolicies Deleted Successfully: ");
+		return communicationPolicies;
 	} catch (err) {
 		throw err;
 	}
@@ -267,9 +267,9 @@ export async function ctrlUpdateCommunicationPolicy(data: UpdateOneCommunication
 
 export async function ctrlUpdateManyCommunicationPolicy(data: UpdateManyCommunicationPolicy) {
 	try {
-		let communicationPolicys = await updateManyCommunicationPolicy(data);
-		serverLogger.info(communicationPolicys.count + " CommunicationPolicys Updated Successfully: ");
-		return communicationPolicys;
+		let communicationPolicies = await updateManyCommunicationPolicy(data);
+		serverLogger.info(communicationPolicies.count + " CommunicationPolicies Updated Successfully: ");
+		return communicationPolicies;
 	} catch (err) {
 		throw err;
 	}
@@ -527,9 +527,9 @@ export async function ctrlCreateMessagingPolicy(data: CreateOneMessagingPolicy):
 
 export async function ctrlCreateManyMessagingPolicy(data: CreateOneMessagingPolicy[]) {
 	try {
-		let messagingPolicys = await createManyMessagingPolicy(data);
-		serverLogger.info(messagingPolicys.length + " MessagingPolicys Successfully Generated");
-		return messagingPolicys;
+		let messagingPolicies = await createManyMessagingPolicy(data);
+		serverLogger.info(messagingPolicies.length + " MessagingPolicies Successfully Generated");
+		return messagingPolicies;
 	} catch (err) {
 		throw err;
 	}
@@ -547,9 +547,9 @@ export async function ctrlReadMessagingPolicy(data: ReadOneMessagingPolicy) {
 
 export async function ctrlReadManyMessagingPolicy(data: ReadManyMessagingPolicy) {
 	try {
-		let messagingPolicys = await readManyMessagingPolicy(data);
-		serverLogger.info(messagingPolicys.length + " MessagingPolicys Successfully Retrieved");
-		return messagingPolicys;
+		let messagingPolicies = await readManyMessagingPolicy(data);
+		serverLogger.info(messagingPolicies.length + " MessagingPolicies Successfully Retrieved");
+		return messagingPolicies;
 	} catch (err) {
 		throw err;
 	}
@@ -567,9 +567,9 @@ export async function ctrlDeleteMessagingPolicy(data: DeleteOneMessagingPolicy) 
 
 export async function ctrlDeleteManyMessagingPolicy(data: DeleteOneMessagingPolicy[]) {
 	try {
-		let messagingPolicys: any = await deleteManyMessagingPolicy(data);
-		serverLogger.info(messagingPolicys.count + " MessagingPolicys Deleted Successfully: ");
-		return messagingPolicys;
+		let messagingPolicies: any = await deleteManyMessagingPolicy(data);
+		serverLogger.info(messagingPolicies.count + " MessagingPolicies Deleted Successfully: ");
+		return messagingPolicies;
 	} catch (err) {
 		throw err;
 	}
@@ -587,9 +587,9 @@ export async function ctrlUpdateMessagingPolicy(data: UpdateOneMessagingPolicy) 
 
 export async function ctrlUpdateManyMessagingPolicy(data: UpdateManyMessagingPolicy) {
 	try {
-		let messagingPolicys = await updateManyMessagingPolicy(data);
-		serverLogger.info(messagingPolicys.count + " MessagingPolicys Updated Successfully: ");
-		return messagingPolicys;
+		let messagingPolicies = await updateManyMessagingPolicy(data);
+		serverLogger.info(messagingPolicies.count + " MessagingPolicies Updated Successfully: ");
+		return messagingPolicies;
 	} catch (err) {
 		throw err;
 	}

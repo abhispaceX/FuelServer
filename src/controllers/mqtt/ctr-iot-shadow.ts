@@ -1,164 +1,103 @@
-import { CreateThingCommand, CreateThingGroupCommand, CreateThingTypeCommand, IoTClient } from "@aws-sdk/client-iot";
-import { CreateThingGroupResponse, CreateThingResponse, CreateThingTypeResponse } from "aws-sdk/clients/iot";
+import { GetRetainedMessageCommand, GetThingShadowCommand, IoTDataPlaneClient, PublishCommand } from "@aws-sdk/client-iot-data-plane";
 import { Request, Response } from "express";
 
 import AWS from "aws-sdk";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-AWS.config.update({
-	region: "your-region", // Replace with your AWS region
-	accessKeyId: "your-access-key-id", // Replace with your Access Key ID
-	secretAccessKey: "your-secret-access-key", // Replace with your Secret Access Key
-});
-
-const iotClient = new IoTClient({});
-
-
-
 /**
- * @typedef {Object} CreateThingResponse
- * @property {string} thingArn - The Amazon Resource Name (ARN) of the newly created IoT Thing.
- * @property {string} thingName - The name of the newly created IoT Thing.
- */
-
-/**
- * Create a new IoT Thing in AWS IoT
+ * Fetch the shadow document for a given AWS IoT thing.
  *
- * @param {string} thingName - The name of the IoT Thing to create.
- * @param {string} thingTypeName - The name of the Thing Type to associate with the new Thing (Optional).
- * @param {Record<string, string>} attributes - Custom attributes to be added to the new Thing (Optional).
- * @returns {Promise<CreateThingResponse>} Returns a promise that resolves to an object containing the ARN and the name of the newly created Thing.
- * @throws {Error} Throws an error if the Thing creation fails.
+ * @param {string} thingName - The name of the IoT thing whose shadow you want to fetch.
+ * @returns {Promise<Record<string, any> | null>} - Returns the shadow document as a JavaScript object, or null if not found.
  */
-export async function createThing(
-	thingName: string,
-	thingTypeName?: string,
-	attributes?: Record<string, string>
-  ): Promise<CreateThingResponse> {
-	const iotClient = new IoTClient({}); // Provide options as necessary
-	const params = {
-	  thingName,
-	  thingTypeName,
-	  attributePayload: {
-		attributes: attributes || {}
-	  }
-	};
-  
+export const getThingShadow = async (thingName: string): Promise<Record<string, any> | null> => {
+	const iotDataPlaneClient = new IoTDataPlaneClient({}); // replace 'your-region' with your AWS region
+
+	const command = new GetThingShadowCommand({
+		thingName: thingName,
+	});
+
 	try {
-	  const { thingArn } = await iotClient.send(new CreateThingCommand(params));
-	  
-	  return {
-		thingArn: thingArn || '',
-		thingName
-	  };
+		const { payload } = await iotDataPlaneClient.send(command);
+
+		if (payload) {
+			// The payload is a DataView. Convert it to a string and then parse it as JSON.
+			const shadowDocument = JSON.parse(new TextDecoder().decode(payload));
+			console.log(`Successfully fetched shadow for thing: ${thingName}`);
+			return shadowDocument;
+		} else {
+			console.warn(`Shadow document for thing '${thingName}' not found or undefined.`);
+			return null;
+		}
 	} catch (error) {
-	  console.error(`An error occurred while creating the Thing: ${error.message}`);
-	  throw new Error(`Failed to create Thing: ${error.message}`);
+		console.error(`Error fetching shadow for thing '${thingName}':`, error);
+		throw new Error(`Unable to fetch thing shadow: ${error.message}`);
 	}
-  }
-
-
-/**
- * @typedef {Object} CreateThingTypeResponse
- * @property {string} thingTypeArn - The Amazon Resource Name (ARN) of the newly created IoT Thing Type.
- * @property {string} thingTypeName - The name of the newly created IoT Thing Type.
- */
+};
 
 /**
- * Create a new IoT Thing Type in AWS IoT
+ * Fetch a retained message for a given topic.
  *
- * @param {string} thingTypeName - The name of the IoT Thing Type to create.
- * @param {string} description - The description for the new Thing Type (Optional).
- * @param {Array<{Key: string, Value: string}>} tags - Tags to be added to the new Thing Type (Optional).
- * @param {Record<string, string>} attributes - Custom attributes to be added to the new Thing Type (Optional).
- * @returns {Promise<CreateThingTypeResponse>} Returns a promise that resolves to an object containing the ARN and the name of the newly created Thing Type.
- * @throws {Error} Throws an error if the Thing Type creation fails.
+ * @param {string} topic - The MQTT topic for which to fetch the retained message.
+ * @returns {Promise<Object | null>} - Returns the retained message as a string, or null if not found.
  */
-export async function createThingType(
-	thingTypeName: string,
-	description?: string,
-	tags?: Array<{ Key: string; Value: string }>,
-	attributes?: Record<string, string>
-  ): Promise<CreateThingTypeResponse> {
-	const iotClient = new IoTClient({}); // Provide options as necessary
-	const params = {
-	  thingTypeName,
-	  thingTypeProperties: {
-		thingTypeDescription: description,
-		searchableAttributes: attributes ? Object.keys(attributes) : []
-	  },
-	  tags: tags?.map((tag) => ({
-		Key: tag.Key,
-		Value: tag.Value,
-	  })),
-	};
-  
+export const getRetainedMessage = async (topic: string): Promise<Object | null> => {
+	const iotDataPlaneClient = new IoTDataPlaneClient({});
+
+	const command = new GetRetainedMessageCommand({ topic });
+
 	try {
-	  const { thingTypeArn } = await iotClient.send(new CreateThingTypeCommand(params));
-  
-	  return {
-		thingTypeArn: thingTypeArn || '',
-		thingTypeName,
-	  };
+		const retainedMessage = await iotDataPlaneClient.send(command);
+
+		if (retainedMessage) {
+			console.log(`Successfully fetched retained message for topic: ${topic}`);
+			return retainedMessage; // Assuming payload is a Buffer
+		} else {
+			console.warn(`No retained message found for topic '${topic}'.`);
+			return null;
+		}
 	} catch (error) {
-	  console.error(`An error occurred while creating the Thing Type: ${error.message}`);
-	  throw new Error(`Failed to create Thing Type: ${error.message}`);
+		console.error(`Error fetching retained message for topic '${topic}':`, error);
+		throw new Error(`Unable to fetch retained message: ${error.message}`);
 	}
-  }
-  
-  /**
-   * @typedef {Object} CreateThingGroupResponse
-   * @property {string} thingGroupArn - The Amazon Resource Name (ARN) of the newly created IoT Thing Group.
-   * @property {string} thingGroupName - The name of the newly created IoT Thing Group.
-   */
-  
-  /**
-   * Create a new IoT Thing Group in AWS IoT
-   *
-   * @param {string} thingGroupName - The name of the IoT Thing Group to create.
-   * @param {string} parentGroupName - The name of the parent Thing Group (Optional).
-   * @param {string} description - The description for the new Thing Group (Optional).
-   * @param {Array<{Key: string, Value: string}>} tags - Tags to be added to the new Thing Group (Optional).
-   * @param {Record<string, string>} attributes - Custom attributes to be added to the new Thing Group (Optional).
-   * @returns {Promise<CreateThingGroupResponse>} Returns a promise that resolves to an object containing the ARN and the name of the newly created Thing Group.
-   * @throws {Error} Throws an error if the Thing Group creation fails.
-   */
-  export async function createThingGroup(
-	thingGroupName: string,
-	parentGroupName?: string,
-	description?: string,
-	tags?: Array<{ Key: string; Value: string }>,
-	attributes?: Record<string, string>
-  ): Promise<CreateThingGroupResponse> {
-	const iotClient = new IoTClient({}); // Provide options as necessary
-	const params = {
-	  thingGroupName,
-	  parentGroupName,
-	  thingGroupProperties: {
-		thingGroupDescription: description,
-		attributePayload: {
-		  attributes: attributes || {},
-		},
-	  },
-	  tags: tags?.map((tag) => ({
-		Key: tag.Key,
-		Value: tag.Value,
-	  })),
-	};
-  
+};
+
+/**
+ * Publish a message to a specific MQTT topic.
+ *
+ * @param {string} topic - The MQTT topic to which to publish the message.
+ * @param {string} message - The message to publish.
+ * @param {object} options - Additional publish options.
+ * @returns {Promise<void>} - A Promise that resolves if the message was successfully published.
+ */
+export const publishMessage = async (
+	topic: string,
+	message: string,
+	options: {
+		qos?: number;
+		retain?: boolean;
+		userProperties?: string;
+		contentType?: string;
+		responseTopic?: string;
+		correlationData?: string;
+		messageExpiry?: number;
+	} = {}
+): Promise<void> => {
+	const iotDataPlaneClient = new IoTDataPlaneClient({}); // Replace 'your-region' with your AWS region
+
+	const command = new PublishCommand({
+		topic,
+		payload: Buffer.from(message),
+		...options,
+	});
+
 	try {
-	  const { thingGroupArn } = await iotClient.send(
-		new CreateThingGroupCommand(params)
-	  );
-  
-	  return {
-		thingGroupArn: thingGroupArn || "",
-		thingGroupName,
-	  };
+		await iotDataPlaneClient.send(command);
+		console.log(`Successfully published message to topic: ${topic}`);
 	} catch (error) {
-	  console.error(
-		`An error occurred while creating the Thing Group: ${error.message}`
-	  );
-	  throw new Error(`Failed to create Thing Group: ${error.message}`);
+		console.error(`Error publishing message to topic '${topic}':`, error);
+		throw new Error(`Unable to publish message: ${error.message}`);
 	}
-  }
+};
+
+

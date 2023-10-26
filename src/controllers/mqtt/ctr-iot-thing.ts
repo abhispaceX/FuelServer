@@ -34,8 +34,6 @@ import { DeleteCertificateResponse } from "aws-sdk/clients/dms";
 import { UpdateCertificateResponse } from "aws-sdk/clients/transfer";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-const iotClient = new IoTClient({});
-
 /**
  * Create a new IoT Thing in AWS IoT
  * @param {Object} params
@@ -384,10 +382,10 @@ export async function createDynamicThingGroup(params: {thingGroupName: string, q
 	try {
 	  // Call the CreateDynamicThingGroup API
 	  const { thingGroupArn } = await iotClient.send(new CreateDynamicThingGroupCommand(_params));
-	  console.log(`Successfully created dynamic thing group ${params.thingGroupName} with ARN ${thingGroupArn}`);
+	  serverLogger.info(`Successfully created dynamic thing group ${params.thingGroupName} with ARN ${thingGroupArn}`);
 	  return thingGroupArn || '';
 	} catch (error) {
-	  console.error(`An error occurred while creating the dynamic thing group: ${error.message}`);
+	  serverLogger.error(`An error occurred while creating the dynamic thing group: ${error.message}`);
 	  throw new Error(`Failed to create dynamic thing group: ${error.message}`);
 	}
   }
@@ -419,9 +417,9 @@ export async function updateDynamicThingGroup(params: {thingGroupName: string, q
 	try {
 	  // Call the UpdateDynamicThingGroup API
 	  await iotClient.send(new UpdateDynamicThingGroupCommand(_params));
-	  console.log(`Successfully updated dynamic thing group ${params.thingGroupName}`);
+	  serverLogger.info(`Successfully updated dynamic thing group ${params.thingGroupName}`);
 	} catch (error) {
-	  console.error(`An error occurred while updating the dynamic thing group: ${error.message}`);
+	  serverLogger.error(`An error occurred while updating the dynamic thing group: ${error.message}`);
 	  throw new Error(`Failed to update dynamic thing group: ${error.message}`);
 	}
   }
@@ -448,9 +446,9 @@ export async function deleteDynamicThingGroup(groupName: string, recursiveDelete
 	try {
 	  // Call the DeleteThingGroup API
 	  await iotClient.send(new DeleteThingGroupCommand(params));	
-	  console.log(`Successfully deleted dynamic thing group ${groupName}`);
+	  serverLogger.info(`Successfully deleted dynamic thing group ${groupName}`);
 	} catch (error) {
-	  console.error(`An error occurred while deleting the dynamic thing group: ${error.message}`);
+	  serverLogger.error(`An error occurred while deleting the dynamic thing group: ${error.message}`);
 	  throw new Error(`Failed to delete dynamic thing group: ${error.message}`);
 	}
   }

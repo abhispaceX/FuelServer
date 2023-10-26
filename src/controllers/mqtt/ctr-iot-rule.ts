@@ -1,164 +1,181 @@
-import { CreateThingCommand, CreateThingGroupCommand, CreateThingTypeCommand, IoTClient } from "@aws-sdk/client-iot";
-import { CreateThingGroupResponse, CreateThingResponse, CreateThingTypeResponse } from "aws-sdk/clients/iot";
-import { Request, Response } from "express";
-
-import AWS from "aws-sdk";
-import { serverLogger } from "../../middleware/logger/serverLogger";
-
-AWS.config.update({
-	region: "your-region", // Replace with your AWS region
-	accessKeyId: "your-access-key-id", // Replace with your Access Key ID
-	secretAccessKey: "your-secret-access-key", // Replace with your Secret Access Key
-});
-
-const iotClient = new IoTClient({});
-
-
+import { Action, CreateTopicRuleCommand, CreateTopicRuleCommandInput, DeleteTopicRuleCommand, GetTopicRuleCommand, IoTClient, ReplaceTopicRuleCommand, TopicRule } from "@aws-sdk/client-iot";
 
 /**
- * @typedef {Object} CreateThingResponse
- * @property {string} thingArn - The Amazon Resource Name (ARN) of the newly created IoT Thing.
- * @property {string} thingName - The name of the newly created IoT Thing.
- */
-
-/**
- * Create a new IoT Thing in AWS IoT
+ * Create a new IoT rule in AWS IoT that triggers an HTTP endpoint
  *
- * @param {string} thingName - The name of the IoT Thing to create.
- * @param {string} thingTypeName - The name of the Thing Type to associate with the new Thing (Optional).
- * @param {Record<string, string>} attributes - Custom attributes to be added to the new Thing (Optional).
- * @returns {Promise<CreateThingResponse>} Returns a promise that resolves to an object containing the ARN and the name of the newly created Thing.
- * @throws {Error} Throws an error if the Thing creation fails.
+ * @param {string} ruleName - The name of the rule.
+ * @param {string} sql - The SQL statement used to query the message topic.
+ * @param {string} url - The custom URL to call when the rule is triggered.
+ * @param {string} description - The description of the rule to be triggered.
+ * @throws {Error} Throws an error if rule creation fails.
  */
-export async function createThing(
+export const createIoTRuleWithHttpAction = async (
+	ruleType: string = "url",
+	ruleName: string,
+	sql: string,
+	url?: string,
+	description?: string,
+	targetTopic?: string
+): Promise<void> => {
+	const iotClient = new IoTClient({}); // Replace with your desired region
+	let action;
+	let rulePayload = {
+		sql,
+		description: description,
+		actions: action,
+		ruleDisabled: false,
+		awsIotSqlVersion: "2016-03-23",
+	};
+	if (ruleType !== "url") {
+		action = [
+			{
+				republish: {
+					topic: targetTopic,
+					// You can also specify QoS (optional)
+					// qos: 0 // 0 or 1
+				},
+			},
+		];
+	} else {
+		action = [
+			{
+				http: {
+					url,
+					// auth: {
+					//   sigv4: {
+					//     roleName: "yourIAMRoleName",
+					//     service: "iotdata"
+					//   }
+					// }
+				},
+			},
+		];
+	}
+
+	const createTopicRuleParams = {
+		ruleName,
+		topicRulePayload: rulePayload,
+	};
+	try {
+		await iotClient.send(new CreateTopicRuleCommand(createTopicRuleParams));
+		console.log(`Successfully created rule ${ruleName}`);
+	} catch (error) {
+		console.error(`An error occurred while creating the rule: ${error.message}`);
+		throw new Error(`Failed to create rule: ${error.message}`);
+	}
+};
+
+/**
+ * Create an IoT rule to make an HTTP request when the shadow of a specified Thing is updated.
+ *
+ * @param {string} ruleName - The name of the rule.
+ * @param {string} thingName - The name of the Thing.
+ * @param {string} httpEndpoint - The HTTP endpoint to call.
+ * @returns {Promise<void>} - A Promise that resolves when the rule is successfully created.
+ */
+const shadowUpdateIoTRule = async (
+	ruleName: string,
 	thingName: string,
-	thingTypeName?: string,
-	attributes?: Record<string, string>
-  ): Promise<CreateThingResponse> {
-	const iotClient = new IoTClient({}); // Provide options as necessary
-	const params = {
-	  thingName,
-	  thingTypeName,
-	  attributePayload: {
-		attributes: attributes || {}
-	  }
-	};
-  
-	try {
-	  const { thingArn } = await iotClient.send(new CreateThingCommand(params));
-	  
-	  return {
-		thingArn: thingArn || '',
-		thingName
-	  };
-	} catch (error) {
-	  console.error(`An error occurred while creating the Thing: ${error.message}`);
-	  throw new Error(`Failed to create Thing: ${error.message}`);
-	}
-  }
-
-
-/**
- * @typedef {Object} CreateThingTypeResponse
- * @property {string} thingTypeArn - The Amazon Resource Name (ARN) of the newly created IoT Thing Type.
- * @property {string} thingTypeName - The name of the newly created IoT Thing Type.
- */
-
-/**
- * Create a new IoT Thing Type in AWS IoT
- *
- * @param {string} thingTypeName - The name of the IoT Thing Type to create.
- * @param {string} description - The description for the new Thing Type (Optional).
- * @param {Array<{Key: string, Value: string}>} tags - Tags to be added to the new Thing Type (Optional).
- * @param {Record<string, string>} attributes - Custom attributes to be added to the new Thing Type (Optional).
- * @returns {Promise<CreateThingTypeResponse>} Returns a promise that resolves to an object containing the ARN and the name of the newly created Thing Type.
- * @throws {Error} Throws an error if the Thing Type creation fails.
- */
-export async function createThingType(
-	thingTypeName: string,
-	description?: string,
-	tags?: Array<{ Key: string; Value: string }>,
-	attributes?: Record<string, string>
-  ): Promise<CreateThingTypeResponse> {
-	const iotClient = new IoTClient({}); // Provide options as necessary
-	const params = {
-	  thingTypeName,
-	  thingTypeProperties: {
-		thingTypeDescription: description,
-		searchableAttributes: attributes ? Object.keys(attributes) : []
-	  },
-	  tags: tags?.map((tag) => ({
-		Key: tag.Key,
-		Value: tag.Value,
-	  })),
-	};
-  
-	try {
-	  const { thingTypeArn } = await iotClient.send(new CreateThingTypeCommand(params));
-  
-	  return {
-		thingTypeArn: thingTypeArn || '',
-		thingTypeName,
-	  };
-	} catch (error) {
-	  console.error(`An error occurred while creating the Thing Type: ${error.message}`);
-	  throw new Error(`Failed to create Thing Type: ${error.message}`);
-	}
-  }
-  
-  /**
-   * @typedef {Object} CreateThingGroupResponse
-   * @property {string} thingGroupArn - The Amazon Resource Name (ARN) of the newly created IoT Thing Group.
-   * @property {string} thingGroupName - The name of the newly created IoT Thing Group.
-   */
-  
-  /**
-   * Create a new IoT Thing Group in AWS IoT
-   *
-   * @param {string} thingGroupName - The name of the IoT Thing Group to create.
-   * @param {string} parentGroupName - The name of the parent Thing Group (Optional).
-   * @param {string} description - The description for the new Thing Group (Optional).
-   * @param {Array<{Key: string, Value: string}>} tags - Tags to be added to the new Thing Group (Optional).
-   * @param {Record<string, string>} attributes - Custom attributes to be added to the new Thing Group (Optional).
-   * @returns {Promise<CreateThingGroupResponse>} Returns a promise that resolves to an object containing the ARN and the name of the newly created Thing Group.
-   * @throws {Error} Throws an error if the Thing Group creation fails.
-   */
-  export async function createThingGroup(
-	thingGroupName: string,
-	parentGroupName?: string,
-	description?: string,
-	tags?: Array<{ Key: string; Value: string }>,
-	attributes?: Record<string, string>
-  ): Promise<CreateThingGroupResponse> {
-	const iotClient = new IoTClient({}); // Provide options as necessary
-	const params = {
-	  thingGroupName,
-	  parentGroupName,
-	  thingGroupProperties: {
-		thingGroupDescription: description,
-		attributePayload: {
-		  attributes: attributes || {},
+	httpEndpoint: string,
+  ): Promise<void> => {
+	const iotClient = new IoTClient({}); // Replace with your region
+	
+	const topicRulePayload: CreateTopicRuleCommandInput['topicRulePayload'] = {
+	  sql: `SELECT * FROM '$aws/things/${thingName}/shadow/update/accepted'`,
+	  ruleDisabled: true,
+	  actions: [
+		{
+		  http: {
+			url: httpEndpoint,
+		  },
 		},
-	  },
-	  tags: tags?.map((tag) => ({
-		Key: tag.Key,
-		Value: tag.Value,
-	  })),
+	  ],
 	};
   
-	try {
-	  const { thingGroupArn } = await iotClient.send(
-		new CreateThingGroupCommand(params)
-	  );
+	const createRuleCommand = new CreateTopicRuleCommand({ ruleName, topicRulePayload });
   
-	  return {
-		thingGroupArn: thingGroupArn || "",
-		thingGroupName,
-	  };
+	try {
+	  const data = await iotClient.send(createRuleCommand);
+	  console.log('IoT Rule successfully created:', data);
 	} catch (error) {
-	  console.error(
-		`An error occurred while creating the Thing Group: ${error.message}`
-	  );
-	  throw new Error(`Failed to create Thing Group: ${error.message}`);
+	  console.error(`An error occurred while creating the IoT rule: ${error}`);
+	  throw new Error(`Unable to create IoT rule: ${error.message}`);
 	}
-  }
+  };
+  
+
+/**
+ * Update an AWS IoT rule
+ *
+ * @param {string} ruleName - Name of the IoT rule to update
+ * @param {string} newSql - New SQL query for the rule
+ * @param {Action[]} newActions - Array of new actions to take when the rule triggers
+ * @returns {Promise<void>}
+ */
+export const updateIoTRule = async (ruleName: string, newSql: string, newActions: Action[]): Promise<void> => {
+	const iotClient = new IoTClient({ region: "your-region" }); // replace 'your-region' with your AWS region
+
+	const params = {
+		ruleName,
+		topicRulePayload: {
+			sql: newSql,
+			actions: newActions,
+			ruleDisabled: false,
+		},
+	};
+
+	const command = new ReplaceTopicRuleCommand(params);
+
+	try {
+		await iotClient.send(command);
+		console.log(`IoT rule '${ruleName}' updated successfully.`);
+	} catch (error) {
+		console.error(`Error updating IoT rule '${ruleName}':`, error);
+		throw new Error(`Unable to update IoT rule: ${error.message}`);
+	}
+};
+
+/**
+ * Fetch an existing AWS IoT rule
+ *
+ * @param {string} ruleName - Name of the IoT rule to fetch
+ * @returns {Promise<TopicRule>}
+ */
+const getIoTRule = async (ruleName: string): Promise<TopicRule | null> => {
+	const iotClient = new IoTClient({ region: "your-region" }); // replace 'your-region' with your AWS region
+	const command = new GetTopicRuleCommand({ ruleName });
+
+	try {
+		const response = await iotClient.send(command);
+		console.log(`Successfully fetched rule: ${ruleName}`);
+		if (response && response.rule) {
+			console.log(`Successfully fetched rule: ${ruleName}`);
+			return response.rule;
+		} else {
+			console.warn(`Rule '${ruleName}' not found or undefined.`);
+			return null;
+		}
+	} catch (error) {
+		console.error(`Error fetching IoT rule '${ruleName}':`, error);
+		throw new Error(`Unable to fetch IoT rule: ${error.message}`);
+	}
+};
+
+/**
+ * Delete an existing AWS IoT rule
+ *
+ * @param {string} ruleName - Name of the IoT rule to delete
+ * @returns {Promise<void>}
+ */
+const deleteIoTRule = async (ruleName: string): Promise<void> => {
+	const iotClient = new IoTClient({ region: "your-region" }); // replace 'your-region' with your AWS region
+	const command = new DeleteTopicRuleCommand({ ruleName });
+
+	try {
+		await iotClient.send(command);
+		console.log(`IoT rule '${ruleName}' deleted successfully.`);
+	} catch (error) {
+		console.error(`Error deleting IoT rule '${ruleName}':`, error);
+		throw new Error(`Unable to delete IoT rule: ${error.message}`);
+	}
+};

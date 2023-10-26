@@ -1,4 +1,13 @@
-import { createManyAction, createOneAction, deleteManyAction, deleteOneAction, readManyAction, readOneAction, updateManyAction, updateOneAction } from "../../data/services/srvc-action";
+import {
+	createManyAction,
+	createOneAction,
+	deleteManyAction,
+	deleteOneAction,
+	readManyAction,
+	readOneAction,
+	updateManyAction,
+	updateOneAction,
+} from "../../data/services/srvc-action";
 import {
 	createManyCommunicationPolicy,
 	createOneCommunicationPolicy,
@@ -9,11 +18,56 @@ import {
 	updateManyCommunicationPolicy,
 	updateOneCommunicationPolicy,
 } from "../../data/services/srvc-communicationPolicy";
-import { createManyDevice, createOneDevice, deleteManyDevice, deleteOneDevice, readManyDevice, readOneDevice, updateManyDevice, updateOneDevice } from '../../data/services/srvc-device';
-import { createManyItem, createOneItem, deleteManyItem, deleteOneItem, readManyItem, readOneItem, updateManyItem, updateOneItem } from "../../data/services/srvc-item";
-import { createManyItemType, createOneItemType, deleteManyItemType, deleteOneItemType, readManyItemType, readOneItemType, updateManyItemType, updateOneItemType } from '../../data/services/srvc-itemType';
-import { createManyMessagingPolicy, createOneMessagingPolicy, deleteManyMessagingPolicy, deleteOneMessagingPolicy, readManyMessagingPolicy, readOneMessagingPolicy, updateManyMessagingPolicy, updateOneMessagingPolicy } from '../../data/services/srvc-messagingPolicy';
-import { createManyTransaction, createOneTransaction, deleteManyTransaction, deleteOneTransaction, readManyTransaction, readOneTransaction, updateManyTransaction, updateOneTransaction } from '../../data/services/srvc-transaction';
+import {
+	createManyDevice,
+	createOneDevice,
+	deleteManyDevice,
+	deleteOneDevice,
+	readManyDevice,
+	readOneDevice,
+	updateManyDevice,
+	updateOneDevice,
+} from "../../data/services/srvc-device";
+import {
+	createManyItem,
+	createOneItem,
+	deleteManyItem,
+	deleteOneItem,
+	readManyItem,
+	readOneItem,
+	updateManyItem,
+	updateOneItem,
+} from "../../data/services/srvc-item";
+import {
+	createManyItemType,
+	createOneItemType,
+	deleteManyItemType,
+	deleteOneItemType,
+	readManyItemType,
+	readOneItemType,
+	updateManyItemType,
+	updateOneItemType,
+} from "../../data/services/srvc-itemType";
+import {
+	createManyMessagingPolicy,
+	createOneMessagingPolicy,
+	deleteManyMessagingPolicy,
+	deleteOneMessagingPolicy,
+	readManyMessagingPolicy,
+	readOneMessagingPolicy,
+	updateManyMessagingPolicy,
+	updateOneMessagingPolicy,
+} from "../../data/services/srvc-messagingPolicy";
+import {
+	createManyTransaction,
+	createOneTransaction,
+	deleteManyTransaction,
+	deleteOneTransaction,
+	readManyTransaction,
+	readOneTransaction,
+	updateManyTransaction,
+	updateOneTransaction,
+} from "../../data/services/srvc-transaction";
 import express, { NextFunction, Request, Response } from "express";
 
 import { mongo } from "../../data/prisma";
@@ -26,7 +80,7 @@ export async function ctrlCreateAction(req: Request, res: Response, next: NextFu
 		return action;
 	} catch (err) {
 		serverLogger.error(err);
-		throw err
+		throw err;
 	}
 }
 
@@ -37,35 +91,31 @@ export async function ctrlCreateManyAction(req: Request, res: Response, next: Ne
 		return actions;
 	} catch (err) {
 		serverLogger.error(err);
-		throw err
+		throw err;
 	}
 }
 
 export async function ctrlReadAction(req: Request, res: Response, next: NextFunction) {
 	try {
-		let action = await readOneAction(req.body);
+		let action = await readOneAction({ action: { where: { id: req.params.actionId } } });
 		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(action));
-		serverLogger.info("Action Read Operation Successfully Read: " + action?.id);
+		serverLogger.info("Action Retrieved Successfully: " + action?.id);
 		return action;
 	} catch (err) {
 		serverLogger.error(err);
-		throw err
+		throw err;
 	}
 }
 
 export async function ctrlReadManyAction(req: Request, res: Response, next: NextFunction) {
 	try {
-		let action = await readManyAction(req.body);
-		if (res.locals.cacheKey) await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(action), 60);
-		serverLogger.info("Action Read Successfully");
-		res.status(200).json({
-			message: "Action Read Successfully",
-			cache: false,
-			data: action,
-		});
+		let actions = await readManyAction(req.body);
+		await res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions));
+		serverLogger.info(actions.length + " Actions Successfully Retrieved");
+		return actions;
 	} catch (err) {
 		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null, cache: false });
+		throw err;
 	}
 }
 

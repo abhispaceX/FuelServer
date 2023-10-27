@@ -89,7 +89,7 @@ export const generateInoFile = async (req: Request) => {
 		const compiledTemplate = Handlebars.compile(template);
 
         if(req.body.deviceId) {
-
+            generatedCode = compiledTemplate({})
         }
         else {
             generatedCode = compiledTemplate({

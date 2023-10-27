@@ -269,6 +269,38 @@ export async function ctrlDeleteManyCommunicationPolicy(data: DeleteOneCommunica
 export async function ctrlUpdateCommunicationPolicy(data: UpdateOneCommunicationPolicy) {
 	try {
 		let communicationPolicy: any = await updateOneCommunicationPolicy(data);
+		if (data.bootMessage) {
+			mongo.messagingPolicy.create({
+				data: {
+					...data.bootMessage,
+					BootMessage: { connect: { id: communicationPolicy.id } },
+				},
+			});
+		}
+		if (data.statusValidateMessage) {
+			mongo.messagingPolicy.create({
+				data: {
+					...data.statusValidateMessage,
+					StatusValidateMessage: { connect: { id: communicationPolicy.id } },
+				},
+			});
+		}
+		if (data.terminateMessage) {
+			mongo.messagingPolicy.create({
+				data: {
+					...data.terminateMessage,
+					TerminateMessage: { connect: { id: communicationPolicy.id } },
+				},
+			});
+		}
+		if (data.customMessages) {
+			mongo.messagingPolicy.createMany({
+				data: {
+					...data.customMessages,
+					CustomMessages: [communicationPolicy.id],
+				},
+			});
+		}
 		serverLogger.info("CommunicationPolicy Updated Successfully: " + communicationPolicy.id);
 		return communicationPolicy;
 	} catch (err) {

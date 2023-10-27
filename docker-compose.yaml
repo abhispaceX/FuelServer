@@ -87,7 +87,7 @@ services:
         restart: on-failure
         build:
             context: .
-            dockerfile: ./dockerfile
+            dockerfile: ./Dockerfile
         image: fuel-server-development:latest
         volumes:
             - ./src:/src
@@ -102,7 +102,8 @@ services:
         ports:
             - "8050:8050"
             - "8085:8085"
-        command: >
+            - "6379:6379"
+        command: 
             sh -c "node --max_old_space_size=1000 dist/index.js --production"
         networks:
             - monitoring

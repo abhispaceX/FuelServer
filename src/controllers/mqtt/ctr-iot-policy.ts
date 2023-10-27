@@ -34,8 +34,8 @@ export async function createPolicy(params: { policyName: string; policyDocument:
 			policyArn: policyArn || "",
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the policy: ${error.message}`);
-		throw new Error(`Failed to create policy: ${error.message}`);
+		serverLogger.error(`An error occurred while creating the policy`);
+		throw(error)
 	}
 }
 
@@ -60,8 +60,8 @@ export async function deletePolicy(policyName: string): Promise<void> {
 		await iotClient.send(new DeletePolicyCommand(params));
 		serverLogger.info(`Successfully deleted policy: ${policyName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while deleting the policy: ${error.message}`);
-		throw new Error(`Failed to delete policy: ${error.message}`);
+		serverLogger.error(`An error occurred while deleting the policy`);
+		throw(error)
 	}
 }
 
@@ -101,8 +101,8 @@ export async function updatePolicy(params: { policyName: string; newPolicyDocume
 			policyVersionId: policyVersionId || "",
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while updating the policy: ${error.message}`);
-		throw new Error(`Failed to update policy: ${error.message}`);
+		serverLogger.error(`An error occurred while updating the policy`);
+		throw(error)
 	}
 }
 
@@ -125,7 +125,7 @@ export const attachPolicyToDevice = async (policyName: string, target: string): 
 		await iotClient.send(new AttachPolicyCommand(attachPolicyParams));
 		serverLogger.info(`Successfully attached policy ${policyName} to target ${target}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while attaching the policy: ${error.message}`);
-		throw new Error(`Failed to attach policy: ${error.message}`);
+		serverLogger.error(`An error occurred while attaching the policy`);
+		throw(error)
 	}
 };

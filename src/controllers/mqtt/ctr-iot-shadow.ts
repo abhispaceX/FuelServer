@@ -2,6 +2,7 @@ import { GetRetainedMessageCommand, GetThingShadowCommand, IoTDataPlaneClient, P
 import { Request, Response } from "express";
 
 import AWS from "aws-sdk";
+import { listThingsInThingGroup } from "./ctr-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 /**
@@ -23,15 +24,15 @@ export const getThingShadow = async (thingName: string): Promise<Record<string, 
 		if (payload) {
 			// The payload is a DataView. Convert it to a string and then parse it as JSON.
 			const shadowDocument = JSON.parse(new TextDecoder().decode(payload));
-			console.log(`Successfully fetched shadow for thing: ${thingName}`);
+			serverLogger.info(`Successfully fetched shadow for thing: ${thingName}`);
 			return shadowDocument;
 		} else {
-			console.warn(`Shadow document for thing '${thingName}' not found or undefined.`);
+			serverLogger.warn(`Shadow document for thing '${thingName}' not found or undefined.`);
 			return null;
 		}
 	} catch (error) {
-		console.error(`Error fetching shadow for thing '${thingName}':`, error);
-		throw new Error(`Unable to fetch thing shadow: ${error.message}`);
+		serverLogger.error(`Error fetching shadow for thing '${thingName}'`);
+		throw error;
 	}
 };
 
@@ -50,15 +51,15 @@ export const getRetainedMessage = async (topic: string): Promise<Object | null> 
 		const retainedMessage = await iotDataPlaneClient.send(command);
 
 		if (retainedMessage) {
-			console.log(`Successfully fetched retained message for topic: ${topic}`);
+			serverLogger.info(`Successfully fetched retained message for topic: ${topic}`);
 			return retainedMessage; // Assuming payload is a Buffer
 		} else {
-			console.warn(`No retained message found for topic '${topic}'.`);
+			serverLogger.warn(`No retained message found for topic '${topic}'.`);
 			return null;
 		}
 	} catch (error) {
-		console.error(`Error fetching retained message for topic '${topic}':`, error);
-		throw new Error(`Unable to fetch retained message: ${error.message}`);
+		serverLogger.error(`Error fetching retained message for topic '${topic}'`);
+		throw error;
 	}
 };
 
@@ -93,11 +94,36 @@ export const publishMessage = async (
 
 	try {
 		await iotDataPlaneClient.send(command);
-		console.log(`Successfully published message to topic: ${topic}`);
+		serverLogger.info(`Successfully published message to topic: ${topic}`);
 	} catch (error) {
-		console.error(`Error publishing message to topic '${topic}':`, error);
-		throw new Error(`Unable to publish message: ${error.message}`);
+		serverLogger.error(`Error publishing message to topic '${topic}'`);
+		throw error;
 	}
 };
 
+/**
+ * Publishes a message to all things within a specific AWS IoT Thing Group.
+ *
+ * @param {string} groupName - The name of the Thing Group.
+ * @param {string} topic - The MQTT topic to publish to.
+ * @param {string} message - The message to publish.
+ * @param {string} region - The AWS region.
+ * @returns {Promise<void>}
+ */
+export const publishToThingsInGroup = async (groupName: string, topic: string, message: string): Promise<void> => {
+	try {
+		let {things} = await listThingsInThingGroup(groupName);
 
+		if (!things || Object.keys(things).length === 0) {
+			serverLogger.info(`No things found in group ${groupName}`);
+			return;
+		}
+		for (let thingName in things) {
+			publishMessage(`${topic}/${things[thingName]}`, message, {qos: 1, retain: true}  )
+		}
+
+	} catch (error) {
+		console.error(`An error occurred: ${error}`);
+		throw error;
+	}
+};

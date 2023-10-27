@@ -110,8 +110,19 @@ import {
 	updateManyTransaction,
 	updateOneTransaction,
 } from "../../data/services/srvc-transaction";
+import {
+	addThingToThingGroup,
+	attachThingPrincipal,
+	createCertificate,
+	createThing,
+	createThingGroup,
+	createThingType,
+	registerCertificate,
+} from "../mqtt/ctr-iot-thing";
+import { createOneConnectionPolicy, updateOneConnectionPolicy } from "../../data/services/srvc-connectionPolicy";
 import express, { NextFunction, Request, Response } from "express";
 
+import { getThingShadow } from "../mqtt/ctr-iot-shadow";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -278,6 +289,43 @@ export async function ctrlUpdateManyCommunicationPolicy(data: UpdateManyCommunic
 export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 	try {
 		let device = await createOneDevice(data);
+		let item = await mongo.item.findFirst({ where: { id: device.itemId }, include: { ItemType: true } });
+		let thing = await createThing({ thingName: device.deviceName, thingTypeName: item?.ItemType?.name });
+		if (thing.thingName && item && item.ItemType) {
+			let shadow = await getThingShadow(thing.thingName);
+			let certificate = await createCertificate();
+			if (certificate && certificate.certificatePem) {
+				let registerCert = await registerCertificate({ certificatePem: certificate.certificatePem, status: "ACTIVE" });
+				if (registerCert && registerCert.certificateArn) {
+					let attachCert = await attachThingPrincipal({ thingName: thing.thingName, principal: registerCert.certificateArn });
+					let communicationPolicy = await createOneConnectionPolicy({
+						connectionPolicy: {
+							data: {
+								connectionString: "",
+								CommunicationPolicy: { connect: { id: device.communicationPolicyId } },
+								shadowName: thing.thingName,
+								Certificate: {
+									create: {
+										certificateARN: certificate.certificateArn,
+										certificateId: certificate.certificateId,
+										certificatePEM: certificate.certificatePem,
+										privateKey: certificate.keyPair?.PrivateKey,
+										publicKey: certificate.keyPair?.PublicKey,
+									},
+								},
+								Device: { connect: { id: device.id } },
+								protocol: "MQTT",
+								connectionType: "MQTT",
+							},
+						},
+					});
+					await addThingToThingGroup(thing.thingName, `item-${item.name}-${item.vendor}`);
+					await addThingToThingGroup(thing.thingName, `item-${item.ItemType.name}-${item.ItemType.vendorId}`);
+					let projectGroup = await createThingGroup({ thingGroupName: `project-${device?.projectId}` });
+					await addThingToThingGroup(thing.thingName, `project-${device?.projectId}`);
+				}
+			}
+		}
 		serverLogger.info("Device Successfully Generated: " + device.id);
 		return device;
 	} catch (err) {
@@ -357,9 +405,42 @@ export async function ctrlUpdateManyDevice(data: UpdateManyDevice) {
 
 export async function ctrlCreateItem(data: CreateOneItem): Promise<Object> {
 	try {
+		let attributes: Record<string, string> = {};
 		let item = await createOneItem(data);
+		let configuration = await mongo.configuration.findFirst({ where: { id: item.configuration }, select: { parameter: true } });
+		let parameters = await mongo.parameter.findMany({
+			where: {
+				id: {
+					in: configuration?.parameter,
+				},
+			},
+		});
+		parameters.map((e: Record<string, any>) => {
+			if (e.type) {
+				if (e.type !== "STRING") {
+					if (e.type === "JSON" || e.type === "STRING_ARRAY") {
+						attributes[e.name] = JSON.stringify(e.value ? [e.type] : Object);
+						return;
+					} else {
+						attributes[e.name] = String(e.value);
+						return;
+					}
+				}
+				attributes[e.name] = e.value[e.type];
+				return;
+			} else return;
+		});
+		let tags = item.tags.map((e, i) => {
+			return { Key: `${i}`, Value: `${e}` };
+		});
+		let itemThingGroup = await createThingGroup({
+			thingGroupName: `item-${item.name}-${item.vendor}`,
+			description: item.description || "",
+			tags: tags,
+			attributes: attributes,
+		});
 		serverLogger.info("Item Successfully Generated: " + item.id);
-		return item;
+		return { item, itemThingGroup };
 	} catch (err) {
 		throw err;
 	}
@@ -438,8 +519,43 @@ export async function ctrlUpdateManyItem(data: UpdateManyItem) {
 export async function ctrlCreateItemType(data: CreateOneItemType): Promise<Object> {
 	try {
 		let itemType = await createOneItemType(data);
+		let attributes: Record<string, string> = {};
+		let parameters = await mongo.parameter.findMany({
+			where: {
+				id: {
+					in: itemType.attribute,
+				},
+			},
+		});
+		parameters.map((e: Record<string, any>) => {
+			if (e.type) {
+				if (e.type !== "STRING") {
+					if (e.type === "JSON" || e.type === "STRING_ARRAY") {
+						attributes[e.name] = JSON.stringify(e.value ? [e.type] : Object);
+						return;
+					} else {
+						attributes[e.name] = String(e.value);
+						return;
+					}
+				}
+				attributes[e.name] = e.value[e.type];
+				return;
+			} else return;
+		});
+		let thingType = await createThingType({
+			thingTypeName: `${itemType.name}-${itemType.vendorId}`,
+			description: itemType.description || "",
+			tags: [{ Key: "vendor", Value: itemType.vendorId }],
+			attributes: attributes,
+		});
+		let thingGroup = await createThingGroup({
+			thingGroupName: `itemType-${itemType.name}-${itemType.vendorId}`,
+			description: itemType.description || "",
+			tags: [{ Key: "vendor", Value: itemType.vendorId }],
+			attributes: attributes,
+		});
 		serverLogger.info("ItemType Successfully Generated: " + itemType.id);
-		return itemType;
+		return { itemType, thingGroup, thingType };
 	} catch (err) {
 		throw err;
 	}

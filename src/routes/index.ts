@@ -10,7 +10,7 @@ const setRoutes = (server: Application): void => {
 	/**
 	 * HTTP/HTTPS Router
 	 */
-	//server.use("/protocol", protocolRouter);
+	server.use("/protocol", protocolRouter);
     server.use("/api", apiRouter);
 };
 

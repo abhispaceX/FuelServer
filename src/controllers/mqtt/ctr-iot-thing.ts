@@ -1,4 +1,6 @@
 import {
+	AddThingToThingGroupCommand,
+	AddThingToThingGroupCommandOutput,
 	AttachThingPrincipalCommand,
 	CertificateStatus,
 	CreateDynamicThingGroupCommand,
@@ -20,6 +22,8 @@ import {
 	ListThingTypesCommand,
 	ListThingTypesResponse,
 	ListThingsCommand,
+	ListThingsInThingGroupCommand,
+	ListThingsInThingGroupCommandOutput,
 	ListThingsResponse,
 	RegisterCertificateCommand,
 	RegisterCertificateResponse,
@@ -58,8 +62,8 @@ export async function createThing(params: {
 			thingName: thingName,
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the Thing: ${error.message}`);
-		throw new Error(`Failed to create Thing: ${error.message}`);
+		serverLogger.error(`An error occurred while creating the Thing`);
+		throw error;
 	}
 }
 
@@ -90,8 +94,8 @@ export async function updateThing(params: {
 		await iotClient.send(new UpdateThingCommand(_params));
 		serverLogger.info(`Successfully updated Thing ${params.thingName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while updating the Thing: ${error.message}`);
-		throw new Error(`Failed to update Thing: ${error.message}`);
+		serverLogger.error(`An error occurred while updating the Thing`);
+		throw error;
 	}
 }
 
@@ -113,8 +117,8 @@ export async function deleteThing(params: { thingName: string; expectedVersion?:
 		await iotClient.send(new DeleteThingCommand(params));
 		serverLogger.info(`Successfully deleted Thing ${params.thingName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while deleting the Thing: ${error.message}`);
-		throw new Error(`Failed to delete Thing: ${error.message}`);
+		serverLogger.error(`An error occurred while deleting the Thing`);
+		throw error;
 	}
 }
 
@@ -141,8 +145,8 @@ export async function listThings(params: { nextToken?: string; maxResults?: numb
 			nextToken,
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while listing the Things: ${error.message}`);
-		throw new Error(`Failed to list Things: ${error.message}`);
+		serverLogger.error(`An error occurred while listing the Things`);
+		throw error;
 	}
 }
 
@@ -184,8 +188,8 @@ export async function createThingType(params: {
 			thingTypeName: thingTypeName,
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the Thing Type: ${error.message}`);
-		throw new Error(`Failed to create Thing Type: ${error.message}`);
+		serverLogger.error(`An error occurred while creating the Thing Type`);
+		throw error;
 	}
 }
 
@@ -210,8 +214,8 @@ export async function deleteThingType(thingTypeName: string): Promise<void> {
 		await iotClient.send(new DeleteThingTypeCommand(params));
 		serverLogger.info(`Successfully deleted Thing Type ${thingTypeName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while deleting the Thing Type: ${error.message}`);
-		throw new Error(`Failed to delete Thing Type: ${error.message}`);
+		serverLogger.error(`An error occurred while deleting the Thing Type`);
+		throw error;
 	}
 }
 
@@ -238,8 +242,8 @@ export async function listThingTypes(params: { nextToken?: string; maxResults?: 
 			nextToken,
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while listing the Thing Types: ${error.message}`);
-		throw new Error(`Failed to list Thing Types: ${error.message}`);
+		serverLogger.error(`An error occurred while listing the Thing Types`);
+		throw error;
 	}
 }
 
@@ -286,8 +290,8 @@ export async function createThingGroup(params: {
 			thingGroupName: thingGroupName,
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the Thing Group: ${error.message}`);
-		throw new Error(`Failed to create Thing Group: ${error.message}`);
+		serverLogger.error(`An error occurred while creating the Thing Group`);
+		throw error;
 	}
 }
 
@@ -322,8 +326,8 @@ export async function updateThingGroup(params: {
 		await iotClient.send(new UpdateThingGroupCommand(params));
 		serverLogger.info(`Successfully updated Thing Group ${params.thingGroupName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while updating the Thing Group: ${error.message}`);
-		throw new Error(`Failed to update Thing Group: ${error.message}`);
+		serverLogger.error(`An error occurred while updating the Thing Group`);
+		throw error;
 	}
 }
 
@@ -350,8 +354,8 @@ export async function listThingGroups(params: {
 		const output = await iotClient.send(new ListThingGroupsCommand(params));
 		return output;
 	} catch (error) {
-		serverLogger.error(`An error occurred while listing Thing Groups: ${error.message}`);
-		throw new Error(`Failed to list Thing Groups: ${error.message}`);
+		serverLogger.error(`An error occurred while listing Thing Groups`);
+		throw error;
 	}
 }
 
@@ -365,30 +369,35 @@ export async function listThingGroups(params: {
  * @returns {Promise<string>} Returns a promise that resolves to the ARN of the newly created dynamic thing group.
  * @throws {Error} Throws an error if the dynamic thing group creation fails.
  */
-export async function createDynamicThingGroup(params: {thingGroupName: string, queryString: string, queryVersion?: string, description?: string}): Promise<string> {
+export async function createDynamicThingGroup(params: {
+	thingGroupName: string;
+	queryString: string;
+	queryVersion?: string;
+	description?: string;
+}): Promise<string> {
 	// Initialize the IoT Client
 	const iotClient = new IoTClient({}); // Provide options as necessary
-  
+
 	// Define the parameters for the CreateDynamicThingGroup API call
 	const _params = {
-	  thingGroupName: params.thingGroupName,
-	  queryString: params.queryString,
-	  queryVersion: params.queryVersion,
-	  thingGroupProperties: {
-		thingGroupDescription: params.description
-	  }
+		thingGroupName: params.thingGroupName,
+		queryString: params.queryString,
+		queryVersion: params.queryVersion,
+		thingGroupProperties: {
+			thingGroupDescription: params.description,
+		},
 	};
-  
+
 	try {
-	  // Call the CreateDynamicThingGroup API
-	  const { thingGroupArn } = await iotClient.send(new CreateDynamicThingGroupCommand(_params));
-	  serverLogger.info(`Successfully created dynamic thing group ${params.thingGroupName} with ARN ${thingGroupArn}`);
-	  return thingGroupArn || '';
+		// Call the CreateDynamicThingGroup API
+		const { thingGroupArn } = await iotClient.send(new CreateDynamicThingGroupCommand(_params));
+		serverLogger.info(`Successfully created dynamic thing group ${params.thingGroupName} with ARN ${thingGroupArn}`);
+		return thingGroupArn || "";
 	} catch (error) {
-	  serverLogger.error(`An error occurred while creating the dynamic thing group: ${error.message}`);
-	  throw new Error(`Failed to create dynamic thing group: ${error.message}`);
+		serverLogger.error(`An error occurred while creating the dynamic thing group`);
+		throw error;
 	}
-  }
+}
 
 /**
  * Update a dynamic thing group in AWS IoT.
@@ -400,30 +409,34 @@ export async function createDynamicThingGroup(params: {thingGroupName: string, q
  * @returns {Promise<void>} Returns a promise that resolves if the operation is successful.
  * @throws {Error} Throws an error if updating the dynamic thing group fails.
  */
-export async function updateDynamicThingGroup(params: {thingGroupName: string, queryString: string, queryVersion?: string, description?: string}): Promise<void> {
+export async function updateDynamicThingGroup(params: {
+	thingGroupName: string;
+	queryString: string;
+	queryVersion?: string;
+	description?: string;
+}): Promise<void> {
 	// Initialize the IoT Client
 	const iotClient = new IoTClient({}); // Provide options as necessary
-  
+
 	// Define the parameters for the UpdateDynamicThingGroup API call
 	const _params = {
 		thingGroupName: params.thingGroupName,
 		queryString: params.queryString,
 		queryVersion: params.queryVersion,
 		thingGroupProperties: {
-		  thingGroupDescription: params.description
-		}
-	  };
-  
-	try {
-	  // Call the UpdateDynamicThingGroup API
-	  await iotClient.send(new UpdateDynamicThingGroupCommand(_params));
-	  serverLogger.info(`Successfully updated dynamic thing group ${params.thingGroupName}`);
-	} catch (error) {
-	  serverLogger.error(`An error occurred while updating the dynamic thing group: ${error.message}`);
-	  throw new Error(`Failed to update dynamic thing group: ${error.message}`);
-	}
-  }
+			thingGroupDescription: params.description,
+		},
+	};
 
+	try {
+		// Call the UpdateDynamicThingGroup API
+		await iotClient.send(new UpdateDynamicThingGroupCommand(_params));
+		serverLogger.info(`Successfully updated dynamic thing group ${params.thingGroupName}`);
+	} catch (error) {
+		serverLogger.error(`An error occurred while updating the dynamic thing group`);
+		throw error;
+	}
+}
 
 /**
  * Delete a dynamic thing group in AWS IoT.
@@ -436,23 +449,90 @@ export async function updateDynamicThingGroup(params: {thingGroupName: string, q
 export async function deleteDynamicThingGroup(groupName: string, recursiveDelete = false): Promise<void> {
 	// Initialize the IoT Client
 	const iotClient = new IoTClient({}); // Provide options as necessary
-  
+
 	// Define the parameters for the DeleteThingGroup API call
 	const params = {
-	  thingGroupName: groupName,
-	  recursiveDelete
+		thingGroupName: groupName,
+		recursiveDelete,
 	};
-  
-	try {
-	  // Call the DeleteThingGroup API
-	  await iotClient.send(new DeleteThingGroupCommand(params));	
-	  serverLogger.info(`Successfully deleted dynamic thing group ${groupName}`);
-	} catch (error) {
-	  serverLogger.error(`An error occurred while deleting the dynamic thing group: ${error.message}`);
-	  throw new Error(`Failed to delete dynamic thing group: ${error.message}`);
-	}
-  }
 
+	try {
+		// Call the DeleteThingGroup API
+		await iotClient.send(new DeleteThingGroupCommand(params));
+		serverLogger.info(`Successfully deleted dynamic thing group ${groupName}`);
+	} catch (error) {
+		serverLogger.error(`An error occurred while deleting the dynamic thing group`);
+		throw error;
+	}
+}
+
+/**
+ * Adds a Thing to a Thing Group in AWS IoT.
+ *
+ * @param {string} thingName - The name of the thing to add.
+ * @param {string} thingGroupName - The name of the thing group to which to add the thing.
+ * @param {string} [thingGroupArn] - The ARN of the thing group to which to add the thing.
+ * @param {boolean} [overrideDynamicGroups] - Override dynamic thing groups with static settings.
+ *
+ * @returns {Promise} A promise that resolves to the result of adding the Thing to the Thing Group or rejects an error.
+ */
+export const addThingToThingGroup = async (
+	thingName: string,
+	thingGroupName: string,
+	thingGroupArn?: string,
+	overrideDynamicGroups?: boolean
+): Promise<AddThingToThingGroupCommandOutput> => {
+	const client = new IoTClient({}); // Replace with your preferred AWS region
+
+	const params = {
+		thingName,
+		thingGroupName,
+		thingGroupArn: thingGroupArn || undefined,
+		overrideDynamicGroups: overrideDynamicGroups || undefined,
+	};
+
+	try {
+		const data = await client.send(new AddThingToThingGroupCommand(params));
+		serverLogger.info(`Successfully added Thing ${thingName} to Thing Group ${thingGroupName}:`);
+		return data;
+	} catch (err) {
+		serverLogger.error(`Error adding Thing ${thingName} to Thing Group ${thingGroupName}:`);
+		throw err;
+	}
+};
+
+/**
+ * Lists all things within a specified AWS IoT thing group.
+ *
+ * @param {string} thingGroupName - The name of the thing group.
+ * @param {string} region - The AWS region.
+ * @returns {Promise<ListThingsInThingGroupCommandOutput>} - The output of the list things operation, or an error object.
+ *
+ * @example
+ *
+ * try {
+ *    const result = await listThingsInThingGroup("MyThingGroup", "us-west-2");
+ *    console.log(result);
+ * } catch (error) {
+ *    console.error("An error occurred:", error);
+ * }
+ */
+export async function listThingsInThingGroup(thingGroupName: string): Promise<ListThingsInThingGroupCommandOutput> {
+	const iotClient = new IoTClient({});
+
+	const command = new ListThingsInThingGroupCommand({
+		thingGroupName,
+	});
+
+	try {
+		const result = await iotClient.send(command);
+		return result;
+	} catch (error) {
+		// Log the error and re-throw it for higher-level handling
+		serverLogger.error(`An error occurred while listing things in group ${thingGroupName}:`);
+		throw error;
+	}
+}
 
 /**
  * Create a new IoT certificate and key
@@ -477,8 +557,8 @@ export async function createCertificate(setActive: boolean = false): Promise<Cre
 			keyPair: keyPair || { PublicKey: "", PrivateKey: "" },
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the certificate and key: ${error.message}`);
-		throw new Error(`Failed to create certificate and key: ${error.message}`);
+		serverLogger.error(`An error occurred while creating the certificate and key`);
+		throw error;
 	}
 }
 
@@ -505,8 +585,8 @@ export async function deleteCertificate(certificateId: string, forceDelete = fal
 		await iotClient.send(new DeleteCertificateCommand(params));
 		serverLogger.info("Certificate Successfully Deleted.");
 	} catch (error) {
-		serverLogger.error(`An error occurred while deleting the certificate: ${error.message}`);
-		throw new Error(`Failed to delete certificate: ${error.message}`);
+		serverLogger.error(`An error occurred while deleting the certificate`);
+		throw error;
 	}
 }
 
@@ -537,8 +617,8 @@ export async function registerCertificate(params: {
 			certificateId: certificateId || "",
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while registering the certificate: ${error.message}`);
-		throw new Error(`Failed to register certificate: ${error.message}`);
+		serverLogger.error(`An error occurred while registering the certificate`);
+		throw error;
 	}
 }
 
@@ -569,8 +649,8 @@ export async function listCertificates(pageSize: number = 50, marker?: string): 
 			nextMarker: data.nextMarker || "",
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while listing the certificates: ${error.message}`);
-		throw new Error(`Failed to list certificates: ${error.message}`);
+		serverLogger.error(`An error occurred while listing the certificates`);
+		throw error;
 	}
 }
 
@@ -597,8 +677,8 @@ export async function updateCertificate(params: {
 			CertificateId: params.certificateId,
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while updating the certificate: ${error.message}`);
-		throw new Error(`Failed to update certificate: ${error.message}`);
+		serverLogger.error(`An error occurred while updating the certificate`);
+		throw error;
 	}
 }
 
@@ -610,7 +690,7 @@ export async function updateCertificate(params: {
  * @returns {Promise<void>} Returns a promise that resolves if the operation is successful.
  * @throws {Error} Throws an error if attaching the principal fails.
  */
-export async function attachThingPrincipal(params: {thingName: string, principal: string}): Promise<void> {
+export async function attachThingPrincipal(params: { thingName: string; principal: string }): Promise<void> {
 	// Initialize the IoT Client
 	const iotClient = new IoTClient({}); // Provide options as necessary
 
@@ -619,7 +699,7 @@ export async function attachThingPrincipal(params: {thingName: string, principal
 		await iotClient.send(new AttachThingPrincipalCommand(params));
 		serverLogger.info(`Successfully attached principal ${params.principal} to thing ${params.thingName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while attaching the principal to the thing: ${error.message}`);
-		throw new Error(`Failed to attach principal to thing: ${error.message}`);
+		serverLogger.error(`An error occurred while attaching the principal to the thing`);
+		throw error;
 	}
 }

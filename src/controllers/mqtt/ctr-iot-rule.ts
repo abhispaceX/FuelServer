@@ -1,4 +1,15 @@
-import { Action, CreateTopicRuleCommand, CreateTopicRuleCommandInput, DeleteTopicRuleCommand, GetTopicRuleCommand, IoTClient, ReplaceTopicRuleCommand, TopicRule } from "@aws-sdk/client-iot";
+import {
+	Action,
+	CreateTopicRuleCommand,
+	CreateTopicRuleCommandInput,
+	DeleteTopicRuleCommand,
+	GetTopicRuleCommand,
+	IoTClient,
+	ReplaceTopicRuleCommand,
+	TopicRule,
+} from "@aws-sdk/client-iot";
+
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 /**
  * Create a new IoT rule in AWS IoT that triggers an HTTP endpoint
@@ -9,28 +20,24 @@ import { Action, CreateTopicRuleCommand, CreateTopicRuleCommandInput, DeleteTopi
  * @param {string} description - The description of the rule to be triggered.
  * @throws {Error} Throws an error if rule creation fails.
  */
-export const createIoTRuleWithHttpAction = async (
-	ruleType: string = "url",
+export const createIoTRuleWithHttpAction = async (params: {
+	ruleType: string,
 	ruleName: string,
 	sql: string,
 	url?: string,
 	description?: string,
-	targetTopic?: string
+	targetTopic?: string,
+	roleArn: string
+}
 ): Promise<void> => {
 	const iotClient = new IoTClient({}); // Replace with your desired region
-	let action;
-	let rulePayload = {
-		sql,
-		description: description,
-		actions: action,
-		ruleDisabled: false,
-		awsIotSqlVersion: "2016-03-23",
-	};
-	if (ruleType !== "url") {
+	let action: Action[];
+	if (params.ruleType !== "url") {
 		action = [
 			{
 				republish: {
-					topic: targetTopic,
+					topic: params.targetTopic,
+					roleArn: params.roleArn,
 					// You can also specify QoS (optional)
 					// qos: 0 // 0 or 1
 				},
@@ -40,7 +47,7 @@ export const createIoTRuleWithHttpAction = async (
 		action = [
 			{
 				http: {
-					url,
+					url: params.url,
 					// auth: {
 					//   sigv4: {
 					//     roleName: "yourIAMRoleName",
@@ -51,17 +58,23 @@ export const createIoTRuleWithHttpAction = async (
 			},
 		];
 	}
-
+	let rulePayload = {
+		sql: params.sql,
+		description: params.description,
+		actions: action,
+		ruleDisabled: false,
+		awsIotSqlVersion: "2016-03-23",
+	};
 	const createTopicRuleParams = {
-		ruleName,
+		ruleName: params.ruleName,
 		topicRulePayload: rulePayload,
 	};
 	try {
 		await iotClient.send(new CreateTopicRuleCommand(createTopicRuleParams));
-		console.log(`Successfully created rule ${ruleName}`);
+		serverLogger.info(`Successfully created rule ${params.ruleName}`);
 	} catch (error) {
-		console.error(`An error occurred while creating the rule: ${error.message}`);
-		throw new Error(`Failed to create rule: ${error.message}`);
+		serverLogger.error(`An error occurred while creating the rule`);
+		throw(error)
 	}
 };
 
@@ -73,36 +86,31 @@ export const createIoTRuleWithHttpAction = async (
  * @param {string} httpEndpoint - The HTTP endpoint to call.
  * @returns {Promise<void>} - A Promise that resolves when the rule is successfully created.
  */
-const shadowUpdateIoTRule = async (
-	ruleName: string,
-	thingName: string,
-	httpEndpoint: string,
-  ): Promise<void> => {
+export const shadowUpdateIoTRule = async (ruleName: string, thingName: string, httpEndpoint: string): Promise<void> => {
 	const iotClient = new IoTClient({}); // Replace with your region
-	
-	const topicRulePayload: CreateTopicRuleCommandInput['topicRulePayload'] = {
-	  sql: `SELECT * FROM '$aws/things/${thingName}/shadow/update/accepted'`,
-	  ruleDisabled: true,
-	  actions: [
-		{
-		  http: {
-			url: httpEndpoint,
-		  },
-		},
-	  ],
+
+	const topicRulePayload: CreateTopicRuleCommandInput["topicRulePayload"] = {
+		sql: `SELECT * FROM '$aws/things/${thingName}/shadow/update/accepted'`,
+		ruleDisabled: true,
+		actions: [
+			{
+				http: {
+					url: httpEndpoint,
+				},
+			},
+		],
 	};
-  
+
 	const createRuleCommand = new CreateTopicRuleCommand({ ruleName, topicRulePayload });
-  
+
 	try {
-	  const data = await iotClient.send(createRuleCommand);
-	  console.log('IoT Rule successfully created:', data);
+		const data = await iotClient.send(createRuleCommand);
+		serverLogger.info("IoT Rule successfully updated.");
 	} catch (error) {
-	  console.error(`An error occurred while creating the IoT rule: ${error}`);
-	  throw new Error(`Unable to create IoT rule: ${error.message}`);
+		serverLogger.error(`An error occurred while creating the IoT rule: ${error}`);
+		throw(error)
 	}
-  };
-  
+};
 
 /**
  * Update an AWS IoT rule
@@ -113,7 +121,7 @@ const shadowUpdateIoTRule = async (
  * @returns {Promise<void>}
  */
 export const updateIoTRule = async (ruleName: string, newSql: string, newActions: Action[]): Promise<void> => {
-	const iotClient = new IoTClient({ region: "your-region" }); // replace 'your-region' with your AWS region
+	const iotClient = new IoTClient({}); // replace 'your-region' with your AWS region
 
 	const params = {
 		ruleName,
@@ -128,10 +136,10 @@ export const updateIoTRule = async (ruleName: string, newSql: string, newActions
 
 	try {
 		await iotClient.send(command);
-		console.log(`IoT rule '${ruleName}' updated successfully.`);
+		serverLogger.info(`IoT rule '${ruleName}' updated successfully.`);
 	} catch (error) {
-		console.error(`Error updating IoT rule '${ruleName}':`, error);
-		throw new Error(`Unable to update IoT rule: ${error.message}`);
+		serverLogger.error(`Error updating IoT rule '${ruleName}'`);
+		throw(error)
 	}
 };
 
@@ -141,23 +149,23 @@ export const updateIoTRule = async (ruleName: string, newSql: string, newActions
  * @param {string} ruleName - Name of the IoT rule to fetch
  * @returns {Promise<TopicRule>}
  */
-const getIoTRule = async (ruleName: string): Promise<TopicRule | null> => {
-	const iotClient = new IoTClient({ region: "your-region" }); // replace 'your-region' with your AWS region
+export const getIoTRule = async (ruleName: string): Promise<TopicRule | null> => {
+	const iotClient = new IoTClient({}); // replace 'your-region' with your AWS region
 	const command = new GetTopicRuleCommand({ ruleName });
 
 	try {
 		const response = await iotClient.send(command);
-		console.log(`Successfully fetched rule: ${ruleName}`);
+		serverLogger.info(`Successfully fetched rule: ${ruleName}`);
 		if (response && response.rule) {
-			console.log(`Successfully fetched rule: ${ruleName}`);
+			serverLogger.info(`Successfully fetched rule: ${ruleName}`);
 			return response.rule;
 		} else {
-			console.warn(`Rule '${ruleName}' not found or undefined.`);
+			serverLogger.warn(`Rule '${ruleName}' not found or undefined.`);
 			return null;
 		}
 	} catch (error) {
-		console.error(`Error fetching IoT rule '${ruleName}':`, error);
-		throw new Error(`Unable to fetch IoT rule: ${error.message}`);
+		serverLogger.error(`Error fetching IoT rule '${ruleName}'`);
+		throw(error)
 	}
 };
 
@@ -167,15 +175,15 @@ const getIoTRule = async (ruleName: string): Promise<TopicRule | null> => {
  * @param {string} ruleName - Name of the IoT rule to delete
  * @returns {Promise<void>}
  */
-const deleteIoTRule = async (ruleName: string): Promise<void> => {
-	const iotClient = new IoTClient({ region: "your-region" }); // replace 'your-region' with your AWS region
+export const deleteIoTRule = async (ruleName: string): Promise<void> => {
+	const iotClient = new IoTClient({}); // replace 'your-region' with your AWS region
 	const command = new DeleteTopicRuleCommand({ ruleName });
 
 	try {
 		await iotClient.send(command);
-		console.log(`IoT rule '${ruleName}' deleted successfully.`);
+		serverLogger.info(`IoT rule '${ruleName}' deleted successfully.`);
 	} catch (error) {
-		console.error(`Error deleting IoT rule '${ruleName}':`, error);
-		throw new Error(`Unable to delete IoT rule: ${error.message}`);
+		serverLogger.error(`Error deleting IoT rule '${ruleName}'`);
+		throw(error)
 	}
 };

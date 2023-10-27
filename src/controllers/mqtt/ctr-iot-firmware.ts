@@ -1,6 +1,7 @@
 import Handlebars from "handlebars";
 import { Request } from "express";
 import { promises as fs } from "fs"; // Use promises interface
+import { mongo } from "../../data/prisma";
 
 export const generateInoFile = async (req: Request) => {
 	try {
@@ -85,30 +86,76 @@ export const generateInoFile = async (req: Request) => {
               connect();
             }
         }`;
-        let generatedCode;
+		let generatedCode;
 		const compiledTemplate = Handlebars.compile(template);
 
-        if(req.body.deviceId) {
-            generatedCode = compiledTemplate({})
-        }
-        else {
+		if (req.body.deviceId) {
+			let device = await mongo.device.findFirstOrThrow({
+                where:{
+                    id: req.body.id,
+                }
+            })
+
+            let connectionPolicy = await mongo.connectionPolicy.findFirstOrThrow({
+                where:{
+                    deviceId: req.body.deviceId,
+                }
+            })
+
+            let certificate = await mongo.certificate.findFirstOrThrow({
+                where:{
+                    connectionPolicyId: connectionPolicy.id,
+                }
+            })
+
+            let item = await mongo.item.findFirstOrThrow({
+                where:{
+                    id: device.itemId,
+                },
+                include:{
+                    ItemType: true,
+                }
+            })
+
+            if(!item.ItemType){
+                throw new Error("Item doesn't have Item type for item: " + item.id)
+            }
+
             generatedCode = compiledTemplate({
-                THING_PRIVATE_KEY: req.body.privateKey,
-                THING_CLIENT_CERT: req.body.certification,
-                THING_ROOT_CA_CERT: req.body.caCertificate,
-                AWS_ENDPOINT: req.body.awsEndPoint,
-                WIFI_PASSWORD: req.body.wifiPassword,
-                WIFI_SSID: req.body.ssid,
-                THING_GROUP_NAME: req.body.thingGroupName,
-                THING_TYPE_NAME: req.body.thingTypeName,
-                THING_ID: req.body.thingId,
-            });
-        }
+				THING_PRIVATE_KEY: certificate.privateKey,
+                THING_PUBLIC_KEY: certificate.publicKey,
+				THING_CLIENT_CERT: certificate.certificateId,
+				THING_ROOT_CA_CERT: req.body.caCertificate,
+				THING_CERTIFICATE_PEM: certificate.certificatePEM,
+                THING_CERTIFICATE_ARN: certificate.certificateARN,
+				AWS_ENDPOINT: "https://your-api-id.execute-api.us-east-1.amazonaws.com",
+				WIFI_PASSWORD: req.body.wifiPassword || "Demo_Password",
+				WIFI_SSID: req.body.ssid || "Demo_Wifi_SSID",
+				THING_ITEM_GROUP_NAME:  `item-${item.name}-${item.vendor}`,
+				THING_TYPE_NAME: item.ItemType.name,
+                THING_ITEMTYPE_GROUP_NAME:  `item-type-${item.ItemType.name}-${item.ItemType.vendorId}`,
+                THING_PROJECT_GROUP_NAME:  `project-${device?.projectId}`,
+				THING_ID: device.id,
+                THING_NAME: device.deviceName,
+			});
+		} else {
+			generatedCode = compiledTemplate({
+				THING_PRIVATE_KEY: req.body.privateKey,
+				THING_CLIENT_CERT: req.body.certification,
+				THING_ROOT_CA_CERT: req.body.caCertificate,
+				AWS_ENDPOINT: req.body.awsEndPoint,
+				WIFI_PASSWORD: req.body.wifiPassword,
+				WIFI_SSID: req.body.ssid,
+				THING_GROUP_NAME: req.body.thingGroupName,
+				THING_TYPE_NAME: req.body.thingTypeName,
+				THING_ID: req.body.thingId,
+			});
+		}
 		const fileName = "./generatedCode.ino";
 		await fs.writeFile(fileName, generatedCode);
-        return fileName;
+		return fileName;
 	} catch (error) {
 		console.error("An error occurred:", error);
-        throw(error);
+		throw error;
 	}
-}
+};

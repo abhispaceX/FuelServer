@@ -268,7 +268,7 @@ export async function ctrlDeleteManyCommunicationPolicy(data: DeleteOneCommunica
 
 export async function ctrlUpdateCommunicationPolicy(data: UpdateOneCommunicationPolicy) {
 	try {
-		if(data.bootMessage || data.statusValidateMessage || data.terminateMessage){
+		if(!data.bootMessage.id || !data.statusValidateMessage.id || !data.terminateMessage.id){
 			let messagingPolicy = await mongo.communicationPolicy.findUnique({
 				where: {
 					id: data.communicationPolicy.where.id,

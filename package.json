@@ -20,7 +20,7 @@
     "prod": "SET NODE_ENV=production node --max_old_space_size=1500 index.js",
     "siege": "siege -c 100 -r 1000 http://localhost:3000/",
     "kill": "kill -9 $(lsof -ti:3000)",
-    "redis": "redis-stack-serverredis-stack-server",
+    "redis": "redis-stack-server",
     "redis-insight": "redisinsight"
   },
   "author": "Wavefuel",

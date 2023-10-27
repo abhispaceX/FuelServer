@@ -85,21 +85,25 @@ export const generateInoFile = async (req: Request) => {
               connect();
             }
         }`;
-
+        let generatedCode;
 		const compiledTemplate = Handlebars.compile(template);
 
-		const generatedCode = compiledTemplate({
-			THING_PRIVATE_KEY: req.body.privateKey,
-			THING_CLIENT_CERT: req.body.certification,
-			THING_ROOT_CA_CERT: req.body.caCertificate,
-			AWS_ENDPOINT: req.body.awsEndPoint,
-			WIFI_PASSWORD: req.body.wifiPassword,
-			WIFI_SSID: req.body.ssid,
-			THING_GROUP_NAME: req.body.thingGroupName,
-			THING_TYPE_NAME: req.body.thingTypeName,
-			THING_ID: req.body.thingId,
-		});
+        if(req.body.deviceId) {
 
+        }
+        else {
+            generatedCode = compiledTemplate({
+                THING_PRIVATE_KEY: req.body.privateKey,
+                THING_CLIENT_CERT: req.body.certification,
+                THING_ROOT_CA_CERT: req.body.caCertificate,
+                AWS_ENDPOINT: req.body.awsEndPoint,
+                WIFI_PASSWORD: req.body.wifiPassword,
+                WIFI_SSID: req.body.ssid,
+                THING_GROUP_NAME: req.body.thingGroupName,
+                THING_TYPE_NAME: req.body.thingTypeName,
+                THING_ID: req.body.thingId,
+            });
+        }
 		const fileName = "./generatedCode.ino";
 		await fs.writeFile(fileName, generatedCode);
         return fileName;

@@ -58,7 +58,7 @@ class RedisCache {
 	 * @param expireInSeconds - Optional expiration time in seconds.
 	 * @throws Will throw an error if adding to cache fails.
 	 */
-	public async addToCache(key: string, score: number, value: string, expireInSeconds?: number): Promise<void> {
+	public async addToCache(key: string, score: number, value: string, expireInSeconds: number = 30): Promise<void> {
 		if (!this.client.isOpen && !this.client.isReady) {
 			serverLogger.error("Redis client is closed. Cannot add to cache.");
 			throw new Error("Redis client is closed");

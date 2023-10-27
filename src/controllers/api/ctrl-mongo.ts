@@ -544,7 +544,7 @@ export async function ctrlCreateItemType(data: CreateOneItemType): Promise<Objec
 		let parameters = await mongo.parameter.findMany({
 			where: {
 				id: {
-					in: itemType.attribute,
+					in: itemType.attribute
 				},
 			},
 		});
@@ -555,7 +555,7 @@ export async function ctrlCreateItemType(data: CreateOneItemType): Promise<Objec
 						attributes[e.name] = JSON.stringify(e.value ? [e.type] : Object);
 						return;
 					} else {
-						attributes[e.name] = String(e.value);
+						attributes[e.name] = String(e.value?[e.type] : Object);
 						return;
 					}
 				}
@@ -563,17 +563,24 @@ export async function ctrlCreateItemType(data: CreateOneItemType): Promise<Objec
 				return;
 			} else return;
 		});
+		const keys: any = Object.keys(attributes);
+		const first3Keys = keys.slice(0, 3);
+	  
+		const reducedAttr: any = {};
+		for (const key of first3Keys) {
+			reducedAttr[key] = attributes[key];
+		}
 		let thingType = await createThingType({
 			thingTypeName: `${itemType.name}-${itemType.vendorId}`,
 			description: itemType.description || "",
 			tags: [{ Key: "vendor", Value: itemType.vendorId }],
-			attributes: attributes,
+			attributes: reducedAttr,
 		});
 		let thingGroup = await createThingGroup({
 			thingGroupName: `itemType-${itemType.name}-${itemType.vendorId}`,
 			description: itemType.description || "",
 			tags: [{ Key: "vendor", Value: itemType.vendorId }],
-			attributes: attributes,
+			attributes: reducedAttr,
 		});
 		serverLogger.info("ItemType Successfully Generated: " + itemType.id);
 		return { itemType, thingGroup, thingType };

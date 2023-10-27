@@ -54,11 +54,11 @@ router.post("/read/many", cacheMiddleware(), async (req: Request, res: Response,
 	}
 });
 
-router.post("/read/one/:actionId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/read/one/:transactionId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let readInput = {
 			transaction: {
-				where: { id: req.params.actionId },
+				where: { id: req.params.transactionId },
 				...req.body.transaction
 			}
 		};
@@ -75,10 +75,10 @@ router.post("/read/one/:actionId", cacheMiddleware(), async (req: Request, res: 
 	}
 });
 
-router.post("/update/one/:actionId", async (req: Request, res: Response, next: NextFunction) => {
+router.post("/update/one/:transactionId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		req.body.transaction.where = {
-			id: req.params.actionId,
+			id: req.params.transactionId,
 		};
 		let transaction = await ctrlUpdateTransaction(req.body);
 		res.status(200).json({
@@ -92,11 +92,11 @@ router.post("/update/one/:actionId", async (req: Request, res: Response, next: N
 	}
 });
 
-router.get("/delete/one/:actionId", async (req: Request, res: Response, next: NextFunction) => {
+router.get("/delete/one/:transactionId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let deleteInput = {
 			transaction: {
-				where: { id: req.params.actionId },
+				where: { id: req.params.transactionId },
 			}
 		};
 		let transaction = await ctrlDeleteTransaction(deleteInput);

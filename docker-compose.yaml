@@ -99,10 +99,11 @@ services:
             - OCPPServer= 'ws://fuel.wavefuel.in:8080/ocpp/'
             - OCPPPORT=8085
             - NODE_ENV=production
+            - REDIS_URL="redis://localhost:6378"
         ports:
             - "8050:8050"
             - "8085:8085"
-            - "6379:6379"
+            - "6378:6379"
         command: 
             sh -c "node --max_old_space_size=1000 dist/index.js --production"
         networks:

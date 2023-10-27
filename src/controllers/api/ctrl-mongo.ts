@@ -268,39 +268,28 @@ export async function ctrlDeleteManyCommunicationPolicy(data: DeleteOneCommunica
 
 export async function ctrlUpdateCommunicationPolicy(data: UpdateOneCommunicationPolicy) {
 	try {
+		if(data.bootMessage || data.statusValidateMessage || data.terminateMessage){
+			let messagingPolicy = await mongo.communicationPolicy.findUnique({
+				where: {
+					id: data.communicationPolicy.where.id,
+				},
+				select: {
+					BootMessage: true,
+					StatusValidateMessage: true,
+					TerminateMessage: true
+				}
+			});
+			if (data.bootMessage && messagingPolicy?.BootMessage.length !== 0) {
+				throw "BootMessage already exist in CommunicationPolicy " + data.communicationPolicy.where.id
+			}
+			if (data.statusValidateMessage && messagingPolicy?.StatusValidateMessage.length !==  0){
+				throw "StatusValidateMessage already exist in CommunicationPolicy " + data.communicationPolicy.where.id
+			}
+			if (data.terminateMessage && messagingPolicy?.TerminateMessage.length !== 0) {
+				throw "TerminateMessage already exist in CommunicationPolicy " + data.communicationPolicy.where.id
+			}
+		}
 		let communicationPolicy: any = await updateOneCommunicationPolicy(data);
-		if (data.bootMessage) {
-			mongo.messagingPolicy.create({
-				data: {
-					...data.bootMessage,
-					BootMessage: { connect: { id: communicationPolicy.id } },
-				},
-			});
-		}
-		if (data.statusValidateMessage) {
-			mongo.messagingPolicy.create({
-				data: {
-					...data.statusValidateMessage,
-					StatusValidateMessage: { connect: { id: communicationPolicy.id } },
-				},
-			});
-		}
-		if (data.terminateMessage) {
-			mongo.messagingPolicy.create({
-				data: {
-					...data.terminateMessage,
-					TerminateMessage: { connect: { id: communicationPolicy.id } },
-				},
-			});
-		}
-		if (data.customMessages) {
-			mongo.messagingPolicy.createMany({
-				data: {
-					...data.customMessages,
-					CustomMessages: [communicationPolicy.id],
-				},
-			});
-		}
 		serverLogger.info("CommunicationPolicy Updated Successfully: " + communicationPolicy.id);
 		return communicationPolicy;
 	} catch (err) {

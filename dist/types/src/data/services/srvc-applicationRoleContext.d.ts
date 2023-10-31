@@ -62,7 +62,7 @@ export declare function deleteApplicationRoleContext(data: DeleteApplicationRole
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readApplicationRoleContext(data: ReadApplicationRoleContext, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllApplicationRoleContext(data: ReadApplicationRoleContext, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     psmRoleContextId: string | null;
     lhtRoleContextId: string | null;

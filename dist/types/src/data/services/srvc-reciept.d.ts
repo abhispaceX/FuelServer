@@ -8,11 +8,19 @@ export interface DeleteReciept {
     reciept: mongoPrisma.RecieptDeleteArgs;
     [key: string]: any;
 }
-export interface UpdateReciept {
+export interface UpdateOneReciept {
     reciept: mongoPrisma.RecieptUpdateArgs;
     [key: string]: any;
 }
-export interface ReadReciept {
+export interface UpdateManyReciept {
+    reciept: mongoPrisma.RecieptUpdateManyArgs;
+    [key: string]: any;
+}
+export interface ReadOneReciept {
+    reciept: mongoPrisma.RecieptFindUniqueArgs;
+    [key: string]: any;
+}
+export interface ReadManyReciept {
     reciept: mongoPrisma.RecieptFindManyArgs;
     [key: string]: any;
 }
@@ -49,15 +57,31 @@ export declare function deleteReciept(data: DeleteReciept, postgresTx?: postgres
     updatedAt: Date;
 }>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Finds and retrieves a reciept from a database based on specified criteria.
  *
- * @param {ReadReciept} data - An object containing search criteria and options for organization retrieval.
+ * @param {ReadOneReciept} data - An object containing search criteria and options for reciept retrieval.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readReciept(data: ReadReciept, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readOneReciept(data: ReadOneReciept, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+    id: string;
+    notificationId: string;
+    receipientId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves reciepts from a database based on specified criteria.
+ *
+ * @param {ReadManyReciept} data - An object containing search criteria and options for reciept retrieval.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function readManyReciept(data: ReadManyReciept, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     notificationId: string;
     receipientId: string | null;
@@ -65,18 +89,28 @@ export declare function readReciept(data: ReadReciept, postgresTx?: postgresClie
     updatedAt: Date;
 }[]>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a reciept in a database based on the provided data.
  *
- * @param {UpdateReciept} data - An object containing information for updating the organization.
+ * @param {UpdateOneReciept} data - An object containing information for updating the reciept.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated reciept if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateReciept(data: UpdateReciept, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function updateOneReciept(data: UpdateOneReciept, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     notificationId: string;
     receipientId: string | null;
     createdAt: Date;
     updatedAt: Date;
 }>;
+/**
+ * Updates reciepts in a database based on the provided data.
+ *
+ * @param {UpdateManyReciept} data - An object containing information for updating the reciept.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated reciept if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function updateManyReciept(data: UpdateManyReciept, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<mongoPrisma.BatchPayload>;

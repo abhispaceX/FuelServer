@@ -1,123 +1,136 @@
 "use strict";
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-}) : function(o, v) {
-    o["default"] = v;
-});
-var __importStar = (this && this.__importStar) || function (mod) {
-    if (mod && mod.__esModule) return mod;
-    var result = {};
-    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
-    __setModuleDefault(result, mod);
-    return result;
-};
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-const ocppController = __importStar(require("../../controllers/ocpp/messageHandler"));
-const ocppService = __importStar(require("../../services/srvc-ocpp"));
-const express_1 = __importDefault(require("express"));
-const ocpp_1 = require("../../controllers/ocpp/ocpp");
-const index_1 = require("../../controllers/ocpp/index");
-const srvc_asset_1 = require("../../data/services/srvc-asset");
-const serverLogger_1 = require("../../middleware/logger/serverLogger");
-const router = express_1.default.Router();
-/**
- * Create a new Charging Station
- */
-router.post("/create/chargingstation", (req, res, next) => {
-    ocppService.createChargingStation(req, res, next);
-});
-/**
- * Delete a Charging Station
- */
-router.post("/delete/chargingstation", (req, res, next) => {
-    ocppService.deleteChargingStation(req, res, next);
-});
-/**
- * Update the Authorization List of a Charging Station
- */
-router.post("/update/chargingstation/auth", (req, res, next) => {
-    ocppService.updateChargingStationAuthList(req, res, next);
-});
-/**
- * Update all Charging Station Data
- */
-router.post("/update/chargingstation/all", (req, res, next) => {
-    ocppService.updateChargingStationAuthList(req, res, next);
-});
-/**
- * Route to handle various OCPP Actions on a specific Charging Station
- */
-router.post("/chargingstation/:ocppAction/:chargingStationId", (req, res, next) => {
-    try {
-        if (req.ocppAction && req.chargingStation) {
-            let message = [2, null, req.ocppAction, req.body];
-            let ocppClients = (0, index_1.getOcppClients)();
-            ocppController.messageHandler(req.device, req.chargingStation, message, ocppClients, null, req, res, next);
-        }
-        else
-            res.status(400).send("Invalid URL, check Action and Charging Station ID");
-    }
-    catch (err) {
-        res.status(500).send(err);
-    }
-});
-/**
- * Middleware to validate OCPP Action
- */
-router.param("ocppAction", (req, res, next, action) => {
-    try {
-        let ocppAction = ocpp_1.VALID_ACTIONS.find((e) => {
-            return action.toUpperCase() === e.toUpperCase();
-        });
-        if (ocppAction) {
-            req.ocppAction = ocppAction;
-            next();
-        }
-        else {
-            serverLogger_1.serverLogger.info("Action is not Valid");
-            next();
-        }
-    }
-    catch (err) {
-        serverLogger_1.serverLogger.error(err);
-        next();
-    }
-});
-/**
- * Middleware to set the chargingStation and device in the request based on the chargingStationId
- */
-router.param("chargingStationId", (req, res, next, chargingStationId) => {
-    try {
-        let data = {
-            asset: {
-                where: {
-                    serialNumber: chargingStationId,
-                },
-            }
-        };
-        (0, srvc_asset_1.readAsset)(data).then((asset) => {
-            req.chargingStation = asset;
-            req.device = asset.Device;
-        });
-    }
-    catch (err) {
-        serverLogger_1.serverLogger.error(err);
-        next();
-    }
-});
-exports.default = router;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoicnRyLW9jcHAuanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi9zcmMvcm91dGVzL3Byb3RvY29sL3J0ci1vY3BwLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7QUFBQSxzRkFBd0U7QUFDeEUsc0VBQXdEO0FBRXhELHNEQUFtRTtBQUVuRSxzREFBNEQ7QUFDNUQsd0RBQThEO0FBRTlELCtEQUEyRDtBQUMzRCx1RUFBb0U7QUFTcEUsTUFBTSxNQUFNLEdBQUcsaUJBQU8sQ0FBQyxNQUFNLEVBQUUsQ0FBQztBQUVoQzs7R0FFRztBQUNILE1BQU0sQ0FBQyxJQUFJLENBQ1YseUJBQXlCLEVBQ3pCLENBQUMsR0FBWSxFQUFFLEdBQWEsRUFBRSxJQUFrQixFQUFFLEVBQUU7SUFDbkQsV0FBVyxDQUFDLHFCQUFxQixDQUFDLEdBQUcsRUFBRSxHQUFHLEVBQUUsSUFBSSxDQUFDLENBQUM7QUFDbkQsQ0FBQyxDQUNELENBQUM7QUFFRjs7R0FFRztBQUNILE1BQU0sQ0FBQyxJQUFJLENBQ1YseUJBQXlCLEVBQ3pCLENBQUMsR0FBWSxFQUFFLEdBQWEsRUFBRSxJQUFrQixFQUFFLEVBQUU7SUFDbkQsV0FBVyxDQUFDLHFCQUFxQixDQUFDLEdBQUcsRUFBRSxHQUFHLEVBQUUsSUFBSSxDQUFDLENBQUM7QUFDbkQsQ0FBQyxDQUNELENBQUM7QUFFRjs7R0FFRztBQUNILE1BQU0sQ0FBQyxJQUFJLENBQ1YsOEJBQThCLEVBQzlCLENBQUMsR0FBWSxFQUFFLEdBQWEsRUFBRSxJQUFrQixFQUFFLEVBQUU7SUFDbkQsV0FBVyxDQUFDLDZCQUE2QixDQUFDLEdBQUcsRUFBRSxHQUFHLEVBQUUsSUFBSSxDQUFDLENBQUM7QUFDM0QsQ0FBQyxDQUNELENBQUM7QUFFRjs7R0FFRztBQUNILE1BQU0sQ0FBQyxJQUFJLENBQ1YsNkJBQTZCLEVBQzdCLENBQUMsR0FBWSxFQUFFLEdBQWEsRUFBRSxJQUFrQixFQUFFLEVBQUU7SUFDbkQsV0FBVyxDQUFDLDZCQUE2QixDQUFDLEdBQUcsRUFBRSxHQUFHLEVBQUUsSUFBSSxDQUFDLENBQUM7QUFDM0QsQ0FBQyxDQUNELENBQUM7QUFFRjs7R0FFRztBQUNILE1BQU0sQ0FBQyxJQUFJLENBQ1YsaURBQWlELEVBQ2pELENBQUMsR0FBZ0IsRUFBRSxHQUFhLEVBQUUsSUFBa0IsRUFBRSxFQUFFO0lBQ3ZELElBQUk7UUFDSCxJQUFJLEdBQUcsQ0FBQyxVQUFVLElBQUksR0FBRyxDQUFDLGVBQWUsRUFBRTtZQUMxQyxJQUFJLE9BQU8sR0FBRyxDQUFDLENBQUMsRUFBRSxJQUFJLEVBQUUsR0FBRyxDQUFDLFVBQVUsRUFBRSxHQUFHLENBQUMsSUFBSSxDQUFDLENBQUM7WUFDbEQsSUFBSSxXQUFXLEdBQUcsSUFBQSxzQkFBYyxHQUFFLENBQUM7WUFDbkMsY0FBYyxDQUFDLGNBQWMsQ0FDNUIsR0FBRyxDQUFDLE1BQU0sRUFDVixHQUFHLENBQUMsZUFBZSxFQUNuQixPQUFPLEVBQ1AsV0FBVyxFQUNYLElBQUksRUFDSixHQUFHLEVBQ0gsR0FBRyxFQUNILElBQUksQ0FDSixDQUFDO1NBQ0Y7O1lBQ0EsR0FBRyxDQUFDLE1BQU0sQ0FBQyxHQUFHLENBQUMsQ0FBQyxJQUFJLENBQ25CLG1EQUFtRCxDQUNuRCxDQUFDO0tBQ0g7SUFBQyxPQUFPLEdBQUcsRUFBRTtRQUNiLEdBQUcsQ0FBQyxNQUFNLENBQUMsR0FBRyxDQUFDLENBQUMsSUFBSSxDQUFDLEdBQUcsQ0FBQyxDQUFDO0tBQzFCO0FBQ0YsQ0FBQyxDQUNELENBQUM7QUFFRjs7R0FFRztBQUNILE1BQU0sQ0FBQyxLQUFLLENBQ1gsWUFBWSxFQUNaLENBQUMsR0FBZ0IsRUFBRSxHQUFhLEVBQUUsSUFBa0IsRUFBRSxNQUFjLEVBQUUsRUFBRTtJQUN2RSxJQUFJO1FBQ0gsSUFBSSxVQUFVLEdBQUcsb0JBQWEsQ0FBQyxJQUFJLENBQUMsQ0FBQyxDQUFDLEVBQUUsRUFBRTtZQUN6QyxPQUFPLE1BQU0sQ0FBQyxXQUFXLEVBQUUsS0FBSyxDQUFDLENBQUMsV0FBVyxFQUFFLENBQUM7UUFDakQsQ0FBQyxDQUFDLENBQUM7UUFDSCxJQUFJLFVBQVUsRUFBRTtZQUNmLEdBQUcsQ0FBQyxVQUFVLEdBQUcsVUFBVSxDQUFDO1lBQzVCLElBQUksRUFBRSxDQUFDO1NBQ1A7YUFBTTtZQUNOLDJCQUFZLENBQUMsSUFBSSxDQUFDLHFCQUFxQixDQUFDLENBQUM7WUFDekMsSUFBSSxFQUFFLENBQUM7U0FDUDtLQUNEO0lBQUMsT0FBTyxHQUFHLEVBQUU7UUFDYiwyQkFBWSxDQUFDLEtBQUssQ0FBQyxHQUFHLENBQUMsQ0FBQztRQUN4QixJQUFJLEVBQUUsQ0FBQztLQUNQO0FBQ0YsQ0FBQyxDQUNELENBQUM7QUFFRjs7R0FFRztBQUNILE1BQU0sQ0FBQyxLQUFLLENBQ1gsbUJBQW1CLEVBQ25CLENBQ0MsR0FBZ0IsRUFDaEIsR0FBYSxFQUNiLElBQWtCLEVBQ2xCLGlCQUF5QixFQUN4QixFQUFFO0lBQ0gsSUFBSTtRQUNILElBQUksSUFBSSxHQUFHO1lBQ1YsS0FBSyxFQUFFO2dCQUNOLEtBQUssRUFBRTtvQkFDTixZQUFZLEVBQUUsaUJBQWlCO2lCQUMvQjthQUNEO1NBQ0QsQ0FBQztRQUNGLElBQUEsc0JBQVMsRUFBQyxJQUFJLENBQUMsQ0FBQyxJQUFJLENBQUMsQ0FBQyxLQUFVLEVBQUUsRUFBRTtZQUN2QixHQUFHLENBQUMsZUFBZSxHQUFHLEtBQUssQ0FBQztZQUM1QixHQUFHLENBQUMsTUFBTSxHQUFHLEtBQUssQ0FBQyxNQUFNLENBQUM7UUFDOUIsQ0FBQyxDQUFDLENBQUM7S0FDWjtJQUNLLE9BQU8sR0FBRyxFQUFFO1FBQ2pCLDJCQUFZLENBQUMsS0FBSyxDQUFDLEdBQUcsQ0FBQyxDQUFDO1FBQ3hCLElBQUksRUFBRSxDQUFDO0tBQ1A7QUFDRixDQUFDLENBQ0QsQ0FBQztBQUVGLGtCQUFlLE1BQU0sQ0FBQyJ9
+// import * as ocppController from "../../controllers/ocpp/messageHandler";
+// import * as ocppService from "../../services/srvc-ocpp";
+// import express, { NextFunction, Request, Response } from "express";
+// import { VALID_ACTIONS } from "../../controllers/ocpp/ocpp";
+// import { getOcppClients } from "../../controllers/ocpp/index";
+// import { logger } from "wavefuel-utils";
+// import { readAsset } from "../../data/services/srvc-asset";
+// import { serverLogger } from "../../middleware/logger/serverLogger";
+// interface OCPPRequest extends Request {
+// 	ocppAction?: string;
+// 	chargingStation?: any;
+// 	device?: any;
+//     item?: any
+// }
+// const router = express.Router();
+// /**
+//  * Create a new Charging Station
+//  */
+// router.post(
+// 	"/create/chargingstation",
+// 	(req: Request, res: Response, next: NextFunction) => {
+// 		ocppService.createChargingStation(req, res, next);
+// 	}
+// );
+// /**
+//  * Delete a Charging Station
+//  */
+// router.post(
+// 	"/delete/chargingstation",
+// 	(req: Request, res: Response, next: NextFunction) => {
+// 		ocppService.deleteChargingStation(req, res, next);
+// 	}
+// );
+// /**
+//  * Update the Authorization List of a Charging Station
+//  */
+// router.post(
+// 	"/update/chargingstation/auth",
+// 	(req: Request, res: Response, next: NextFunction) => {
+// 		ocppService.updateChargingStationAuthList(req, res, next);
+// 	}
+// );
+// /**
+//  * Update all Charging Station Data
+//  */
+// router.post(
+// 	"/update/chargingstation/all",
+// 	(req: Request, res: Response, next: NextFunction) => {
+// 		ocppService.updateChargingStationAuthList(req, res, next);
+// 	}
+// );
+// /**
+//  * Route to handle various OCPP Actions on a specific Charging Station
+//  */
+// router.post(
+// 	"/chargingstation/:ocppAction/:chargingStationId",
+// 	(req: OCPPRequest, res: Response, next: NextFunction) => {
+// 		try {
+// 			if (req.ocppAction && req.chargingStation) {
+// 				let message = [2, null, req.ocppAction, req.body];
+// 				let ocppClients = getOcppClients();
+// 				ocppController.messageHandler(
+// 					req.device,
+// 					req.chargingStation,
+// 					message,
+// 					ocppClients,
+// 					null,
+// 					req,
+// 					res,
+// 					next
+// 				);
+// 			} else
+// 				res.status(400).send(
+// 					"Invalid URL, check Action and Charging Station ID"
+// 				);
+// 		} catch (err) {
+// 			res.status(500).send(err);
+// 		}
+// 	}
+// );
+// /**
+//  * Middleware to validate OCPP Action
+//  */
+// router.param(
+// 	"ocppAction",
+// 	(req: OCPPRequest, res: Response, next: NextFunction, action: string) => {
+// 		try {
+// 			let ocppAction = VALID_ACTIONS.find((e) => {
+// 				return action.toUpperCase() === e.toUpperCase();
+// 			});
+// 			if (ocppAction) {
+// 				req.ocppAction = ocppAction;
+// 				next();
+// 			} else {
+// 				serverLogger.info("Action is not Valid");
+// 				next();
+// 			}
+// 		} catch (err) {
+// 			serverLogger.error(err);
+// 			next();
+// 		}
+// 	}
+// );
+// /**
+//  * Middleware to set the chargingStation and device in the request based on the chargingStationId
+//  */
+// router.param(
+// 	"chargingStationId",
+// 	(
+// 		req: OCPPRequest,
+// 		res: Response,
+// 		next: NextFunction,
+// 		chargingStationId: string
+// 	) => {
+// 		try {
+// 			let data = {
+// 				asset: {
+// 					where: {
+// 						serialNumber: chargingStationId,
+// 					},
+// 				}
+// 			};
+// 			readAsset(data).then((asset: any) => {
+//                 req.chargingStation = asset;
+//                 req.device = asset.Device;
+//             });
+// 		} 
+//         catch (err) {
+// 			serverLogger.error(err);
+// 			next();
+// 		}
+// 	}
+// );
+// export default router;
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoicnRyLW9jcHAuanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi9zcmMvcm91dGVzL3Byb3RvY29sL3J0ci1vY3BwLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7QUFBQSwyRUFBMkU7QUFDM0UsMkRBQTJEO0FBRTNELHNFQUFzRTtBQUV0RSwrREFBK0Q7QUFDL0QsaUVBQWlFO0FBQ2pFLDJDQUEyQztBQUMzQyw4REFBOEQ7QUFDOUQsdUVBQXVFO0FBRXZFLDBDQUEwQztBQUMxQyx3QkFBd0I7QUFDeEIsMEJBQTBCO0FBQzFCLGlCQUFpQjtBQUNqQixpQkFBaUI7QUFDakIsSUFBSTtBQUVKLG1DQUFtQztBQUVuQyxNQUFNO0FBQ04sbUNBQW1DO0FBQ25DLE1BQU07QUFDTixlQUFlO0FBQ2YsOEJBQThCO0FBQzlCLDBEQUEwRDtBQUMxRCx1REFBdUQ7QUFDdkQsS0FBSztBQUNMLEtBQUs7QUFFTCxNQUFNO0FBQ04sK0JBQStCO0FBQy9CLE1BQU07QUFDTixlQUFlO0FBQ2YsOEJBQThCO0FBQzlCLDBEQUEwRDtBQUMxRCx1REFBdUQ7QUFDdkQsS0FBSztBQUNMLEtBQUs7QUFFTCxNQUFNO0FBQ04seURBQXlEO0FBQ3pELE1BQU07QUFDTixlQUFlO0FBQ2YsbUNBQW1DO0FBQ25DLDBEQUEwRDtBQUMxRCwrREFBK0Q7QUFDL0QsS0FBSztBQUNMLEtBQUs7QUFFTCxNQUFNO0FBQ04sc0NBQXNDO0FBQ3RDLE1BQU07QUFDTixlQUFlO0FBQ2Ysa0NBQWtDO0FBQ2xDLDBEQUEwRDtBQUMxRCwrREFBK0Q7QUFDL0QsS0FBSztBQUNMLEtBQUs7QUFFTCxNQUFNO0FBQ04seUVBQXlFO0FBQ3pFLE1BQU07QUFDTixlQUFlO0FBQ2Ysc0RBQXNEO0FBQ3RELDhEQUE4RDtBQUM5RCxVQUFVO0FBQ1Ysa0RBQWtEO0FBQ2xELHlEQUF5RDtBQUN6RCwwQ0FBMEM7QUFDMUMscUNBQXFDO0FBQ3JDLG1CQUFtQjtBQUNuQiw0QkFBNEI7QUFDNUIsZ0JBQWdCO0FBQ2hCLG9CQUFvQjtBQUNwQixhQUFhO0FBQ2IsWUFBWTtBQUNaLFlBQVk7QUFDWixZQUFZO0FBQ1osU0FBUztBQUNULFlBQVk7QUFDWiw0QkFBNEI7QUFDNUIsMkRBQTJEO0FBQzNELFNBQVM7QUFDVCxvQkFBb0I7QUFDcEIsZ0NBQWdDO0FBQ2hDLE1BQU07QUFDTixLQUFLO0FBQ0wsS0FBSztBQUVMLE1BQU07QUFDTix3Q0FBd0M7QUFDeEMsTUFBTTtBQUNOLGdCQUFnQjtBQUNoQixpQkFBaUI7QUFDakIsOEVBQThFO0FBQzlFLFVBQVU7QUFDVixrREFBa0Q7QUFDbEQsdURBQXVEO0FBQ3ZELFNBQVM7QUFDVCx1QkFBdUI7QUFDdkIsbUNBQW1DO0FBQ25DLGNBQWM7QUFDZCxjQUFjO0FBQ2QsZ0RBQWdEO0FBQ2hELGNBQWM7QUFDZCxPQUFPO0FBQ1Asb0JBQW9CO0FBQ3BCLDhCQUE4QjtBQUM5QixhQUFhO0FBQ2IsTUFBTTtBQUNOLEtBQUs7QUFDTCxLQUFLO0FBRUwsTUFBTTtBQUNOLG9HQUFvRztBQUNwRyxNQUFNO0FBQ04sZ0JBQWdCO0FBQ2hCLHdCQUF3QjtBQUN4QixLQUFLO0FBQ0wsc0JBQXNCO0FBQ3RCLG1CQUFtQjtBQUNuQix3QkFBd0I7QUFDeEIsOEJBQThCO0FBQzlCLFVBQVU7QUFDVixVQUFVO0FBQ1Ysa0JBQWtCO0FBQ2xCLGVBQWU7QUFDZixnQkFBZ0I7QUFDaEIseUNBQXlDO0FBQ3pDLFVBQVU7QUFDVixRQUFRO0FBQ1IsUUFBUTtBQUNSLDRDQUE0QztBQUM1QywrQ0FBK0M7QUFDL0MsNkNBQTZDO0FBQzdDLGtCQUFrQjtBQUNsQixPQUFPO0FBQ1Asd0JBQXdCO0FBQ3hCLDhCQUE4QjtBQUM5QixhQUFhO0FBQ2IsTUFBTTtBQUNOLEtBQUs7QUFDTCxLQUFLO0FBRUwseUJBQXlCIn0=

@@ -63,7 +63,7 @@ export declare function deleteServiceLog(data: DeleteServiceLog, postgresTx?: po
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readServiceLog(data: ReadServiceLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllServiceLog(data: ReadServiceLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     deviceLogs: string[];
     issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;

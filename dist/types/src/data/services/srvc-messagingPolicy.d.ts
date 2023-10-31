@@ -1,187 +1,216 @@
 import { PrismaClient as mongoClient, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
 import { PrismaClient as postgresClient } from "../prisma/generated/postgresClient";
-export interface CreateMessagingPolicy {
-    messagingPolicy: mongoPrisma.XOR<mongoPrisma.MessagingPolicyCreateInput, mongoPrisma.MessagingPolicyUncheckedCreateInput>;
+export interface CreateOneMessagingPolicy {
+    messagingPolicy: mongoPrisma.MessagingPolicyCreateArgs;
     [key: string]: any;
 }
-export interface DeleteMessagingPolicy {
+export interface CreateManyMessagingPolicy {
+    messagingPolicy: mongoPrisma.MessagingPolicyCreateManyInput | mongoPrisma.MessagingPolicyCreateManyInput[];
+    [key: string]: any;
+}
+export interface DeleteOneMessagingPolicy {
     messagingPolicy: mongoPrisma.MessagingPolicyDeleteArgs;
     parameter?: mongoPrisma.ParameterDeleteArgs;
     transaction?: mongoPrisma.TransactionDeleteArgs;
     [key: string]: any;
 }
-export interface UpdateMessagingPolicy {
+export interface DeleteManyMessagingPolicy {
+    messagingPolicy: mongoPrisma.MessagingPolicyDeleteManyArgs;
+    [key: string]: any;
+}
+export interface UpdateOneMessagingPolicy {
     messagingPolicy: mongoPrisma.MessagingPolicyUpdateArgs;
     [key: string]: any;
 }
-export interface ReadMessagingPolicy {
+export interface UpdateManyMessagingPolicy {
+    messagingPolicy: mongoPrisma.MessagingPolicyUpdateManyArgs;
+    [key: string]: any;
+}
+export interface ReadOneMessagingPolicy {
+    messagingPolicy: mongoPrisma.MessagingPolicyFindUniqueArgs;
+    [key: string]: any;
+}
+export interface ReadManyMessagingPolicy {
     messagingPolicy: mongoPrisma.MessagingPolicyFindManyArgs;
     [key: string]: any;
 }
 /**
  * Creates an organization and an associated account in a database.
  *
- * @param {CreateMessagingPolicy} data - An object containing organization and account data.
+ * @param {CreateOneMessagingPolicy} data - An object containing organization and account data.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
  * @returns {Promise<Object>} - A Promise that resolves to the created organization.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createMessagingPolicy(data: CreateMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function createOneMessagingPolicy(data: CreateOneMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
-    parameter: string | null;
+    parameter: string[];
     topic: string;
     QOS: number;
     retain: boolean | null;
-    messageExpiry: Date | null;
-    responseTopic: string | null;
+    messageExpiry: number | null;
     correlationData: string | null;
-    payloadFormat: string;
-    confPayloadFormat: string;
+    payloadFormat: string[];
+    confPayloadFormat: string[];
     frequency: number | null;
     isLoggedMessage: boolean;
     messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
-    CustomMessage: string[];
+    commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
+    bootMessage: string | null;
+    statusValidateMessage: string | null;
+    terminateMessage: string | null;
+    customMessage: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+/**
+ * Creates an organization and an associated account in a database.
+ *
+ * @param {CreateManyMessagingPolicy} data - An object containing organization and account data.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @throws {Error} - If an error occurs during the creation process.
+ */
+export declare function createManyMessagingPolicy(data: CreateOneMessagingPolicy[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+/**
+ * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {DeleteOneMessagingPolicy} data - An object containing information related to the organization to be deleted.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
+ * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ */
+export declare function deleteOneMessagingPolicy(data: DeleteOneMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+    id: string;
+    parameter: string[];
+    topic: string;
+    QOS: number;
+    retain: boolean | null;
+    messageExpiry: number | null;
+    correlationData: string | null;
+    payloadFormat: string[];
+    confPayloadFormat: string[];
+    frequency: number | null;
+    isLoggedMessage: boolean;
+    messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
+    commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
+    bootMessage: string | null;
+    statusValidateMessage: string | null;
+    terminateMessage: string | null;
+    customMessage: string | null;
     createdAt: Date;
     updatedAt: Date;
 }>;
 /**
  * Deletes an organization, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteMessagingPolicy} data - An object containing information related to the organization to be deleted.
+ * @param {DeleteManyMessagingPolicy} data - An object containing information related to the organization to be deleted.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
  * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
  * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
  */
-export declare function deleteMessagingPolicy(data: DeleteMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    parameter: string | null;
-    Parameter: {
-        id: string;
-        name: string;
-        unit: import("../prisma/generated/mongoClient").$Enums.UnitType | null;
-        rangeMin: number | null;
-        rangeMax: number | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Transaction: {
-        id: string;
-        topic: string;
-        QOS: number | null;
-        payload: mongoPrisma.JsonValue;
-        messagingPolicyId: string;
-        actionId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    id: string;
-    createdAt: Date;
-    updatedAt: Date;
-    _count: {
-        Parameter: number;
-        BootMessage: number;
-        StatusValidateMessage: number;
-        TerminateMessage: number;
-        Transaction: number;
-    };
-    BootMessage: {
-        id: string;
-        name: string;
-        version: number | null;
-        bootMessage: string | null;
-        statusValidateMessage: string | null;
-        terminateMessage: string | null;
-        customMessages: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    StatusValidateMessage: {
-        id: string;
-        name: string;
-        version: number | null;
-        bootMessage: string | null;
-        statusValidateMessage: string | null;
-        terminateMessage: string | null;
-        customMessages: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    TerminateMessage: {
-        id: string;
-        name: string;
-        version: number | null;
-        bootMessage: string | null;
-        statusValidateMessage: string | null;
-        terminateMessage: string | null;
-        customMessages: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    topic: string;
-    QOS: number;
-    retain: boolean | null;
-    messageExpiry: Date | null;
-    responseTopic: string | null;
-    correlationData: string | null;
-    payloadFormat: string;
-    confPayloadFormat: string;
-    frequency: number | null;
-    isLoggedMessage: boolean;
-    messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
-    CustomMessage: string[];
-}>;
+export declare function deleteManyMessagingPolicy(data: DeleteOneMessagingPolicy[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Finds and retrieves a messagingPolicy from a database based on specified criteria.
  *
- * @param {ReadMessagingPolicy} data - An object containing search criteria and options for organization retrieval.
+ * @param {ReadOneMessagingPolicy} data - An object containing search criteria and options for messagingPolicy retrieval.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of messagingPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readMessagingPolicy(data: ReadMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readOneMessagingPolicy(data: ReadOneMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
-    parameter: string | null;
+    parameter: string[];
     topic: string;
     QOS: number;
     retain: boolean | null;
-    messageExpiry: Date | null;
-    responseTopic: string | null;
+    messageExpiry: number | null;
     correlationData: string | null;
-    payloadFormat: string;
-    confPayloadFormat: string;
+    payloadFormat: string[];
+    confPayloadFormat: string[];
     frequency: number | null;
     isLoggedMessage: boolean;
     messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
-    CustomMessage: string[];
+    commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
+    bootMessage: string | null;
+    statusValidateMessage: string | null;
+    terminateMessage: string | null;
+    customMessage: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves messagingPolicys from a database based on specified criteria.
+ *
+ * @param {ReadManyMessagingPolicy} data - An object containing search criteria and options for messagingPolicy retrieval.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of messagingPolicys that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function readManyMessagingPolicy(data: ReadManyMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+    id: string;
+    parameter: string[];
+    topic: string;
+    QOS: number;
+    retain: boolean | null;
+    messageExpiry: number | null;
+    correlationData: string | null;
+    payloadFormat: string[];
+    confPayloadFormat: string[];
+    frequency: number | null;
+    isLoggedMessage: boolean;
+    messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
+    commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
+    bootMessage: string | null;
+    statusValidateMessage: string | null;
+    terminateMessage: string | null;
+    customMessage: string | null;
     createdAt: Date;
     updatedAt: Date;
 }[]>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a messagingPolicy in a database based on the provided data.
  *
- * @param {UpdateMessagingPolicy} data - An object containing information for updating the organization.
+ * @param {UpdateOneMessagingPolicy} data - An object containing information for updating the messagingPolicy.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated messagingPolicy if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateMessagingPolicy(data: UpdateMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function updateOneMessagingPolicy(data: UpdateOneMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
-    parameter: string | null;
+    parameter: string[];
     topic: string;
     QOS: number;
     retain: boolean | null;
-    messageExpiry: Date | null;
-    responseTopic: string | null;
+    messageExpiry: number | null;
     correlationData: string | null;
-    payloadFormat: string;
-    confPayloadFormat: string;
+    payloadFormat: string[];
+    confPayloadFormat: string[];
     frequency: number | null;
     isLoggedMessage: boolean;
     messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
-    CustomMessage: string[];
+    commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
+    bootMessage: string | null;
+    statusValidateMessage: string | null;
+    terminateMessage: string | null;
+    customMessage: string | null;
     createdAt: Date;
     updatedAt: Date;
 }>;
+/**
+ * Updates messagingPolicys in a database based on the provided data.
+ *
+ * @param {UpdateManyMessagingPolicy} data - An object containing information for updating the messagingPolicy.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated messagingPolicy if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function updateManyMessagingPolicy(data: UpdateManyMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<mongoPrisma.BatchPayload>;

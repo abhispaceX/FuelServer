@@ -311,20 +311,20 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 	try {
 		let device = await createOneDevice(data);
 		let item = await mongo.item.findFirst({ where: { id: device.itemId }, include: { ItemType: true } });
-		let thing = await createThing({ thingName: device.deviceName, thingTypeName: item?.ItemType?.name });
+		let thing = await createThing({ thingName: device.deviceName, thingTypeName: `${item?.ItemType?.name}-${item?.ItemType?.vendorId}` });
 		if (thing.thingName && item && item.ItemType) {
-			let shadow = await getThingShadow(thing.thingName);
+			//let shadow = await getThingShadow(thing.thingName);
 			let certificate = await createCertificate();
 			if (certificate && certificate.certificatePem) {
-				let registerCert = await registerCertificate({ certificatePem: certificate.certificatePem, status: "ACTIVE" });
-				if (registerCert && registerCert.certificateArn) {
-					let attachCert = await attachThingPrincipal({ thingName: thing.thingName, principal: registerCert.certificateArn });
+				//let registerCert = await registerCertificate({ certificatePem: certificate.certificatePem, status: "ACTIVE" });
+				if (certificate && certificate.certificateArn) {
+					let attachCert = await attachThingPrincipal({ thingName: thing.thingName, principal: certificate.certificateArn });
 					let communicationPolicy = await createOneConnectionPolicy({
 						connectionPolicy: {
 							data: {
 								connectionString: "",
 								CommunicationPolicy: { connect: { id: device.communicationPolicyId } },
-								shadowName: thing.thingName,
+								//shadowName: thing.thingName,
 								Certificate: {
 									create: {
 										certificateARN: certificate.certificateArn,
@@ -341,7 +341,7 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 						},
 					});
 					await addThingToThingGroup(thing.thingName, `item-${item.name}-${item.vendor}`);
-					await addThingToThingGroup(thing.thingName, `item-${item.ItemType.name}-${item.ItemType.vendorId}`);
+					await addThingToThingGroup(thing.thingName, `item-type-${item.ItemType.name}-${item.ItemType.vendorId}`);
 					let projectGroup = await createThingGroup({ thingGroupName: `project-${device?.projectId}` });
 					await addThingToThingGroup(thing.thingName, `project-${device?.projectId}`);
 				}
@@ -577,7 +577,7 @@ export async function ctrlCreateItemType(data: CreateOneItemType): Promise<Objec
 			attributes: reducedAttr,
 		});
 		let thingGroup = await createThingGroup({
-			thingGroupName: `itemType-${itemType.name}-${itemType.vendorId}`,
+			thingGroupName: `item-type-${itemType.name}-${itemType.vendorId}`,
 			description: itemType.description || "",
 			tags: [{ Key: "vendor", Value: itemType.vendorId }],
 			attributes: reducedAttr,

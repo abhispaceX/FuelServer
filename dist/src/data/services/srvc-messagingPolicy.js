@@ -1,37 +1,52 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateMessagingPolicy = exports.readMessagingPolicy = exports.deleteMessagingPolicy = exports.createMessagingPolicy = void 0;
-const srvc_parameter_1 = require("./srvc-parameter");
-const srvc_transaction_1 = require("./srvc-transaction");
+exports.updateManyMessagingPolicy = exports.updateOneMessagingPolicy = exports.readManyMessagingPolicy = exports.readOneMessagingPolicy = exports.deleteManyMessagingPolicy = exports.deleteOneMessagingPolicy = exports.createManyMessagingPolicy = exports.createOneMessagingPolicy = void 0;
 const mongoClient_1 = require("../prisma/generated/mongoClient");
 const _mongoClient = new mongoClient_1.PrismaClient();
 /**
  * Creates an organization and an associated account in a database.
  *
- * @param {CreateMessagingPolicy} data - An object containing organization and account data.
+ * @param {CreateOneMessagingPolicy} data - An object containing organization and account data.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
  * @returns {Promise<Object>} - A Promise that resolves to the created organization.
  * @throws {Error} - If an error occurs during the creation process.
  */
-async function createMessagingPolicy(data, postgresTx, mongoTx) {
+async function createOneMessagingPolicy(data, postgresTx, mongoTx) {
     let client = mongoTx ? mongoTx : _mongoClient;
-    let messagingPolicy = await client["messagingPolicy"].create({
-        data: data.messagingPolicy,
-    });
+    let messagingPolicy = await client["messagingPolicy"].create(data.messagingPolicy);
     return messagingPolicy;
 }
-exports.createMessagingPolicy = createMessagingPolicy;
+exports.createOneMessagingPolicy = createOneMessagingPolicy;
+/**
+ * Creates an organization and an associated account in a database.
+ *
+ * @param {CreateManyMessagingPolicy} data - An object containing organization and account data.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @throws {Error} - If an error occurs during the creation process.
+ */
+async function createManyMessagingPolicy(data, postgresTx, mongoTx) {
+    let client = mongoTx ? mongoTx : _mongoClient;
+    let promises = [];
+    for (let createMessagingPolicy of data) {
+        promises.push(createOneMessagingPolicy(createMessagingPolicy, postgresTx, mongoTx));
+    }
+    let messagingPolicys = await Promise.all(promises);
+    return messagingPolicys;
+}
+exports.createManyMessagingPolicy = createManyMessagingPolicy;
 /**
  * Deletes an organization, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteMessagingPolicy} data - An object containing information related to the organization to be deleted.
+ * @param {DeleteOneMessagingPolicy} data - An object containing information related to the organization to be deleted.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
  * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
  * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
  */
-async function deleteMessagingPolicy(data, postgresTx, mongoTx) {
+async function deleteOneMessagingPolicy(data, postgresTx, mongoTx) {
     let client = mongoTx ? mongoTx : _mongoClient;
     data.messagingPolicy.select = data.messagingPolicy.select || {
         id: true,
@@ -40,102 +55,142 @@ async function deleteMessagingPolicy(data, postgresTx, mongoTx) {
         QOS: true,
         retain: true,
         messageExpiry: true,
-        responseTopic: true,
         correlationData: true,
         payloadFormat: true,
         confPayloadFormat: true,
         frequency: true,
         isLoggedMessage: true,
         messageType: true,
+        commandType: true,
+        customMessage: true,
+        bootMessage: true,
+        statusValidateMessage: true,
+        terminateMessage: true,
         CustomMessage: true,
-        Parameter: true,
         BootMessage: true,
         StatusValidateMessage: true,
         TerminateMessage: true,
         Transaction: true,
         _count: true,
     };
-    let messagingPolicy = await client["messagingPolicy"].delete({
-        where: data.messagingPolicy.where,
-        select: {
-            ...data.messagingPolicy.select,
-            Transaction: true,
-        },
+    let messagingPolicy = await client["messagingPolicy"].delete(data.messagingPolicy);
+    await client['parameter'].deleteMany({
+        where: {
+            id: {
+                in: messagingPolicy.parameter,
+            },
+        }
     });
-    if (messagingPolicy.parameter) {
-        data.parameter = {
-            where: {
-                id: messagingPolicy.parameter,
-            },
-        };
-    }
-    (0, srvc_parameter_1.deleteParameter)(data, postgresTx, mongoTx);
-    for (let transaction of messagingPolicy.Transaction) {
-        data.transaction = {
-            where: {
-                id: transaction.id,
-            },
-        };
-        (0, srvc_transaction_1.deleteTransaction)(data, postgresTx, mongoTx);
-    }
     return messagingPolicy;
 }
-exports.deleteMessagingPolicy = deleteMessagingPolicy;
+exports.deleteOneMessagingPolicy = deleteOneMessagingPolicy;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an organization, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadMessagingPolicy} data - An object containing search criteria and options for organization retrieval.
+ * @param {DeleteManyMessagingPolicy} data - An object containing information related to the organization to be deleted.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
+ * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ */
+async function deleteManyMessagingPolicy(data, postgresTx, mongoTx) {
+    let client = mongoTx ? mongoTx : _mongoClient;
+    let promises = [];
+    for (let deleteMessagingPolicy of data) {
+        promises.push(deleteOneMessagingPolicy(deleteMessagingPolicy, postgresTx, mongoTx));
+    }
+    let messagingPolicys = await Promise.all(promises);
+    return messagingPolicys;
+}
+exports.deleteManyMessagingPolicy = deleteManyMessagingPolicy;
+/**
+ * Finds and retrieves a messagingPolicy from a database based on specified criteria.
+ *
+ * @param {ReadOneMessagingPolicy} data - An object containing search criteria and options for messagingPolicy retrieval.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of messagingPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-async function readMessagingPolicy(data, postgresTx, mongoTx) {
+async function readOneMessagingPolicy(data, postgresTx, mongoTx) {
     let client = mongoTx ? mongoTx : _mongoClient;
     if (!data.messagingPolicy) {
         throw new Error("messagingPolicy is mandatory and must be provided.");
     }
     else {
-        data.messagingPolicy.select = data.messagingPolicy.select || {
-            id: true,
-            parameter: true,
-            topic: true,
-            QOS: true,
-            retain: true,
-            messageExpiry: true,
-            responseTopic: true,
-            correlationData: true,
-            payloadFormat: true,
-            confPayloadFormat: true,
-            frequency: true,
-            isLoggedMessage: true,
-            messageType: true,
-            CustomMessage: true,
-            Parameter: true,
-            BootMessage: true,
-            StatusValidateMessage: true,
-            TerminateMessage: true,
-            Transaction: true,
-            _count: true,
-        };
+        if (!data.messagingPolicy.where) {
+            throw new Error("unique field is mandatory and must be provided in where object.");
+        }
+        else {
+            let messagingPolicy = await client["messagingPolicy"].findUnique(data.messagingPolicy);
+            return messagingPolicy;
+        }
+    }
+}
+exports.readOneMessagingPolicy = readOneMessagingPolicy;
+/**
+ * Finds and retrieves messagingPolicys from a database based on specified criteria.
+ *
+ * @param {ReadManyMessagingPolicy} data - An object containing search criteria and options for messagingPolicy retrieval.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of messagingPolicys that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function readManyMessagingPolicy(data, postgresTx, mongoTx) {
+    let client = mongoTx ? mongoTx : _mongoClient;
+    if (!data.messagingPolicy) {
+        throw new Error("messagingPolicy is mandatory and must be provided.");
+    }
+    else {
         let messagingPolicy = await client["messagingPolicy"].findMany(data.messagingPolicy);
         return messagingPolicy;
     }
 }
-exports.readMessagingPolicy = readMessagingPolicy;
+exports.readManyMessagingPolicy = readManyMessagingPolicy;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a messagingPolicy in a database based on the provided data.
  *
- * @param {UpdateMessagingPolicy} data - An object containing information for updating the organization.
+ * @param {UpdateOneMessagingPolicy} data - An object containing information for updating the messagingPolicy.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated messagingPolicy if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-async function updateMessagingPolicy(data, postgresTx, mongoTx) {
+async function updateOneMessagingPolicy(data, postgresTx, mongoTx) {
     let client = mongoTx ? mongoTx : _mongoClient;
-    let messagingPolicy = await client["messagingPolicy"].update(data.messagingPolicy);
-    return messagingPolicy;
+    if (!data.messagingPolicy) {
+        throw new Error("messagingPolicy is mandatory and must be provided.");
+    }
+    else {
+        if (!data.messagingPolicy.where) {
+            throw new Error("unique field is mandatory and must be provided in where object.");
+        }
+        else {
+            let messagingPolicy = await client["messagingPolicy"].update(data.messagingPolicy);
+            return messagingPolicy;
+        }
+    }
 }
-exports.updateMessagingPolicy = updateMessagingPolicy;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1tZXNzYWdpbmdQb2xpY3kuanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi9zcmMvZGF0YS9zZXJ2aWNlcy9zcnZjLW1lc3NhZ2luZ1BvbGljeS50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiOzs7QUFBQSxxREFLMEI7QUFDMUIseURBSzRCO0FBRTVCLGlFQUd5QztBQU16QyxNQUFNLFlBQVksR0FBRyxJQUFJLDBCQUFXLEVBQUUsQ0FBQztBQTJCdkM7Ozs7Ozs7O0dBUUc7QUFDSSxLQUFLLFVBQVUscUJBQXFCLENBQzFDLElBQTJCLEVBQzNCLFVBQTJCLEVBQzNCLE9BQXFCO0lBRXJCLElBQUksTUFBTSxHQUFHLE9BQU8sQ0FBQyxDQUFDLENBQUMsT0FBTyxDQUFDLENBQUMsQ0FBQyxZQUFZLENBQUM7SUFDOUMsSUFBSSxlQUFlLEdBQUcsTUFBTSxNQUFNLENBQUMsaUJBQWlCLENBQUMsQ0FBQyxNQUFNLENBQUM7UUFDNUQsSUFBSSxFQUFFLElBQUksQ0FBQyxlQUFlO0tBQzFCLENBQUMsQ0FBQztJQUNILE9BQU8sZUFBZSxDQUFDO0FBQ3hCLENBQUM7QUFWRCxzREFVQztBQUVEOzs7Ozs7OztHQVFHO0FBQ0ksS0FBSyxVQUFVLHFCQUFxQixDQUMxQyxJQUEyQixFQUMzQixVQUEyQixFQUMzQixPQUFxQjtJQUVyQixJQUFJLE1BQU0sR0FBRyxPQUFPLENBQUMsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxDQUFDLENBQUMsWUFBWSxDQUFDO0lBRTlDLElBQUksQ0FBQyxlQUFlLENBQUMsTUFBTSxHQUFHLElBQUksQ0FBQyxlQUFlLENBQUMsTUFBTSxJQUFJO1FBQzVELEVBQUUsRUFBRSxJQUFJO1FBQ1IsU0FBUyxFQUFFLElBQUk7UUFDZixLQUFLLEVBQUUsSUFBSTtRQUNYLEdBQUcsRUFBRSxJQUFJO1FBQ1QsTUFBTSxFQUFFLElBQUk7UUFDWixhQUFhLEVBQUUsSUFBSTtRQUNuQixhQUFhLEVBQUUsSUFBSTtRQUNuQixlQUFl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
+exports.updateOneMessagingPolicy = updateOneMessagingPolicy;
+/**
+ * Updates messagingPolicys in a database based on the provided data.
+ *
+ * @param {UpdateManyMessagingPolicy} data - An object containing information for updating the messagingPolicy.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated messagingPolicy if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+async function updateManyMessagingPolicy(data, postgresTx, mongoTx) {
+    let client = mongoTx ? mongoTx : _mongoClient;
+    if (!data.messagingPolicy) {
+        throw new Error("messagingPolicy is mandatory and must be provided.");
+    }
+    else {
+        let messagingPolicy = await client["messagingPolicy"].updateMany(data.messagingPolicy);
+        return messagingPolicy;
+    }
+}
+exports.updateManyMessagingPolicy = updateManyMessagingPolicy;
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1tZXNzYWdpbmdQb2xpY3kuanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi9zcmMvZGF0YS9zZXJ2aWNlcy9zcnZjLW1lc3NhZ2luZ1BvbGljeS50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiOzs7QUFBQSxpRUFHeUM7QUFNekMsTUFBTSxZQUFZLEdBQUcsSUFBSSwwQkFBVyxFQUFFLENBQUM7QUE2Q3ZDOzs7Ozs7OztHQVFHO0FBQ0ksS0FBSyxVQUFVLHdCQUF3QixDQUM3QyxJQUE4QixFQUM5QixVQUEyQixFQUMzQixPQUFxQjtJQUVyQixJQUFJLE1BQU0sR0FBRyxPQUFPLENBQUMsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxDQUFDLENBQUMsWUFBWSxDQUFDO0lBQzlDLElBQUksZUFBZSxHQUFHLE1BQU0sTUFBTSxDQUFDLGlCQUFpQixDQUFDLENBQUMsTUFBTSxDQUFDLElBQUksQ0FBQyxlQUFlLENBQUMsQ0FBQztJQUNuRixPQUFPLGVBQWUsQ0FBQztBQUN4QixDQUFDO0FBUkQsNERBUUM7QUFFRDs7Ozs7Ozs7R0FRRztBQUNJLEtBQUssVUFBVSx5QkFBeUIsQ0FDOUMsSUFBZ0MsRUFDaEMsVUFBMkIsRUFDM0IsT0FBcUI7SUFFckIsSUFBSSxNQUFNLEdBQUcsT0FBTyxDQUFDLENBQUMsQ0FBQyxPQUFPLENBQUMsQ0FBQyxDQUFDLFlBQVksQ0FBQztJQUM5QyxJQUFJLFFBQVEsR0FBbUIsRUFBRSxDQUFDO0lBQ2xDLEtBQUssSUFBSSxxQkFBcUIsSUFBSSxJQUFJLEVBQUU7UUFDdkMsUUFBUSxDQUFDLElBQUksQ0FBQyx3QkFBd0IsQ0FBQyxxQkFBcUIsRUFBRSxVQUFVLEVBQUUsT0FBTyxDQUFDLENBQUMsQ0FBQztLQUNwRjtJQUVELElBQUksZ0JBQWdCLEdBQUcsTUFBTSxPQUFPLENBQUMsR0FBRyxDQUFDLFFBQVEsQ0FBQyxDQUFDO0lBRW5ELE9BQU8sZ0JBQWdCLENBQUM7QUFDekIsQ0FBQztBQWRELDhEQWNDO0FBRUQ7Ozs7Ozs7O0dBUUc7QUFDSSxLQUFLLFVBQVUsd0JBQXdCLENBQzdDLElBQThCLEVBQzlCLFVBQTJCLEVBQzNCLE9BQXFCO0lBRXJCLElBQUksTUFBTSxHQUFHLE9BQU8sQ0FBQyxDQUFDLENBQUMsT0FBTyxDQUFDLENBQUMsQ0FBQyxZQUFZLENBQUM7SUFFOUMsSUFBSSxDQUFDLGVBQWUsQ0FBQyxNQUFNLEdBQUcsSUFBSSxDQUFDLGVBQWUsQ0FBQyxNQUFNLElBQUk7UUFDNUQsRUFBRSxFQUFFLElBQUk7UUFDUixTQUFTLEVBQUUsSUFBSTtRQUNmLEtBQUssRUFBRSxJQUFJO1FBQ1gsR0FBRyxFQUFFLElBQUk7UUFDVCxNQUFNLEVBQUUsSUFBSTtRQUNaLGFBQWEsRUFBRSxJQUFJO1FBQ25CLGVBQWUsRUFBRSxJQUFJO1FBQ3JCLGFBQWEsRUFBRSxJQUFJO1FBQ25CLGlCQUFpQixFQUFFLElBQUk7UUFDdkIsU0FBUyxFQUFFLElBQUk7UUFDZixlQUFlLEVBQUUsSUFBSTtRQUNyQixXQUFXLEVBQUUsSUFBSTtRQUNqQixXQUFXLEVBQUUsSUFBSTtRQUNqQixhQUFhLEVBQUUsSUFBSTtRQUNuQixXQUFXLEVBQUUsSUFBSTtRQUNqQixxQkFBcUIsRUFBRSxJQUFJO1FBQzNCLGdCQUFnQixFQUFFLElBQUk7UUFDdEIsYUFBYSxFQUFFLElBQUk7UUFDbkIsV0FBVyxFQUFFLElBQUk7UUFDakIscUJBQXFCLEVBQUUsSUFBSTtRQUMzQixnQkFBZ0IsRUFBRSxJQUFJO1FBQ3RCLFdBQVcsRUFBRSxJQUFJO1FBQ2pCLE1BQU0sRUFBRSxJQUFJO0tBQ1osQ0FBQztJQUVGLElBQUksZUFBZSxHQUFHLE1BQU0sTUFBTSxDQUFDLGlCQUFpQixDQUFDLENBQUMsTUFBTSxDQUFDLElBQUksQ0FBQyxlQUFlLENBQUMsQ0FBQztJQUNuRixNQUFNLE1BQU0sQ0FBQyxXQUFXLENBQUMsQ0FBQyxVQUFVLENBQUM7UUFDcEMsS0FBSyxFQUFFO1lBQ04sRUFBRSxFQUFFO2dCQUNILEVBQUUsRUFBRSxlQUFlLENBQUMsU0FBUzthQUM3QjtTQUNEO0tBQ0QsQ0FBQyxDQUFBO0lBRUYsT0FBTyxlQUFlLENBQUM7QUFDeEIsQ0FBQztBQTNDRCw0REEyQ0M7QUFFRDs7Ozs7Ozs7R0FRRztBQUNJLEtBQUssVUFBVSx5QkFBeUIsQ0FDOUMsSUFBZ0MsRUFDaEMsVUFBMkIsRUFDM0IsT0FBcUI7SUFHckIsSUFBSSxNQUFNLEdBQUcsT0FBTyxDQUFDLENBQUMsQ0FBQyxPQUFPLENBQUMsQ0FBQyxDQUFDLFlBQVksQ0FBQztJQUM5QyxJQUFJLFFBQVEsR0FBbUIsRUFBRSxDQUFDO0lBQ2xDLEtBQUssSUFBSSxxQkFBcUIsSUFBSSxJQUFJLEVBQUU7UUFDdkMsUUFBUSxDQUFDLElBQUksQ0FBQyx3QkFBd0IsQ0FBQyxxQkFBcUIsRUFBRSxVQUFVLEVBQUUsT0FBTyxDQUFDLENBQUMsQ0FBQztLQUNwRjtJQUVELElBQUksZ0JBQWdCLEdBQUcsTUFBTSxPQUFPLENBQUMsR0FBRyxDQUFDLFFBQVEsQ0FBQyxDQUFDO0lBRW5ELE9BQU8sZ0JBQWdCLENBQUM7QUFDekIsQ0FBQztBQWZELDhEQWVDO0FBRUQ7Ozs7Ozs7O0dBUUc7QUFDSSxLQUFLLFVBQVUsc0JBQXNCLENBQ3hDLElBQTRCLEVBQzVCLFVBQTJCLEVBQzNCLE9BQXFCO0lBRXJCLElBQUksTUFBTSxHQUFHLE9BQU8sQ0FBQyxDQUFDLENBQUMsT0FBTyxDQUFDLENBQUMsQ0FBQyxZQUFZLENBQUE7SUFFN0MsSUFBSSxDQUFDLElBQUksQ0FBQyxlQUFlLEVBQUU7UUFDdkIsTUFBTSxJQUFJLEtBQUssQ0FBQyxvREFBb0QsQ0FBQyxDQUFBO0tBQ3hFO1NBQU07UUFDSCxJQUFJLENBQUMsSUFBSSxDQUFDLGVBQWUsQ0FBQyxLQUFLLEVBQUU7WUFDN0IsTUFBTSxJQUFJLEtBQUssQ0FDWCxpRUFBaUUsQ0FDcEUsQ0FBQTtTQUNKO2FBQU07WUFDSCxJQUFJLGVBQWUsR0FBRyxNQUFNLE1BQU0sQ0FBQyxpQkFBaUIsQ0FBQyxDQUFDLFVBQVUsQ0FDNUQsSUFBSSxDQUFDLGVBQWUsQ0FDdkIsQ0FBQTtZQUVELE9BQU8sZUFBZSxDQUFBO1NBQ3pCO0tBQ0o7QUFDTCxDQUFDO0FBdEJELHdEQXNCQztBQUVEOzs7Ozs7OztHQVFHO0FBQ0ksS0FBSyxVQUFVLHVCQUF1QixDQUN6QyxJQUE2QixFQUM3QixVQUEyQixFQUMzQixPQUFxQjtJQUVyQixJQUFJLE1BQU0sR0FBRyxPQUFPLENBQUMsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxDQUFDLENBQUMsWUFBWSxDQUFBO0lBRTdDLElBQUksQ0FBQyxJQUFJLENBQUMsZUFBZSxFQUFFO1FBQ3ZCLE1BQU0sSUFBSSxLQUFLLENBQUMsb0RBQW9ELENBQUMsQ0FBQTtLQUN4RTtTQUFNO1FBQ0gsSUFBSSxlQUFlLEdBQUcsTUFBTSxNQUFNLENBQUMsaUJBQWlCLENBQUMsQ0FBQyxRQUFRLENBQUMsSUFBSSxDQUFDLGVBQWUsQ0FBQyxDQUFBO1FBRXBGLE9BQU8sZUFBZSxDQUFBO0tBQ3pCO0FBQ0wsQ0FBQztBQWRELDBEQWNDO0FBRUQ7Ozs7Ozs7O0dBUUc7QUFDSSxLQUFLLFVBQVUsd0JBQXdCLENBQzFDLElBQThCLEVBQzlCLFVBQTJCLEVBQzNCLE9BQXFCO0lBRXJCLElBQUksTUFBTSxHQUFHLE9BQU8sQ0FBQyxDQUFDLENBQUMsT0FBTyxDQUFDLENBQUMsQ0FBQyxZQUFZLENBQUE7SUFFN0MsSUFBSSxDQUFDLElBQUksQ0FBQyxlQUFlLEVBQUU7UUFDdkIsTUFBTSxJQUFJLEtBQUssQ0FBQyxvREFBb0QsQ0FBQyxDQUFBO0tBQ3hFO1NBQU07UUFDSCxJQUFJLENBQUMsSUFBSSxDQUFDLGVBQWUsQ0FBQyxLQUFLLEVBQUU7WUFDN0IsTUFBTSxJQUFJLEtBQUssQ0FDWCxpRUFBaUUsQ0FDcEUsQ0FBQTtTQUNKO2FBQU07WUFDSCxJQUFJLGVBQWUsR0FBRyxNQUFNLE1BQU0sQ0FBQyxpQkFBaUIsQ0FBQyxDQUFDLE1BQU0sQ0FBQyxJQUFJLENBQUMsZUFBZSxDQUFDLENBQUE7WUFFbEYsT0FBTyxlQUFlLENBQUE7U0FDekI7S0FDSjtBQUNMLENBQUM7QUFwQkQsNERBb0JDO0FBRUQ7Ozs7Ozs7O0dBUUc7QUFDSSxLQUFLLFVBQVUseUJBQXlCLENBQzNDLElBQStCLEVBQy9CLFVBQTJCLEVBQzNCLE9BQXFCO0lBRXJCLElBQUksTUFBTSxHQUFHLE9BQU8sQ0FBQyxDQUFDLENBQUMsT0FBTyxDQUFDLENBQUMsQ0FBQyxZQUFZLENBQUE7SUFDN0MsSUFBSSxDQUFDLElBQUksQ0FBQyxlQUFlLEVBQUU7UUFDdkIsTUFBTSxJQUFJLEtBQUssQ0FBQyxvREFBb0QsQ0FBQyxDQUFBO0tBQ3hFO1NBQU07UUFDSCxJQUFJLGVBQWUsR0FBRyxNQUFNLE1BQU0sQ0FBQyxpQkFBaUIsQ0FBQyxDQUFDLFVBQVUsQ0FBQyxJQUFJLENBQUMsZUFBZSxDQUFDLENBQUE7UUFFdEYsT0FBTyxlQUFlLENBQUE7S0FDekI7QUFDTCxDQUFDO0FBYkQsOERBYUMifQ==

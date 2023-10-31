@@ -111,7 +111,7 @@ export declare function deleteTrigger(data: DeleteTrigger, postgresTx?: postgres
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readTrigger(data: ReadTrigger, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllTrigger(data: ReadTrigger, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     name: string;
     eventId: string;

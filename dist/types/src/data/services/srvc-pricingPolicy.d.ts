@@ -73,7 +73,7 @@ export declare function updatePricingPolicy(data: UpdatePricingPolicy, postgresT
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readPricingPolicy(data: ReadPricingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllPricingPolicy(data: ReadPricingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     amount: number;
     currency: import("../prisma/generated/mongoClient").$Enums.CurrencyType;

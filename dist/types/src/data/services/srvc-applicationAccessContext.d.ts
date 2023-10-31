@@ -64,7 +64,7 @@ export declare function deleteApplicationAccessContext(data: DeleteApplicationAc
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readApplicationAccessContext(data: ReadApplicationAccessContext, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllApplicationAccessContext(data: ReadApplicationAccessContext, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     accessToken: string | null;
     psmAccessContextId: string | null;

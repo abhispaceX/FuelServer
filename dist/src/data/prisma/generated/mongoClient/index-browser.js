@@ -123,14 +123,15 @@ exports.Prisma.ItemTypeScalarFieldEnum = {
   name: 'name',
   vendorId: 'vendorId',
   description: 'description',
+  attribute: 'attribute',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.ItemConfigurationScalarFieldEnum = {
+exports.Prisma.ConfigurationScalarFieldEnum = {
   id: 'id',
   field: 'field',
-  parameterId: 'parameterId',
+  parameter: 'parameter',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -139,26 +140,27 @@ exports.Prisma.DeviceScalarFieldEnum = {
   id: 'id',
   deviceName: 'deviceName',
   itemId: 'itemId',
-  assetId: 'assetId',
   projectId: 'projectId',
   deviceStatus: 'deviceStatus',
   pricingPolicy: 'pricingPolicy',
   metadata: 'metadata',
+  configuration: 'configuration',
+  communicationPolicyId: 'communicationPolicyId',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  serialNumber: 'serialNumber',
+  location: 'location'
 };
 
 exports.Prisma.AssetScalarFieldEnum = {
   id: 'id',
-  serialNumber: 'serialNumber',
-  location: 'location',
   activeAction: 'activeAction',
   actionHistory: 'actionHistory',
   assetState: 'assetState',
   configuration: 'configuration',
-  communicationPolicyId: 'communicationPolicyId',
   isDeleted: 'isDeleted',
+  deviceId: 'deviceId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -166,8 +168,8 @@ exports.Prisma.AssetScalarFieldEnum = {
 exports.Prisma.ConnectionPolicyScalarFieldEnum = {
   id: 'id',
   connectionString: 'connectionString',
+  protocol: 'protocol',
   connectionType: 'connectionType',
-  certificate: 'certificate',
   shadowName: 'shadowName',
   communicationPolicyId: 'communicationPolicyId',
   apiKey: 'apiKey',
@@ -189,9 +191,10 @@ exports.Prisma.AccessPolicyScalarFieldEnum = {
 exports.Prisma.ParameterScalarFieldEnum = {
   id: 'id',
   name: 'name',
-  unit: 'unit',
-  rangeMin: 'rangeMin',
-  rangeMax: 'rangeMax',
+  value: 'value',
+  type: 'type',
+  messagingPolicy: 'messagingPolicy',
+  Configuration: 'Configuration',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -227,6 +230,7 @@ exports.Prisma.CertificateScalarFieldEnum = {
   certificatePEM: 'certificatePEM',
   privateKey: 'privateKey',
   publicKey: 'publicKey',
+  connectionPolicyId: 'connectionPolicyId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -246,10 +250,7 @@ exports.Prisma.CommunicationPolicyScalarFieldEnum = {
   id: 'id',
   name: 'name',
   version: 'version',
-  bootMessage: 'bootMessage',
-  statusValidateMessage: 'statusValidateMessage',
-  terminateMessage: 'terminateMessage',
-  customMessages: 'customMessages',
+  protocol: 'protocol',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -261,14 +262,17 @@ exports.Prisma.MessagingPolicyScalarFieldEnum = {
   QOS: 'QOS',
   retain: 'retain',
   messageExpiry: 'messageExpiry',
-  responseTopic: 'responseTopic',
   correlationData: 'correlationData',
   payloadFormat: 'payloadFormat',
   confPayloadFormat: 'confPayloadFormat',
   frequency: 'frequency',
   isLoggedMessage: 'isLoggedMessage',
   messageType: 'messageType',
-  CustomMessage: 'CustomMessage',
+  commandType: 'commandType',
+  bootMessage: 'bootMessage',
+  statusValidateMessage: 'statusValidateMessage',
+  terminateMessage: 'terminateMessage',
+  customMessage: 'customMessage',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -363,6 +367,12 @@ exports.DeviceStatus = exports.$Enums.DeviceStatus = {
   UNKNOWN: 'UNKNOWN'
 };
 
+exports.ProtocolType = exports.$Enums.ProtocolType = {
+  WEBSOCKET: 'WEBSOCKET',
+  MQTT: 'MQTT',
+  HTTP: 'HTTP'
+};
+
 exports.ConnectionType = exports.$Enums.ConnectionType = {
   API: 'API',
   MQTT: 'MQTT',
@@ -370,56 +380,16 @@ exports.ConnectionType = exports.$Enums.ConnectionType = {
   BLUETOOTH: 'BLUETOOTH'
 };
 
-exports.UnitType = exports.$Enums.UnitType = {
-  MILLIMETER: 'MILLIMETER',
-  CENTIMETER: 'CENTIMETER',
-  METER: 'METER',
-  KILOMETER: 'KILOMETER',
-  GRAM: 'GRAM',
-  KILOGRAM: 'KILOGRAM',
-  TON: 'TON',
-  LITER: 'LITER',
-  MILLILITER: 'MILLILITER',
-  CUBIC_METER: 'CUBIC_METER',
-  SQUARE_METER: 'SQUARE_METER',
-  CUBIC_CENTIMETER: 'CUBIC_CENTIMETER',
-  SQUARE_CENTIMETER: 'SQUARE_CENTIMETER',
-  SQUARE_KILOMETER: 'SQUARE_KILOMETER',
-  PERCENT: 'PERCENT',
-  PIECE: 'PIECE',
-  DOZEN: 'DOZEN',
-  HOUR: 'HOUR',
-  MINUTE: 'MINUTE',
-  SECOND: 'SECOND',
-  BYTE: 'BYTE',
-  KILOBYTE: 'KILOBYTE',
-  MEGABYTE: 'MEGABYTE',
-  GIGABYTE: 'GIGABYTE',
-  TERABYTE: 'TERABYTE',
-  BIT: 'BIT',
-  KILOBIT: 'KILOBIT',
-  MEGABIT: 'MEGABIT',
-  GIGABIT: 'GIGABIT',
-  TERABIT: 'TERABIT',
-  AMPERE: 'AMPERE',
-  VOLT: 'VOLT',
-  WATT: 'WATT',
-  KILOWATT: 'KILOWATT',
-  HERTZ: 'HERTZ',
-  NEWTON: 'NEWTON',
-  PASCAL: 'PASCAL',
-  JOULE: 'JOULE',
-  CALORIE: 'CALORIE',
-  DECIBEL: 'DECIBEL',
-  LUMEN: 'LUMEN',
-  CANDELA: 'CANDELA',
-  KELVIN: 'KELVIN',
-  FAHRENHEIT: 'FAHRENHEIT',
-  CELSIUS: 'CELSIUS',
-  RADIAN: 'RADIAN',
-  DEGREE: 'DEGREE',
-  REVOLUTION: 'REVOLUTION',
-  OTHER: 'OTHER'
+exports.VariableType = exports.$Enums.VariableType = {
+  STRING: 'STRING',
+  INTEGER: 'INTEGER',
+  FLOAT: 'FLOAT',
+  BOOLEAN: 'BOOLEAN',
+  STRING_ARRAY: 'STRING_ARRAY',
+  INTEGER_RANGE: 'INTEGER_RANGE',
+  FLOAT_RANGE: 'FLOAT_RANGE',
+  ENUM: 'ENUM',
+  JSON: 'JSON'
 };
 
 exports.ActionType = exports.$Enums.ActionType = {
@@ -443,6 +413,7 @@ exports.MessageType = exports.$Enums.MessageType = {
   SET_ADJUST: 'SET_ADJUST',
   TOGGLE: 'TOGGLE',
   CONTROL: 'CONTROL',
+  CONNECTION: 'CONNECTION',
   START_STOP: 'START_STOP',
   LOCK_UNLOCK: 'LOCK_UNLOCK',
   ARM_DISARM: 'ARM_DISARM',
@@ -458,6 +429,11 @@ exports.MessageType = exports.$Enums.MessageType = {
   GROUPING: 'GROUPING',
   SCENE: 'SCENE',
   GEOFENCING: 'GEOFENCING'
+};
+
+exports.CommandType = exports.$Enums.CommandType = {
+  SUBSCRIBE: 'SUBSCRIBE',
+  PUBLISH: 'PUBLISH'
 };
 
 exports.NotificationType = exports.$Enums.NotificationType = {
@@ -492,7 +468,7 @@ exports.CurrencyType = exports.$Enums.CurrencyType = {
 exports.Prisma.ModelName = {
   Item: 'Item',
   ItemType: 'ItemType',
-  ItemConfiguration: 'ItemConfiguration',
+  Configuration: 'Configuration',
   Device: 'Device',
   Asset: 'Asset',
   ConnectionPolicy: 'ConnectionPolicy',

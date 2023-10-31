@@ -65,7 +65,7 @@ export declare function deleteLocation(data: DeleteLocation, postgresTx?: postgr
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readLocation(data: ReadLocation, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllLocation(data: ReadLocation, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     addressId: string | null;
     lat: number | null;

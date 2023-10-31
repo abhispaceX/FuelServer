@@ -79,7 +79,7 @@ export declare function deleteInteractionLog(data: DeleteInteractionLog, postgre
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readInteractionLog(data: ReadInteractionLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllInteractionLog(data: ReadInteractionLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     log: mongoPrisma.JsonValue;
     ipAddress: string | null;

@@ -61,7 +61,7 @@ export declare function deleteRole(data: DeleteRole, postgresTx?: postgresClient
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readRole(data: ReadRole, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllRole(data: ReadRole, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     name: string;
     accessContextId: string;

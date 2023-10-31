@@ -71,7 +71,7 @@ export declare function deleteUser(data: DeleteUser, postgresTx?: postgresClient
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readUser(data: ReadUser, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllUser(data: ReadUser, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     silhouetteId: string | null;
     firstName: string;

@@ -223,7 +223,7 @@ model Account {
   userId          String                   @unique
   AccessContext   ApplicationAccessContext @relation(fields: [accessContextId], references: [id])
   Role            ApplicationRoleContext   @relation(fields: [roleId], references: [id])
-  asset           String[] //! Mongo ID - Asset Table
+  device          String[] //! Mongo ID - Asset Table
   Project         Project[]
   accessContextId String                   @unique
   roleId          String

@@ -65,7 +65,7 @@ export declare function deleteSegment(data: DeleteSegment, postgresTx?: postgres
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readSegment(data: ReadSegment, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllSegment(data: ReadSegment, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     segmentId: string;
     operatingUnitId: string;
     projectId: string;

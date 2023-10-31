@@ -1,43 +1,58 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateConnectionPolicy = exports.readConnectionPolicy = exports.deleteConnectionPolicy = exports.createConnectionPolicy = void 0;
-const srvc_certificate_1 = require("./srvc-certificate");
+exports.updateManyConnectionPolicy = exports.updateOneConnectionPolicy = exports.readManyConnectionPolicy = exports.readOneConnectionPolicy = exports.deleteManyConnectionPolicy = exports.deleteOneConnectionPolicy = exports.createManyConnectionPolicy = exports.createOneConnectionPolicy = void 0;
 const mongoClient_1 = require("../prisma/generated/mongoClient");
-//CreateConnectionPolicy, UpdateConnectionPolicy, DeleteConnectionPolicy, get
+//CreateOneConnectionPolicy, UpdateConnectionPolicy, DeleteOneConnectionPolicy, get
 const _mongoClient = new mongoClient_1.PrismaClient();
 /**
  * Creates an organization and an associated account in a database.
  *
- * @param {CreateConnectionPolicy} data - An object containing organization and account data.
+ * @param {CreateOneConnectionPolicy} data - An object containing organization and account data.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
  * @returns {Promise<Object>} - A Promise that resolves to the created organization.
  * @throws {Error} - If an error occurs during the creation process.
  */
-async function createConnectionPolicy(data, postgresTx, mongoTx) {
+async function createOneConnectionPolicy(data, postgresTx, mongoTx) {
     let client = mongoTx ? mongoTx : _mongoClient;
-    let connectionPolicy = await client["connectionPolicy"].create({
-        data: data.connectionPolicy,
-    });
+    let connectionPolicy = await client["connectionPolicy"].create(data.connectionPolicy);
     return connectionPolicy;
 }
-exports.createConnectionPolicy = createConnectionPolicy;
+exports.createOneConnectionPolicy = createOneConnectionPolicy;
+/**
+ * Creates an organization and an associated account in a database.
+ *
+ * @param {CreateManyConnectionPolicy} data - An object containing organization and account data.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @throws {Error} - If an error occurs during the creation process.
+ */
+async function createManyConnectionPolicy(data, postgresTx, mongoTx) {
+    let client = mongoTx ? mongoTx : _mongoClient;
+    let promises = [];
+    for (let createConnectionPolicy of data) {
+        promises.push(createOneConnectionPolicy(createConnectionPolicy, postgresTx, mongoTx));
+    }
+    let connectionPolicys = await Promise.all(promises);
+    return connectionPolicys;
+}
+exports.createManyConnectionPolicy = createManyConnectionPolicy;
 /**
  * Deletes an organization, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteConnectionPolicy} data - An object containing information related to the organization to be deleted.
+ * @param {DeleteOneConnectionPolicy} data - An object containing information related to the organization to be deleted.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
  * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
  * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
  */
-async function deleteConnectionPolicy(data, postgresTx, mongoTx) {
+async function deleteOneConnectionPolicy(data, postgresTx, mongoTx) {
     let client = mongoTx ? mongoTx : _mongoClient;
     data.connectionPolicy.select = data.connectionPolicy.select || {
         id: true,
         connectionString: true,
         connectionType: true,
-        certificate: true,
         shadowName: true,
         communicationPolicyId: true,
         apiKey: true,
@@ -47,17 +62,28 @@ async function deleteConnectionPolicy(data, postgresTx, mongoTx) {
         CommunicationPolicy: true,
     };
     let connectionPolicy = await client["connectionPolicy"].delete(data.connectionPolicy);
-    if (connectionPolicy.certificate) {
-        data.certificate = {
-            where: {
-                id: connectionPolicy.certificate,
-            },
-        };
-        await (0, srvc_certificate_1.deleteCertificate)(data, postgresTx, mongoTx);
-    }
     return connectionPolicy;
 }
-exports.deleteConnectionPolicy = deleteConnectionPolicy;
+exports.deleteOneConnectionPolicy = deleteOneConnectionPolicy;
+/**
+ * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {DeleteManyConnectionPolicy} data - An object containing information related to the organization to be deleted.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
+ * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ */
+async function deleteManyConnectionPolicy(data, postgresTx, mongoTx) {
+    let client = mongoTx ? mongoTx : _mongoClient;
+    let promises = [];
+    for (let deleteConnectionPolicy of data) {
+        promises.push(deleteOneConnectionPolicy(deleteConnectionPolicy, postgresTx, mongoTx));
+    }
+    let connectionPolicys = await Promise.all(promises);
+    return connectionPolicys;
+}
+exports.deleteManyConnectionPolicy = deleteManyConnectionPolicy;
 /**
  * Finds and retrieves organizations from a database based on specified criteria.
  *
@@ -67,43 +93,94 @@ exports.deleteConnectionPolicy = deleteConnectionPolicy;
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-async function readConnectionPolicy(data, postgresTx, mongoTx) {
+/**
+ * Finds and retrieves a connectionPolicy from a database based on specified criteria.
+ *
+ * @param {ReadOneConnectionPolicy} data - An object containing search criteria and options for connectionPolicy retrieval.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of connectionPolicys that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function readOneConnectionPolicy(data, postgresTx, mongoTx) {
     let client = mongoTx ? mongoTx : _mongoClient;
     if (!data.connectionPolicy) {
         throw new Error("connectionPolicy is mandatory and must be provided.");
     }
     else {
-        data.connectionPolicy.select = data.connectionPolicy.select || {
-            id: true,
-            connectionString: true,
-            connectionType: true,
-            certificate: true,
-            shadowName: true,
-            communicationPolicyId: true,
-            apiKey: true,
-            deviceId: true,
-            Device: true,
-            Certificate: true,
-            CommunicationPolicy: true,
-        };
+        if (!data.connectionPolicy.where) {
+            throw new Error("unique field is mandatory and must be provided in where object.");
+        }
+        else {
+            let connectionPolicy = await client["connectionPolicy"].findUnique(data.connectionPolicy);
+            return connectionPolicy;
+        }
+    }
+}
+exports.readOneConnectionPolicy = readOneConnectionPolicy;
+/**
+ * Finds and retrieves connectionPolicys from a database based on specified criteria.
+ *
+ * @param {ReadManyConnectionPolicy} data - An object containing search criteria and options for connectionPolicy retrieval.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of connectionPolicys that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function readManyConnectionPolicy(data, postgresTx, mongoTx) {
+    let client = mongoTx ? mongoTx : _mongoClient;
+    if (!data.connectionPolicy) {
+        throw new Error("connectionPolicy is mandatory and must be provided.");
+    }
+    else {
         let connectionPolicy = await client["connectionPolicy"].findMany(data.connectionPolicy);
         return connectionPolicy;
     }
 }
-exports.readConnectionPolicy = readConnectionPolicy;
+exports.readManyConnectionPolicy = readManyConnectionPolicy;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a connectionPolicy in a database based on the provided data.
  *
- * @param {UpdateConnectionPolicy} data - An object containing information for updating the organization.
+ * @param {UpdateOneConnectionPolicy} data - An object containing information for updating the connectionPolicy.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated connectionPolicy if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-async function updateConnectionPolicy(data, postgresTx, mongoTx) {
+async function updateOneConnectionPolicy(data, postgresTx, mongoTx) {
     let client = mongoTx ? mongoTx : _mongoClient;
-    let connectionPolicy = await client["connectionPolicy"].update(data.connectionPolicy);
-    return connectionPolicy;
+    if (!data.connectionPolicy) {
+        throw new Error("connectionPolicy is mandatory and must be provided.");
+    }
+    else {
+        if (!data.connectionPolicy.where) {
+            throw new Error("unique field is mandatory and must be provided in where object.");
+        }
+        else {
+            let connectionPolicy = await client["connectionPolicy"].update(data.connectionPolicy);
+            return connectionPolicy;
+        }
+    }
 }
-exports.updateConnectionPolicy = updateConnectionPolicy;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1jb25uZWN0aW9uUG9saWN5LmpzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vLi4vLi4vc3JjL2RhdGEvc2VydmljZXMvc3J2Yy1jb25uZWN0aW9uUG9saWN5LnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7OztBQUFBLHlEQUs0QjtBQUc1QixpRUFHeUM7QUFNekMsNkVBQTZFO0FBRTdFLE1BQU0sWUFBWSxHQUFHLElBQUksMEJBQVcsRUFBRSxDQUFDO0FBMEJ2Qzs7Ozs7Ozs7R0FRRztBQUNJLEtBQUssVUFBVSxzQkFBc0IsQ0FDM0MsSUFBNEIsRUFDNUIsVUFBMkIsRUFDM0IsT0FBcUI7SUFFckIsSUFBSSxNQUFNLEdBQUcsT0FBTyxDQUFDLENBQUMsQ0FBQyxPQUFPLENBQUMsQ0FBQyxDQUFDLFlBQVksQ0FBQztJQUM5QyxJQUFJLGdCQUFnQixHQUFHLE1BQU0sTUFBTSxDQUFDLGtCQUFrQixDQUFDLENBQUMsTUFBTSxDQUFDO1FBQzlELElBQUksRUFBRSxJQUFJLENBQUMsZ0JBQWdCO0tBQzNCLENBQUMsQ0FBQztJQUNILE9BQU8sZ0JBQWdCLENBQUM7QUFDekIsQ0FBQztBQVZELHdEQVVDO0FBRUQ7Ozs7Ozs7O0dBUUc7QUFDSSxLQUFLLFVBQVUsc0JBQXNCLENBQzNDLElBQTRCLEVBQzVCLFVBQTJCLEVBQzNCLE9BQXFCO0lBRXJCLElBQUksTUFBTSxHQUFHLE9BQU8sQ0FBQyxDQUFDLENBQUMsT0FBTyxDQUFDLENBQUMsQ0FBQyxZQUFZLENBQUM7SUFFOUMsSUFBSSxDQUFDLGdCQUFnQixDQUFDLE1BQU0sR0FBRyxJQUFJLENBQUMsZ0JBQWdCLENBQUMsTUFBTSxJQUFJO1FBQzlELEVBQUUsRUFBRSxJQUFJO1FBQ1IsZ0JBQWdCLEVBQUUsSUFBSTtRQUN0QixjQUFjLEVBQUUsSUFBSTtRQUNwQixXQUFXLEVBQUUsSUFBSTtRQUNqQixVQUFVLEVBQUUsSUFBSTtRQUNoQixxQkFBcUIsRUFBRSxJQUFJO1FBQzNCLE1BQU0sRUFBRSxJQUFJO1FBQ1osUUFBUSxFQUFFLElBQUk7UUFDZCxNQUFNLEVBQUUsSUFBSTtRQUNaLFdBQVcsRUFBRSxJQUFJO1FBQ2pCLG1CQUFtQixFQUFFLElBQUk7S0FDekIsQ0FBQztJQUVGLElBQUksZ0JBQWdCLEdBQUcsTUFBTSxNQUFNLENBQUMsa0JBQWtCLENBQUMsQ0FBQyxNQUFNLENBQzdELElBQUksQ0FBQyxnQkFBZ0IsQ0FDckIsQ0FBQztJQUVGLElBQUksZ0JBQWdCLENBQUMsV0FBVyxFQUFFO1FBQ2pDLElBQUksQ0FBQyxXQUFXLEdBQUc7WUFDbEIsS0FBSyxFQUFFO2dCQUNOLEVBQUUsRUFBRSxnQkFBZ0IsQ0FBQyxXQUFXO2FBQ2hDO1NBQ0QsQ0FBQztRQUNGLE1BQU0sSUFBQSxvQ0FBaUIsRUFBQyxJQUF5QixFQUFFLFVBQVUsRUFBRSxPQUFPLENBQUMsQ0FBQztLQUN4RTtJQUVELE9BQU8sZ0JBQWdCLENBQUM7QUFDekIsQ0FBQztBQW5DRCx3REFtQ0M7QUFFRDs7Ozs7Ozs7R0FRRztBQUNJLEtBQUssVUFBVSxvQkFBb0IsQ0FDekMsSUFBMEIsRUFDMUIsVUFBMkIsRUFDM0IsT0FBcUI7SUFFckIsSUFBSSxNQUFNLEdBQUcsT0FBTyxDQUFDLENBQUMsQ0FBQyxPQUFPLENBQUMsQ0FBQyxDQUFDLFlBQVksQ0FBQztJQUU5QyxJQUFJLENBQUMsSUFBSSxDQUFDLGdCQUFnQixFQUFFO1FBQzNCLE1BQU0sSUFBSSxLQUFLLENBQUMscURBQXFELENBQUMsQ0FBQztLQUN2RTtTQUFNO1FBQ04sSUFBSSxDQUFDLGdCQUFnQixDQUFDLE1BQU0sR0FBRyxJQUFJLENBQUMsZ0JBQWdCLENBQUMsTUFBTSxJQUFJO1lBQzlELEVBQUUsRUFBRSxJQUFJO1lBQ1IsZ0JBQWdCLEVBQUUsSUFBSTtZQUN0QixjQUFjLEVBQUUsSUFBSTtZQUNwQixXQUFXLEVBQUUsSUFBSTtZQUNqQixVQUFVLEVBQUUsSUFBSTtZQUNoQixxQkFBcUIsRUFBRSxJQUFJO1lBQzNCLE1BQU0sRUFBRSxJQUFJO1lBQ1osUUFBUSxFQUFFLElBQUk7WUFDZCxNQUFNLEVBQUUsSUFBSTtZQUNaLFdBQVcsRUFBRSxJQUFJO1lBQ2pCLG1CQUFtQixFQUFFLElBQUk7U0FDekIsQ0FBQztRQUVGLElBQUksZ0JBQWdCLEdBQUcsTUFBTSxNQUFNLENBQUMsa0JBQWtCLENBQUMsQ0FBQyxRQUFRLENBQy9ELElBQUksQ0FBQyxnQkFBZ0IsQ0FDckIsQ0FBQztRQUNGLE9BQU8sZ0JBQWdCLENBQUM7S0FDeEI7QUFDRixDQUFDO0FBN0JELG9EQTZCQztBQUVEOzs7Ozs7OztHQVFHO0FBQ0ksS0FBSyxVQUFVLHNCQUFzQixDQUMzQyxJQUE0QixFQUM1QixVQUEyQixFQUMzQixPQUFxQjtJQUVyQixJQUFJLE1BQU0sR0FBRyxPQUFPLENBQUMsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxDQUFDLENBQUMsWUFBWSxDQUFDO0lBQzlDLElBQUksZ0JBQWdCLEdBQUcsTUFBTSxNQUFNLENBQUMsa0JBQWtCLENBQUMsQ0FBQyxNQUFNLENBQzdELElBQUksQ0FBQyxnQkFBZ0IsQ0FDckIsQ0FBQztJQUVGLE9BQU8sZ0JBQWdCLENBQUM7QUFDekIsQ0FBQztBQVhELHdEQVdDIn0=
+exports.updateOneConnectionPolicy = updateOneConnectionPolicy;
+/**
+ * Updates connectionPolicys in a database based on the provided data.
+ *
+ * @param {UpdateManyConnectionPolicy} data - An object containing information for updating the connectionPolicy.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated connectionPolicy if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+async function updateManyConnectionPolicy(data, postgresTx, mongoTx) {
+    let client = mongoTx ? mongoTx : _mongoClient;
+    if (!data.connectionPolicy) {
+        throw new Error("connectionPolicy is mandatory and must be provided.");
+    }
+    else {
+        let connectionPolicy = await client["connectionPolicy"].updateMany(data.connectionPolicy);
+        return connectionPolicy;
+    }
+}
+exports.updateManyConnectionPolicy = updateManyConnectionPolicy;
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1jb25uZWN0aW9uUG9saWN5LmpzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vLi4vLi4vc3JjL2RhdGEvc2VydmljZXMvc3J2Yy1jb25uZWN0aW9uUG9saWN5LnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7OztBQUFBLGlFQUd5QztBQU16QyxtRkFBbUY7QUFFbkYsTUFBTSxZQUFZLEdBQUcsSUFBSSwwQkFBVyxFQUFFLENBQUM7QUE4Q3ZDOzs7Ozs7OztHQVFHO0FBQ0ksS0FBSyxVQUFVLHlCQUF5QixDQUM5QyxJQUErQixFQUMvQixVQUEyQixFQUMzQixPQUFxQjtJQUVyQixJQUFJLE1BQU0sR0FBRyxPQUFPLENBQUMsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxDQUFDLENBQUMsWUFBWSxDQUFDO0lBQzlDLElBQUksZ0JBQWdCLEdBQUcsTUFBTSxNQUFNLENBQUMsa0JBQWtCLENBQUMsQ0FBQyxNQUFNLENBQUMsSUFBSSxDQUFDLGdCQUFnQixDQUFDLENBQUM7SUFDdEYsT0FBTyxnQkFBZ0IsQ0FBQztBQUN6QixDQUFDO0FBUkQsOERBUUM7QUFFRDs7Ozs7Ozs7R0FRRztBQUNJLEtBQUssVUFBVSwwQkFBMEIsQ0FDL0MsSUFBaUMsRUFDakMsVUFBMkIsRUFDM0IsT0FBcUI7SUFFckIsSUFBSSxNQUFNLEdBQUcsT0FBTyxDQUFDLENBQUMsQ0FBQyxPQUFPLENBQUMsQ0FBQyxDQUFDLFlBQVksQ0FBQztJQUM5QyxJQUFJLFFBQVEsR0FBbUIsRUFBRSxDQUFDO0lBQ2xDLEtBQUssSUFBSSxzQkFBc0IsSUFBSSxJQUFJLEVBQUU7UUFDeEMsUUFBUSxDQUFDLElBQUksQ0FBQyx5QkFBeUIsQ0FBQyxzQkFBc0IsRUFBRSxVQUFVLEVBQUUsT0FBTyxDQUFDLENBQUMsQ0FBQztLQUN0RjtJQUVELElBQUksaUJBQWlCLEdBQUcsTUFBTSxPQUFPLENBQUMsR0FBRyxDQUFDLFFBQVEsQ0FBQyxDQUFDO0lBRXBELE9BQU8saUJBQWlCLENBQUM7QUFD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

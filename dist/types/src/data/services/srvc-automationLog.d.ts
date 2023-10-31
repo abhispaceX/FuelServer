@@ -63,7 +63,7 @@ export declare function deleteAutomationLog(data: DeleteAutomationLog, postgresT
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAutomationLog(data: ReadAutomationLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllAutomationLog(data: ReadAutomationLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     fromDate: Date;
     toDate: Date | null;

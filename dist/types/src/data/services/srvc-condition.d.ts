@@ -61,7 +61,7 @@ export declare function deleteCondition(data: DeleteCondition, postgresTx?: post
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readCondition(data: ReadCondition, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllCondition(data: ReadCondition, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     parameter: string;
     rangeMin: number | null;

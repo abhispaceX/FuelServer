@@ -55,7 +55,7 @@ export declare function deleteCycle(data: DeleteCycle, postgresTx?: postgresClie
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readCycle(data: ReadCycle, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllCycle(data: ReadCycle, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
     createdAt: Date;

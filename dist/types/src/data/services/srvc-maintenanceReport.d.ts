@@ -1,5 +1,5 @@
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
+import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 export interface CreateMaintenanceReport {
     maintenanceReport: postgresPrisma.XOR<postgresPrisma.MaintenanceReportCreateInput, postgresPrisma.MaintenanceReportUncheckedCreateInput>;
     [key: string]: any;
@@ -60,7 +60,7 @@ export declare function deleteMaintenanceReport(data: DeleteMaintenanceReport, p
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readMaintenanceReport(data: ReadMaintenanceReport, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllMaintenanceReport(data: ReadMaintenanceReport, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     documentId: string;
     serviceLogId: string | null;

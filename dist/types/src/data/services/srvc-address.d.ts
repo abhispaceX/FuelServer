@@ -129,7 +129,7 @@ export declare function deleteAddress(data: DeleteAddress, postgresTx?: postgres
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAddress(data: ReadAddress, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllAddress(data: ReadAddress, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     house: string | null;
     block: string | null;

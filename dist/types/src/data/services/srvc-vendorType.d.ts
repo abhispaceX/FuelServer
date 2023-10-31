@@ -57,7 +57,7 @@ export declare function deleteVendorType(data: DeleteVendorType, postgresTx?: po
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readVendorType(data: ReadVendorType, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllVendorType(data: ReadVendorType, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     name: string;
     organizationId: string;

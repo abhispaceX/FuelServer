@@ -1,7 +1,7 @@
 import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
 export interface CreateAccessContext {
-    accessContext: postgresPrisma.XOR<postgresPrisma.AccessContextCreateInput, postgresPrisma.AccessContextUncheckedCreateInput>;
+    accessContext: postgresPrisma.XOR<postgresPrisma.AccessContextCreateInput, postgresPrisma.AccessContextUncheckedCreateInput> | Record<string, never>;
     [key: string]: any;
 }
 export interface DeleteAccessContext {
@@ -65,7 +65,7 @@ export declare function deleteAccessContext(data: DeleteAccessContext, postgresT
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAccessContext(data: ReadAccessContext, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllAccessContext(data: ReadAccessContext, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     routes: postgresPrisma.JsonValue[];
     methods: postgresPrisma.JsonValue[];

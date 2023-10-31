@@ -95,11 +95,11 @@ export declare function deleteTicket(data: DeleteTicket, postgresTx?: postgresCl
         User: number;
     };
     deviceId: string;
+    projectId: string | null;
     userId: string;
     issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
     issueRaised: Date | null;
     ticketDescription: string | null;
-    projectId: string | null;
 }>;
 /**
  * Finds and retrieves organizations from a database based on specified criteria.
@@ -110,7 +110,7 @@ export declare function deleteTicket(data: DeleteTicket, postgresTx?: postgresCl
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readTicket(data: ReadTicket, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllTicket(data: ReadTicket, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     userId: string;
     issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;

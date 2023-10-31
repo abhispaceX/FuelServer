@@ -38,6 +38,12 @@ declare class RedisCache {
      */
     evictCache(key: string, maxSize: number, policy?: "LRU" | "LFU"): Promise<void>;
     /**
+     * Connects to the Redis server.
+     *
+     * @throws Will throw an error if the connection fails.
+     */
+    connect(): Promise<void>;
+    /**
      * Disconnects the Redis client.
      *
      * @throws Will throw an error if disconnection fails.

@@ -63,7 +63,7 @@ export declare function deleteServiceReport(data: DeleteServiceReport, postgresT
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readServiceReport(data: ReadServiceReport, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllServiceReport(data: ReadServiceReport, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     projectId: string;
     maintenanceUser: string;

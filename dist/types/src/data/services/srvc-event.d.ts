@@ -62,7 +62,7 @@ export declare function deleteEvent(data: DeleteEvent, postgresTx?: postgresClie
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readEvent(data: ReadEvent, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllEvent(data: ReadEvent, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     device: string[];
     conditionId: string | null;

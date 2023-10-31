@@ -2,13 +2,13 @@ import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
 import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 export interface CreateAccount {
     account: postgresPrisma.XOR<postgresPrisma.AccountCreateInput, postgresPrisma.AccountUncheckedCreateInput>;
-    applicationAccessContext: postgresPrisma.XOR<postgresPrisma.ApplicationAccessContextCreateInput, postgresPrisma.ApplicationAccessContextUncheckedCreateInput>;
-    applicationRoleContext: postgresPrisma.XOR<postgresPrisma.ApplicationRoleContextCreateInput, postgresPrisma.ApplicationRoleContextUncheckedCreateInput>;
+    applicationAccessContext: postgresPrisma.XOR<postgresPrisma.ApplicationAccessContextCreateInput, postgresPrisma.ApplicationAccessContextUncheckedCreateInput> | Record<string, never>;
+    applicationRoleContext: postgresPrisma.XOR<postgresPrisma.ApplicationRoleContextCreateInput, postgresPrisma.ApplicationRoleContextUncheckedCreateInput> | Record<string, never>;
     role: postgresPrisma.XOR<postgresPrisma.RoleCreateInput, postgresPrisma.RoleUncheckedCreateInput>;
-    accessContext: postgresPrisma.XOR<postgresPrisma.AccessContextCreateInput, postgresPrisma.AccessContextUncheckedCreateInput>;
+    accessContext: postgresPrisma.XOR<postgresPrisma.AccessContextCreateInput, postgresPrisma.AccessContextUncheckedCreateInput> | Record<string, never>;
     user: postgresPrisma.XOR<postgresPrisma.UserCreateInput, postgresPrisma.UserUncheckedCreateInput>;
     address: postgresPrisma.XOR<postgresPrisma.AddressCreateInput, postgresPrisma.AddressUncheckedCreateInput>;
-    location: postgresPrisma.XOR<postgresPrisma.LocationCreateInput, postgresPrisma.LocationUncheckedCreateInput>;
+    location: postgresPrisma.XOR<postgresPrisma.LocationCreateInput, postgresPrisma.LocationUncheckedCreateInput> | Record<string, never>;
     [key: string]: any;
 }
 export interface DeleteAccount {
@@ -69,7 +69,7 @@ export declare function deleteAccount(data: DeleteAccount, postgresTx?: postgres
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAccount(data: ReadAccount, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllAccount(data: ReadAccount, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     organizationId: string;
     email: string;

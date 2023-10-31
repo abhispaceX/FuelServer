@@ -8,11 +8,19 @@ export interface DeleteNotification {
     notification: mongoPrisma.NotificationDeleteArgs;
     [key: string]: any;
 }
-export interface UpdateNotification {
+export interface UpdateOneNotification {
     notification: mongoPrisma.NotificationUpdateArgs;
     [key: string]: any;
 }
-export interface ReadNotification {
+export interface UpdateManyNotification {
+    notification: mongoPrisma.NotificationUpdateManyArgs;
+    [key: string]: any;
+}
+export interface ReadOneNotification {
+    notification: mongoPrisma.NotificationFindUniqueArgs;
+    [key: string]: any;
+}
+export interface ReadManyNotification {
     notification: mongoPrisma.NotificationFindManyArgs;
     [key: string]: any;
 }
@@ -57,15 +65,35 @@ export declare function deleteNotification(data: DeleteNotification, postgresTx?
     updatedAt: Date;
 }>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Finds and retrieves a notification from a database based on specified criteria.
  *
- * @param {ReadNotification} data - An object containing search criteria and options for organization retrieval.
+ * @param {ReadOneNotification} data - An object containing search criteria and options for notification retrieval.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of notifications that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readNotification(data: ReadNotification, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readOneNotification(data: ReadOneNotification, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+    id: string;
+    message: string;
+    receipientId: string;
+    notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
+    applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
+    contextAction: string | null;
+    queueWeight: number | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves notifications from a database based on specified criteria.
+ *
+ * @param {ReadManyNotification} data - An object containing search criteria and options for notification retrieval.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of notifications that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function readManyNotification(data: ReadManyNotification, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     message: string;
     receipientId: string;
@@ -77,15 +105,15 @@ export declare function readNotification(data: ReadNotification, postgresTx?: po
     updatedAt: Date;
 }[]>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a notification in a database based on the provided data.
  *
- * @param {UpdateNotification} data - An object containing information for updating the organization.
+ * @param {UpdateOneNotification} data - An object containing information for updating the notification.
  * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
  * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated notification if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateNotification(data: UpdateNotification, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function updateOneNotification(data: UpdateOneNotification, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     message: string;
     receipientId: string;
@@ -96,3 +124,13 @@ export declare function updateNotification(data: UpdateNotification, postgresTx?
     createdAt: Date;
     updatedAt: Date;
 }>;
+/**
+ * Updates notifications in a database based on the provided data.
+ *
+ * @param {UpdateManyNotification} data - An object containing information for updating the notification.
+ * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
+ * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated notification if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function updateManyNotification(data: UpdateManyNotification, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<mongoPrisma.BatchPayload>;

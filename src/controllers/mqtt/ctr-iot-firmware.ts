@@ -12,8 +12,9 @@ export const generateInoFile = async (req: Request) => {
         const char* ssid = "{{WIFI_SSID}}";
         const char* password = "{{WIFI_PASSWORD}}";
         const char* mqtt_server = "{{AWS_ENDPOINT}}";
-        const char* thingGroup = "{{THING_GROUP_NAME}}";
-        const char* thingType = "{{THING_TYPE_NAME}}";
+        const char* thingGroup = "{{THING_ITEM_GROUP_NAME}}";
+        const char* projectGroup = "{{THING_PROJECT_GROUP_NAME}}";
+        const char* thingType = "{{THING_ITEMTYPE_GROUP_NAME}}";
         const char* thingId = "{{THING_ID}}";
         
         // Root CA, Client Certificate, and Client Private Key
@@ -50,10 +51,12 @@ export const generateInoFile = async (req: Request) => {
         void subscribeToTopics() {
             String thingGroupTopic = "thing/group/" + String(thingGroup);
             String thingTypeTopic = "thing/type/" + String(thingType);
-            String thingNameTopic = "thing/name/" + String(thingId);
+            String thingProjectTopic = "thing/type/" + String(projectGroup);
+            String thingNameTopic = "thing/id/" + String(thingId);
             
             client.subscribe(thingGroupTopic.c_str());
             client.subscribe(thingTypeTopic.c_str());
+            client.subscribe(thingProjectTopic.c_str());
             client.subscribe(thingNameTopic.c_str());
         }
         

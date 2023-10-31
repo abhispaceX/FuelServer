@@ -74,6 +74,7 @@ enum MessageType {
   SET_ADJUST
   TOGGLE
   CONTROL
+  CONNECTION
   START_STOP
   LOCK_UNLOCK
   ARM_DISARM
@@ -175,102 +176,131 @@ enum CurrencyType {
   MXN
 }
 
+enum VariableType {
+  STRING
+  INTEGER
+  FLOAT
+  BOOLEAN
+  STRING_ARRAY
+  INTEGER_RANGE
+  FLOAT_RANGE
+  ENUM
+  JSON
+}
+
+enum ProtocolType {
+  WEBSOCKET
+  MQTT
+  HTTP
+}
+
+enum CommandType {
+  SUBSCRIBE
+  PUBLISH
+}
+
 model Item {
-  id                    String               @id @default(auto()) @map("_id") @db.ObjectId
-  name                  String               
+  id                    String              @id @default(auto()) @map("_id") @db.ObjectId
+  name                  String
   image                 String? //! Postgres ID - Document Table
-  vendor                String //! Postgres ID - Vendor Table
+  vendor              String //! Postgres ID - Vendor Table
   itemCode              String
   itemTypeId            String              @db.ObjectId
-  metadata              Json?              
+  metadata              Json?
   configuration         String              @unique @db.ObjectId
   communicationPolicyId String              @db.ObjectId
-  firmware              Float?
+  firmware              String?
   description           String?
   tags                  String[]
-  isDeleted             Boolean              @default(false)
-  Asset                 Asset[]
+  isDeleted             Boolean             @default(false)
   Device                Device[]
-  ItemType              ItemType?            @relation(fields: [itemTypeId], references: [id])
-  ItemConfiguration     ItemConfiguration    @relation(fields: [configuration], references: [id])
-  CommunicationPolicy   CommunicationPolicy  @relation(fields: [communicationPolicyId], references: [id])
-  createdAt             DateTime             @default(now())
-  updatedAt             DateTime             @updatedAt
+  ItemType              ItemType?           @relation(fields: [itemTypeId], references: [id])
+  Configuration         Configuration       @relation(fields: [configuration], references: [id])
+  CommunicationPolicy   CommunicationPolicy @relation(fields: [communicationPolicyId], references: [id])
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
 
-  @@unique([configuration, communicationPolicyId])
+  @@unique([id, configuration, communicationPolicyId])
   @@unique([name, vendor])
+  @@index([name, vendor, itemCode])
 }
 
 model ItemType {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  name        String   @unique  
-  vendorId    String 
+  name        String   @unique
+  vendorId    String
   description String?
+  attribute   String[] @db.ObjectId
   Item        Item[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
   @@unique([name, vendorId])
 }
-model ItemConfiguration {
-  id          String     @id @default(auto()) @map("_id") @db.ObjectId
-  field       Json?
-  parameterId String?    @db.ObjectId
-  Item        Item?
-  Parameter   Parameter? @relation(fields: [parameterId], references: [id])
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+
+model Configuration {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  field     Json?
+  parameter String[] @db.ObjectId
+  Item      Item?
+  Asset     Asset[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Device {
-  id                String            @id @default(auto()) @map("_id") @db.ObjectId
-  deviceName        String
-  itemId            String            @db.ObjectId
-  assetId           String            @unique @db.ObjectId
-  projectId         String //! Postgres ID - Project Table
-  deviceStatus      DeviceStatus      @default(INACTIVE)
+  id                    String            @id @default(auto()) @map("_id") @db.ObjectId
+  deviceName            String
+  itemId                String            @db.ObjectId
+  projectId             String //! Postgres ID - Project Table
+  deviceStatus          DeviceStatus      @default(INACTIVE)
   //metrics           String            @default(uuid())
   //periodicData      String?           @default(uuid())
-  pricingPolicy     String?           @db.ObjectId
-  metadata          Json?
-  Item              Item              @relation(fields: [itemId], references: [id])
-  Asset             Asset             @relation(fields: [assetId], references: [id])
-  isDeleted         Boolean           @default(false)
-  ConnectionPolicy  ConnectionPolicy?
-  ConnectionHistory Connection[]
-  AccessPolicy      AccessPolicy[]
-  PricingPolicy     PricingPolicy?    @relation(fields: [pricingPolicy], references: [id])
-  InteractionLog    InteractionLog[]
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
+  pricingPolicy         String?           @db.ObjectId
+  metadata              Json?
+  configuration         String            @db.ObjectId
+  communicationPolicyId String            @db.ObjectId
+  Item                  Item              @relation(fields: [itemId, configuration, communicationPolicyId], references: [id, configuration, communicationPolicyId])
+  Asset                 Asset[]
+  isDeleted             Boolean           @default(false)
+  ConnectionPolicy      ConnectionPolicy?
+  ConnectionHistory     Connection[]
+  AccessPolicy          AccessPolicy[]
+  PricingPolicy         PricingPolicy?    @relation(fields: [pricingPolicy], references: [id])
+  InteractionLog        InteractionLog[]
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  serialNumber          String
+  location              String? //! Postgres ID - location Table
+
+  @@unique([deviceName, serialNumber])
 }
 
 model Asset {
-  id                    String   @id @default(auto()) @map("_id") @db.ObjectId
-  serialNumber          String
-  location              String? //! Postgres ID - location Table
-  activeAction          String?  @db.ObjectId //! Need to Manually Add ActiveAction
-  actionHistory         String[] @db.ObjectId //! Need to Manually Push to ActionHistory Array
-  assetState            String?
-  configuration         String?  @db.ObjectId
-  communicationPolicyId String?  @db.ObjectId
-  isDeleted             Boolean  @default(false)
-  Item                  Item?    @relation(fields: [configuration, communicationPolicyId], references: [configuration, communicationPolicyId])
-  Device                Device?
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  activeAction  String?       @db.ObjectId //! Need to Manually Add ActiveAction
+  actionHistory String[]      @db.ObjectId //! Need to Manually Push to ActionHistory Array
+  assetState    String?
+  configuration String        @db.ObjectId
+  isDeleted     Boolean       @default(false)
+  deviceId      String        @db.ObjectId
+  Configuration Configuration @relation(fields: [configuration], references: [id])
+  Device        Device        @relation(fields: [deviceId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 }
 
 model ConnectionPolicy {
   id                    String              @id @default(auto()) @map("_id") @db.ObjectId
   connectionString      String
+  protocol              ProtocolType        @default(MQTT)
   connectionType        ConnectionType      @default(API)
-  certificate           String?             @db.ObjectId
   shadowName            String?
   communicationPolicyId String              @db.ObjectId
   apiKey                String?
   deviceId              String?             @unique @db.ObjectId
-  Device                Device?             @relation(fields: [deviceId], references: [id])
-  Certificate           Certificate?        @relation(fields: [certificate], references: [id])
+  Device                Device?             @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  Certificate           Certificate?
   CommunicationPolicy   CommunicationPolicy @relation(fields: [communicationPolicyId], references: [id])
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
@@ -282,21 +312,20 @@ model AccessPolicy {
   accounts      String[] //! Postgres ID - Account Table
   accessContext String? //! Postgres ID - AccessContext Table
   deviceId      String   @db.ObjectId
-  Device        Device   @relation(fields: [deviceId], references: [id])
+  Device        Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
 
 model Parameter {
-  id                String              @id @default(auto()) @map("_id") @db.ObjectId
-  name              String
-  unit              UnitType?
-  rangeMin          Float?
-  rangeMax          Float?
-  ItemConfiguration ItemConfiguration[]
-  MessagingPolicy   MessagingPolicy[]
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
+  id              String       @id @default(auto()) @map("_id") @db.ObjectId
+  name            String
+  value           Json
+  type            VariableType
+  messagingPolicy String[]     @db.ObjectId
+  Configuration   String[]     @db.ObjectId
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 }
 
 model Transaction {
@@ -306,36 +335,37 @@ model Transaction {
   payload           Json?
   messagingPolicyId String          @db.ObjectId
   actionId          String?         @db.ObjectId
-  MessagingPolicy   MessagingPolicy @relation(fields: [messagingPolicyId], references: [id])
+  MessagingPolicy   MessagingPolicy @relation(fields: [messagingPolicyId], references: [id], onDelete: Cascade)
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 }
 
 model Action {
-  id               String         @id @default(auto()) @map("_id") @db.ObjectId
-  actionType       ActionType     @default(STATUS) //TODO: Needs to be Reviewed
-  account          String? //! Postgres ID - Account Table
-  transaction      String[]       @unique @db.ObjectId
-  confTransaction  String[]       @unique @db.ObjectId
-  status           Boolean?
-  isUserGenerated  Boolean?
-  isautomated      Boolean?
-  Connection       Connection[]
-  Notification     Notification[]
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  actionType      ActionType     @default(STATUS) //TODO: Needs to be Reviewed
+  account         String? //! Postgres ID - Account Table
+  transaction     String[]       @db.ObjectId
+  confTransaction String[]       @db.ObjectId
+  status          Boolean?
+  isUserGenerated Boolean?
+  isautomated     Boolean?
+  Connection      Connection[]
+  Notification    Notification[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 }
 
 model Certificate {
-  id               String             @id @default(auto()) @map("_id") @db.ObjectId
-  certificateId    String?
-  certificateARN   String?
-  certificatePEM   String?
-  privateKey       String?
-  publicKey        String?
-  Connectionpolicy ConnectionPolicy[]
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  id                 String            @id @default(auto()) @map("_id") @db.ObjectId
+  certificateId      String?           @unique
+  certificateARN     String?
+  certificatePEM     String?
+  privateKey         String?
+  publicKey          String?
+  connectionPolicyId String            @unique @db.ObjectId
+  ConnectionPolicy   ConnectionPolicy? @relation(fields: [connectionPolicyId], references: [id], onDelete: Cascade)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 }
 
 model Connection {
@@ -345,23 +375,21 @@ model Connection {
   initiationTime   DateTime?
   bootAction       String?   @db.ObjectId
   deviceId         String    @db.ObjectId
-  Device           Device    @relation(fields: [deviceId], references: [id])
+  Device           Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
   Action           Action?   @relation(fields: [bootAction], references: [id])
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 }
 
 model CommunicationPolicy {
-  id                    String             @id @default(auto()) @map("_id") @db.ObjectId
-  name                  String             @unique
-  version               Float?
-  bootMessage           String?            @db.ObjectId
-  statusValidateMessage String?            @db.ObjectId
-  terminateMessage      String?            @db.ObjectId
-  customMessages        String[]           @db.ObjectId
-  BootMessage           MessagingPolicy?   @relation("BootMessage", fields: [bootMessage], references: [id])
-  StatusValidateMessage MessagingPolicy?   @relation("StatusValidateMessage", fields: [statusValidateMessage], references: [id])
-  TerminateMessage      MessagingPolicy?   @relation("TerminateMessage", fields: [terminateMessage], references: [id])
+  id       String       @id @default(auto()) @map("_id") @db.ObjectId
+  name     String       @unique
+  version  Float?
+  protocol ProtocolType @default(MQTT)
+  BootMessage           MessagingPolicy[]   @relation("BootMessage")
+  StatusValidateMessage MessagingPolicy[]   @relation("StatusValidateMessage")
+  TerminateMessage      MessagingPolicy[]   @relation("TerminateMessage")
+  CustomMessage         MessagingPolicy[]   @relation("CustomMessage")
   ConnectionPolicy      ConnectionPolicy[]
   Item                  Item[]
   createdAt             DateTime           @default(now())
@@ -369,27 +397,30 @@ model CommunicationPolicy {
 }
 
 model MessagingPolicy {
-  id                    String                @id @default(auto()) @map("_id") @db.ObjectId
-  parameter             String?               @db.ObjectId
+  id                    String               @id @default(auto()) @map("_id") @db.ObjectId
+  parameter             String[]             @db.ObjectId
   topic                 String
-  QOS                   Int                   @default(0) //TODO: Needs to be reviewed 
+  QOS                   Int                  @default(0) //TODO: Needs to be reviewed 
   retain                Boolean?
-  messageExpiry         DateTime?
-  responseTopic         String?
+  messageExpiry         Int?
   correlationData       String?
-  payloadFormat         String
-  confPayloadFormat     String
+  payloadFormat         String[]
+  confPayloadFormat     String[]
   frequency             Int?
-  isLoggedMessage       Boolean               @default(true)
-  messageType           MessageType           @default(STATUS)
-  Parameter             Parameter?            @relation(fields: [parameter], references: [id])
-  BootMessage           CommunicationPolicy[] @relation("BootMessage")
-  StatusValidateMessage CommunicationPolicy[] @relation("StatusValidateMessage")
-  TerminateMessage      CommunicationPolicy[] @relation("TerminateMessage")
-  CustomMessage         String[]              @db.ObjectId
+  isLoggedMessage       Boolean              @default(true)
+  messageType           MessageType          @default(STATUS)
+  commandType           CommandType          @default(PUBLISH)
+  bootMessage           String?              @db.ObjectId
+  statusValidateMessage String?              @db.ObjectId
+  terminateMessage      String?              @db.ObjectId
+  customMessage         String?              @db.ObjectId
+  BootMessage           CommunicationPolicy? @relation("BootMessage", fields: [bootMessage], references: [id])
+  StatusValidateMessage CommunicationPolicy? @relation("StatusValidateMessage", fields: [statusValidateMessage], references: [id])
+  TerminateMessage      CommunicationPolicy? @relation("TerminateMessage", fields: [terminateMessage], references: [id])
+  CustomMessage         CommunicationPolicy? @relation("CustomMessage", fields: [customMessage], references: [id])
   Transaction           Transaction[]
-  createdAt             DateTime              @default(now())
-  updatedAt             DateTime              @updatedAt
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
 }
 
 model Notification {
@@ -477,4 +508,3 @@ model PricingPolicy {
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 }
-

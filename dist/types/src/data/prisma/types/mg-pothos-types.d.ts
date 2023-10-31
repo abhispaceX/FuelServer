@@ -1,4 +1,4 @@
-import type { Prisma, Item, ItemType, ItemConfiguration, Device, Asset, ConnectionPolicy, AccessPolicy, Parameter, Transaction, Action, Certificate, Connection, CommunicationPolicy, MessagingPolicy, Notification, Reciept, Silhouette, ActivityLog, ViewLog, InteractionLog, PricingPolicy } from "../generated/mongoClient";
+import type { Prisma, Item, ItemType, Configuration, Device, Asset, ConnectionPolicy, AccessPolicy, Parameter, Transaction, Action, Certificate, Connection, CommunicationPolicy, MessagingPolicy, Notification, Reciept, Silhouette, ActivityLog, ViewLog, InteractionLog, PricingPolicy } from "../generated/mongoClient";
 export default interface PrismaTypes {
     Item: {
         Name: "Item";
@@ -10,13 +10,9 @@ export default interface PrismaTypes {
         Where: Prisma.ItemWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Asset" | "Device" | "ItemType" | "ItemConfiguration" | "CommunicationPolicy";
-        ListRelations: "Asset" | "Device";
+        RelationName: "Device" | "ItemType" | "Configuration" | "CommunicationPolicy";
+        ListRelations: "Device";
         Relations: {
-            Asset: {
-                Shape: Asset[];
-                Name: "Asset";
-            };
             Device: {
                 Shape: Device[];
                 Name: "Device";
@@ -25,9 +21,9 @@ export default interface PrismaTypes {
                 Shape: ItemType | null;
                 Name: "ItemType";
             };
-            ItemConfiguration: {
-                Shape: ItemConfiguration;
-                Name: "ItemConfiguration";
+            Configuration: {
+                Shape: Configuration;
+                Name: "Configuration";
             };
             CommunicationPolicy: {
                 Shape: CommunicationPolicy;
@@ -54,26 +50,26 @@ export default interface PrismaTypes {
             };
         };
     };
-    ItemConfiguration: {
-        Name: "ItemConfiguration";
-        Shape: ItemConfiguration;
-        Include: Prisma.ItemConfigurationInclude;
-        Select: Prisma.ItemConfigurationSelect;
-        OrderBy: Prisma.ItemConfigurationOrderByWithRelationInput;
-        WhereUnique: Prisma.ItemConfigurationWhereUniqueInput;
-        Where: Prisma.ItemConfigurationWhereInput;
+    Configuration: {
+        Name: "Configuration";
+        Shape: Configuration;
+        Include: Prisma.ConfigurationInclude;
+        Select: Prisma.ConfigurationSelect;
+        OrderBy: Prisma.ConfigurationOrderByWithRelationInput;
+        WhereUnique: Prisma.ConfigurationWhereUniqueInput;
+        Where: Prisma.ConfigurationWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Item" | "Parameter";
-        ListRelations: never;
+        RelationName: "Item" | "Asset";
+        ListRelations: "Asset";
         Relations: {
             Item: {
                 Shape: Item | null;
                 Name: "Item";
             };
-            Parameter: {
-                Shape: Parameter | null;
-                Name: "Parameter";
+            Asset: {
+                Shape: Asset[];
+                Name: "Asset";
             };
         };
     };
@@ -88,14 +84,14 @@ export default interface PrismaTypes {
         Create: {};
         Update: {};
         RelationName: "Item" | "Asset" | "ConnectionPolicy" | "ConnectionHistory" | "AccessPolicy" | "PricingPolicy" | "InteractionLog";
-        ListRelations: "ConnectionHistory" | "AccessPolicy" | "InteractionLog";
+        ListRelations: "Asset" | "ConnectionHistory" | "AccessPolicy" | "InteractionLog";
         Relations: {
             Item: {
                 Shape: Item;
                 Name: "Item";
             };
             Asset: {
-                Shape: Asset;
+                Shape: Asset[];
                 Name: "Asset";
             };
             ConnectionPolicy: {
@@ -130,15 +126,15 @@ export default interface PrismaTypes {
         Where: Prisma.AssetWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Item" | "Device";
+        RelationName: "Configuration" | "Device";
         ListRelations: never;
         Relations: {
-            Item: {
-                Shape: Item | null;
-                Name: "Item";
+            Configuration: {
+                Shape: Configuration;
+                Name: "Configuration";
             };
             Device: {
-                Shape: Device | null;
+                Shape: Device;
                 Name: "Device";
             };
         };
@@ -192,25 +188,16 @@ export default interface PrismaTypes {
     Parameter: {
         Name: "Parameter";
         Shape: Parameter;
-        Include: Prisma.ParameterInclude;
+        Include: never;
         Select: Prisma.ParameterSelect;
         OrderBy: Prisma.ParameterOrderByWithRelationInput;
         WhereUnique: Prisma.ParameterWhereUniqueInput;
         Where: Prisma.ParameterWhereInput;
         Create: {};
         Update: {};
-        RelationName: "ItemConfiguration" | "MessagingPolicy";
-        ListRelations: "ItemConfiguration" | "MessagingPolicy";
-        Relations: {
-            ItemConfiguration: {
-                Shape: ItemConfiguration[];
-                Name: "ItemConfiguration";
-            };
-            MessagingPolicy: {
-                Shape: MessagingPolicy[];
-                Name: "MessagingPolicy";
-            };
-        };
+        RelationName: never;
+        ListRelations: never;
+        Relations: {};
     };
     Transaction: {
         Name: "Transaction";
@@ -264,11 +251,11 @@ export default interface PrismaTypes {
         Where: Prisma.CertificateWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Connectionpolicy";
-        ListRelations: "Connectionpolicy";
+        RelationName: "ConnectionPolicy";
+        ListRelations: never;
         Relations: {
-            Connectionpolicy: {
-                Shape: ConnectionPolicy[];
+            ConnectionPolicy: {
+                Shape: ConnectionPolicy | null;
                 Name: "ConnectionPolicy";
             };
         };
@@ -306,19 +293,23 @@ export default interface PrismaTypes {
         Where: Prisma.CommunicationPolicyWhereInput;
         Create: {};
         Update: {};
-        RelationName: "BootMessage" | "StatusValidateMessage" | "TerminateMessage" | "ConnectionPolicy" | "Item";
-        ListRelations: "ConnectionPolicy" | "Item";
+        RelationName: "BootMessage" | "StatusValidateMessage" | "TerminateMessage" | "CustomMessage" | "ConnectionPolicy" | "Item";
+        ListRelations: "BootMessage" | "StatusValidateMessage" | "TerminateMessage" | "CustomMessage" | "ConnectionPolicy" | "Item";
         Relations: {
             BootMessage: {
-                Shape: MessagingPolicy | null;
+                Shape: MessagingPolicy[];
                 Name: "MessagingPolicy";
             };
             StatusValidateMessage: {
-                Shape: MessagingPolicy | null;
+                Shape: MessagingPolicy[];
                 Name: "MessagingPolicy";
             };
             TerminateMessage: {
-                Shape: MessagingPolicy | null;
+                Shape: MessagingPolicy[];
+                Name: "MessagingPolicy";
+            };
+            CustomMessage: {
+                Shape: MessagingPolicy[];
                 Name: "MessagingPolicy";
             };
             ConnectionPolicy: {
@@ -341,23 +332,23 @@ export default interface PrismaTypes {
         Where: Prisma.MessagingPolicyWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Parameter" | "BootMessage" | "StatusValidateMessage" | "TerminateMessage" | "Transaction";
-        ListRelations: "BootMessage" | "StatusValidateMessage" | "TerminateMessage" | "Transaction";
+        RelationName: "BootMessage" | "StatusValidateMessage" | "TerminateMessage" | "CustomMessage" | "Transaction";
+        ListRelations: "Transaction";
         Relations: {
-            Parameter: {
-                Shape: Parameter | null;
-                Name: "Parameter";
-            };
             BootMessage: {
-                Shape: CommunicationPolicy[];
+                Shape: CommunicationPolicy | null;
                 Name: "CommunicationPolicy";
             };
             StatusValidateMessage: {
-                Shape: CommunicationPolicy[];
+                Shape: CommunicationPolicy | null;
                 Name: "CommunicationPolicy";
             };
             TerminateMessage: {
-                Shape: CommunicationPolicy[];
+                Shape: CommunicationPolicy | null;
+                Name: "CommunicationPolicy";
+            };
+            CustomMessage: {
+                Shape: CommunicationPolicy | null;
                 Name: "CommunicationPolicy";
             };
             Transaction: {

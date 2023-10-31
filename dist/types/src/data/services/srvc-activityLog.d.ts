@@ -53,7 +53,7 @@ export declare function deleteActivityLog(data: DeleteActivityLog, postgresTx?: 
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readActivityLog(data: ReadActivityLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllActivityLog(data: ReadActivityLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     createdAt: Date;
     updatedAt: Date;

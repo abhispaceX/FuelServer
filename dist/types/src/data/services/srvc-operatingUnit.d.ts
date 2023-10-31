@@ -124,9 +124,9 @@ export declare function deleteOperatingUnit(data: DeleteOperatingUnit, postgresT
     };
     name: string;
     isDeleted: boolean;
+    projectId: string;
     addressId: string | null;
     assets: string[];
-    projectId: string;
     operatingUnitId: string;
     operatingUnitTypeId: string | null;
 }>;
@@ -139,7 +139,7 @@ export declare function deleteOperatingUnit(data: DeleteOperatingUnit, postgresT
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readOperatingUnit(data: ReadOperatingUnit, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllOperatingUnit(data: ReadOperatingUnit, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     operatingUnitId: string;
     projectId: string;
     name: string;

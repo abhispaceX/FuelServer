@@ -68,7 +68,7 @@ export declare function deleteActionSequence(data: DeleteActionSequence, postgre
  * @throws {Error} - If an error occurs during the search process.
  * event,scene,trigger,automationLog
  */
-export declare function readActionSequence(data: ReadActionSequence, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllActionSequence(data: ReadActionSequence, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     action: string;
     time: Date;

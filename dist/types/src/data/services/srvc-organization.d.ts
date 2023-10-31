@@ -16,6 +16,7 @@ export interface DeleteOrganization {
     organization: postgresPrisma.OrganizationDeleteArgs;
     account?: postgresPrisma.AccountDeleteArgs;
     project?: postgresPrisma.ProjectDeleteArgs;
+    vendor?: postgresPrisma.VendorDeleteArgs;
     [key: string]: any;
 }
 export interface UpdateOrganization {
@@ -73,7 +74,7 @@ export declare function deleteOrganization(data: DeleteOrganization, postgresTx?
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readOrganization(data: ReadOrganization, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllOrganization(data: ReadOrganization, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     name: string;
     serviceType: import("../prisma/generated/postgresClient").$Enums.ServiceType;

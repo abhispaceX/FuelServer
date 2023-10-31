@@ -55,7 +55,7 @@ export declare function deleteSchedule(data: DeleteSchedule, postgresTx?: postgr
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readSchedule(data: ReadSchedule, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function readAllSchedule(data: ReadSchedule, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
     id: string;
     cycleId: string;
     createdAt: Date;

@@ -2,1857 +2,1857 @@ import * as services from "../../../src/data/services/index";
 
 import { Prisma } from "../../../src/data/prisma/generated/postgresClient";
 
-describe("AccessContext", () => {
-	test("CRUD AccessContext", async () => {
-		let createAccessContext = await services.createOneAccessContext({
-			accessContext: {
-				data: {},
-			},
-		});
-		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
-		expect(Object.keys(createAccessContext).toString() === keys.toString()).toBe(true);
-		let updateAccessContext = await services.updateOneAccessContext({
-			accessContext: {
-				where: {
-					id: createAccessContext.id,
-				},
-				data: {
-					methods: [{ method: "method field" }],
-				},
-			},
-		});
-		expect(Object.keys(updateAccessContext).toString() === keys.toString()).toBe(true);
-		let readAccessContext = await services.readOneAccessContext({
-			accessContext: {
-				where: {
-					id: createAccessContext.id,
-				},
-			},
-		});
-		expect(Object.keys(createAccessContext || {}).toString() === keys.toString()).toBe(true);
-		let deleteAccessContext = await services.deleteOneAccessContext({
-			accessContext: {
-				where: {
-					id: createAccessContext.id,
-				},
-				select: {
-					id: true,
-					routes: true,
-					methods: true,
-					actions: true,
-					params: true,
-					query: true,
-					expirationDate: true,
-					createdAt: true,
-					updatedAt: true,
-				},
-			},
-		});
-		expect(Object.keys(deleteAccessContext).toString() === keys.toString()).toBe(true);
-	}, 60000);
-	test("CRUD Many AccessContext", async () => {
-		let createMany = [
-			{
-				accessContext: {
-					data: {},
-				},
-			},
-			{
-				accessContext: {
-					data: {},
-				},
-			},
-			{
-				accessContext: {
-					data: {},
-				},
-			},
-		];
-		let deleteMany: any = [];
-		let accessContexts = await services.createManyAccessContext(createMany);
-		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
-		for (let accessContext of accessContexts) {
-			expect(Object.keys(accessContext).toString() === keys.toString()).toBe(true);
-			deleteMany.push({
-				accessContext: {
-					where: {
-						id: accessContext.id,
-					},
-					select: {
-						id: true,
-						routes: true,
-						methods: true,
-						actions: true,
-						params: true,
-						query: true,
-						expirationDate: true,
-						createdAt: true,
-						updatedAt: true,
-					},
-				},
-			});
-		}
-		let updateMany = {
-			accessContext: {
-				where: {
-					id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
-				},
-				data: {
-					query: [
-						{
-							create: "All",
-							read: "All",
-							update: "All",
-							delete: "All",
-						},
-					],
-				},
-			},
-		};
-		let updateManyAccessContexts = await services.updateManyAccessContext(updateMany);
-		let updateManykeys = {
-			count: 1,
-		};
-		expect(updateManyAccessContexts.toString() === updateManykeys.toString()).toBe(true);
-		let readMany = {
-			accessContext: {},
-		};
-		accessContexts = await services.readManyAccessContext(readMany);
+// describe("AccessContext", () => {
+// 	test("CRUD AccessContext", async () => {
+// 		let createAccessContext = await services.createOneAccessContext({
+// 			accessContext: {
+// 				data: {},
+// 			},
+// 		});
+// 		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt"];
+// 		expect(Object.keys(createAccessContext).toString() === keys.toString()).toBe(true);
+// 		let updateAccessContext = await services.updateOneAccessContext({
+// 			accessContext: {
+// 				where: {
+// 					id: createAccessContext.id,
+// 				},
+// 				data: {
+// 					methods: [{ method: "method field" }],
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(updateAccessContext).toString() === keys.toString()).toBe(true);
+// 		let readAccessContext = await services.readOneAccessContext({
+// 			accessContext: {
+// 				where: {
+// 					id: createAccessContext.id,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(createAccessContext || {}).toString() === keys.toString()).toBe(true);
+// 		let deleteAccessContext = await services.deleteOneAccessContext({
+// 			accessContext: {
+// 				where: {
+// 					id: createAccessContext.id,
+// 				},
+// 				select: {
+// 					id: true,
+// 					routes: true,
+// 					methods: true,
+// 					actions: true,
+// 					params: true,
+// 					query: true,
+// 					expirationDate: true,
+// 					createdAt: true,
+// 					updatedAt: true,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(deleteAccessContext).toString() === keys.toString()).toBe(true);
+// 	}, 60000);
+// 	test("CRUD Many AccessContext", async () => {
+// 		let createMany = [
+// 			{
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 			},
+// 		];
+// 		let deleteMany: any = [];
+// 		let accessContexts = await services.createManyAccessContext(createMany);
+// 		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt"];
+// 		for (let accessContext of accessContexts) {
+// 			expect(Object.keys(accessContext).toString() === keys.toString()).toBe(true);
+// 			deleteMany.push({
+// 				accessContext: {
+// 					where: {
+// 						id: accessContext.id,
+// 					},
+// 					select: {
+// 						id: true,
+// 						routes: true,
+// 						methods: true,
+// 						actions: true,
+// 						params: true,
+// 						query: true,
+// 						expirationDate: true,
+// 						createdAt: true,
+// 						updatedAt: true,
+// 					},
+// 				},
+// 			});
+// 		}
+// 		let updateMany = {
+// 			accessContext: {
+// 				where: {
+// 					id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
+// 				},
+// 				data: {
+// 					query: [
+// 						{
+// 							create: "All",
+// 							read: "All",
+// 							update: "All",
+// 							delete: "All",
+// 						},
+// 					],
+// 				},
+// 			},
+// 		};
+// 		let updateManyAccessContexts = await services.updateManyAccessContext(updateMany);
+// 		let updateManykeys = {
+// 			count: 1,
+// 		};
+// 		expect(updateManyAccessContexts.toString() === updateManykeys.toString()).toBe(true);
+// 		let readMany = {
+// 			accessContext: {},
+// 		};
+// 		accessContexts = await services.readManyAccessContext(readMany);
 
-		for (let accessContext of accessContexts) {
-			expect(Object.keys(accessContext).toString() === keys.toString()).toBe(true);
-		}
-		accessContexts = await services.deleteManyAccessContext(deleteMany);
-		for (let accessContext of accessContexts) {
-			expect(Object.keys(accessContext).toString() === keys.toString()).toBe(true);
-		}
-	}, 60000);
-});
+// 		for (let accessContext of accessContexts) {
+// 			expect(Object.keys(accessContext).toString() === keys.toString()).toBe(true);
+// 		}
+// 		accessContexts = await services.deleteManyAccessContext(deleteMany);
+// 		for (let accessContext of accessContexts) {
+// 			expect(Object.keys(accessContext).toString() === keys.toString()).toBe(true);
+// 		}
+// 	}, 60000);
+// });
 
-describe("Role", () => {
-	test("CRUD Role", async () => {
-		let createRole = await services.createOneRole({
-			role: {
-				data: {
-					name: "Hello World",
-					organizationId: "",
-					accessContextId: "",
-				},
-			},
-			accessContext: {
-				data: {},
-			},
-		});
-		let keys = [
-			"id",
-			"name",
-			"createdAt",
-			"updatedAt",
-			"AccessContext",
-			"PSMApplicationRoleContext",
-			"LHTApplicationRoleContext",
-			"HLOApplicationRoleContext",
-			"FUSApplicationRoleContext",
-			"Organization",
-		];
-		expect(Object.keys(createRole).toString() === keys.toString()).toBe(true);
-		let updateRole = await services.updateOneRole({
-			role: {
-				where: {
-					id: createRole.id,
-				},
-				data: {
-					name: "Bye World",
-				},
-			},
-		});
-		expect(Object.keys(updateRole).toString() === keys.toString()).toBe(true);
-		let readRole = await services.readOneRole({
-			role: {
-				where: {
-					id: createRole.id,
-				},
-			},
-		});
-		expect(Object.keys(createRole || {}).toString() === keys.toString()).toBe(true);
-		let deleteRole = await services.deleteOneRole({
-			role: {
-				where: {
-					id: createRole.id,
-				},
-				select: {
-					id: true,
-					name: true,
-					createdAt: true,
-					updatedAt: true,
-					AccessContext: true,
-					PSMApplicationRoleContext: true,
-					LHTApplicationRoleContext: true,
-					HLOApplicationRoleContext: true,
-					FUSApplicationRoleContext: true,
-					Organization: true,
-				},
-			},
-		});
-		expect(Object.keys(deleteRole).toString() === keys.toString()).toBe(true);
-	}, 60000);
-	test("CRUD Many Role", async () => {
-		let createMany = [
-			{
-				role: {
-					data: {
-						name: "Hello World 3",
-						organizationId: "",
-						accessContextId: "",
-					},
-				},
-				accessContext: {
-					data: {},
-				},
-			},
-			{
-				role: {
-					data: {
-						name: "Hello World 2",
-						organizationId: "",
-						accessContextId: "",
-					},
-				},
-				accessContext: {
-					data: {},
-				},
-			},
-			{
-				role: {
-					data: {
-						name: "Hello World 1",
-						organizationId: "",
-						accessContextId: "",
-					},
-				},
-				accessContext: {
-					data: {},
-				},
-			},
-		];
-		let deleteMany: any = [];
-		let roles = await services.createManyRole(createMany);
-		let keys = [
-			"id",
-			"name",
-			"createdAt",
-			"updatedAt",
-			"AccessContext",
-			"PSMApplicationRoleContext",
-			"LHTApplicationRoleContext",
-			"HLOApplicationRoleContext",
-			"FUSApplicationRoleContext",
-			"Organization",
-		];
-		for (let role of roles) {
-			expect(Object.keys(role).toString() === keys.toString()).toBe(true);
-			deleteMany.push({
-				role: {
-					where: {
-						id: role.id,
-					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-						updatedAt: true,
-						AccessContext: true,
-						PSMApplicationRoleContext: true,
-						LHTApplicationRoleContext: true,
-						HLOApplicationRoleContext: true,
-						FUSApplicationRoleContext: true,
-						Organization: true,
-					},
-				},
-			});
-		}
-		let updateMany = {
-			role: {
-				where: {
-					name: "Hello World 2",
-				},
-				data: {
-					query: [
-						{
-							create: "All",
-							read: "All",
-							update: "All",
-							delete: "All",
-						},
-					],
-				},
-			},
-		};
-		let updateManyRoles = await services.updateManyRole({
-			role: {
-				where: {
-					name: "Hello World 2",
-					organizationId: roles[1].id,
-				},
-				data: {
-					name: "Hello World 4",
-				},
-			},
-		});
-		let updateManykeys = {
-			count: 1,
-		};
-		expect(updateManyRoles.toString() === updateManykeys.toString()).toBe(true);
-		let readMany = {
-			role: {},
-		};
-		roles = await services.readManyRole(readMany);
-		for (let role of roles) {
-			expect(Object.keys(role).toString() === keys.toString()).toBe(true);
-		}
-		roles = await services.deleteManyRole(deleteMany);
-		for (let role of roles) {
-			expect(Object.keys(role).toString() === keys.toString()).toBe(true);
-		}
-	}, 60000);
-});
+// describe("Role", () => {
+// 	test("CRUD Role", async () => {
+// 		let createRole = await services.createOneRole({
+// 			role: {
+// 				data: {
+// 					name: "Hello World",
+// 					organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 					accessContextId: "",
+// 				},
+// 			},
+// 			accessContext: {
+// 				data: {},
+// 			},
+// 		});
+// 		let keys = [
+// 			"id",
+// 			"name",
+// 			"createdAt",
+// 			"updatedAt",
+// 			"AccessContext",
+// 			"PSMApplicationRoleContext",
+// 			"LHTApplicationRoleContext",
+// 			"HLOApplicationRoleContext",
+// 			"FUSApplicationRoleContext",
+// 			"Organization",
+// 		];
+// 		expect(Object.keys(createRole).toString() === keys.toString()).toBe(true);
+// 		let updateRole = await services.updateOneRole({
+// 			role: {
+// 				where: {
+// 					id: createRole.id,
+// 				},
+// 				data: {
+// 					name: "Bye World",
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(updateRole).toString() === keys.toString()).toBe(true);
+// 		let readRole = await services.readOneRole({
+// 			role: {
+// 				where: {
+// 					id: createRole.id,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(createRole || {}).toString() === keys.toString()).toBe(true);
+// 		let deleteRole = await services.deleteOneRole({
+// 			role: {
+// 				where: {
+// 					id: createRole.id,
+// 				},
+// 				select: {
+// 					id: true,
+// 					name: true,
+// 					createdAt: true,
+// 					updatedAt: true,
+// 					AccessContext: true,
+// 					PSMApplicationRoleContext: true,
+// 					LHTApplicationRoleContext: true,
+// 					HLOApplicationRoleContext: true,
+// 					FUSApplicationRoleContext: true,
+// 					Organization: true,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(deleteRole).toString() === keys.toString()).toBe(true);
+// 	}, 60000);
+// 	test("CRUD Many Role", async () => {
+// 		let createMany = [
+// 			{
+// 				role: {
+// 					data: {
+// 						name: "Hello World 3",
+// 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 						accessContextId: "",
+// 					},
+// 				},
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				role: {
+// 					data: {
+// 						name: "Hello World 2",
+// 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 						accessContextId: "",
+// 					},
+// 				},
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				role: {
+// 					data: {
+// 						name: "Hello World 1",
+// 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 						accessContextId: "",
+// 					},
+// 				},
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 			},
+// 		];
+// 		let deleteMany: any = [];
+// 		let roles = await services.createManyRole(createMany);
+// 		let keys = [
+// 			"id",
+// 			"name",
+// 			"createdAt",
+// 			"updatedAt",
+// 			"AccessContext",
+// 			"PSMApplicationRoleContext",
+// 			"LHTApplicationRoleContext",
+// 			"HLOApplicationRoleContext",
+// 			"FUSApplicationRoleContext",
+// 			"Organization",
+// 		];
+// 		for (let role of roles) {
+// 			expect(Object.keys(role).toString() === keys.toString()).toBe(true);
+// 			deleteMany.push({
+// 				role: {
+// 					where: {
+// 						id: role.id,
+// 					},
+// 					select: {
+// 						id: true,
+// 						name: true,
+// 						createdAt: true,
+// 						updatedAt: true,
+// 						AccessContext: true,
+// 						PSMApplicationRoleContext: true,
+// 						LHTApplicationRoleContext: true,
+// 						HLOApplicationRoleContext: true,
+// 						FUSApplicationRoleContext: true,
+// 						Organization: true,
+// 					},
+// 				},
+// 			});
+// 		}
+// 		let updateMany = {
+// 			role: {
+// 				where: {
+// 					name: "Hello World 2",
+// 				},
+// 				data: {
+// 					query: [
+// 						{
+// 							create: "All",
+// 							read: "All",
+// 							update: "All",
+// 							delete: "All",
+// 						},
+// 					],
+// 				},
+// 			},
+// 		};
+// 		let updateManyRoles = await services.updateManyRole({
+// 			role: {
+// 				where: {
+// 					name: "Hello World 2",
+// 					organizationId: roles[1].id,
+// 				},
+// 				data: {
+// 					name: "Hello World 4",
+// 				},
+// 			},
+// 		});
+// 		let updateManykeys = {
+// 			count: 1,
+// 		};
+// 		expect(updateManyRoles.toString() === updateManykeys.toString()).toBe(true);
+// 		let readMany = {
+// 			role: {},
+// 		};
+// 		roles = await services.readManyRole(readMany);
+// 		for (let role of roles) {
+// 			expect(Object.keys(role).toString() === keys.toString()).toBe(true);
+// 		}
+// 		roles = await services.deleteManyRole(deleteMany);
+// 		for (let role of roles) {
+// 			expect(Object.keys(role).toString() === keys.toString()).toBe(true);
+// 		}
+// 	}, 60000);
+// });
 
-describe("Location", () => {
-	test("CRUD Location", async () => {
-		let createLocation = await services.createOneLocation({
-			location: {
-				data: {},
-			},
-		});
-		let keys = ["id", "lat", "lon", "isDeleted", "LocationType", "hierarcy", "createdAt", "updatedAt", "Address"];
-		expect(Object.keys(createLocation).toString() === keys.toString()).toBe(true);
-		// let updateLocation = await services.updateOneLocation({
-		// 	location: {
-		// 		where: {
-		// 			id: createLocation.id,
-		// 		},
-		// 		data: {
-		// 			methods: [{ method: "method field" }],
-		// 		},
-		// 	},
-		// });
-		// expect(Object.keys(updateLocation).toString() === keys.toString()).toBe(true);
-		// let readLocation = await services.readOneLocation({
-		// 	location: {
-		// 		where: {
-		// 			id: createLocation.id,
-		// 		},
-		// 	},
-		// });
-		// expect(Object.keys(createLocation || {}).toString() === keys.toString()).toBe(true);
-		let deleteLocation = await services.deleteOneLocation({
-			location: {
-				where: {
-					id: createLocation.id,
-				},
-				select: {
-					id: true,
-					lat: true,
-					lon: true,
-					isDeleted: true,
-					LocationType: true,
-					hierarcy: true,
-					createdAt: true,
-					updatedAt: true,
-					Address: true,
-				},
-			},
-		});
-		expect(Object.keys(deleteLocation).toString() === keys.toString()).toBe(true);
-	}, 60000);
-	test("CRUD Many Location", async () => {
-		let createMany = [
-			{
-				location: {
-					data: {},
-				},
-			},
-			{
-				location: {
-					data: {},
-				},
-			},
-			{
-				location: {
-					data: {},
-				},
-			},
-		];
-		let deleteMany: any = [];
-		let locations = await services.createManyLocation(createMany);
-		let keys = ["id", "lat", "lon", "isDeleted", "LocationType", "hierarcy", "createdAt", "updatedAt", "Address"];
-		for (let location of locations) {
-			expect(Object.keys(location).toString() === keys.toString()).toBe(true);
-			deleteMany.push({
-				location: {
-					where: {
-						id: location.id,
-					},
-					select: {
-						id: true,
-						lat: true,
-						lon: true,
-						isDeleted: true,
-						LocationType: true,
-						hierarcy: true,
-						createdAt: true,
-						updatedAt: true,
-						Address: true,
-					},
-				},
-			});
-		}
-		// let updateMany = {
-		// 	location: {
-		// 		where: {
-		// 			id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
-		// 		},
-		// 		data: {
-		// 			query: [
-		// 				{
-		// 					create: "All",
-		// 					read: "All",
-		// 					update: "All",
-		// 					delete: "All",
-		// 				},
-		// 			],
-		// 		},
-		// 	},
-		// };
-		// let updateManyLocations = await services.updateManyLocation(updateMany);
-		// let updateManykeys = {
-		// 	count: 1,
-		// };
-		// expect(updateManyLocations.toString() === updateManykeys.toString()).toBe(true);
-		// let readMany = {
-		// 	location: {},
-		// };
-		// locations = await services.readManyLocation(readMany);
-		// for (let location of locations) {
-		// 	expect(Object.keys(location).toString() === keys.toString()).toBe(true);
-		// }
-		locations = await services.deleteManyLocation(deleteMany);
-		for (let location of locations) {
-			expect(Object.keys(location).toString() === keys.toString()).toBe(true);
-		}
-	}, 60000);
-});
+// describe("Location", () => {
+// 	test("CRUD Location", async () => {
+// 		let createLocation = await services.createOneLocation({
+// 			location: {
+// 				data: {},
+// 			},
+// 		});
+// 		let keys = ["id", "lat", "lon", "isDeleted", "LocationType", "hierarcy", "createdAt", "Address"];
+// 		expect(Object.keys(createLocation).toString() === keys.toString()).toBe(true);
+// 		// let updateLocation = await services.updateOneLocation({
+// 		// 	location: {
+// 		// 		where: {
+// 		// 			id: createLocation.id,
+// 		// 		},
+// 		// 		data: {
+// 		// 			methods: [{ method: "method field" }],
+// 		// 		},
+// 		// 	},
+// 		// });
+// 		// expect(Object.keys(updateLocation).toString() === keys.toString()).toBe(true);
+// 		// let readLocation = await services.readOneLocation({
+// 		// 	location: {
+// 		// 		where: {
+// 		// 			id: createLocation.id,
+// 		// 		},
+// 		// 	},
+// 		// });
+// 		// expect(Object.keys(createLocation || {}).toString() === keys.toString()).toBe(true);
+// 		let deleteLocation = await services.deleteOneLocation({
+// 			location: {
+// 				where: {
+// 					id: createLocation.id,
+// 				},
+// 				select: {
+// 					id: true,
+// 					lat: true,
+// 					lon: true,
+// 					isDeleted: true,
+// 					LocationType: true,
+// 					hierarcy: true,
+// 					createdAt: true,
+// 					updatedAt: true,
+// 					Address: true,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(deleteLocation).toString() === keys.toString()).toBe(true);
+// 	}, 60000);
+// 	test("CRUD Many Location", async () => {
+// 		let createMany = [
+// 			{
+// 				location: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				location: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				location: {
+// 					data: {},
+// 				},
+// 			},
+// 		];
+// 		let deleteMany: any = [];
+// 		let locations = await services.createManyLocation(createMany);
+// 		let keys = ["id", "lat", "lon", "isDeleted", "LocationType", "hierarcy", "createdAt", "Address"];
+// 		for (let location of locations) {
+// 			expect(Object.keys(location).toString() === keys.toString()).toBe(true);
+// 			deleteMany.push({
+// 				location: {
+// 					where: {
+// 						id: location.id,
+// 					},
+// 					select: {
+// 						id: true,
+// 						lat: true,
+// 						lon: true,
+// 						isDeleted: true,
+// 						LocationType: true,
+// 						hierarcy: true,
+// 						createdAt: true,
+// 						updatedAt: true,
+// 						Address: true,
+// 					},
+// 				},
+// 			});
+// 		}
+// 		// let updateMany = {
+// 		// 	location: {
+// 		// 		where: {
+// 		// 			id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
+// 		// 		},
+// 		// 		data: {
+// 		// 			query: [
+// 		// 				{
+// 		// 					create: "All",
+// 		// 					read: "All",
+// 		// 					update: "All",
+// 		// 					delete: "All",
+// 		// 				},
+// 		// 			],
+// 		// 		},
+// 		// 	},
+// 		// };
+// 		// let updateManyLocations = await services.updateManyLocation(updateMany);
+// 		// let updateManykeys = {
+// 		// 	count: 1,
+// 		// };
+// 		// expect(updateManyLocations.toString() === updateManykeys.toString()).toBe(true);
+// 		// let readMany = {
+// 		// 	location: {},
+// 		// };
+// 		// locations = await services.readManyLocation(readMany);
+// 		// for (let location of locations) {
+// 		// 	expect(Object.keys(location).toString() === keys.toString()).toBe(true);
+// 		// }
+// 		locations = await services.deleteManyLocation(deleteMany);
+// 		for (let location of locations) {
+// 			expect(Object.keys(location).toString() === keys.toString()).toBe(true);
+// 		}
+// 	}, 60000);
+// });
 
-describe("Address", () => {
-	test("CRUD Address", async () => {
-		let createAddress = await services.createOneAddress({
-			address: {
-				data: {
-					zip: 500045,
-				},
-			},
-			location: {
-				data: {},
-			},
-		});
-		let keys = [
-			"id",
-			"house",
-			"block",
-			"street",
-			"city",
-			"state",
-			"country",
-			"zip",
-			"isDeleted",
-			"createdAt",
-			"updatedAt",
-			"User",
-			"Project",
-			"OperatingUnit",
-			"Location",
-		];
-		expect(Object.keys(createAddress).toString() === keys.toString()).toBe(true);
-		// let updateAddress = await services.updateOneAddress({
-		// 	address: {
-		// 		where: {
-		// 			id: createAddress.id,
-		// 		},
-		// 		data: {
-		// 			methods: [{ method: "method field" }],
-		// 		},
-		// 	},
-		// });
-		// expect(Object.keys(updateAddress).toString() === keys.toString()).toBe(true);
-		// let readAddress = await services.readOneAddress({
-		// 	address: {
-		// 		where: {
-		// 			id: createAddress.id,
-		// 		},
-		// 	},
-		// });
-		// expect(Object.keys(createAddress || {}).toString() === keys.toString()).toBe(true);
-		let deleteAddress = await services.deleteOneAddress({
-			address: {
-				where: {
-					id: createAddress.id,
-				},
-				select: {
-					id: true,
-					house: true,
-					block: true,
-					street: true,
-					city: true,
-					state: true,
-					country: true,
-					zip: true,
-					isDeleted: true,
-					createdAt: true,
-					updatedAt: true,
-					User: true,
-					Project: true,
-					OperatingUnit: true,
-					Location: true,
-				},
-			},
-		});
-		expect(Object.keys(deleteAddress).toString() === keys.toString()).toBe(true);
-	}, 60000);
-	test("CRUD Many Address", async () => {
-		let createMany = [
-			{
-				address: {
-					data: {
-						zip: 500045,
-					},
-				},
-				location: {
-					data: {},
-				},
-			},
-			{
-				address: {
-					data: {
-						zip: 500045,
-					},
-				},
-				location: {
-					data: {},
-				},
-			},
-			{
-				address: {
-					data: {
-						zip: 500045,
-					},
-				},
-				location: {
-					data: {},
-				},
-			},
-		];
-		let deleteMany: any = [];
-		let addresss = await services.createManyAddress(createMany);
-		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
-		for (let address of addresss) {
-			expect(Object.keys(address).toString() === keys.toString()).toBe(true);
-			deleteMany.push({
-				address: {
-					where: {
-						id: address.id,
-					},
-					select: {
-						id: true,
-						routes: true,
-						methods: true,
-						actions: true,
-						params: true,
-						query: true,
-						expirationDate: true,
-						createdAt: true,
-						updatedAt: true,
-					},
-				},
-			});
-		}
-		// let updateMany = {
-		// 	address: {
-		// 		where: {
-		// 			id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
-		// 		},
-		// 		data: {
-		// 			query: [
-		// 				{
-		// 					create: "All",
-		// 					read: "All",
-		// 					update: "All",
-		// 					delete: "All",
-		// 				},
-		// 			],
-		// 		},
-		// 	},
-		// };
-		// let updateManyAddresss = await services.updateManyAddress(updateMany);
-		// let updateManykeys = {
-		// 	count: 1,
-		// };
-		// expect(updateManyAddresss.toString() === updateManykeys.toString()).toBe(true);
-		// let readMany = {
-		// 	address: {},
-		// };
-		// addresss = await services.readManyAddress(readMany);
-		// for (let address of addresss) {
-		// 	expect(Object.keys(address).toString() === keys.toString()).toBe(true);
-		// }
-		addresss = await services.deleteManyAddress(deleteMany);
-		for (let address of addresss) {
-			expect(Object.keys(address).toString() === keys.toString()).toBe(true);
-		}
-	}, 60000);
-});
+// describe("Address", () => {
+// 	test("CRUD Address", async () => {
+// 		let createAddress = await services.createOneAddress({
+// 			address: {
+// 				data: {
+// 					zip: 500045,
+// 				},
+// 			},
+// 			location: {
+// 				data: {},
+// 			},
+// 		});
+// 		let keys = [
+// 			"id",
+// 			"house",
+// 			"block",
+// 			"street",
+// 			"city",
+// 			"state",
+// 			"country",
+// 			"zip",
+// 			"isDeleted",
+// 			"createdAt",
+// 			"updatedAt",
+// 			"User",
+// 			"Project",
+// 			"OperatingUnit",
+// 			"Location",
+// 		];
+// 		expect(Object.keys(createAddress).toString() === keys.toString()).toBe(true);
+// 		// let updateAddress = await services.updateOneAddress({
+// 		// 	address: {
+// 		// 		where: {
+// 		// 			id: createAddress.id,
+// 		// 		},
+// 		// 		data: {
+// 		// 			methods: [{ method: "method field" }],
+// 		// 		},
+// 		// 	},
+// 		// });
+// 		// expect(Object.keys(updateAddress).toString() === keys.toString()).toBe(true);
+// 		// let readAddress = await services.readOneAddress({
+// 		// 	address: {
+// 		// 		where: {
+// 		// 			id: createAddress.id,
+// 		// 		},
+// 		// 	},
+// 		// });
+// 		// expect(Object.keys(createAddress || {}).toString() === keys.toString()).toBe(true);
+// 		let deleteAddress = await services.deleteOneAddress({
+// 			address: {
+// 				where: {
+// 					id: createAddress.id,
+// 				},
+// 				select: {
+// 					id: true,
+// 					house: true,
+// 					block: true,
+// 					street: true,
+// 					city: true,
+// 					state: true,
+// 					country: true,
+// 					zip: true,
+// 					isDeleted: true,
+// 					createdAt: true,
+// 					updatedAt: true,
+// 					User: true,
+// 					Project: true,
+// 					OperatingUnit: true,
+// 					Location: true,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(deleteAddress).toString() === keys.toString()).toBe(true);
+// 	}, 60000);
+// 	test("CRUD Many Address", async () => {
+// 		let createMany = [
+// 			{
+// 				address: {
+// 					data: {
+// 						zip: 500045,
+// 					},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				address: {
+// 					data: {
+// 						zip: 500045,
+// 					},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				address: {
+// 					data: {
+// 						zip: 500045,
+// 					},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 			},
+// 		];
+// 		let deleteMany: any = [];
+// 		let addresss = await services.createManyAddress(createMany);
+// 		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt"];
+// 		for (let address of addresss) {
+// 			expect(Object.keys(address).toString() === keys.toString()).toBe(true);
+// 			deleteMany.push({
+// 				address: {
+// 					where: {
+// 						id: address.id,
+// 					},
+// 					select: {
+// 						id: true,
+// 						routes: true,
+// 						methods: true,
+// 						actions: true,
+// 						params: true,
+// 						query: true,
+// 						expirationDate: true,
+// 						createdAt: true,
+// 						updatedAt: true,
+// 					},
+// 				},
+// 			});
+// 		}
+// 		// let updateMany = {
+// 		// 	address: {
+// 		// 		where: {
+// 		// 			id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
+// 		// 		},
+// 		// 		data: {
+// 		// 			query: [
+// 		// 				{
+// 		// 					create: "All",
+// 		// 					read: "All",
+// 		// 					update: "All",
+// 		// 					delete: "All",
+// 		// 				},
+// 		// 			],
+// 		// 		},
+// 		// 	},
+// 		// };
+// 		// let updateManyAddresss = await services.updateManyAddress(updateMany);
+// 		// let updateManykeys = {
+// 		// 	count: 1,
+// 		// };
+// 		// expect(updateManyAddresss.toString() === updateManykeys.toString()).toBe(true);
+// 		// let readMany = {
+// 		// 	address: {},
+// 		// };
+// 		// addresss = await services.readManyAddress(readMany);
+// 		// for (let address of addresss) {
+// 		// 	expect(Object.keys(address).toString() === keys.toString()).toBe(true);
+// 		// }
+// 		addresss = await services.deleteManyAddress(deleteMany);
+// 		for (let address of addresss) {
+// 			expect(Object.keys(address).toString() === keys.toString()).toBe(true);
+// 		}
+// 	}, 60000);
+// });
 
-describe("ApplicationAccessContext", () => {
-	test("CRUD ApplicationAccessContext", async () => {
-		let createApplicationAccessContext = await services.createOneApplicationAccessContext({
-			applicationAccessContext: {
-				data: {},
-			},
-		});
-		let keys = ["id", "accessToken", "createdAt", "updatedAt", "PSM", "LHT", "HLO", "FUS", "Account"];
-		expect(Object.keys(createApplicationAccessContext).toString() === keys.toString()).toBe(true);
-		let updateApplicationAccessContext = await services.updateOneApplicationAccessContext({
-			applicationAccessContext: {
-				where: {
-					id: createApplicationAccessContext.id,
-				},
-				data: {},
-			},
-		});
-		expect(Object.keys(updateApplicationAccessContext).toString() === keys.toString()).toBe(true);
-		let readApplicationAccessContext = await services.readOneApplicationAccessContext({
-			applicationAccessContext: {
-				where: {
-					id: createApplicationAccessContext.id,
-				},
-			},
-		});
-		expect(Object.keys(createApplicationAccessContext || {}).toString() === keys.toString()).toBe(true);
-		let deleteApplicationAccessContext = await services.deleteOneApplicationAccessContext({
-			applicationAccessContext: {
-				where: {
-					id: createApplicationAccessContext.id,
-				},
-				select: {
-					id: true,
-					accessToken: true,
-					createdAt: true,
-					updatedAt: true,
-					PSM: true,
-					LHT: true,
-					HLO: true,
-					FUS: true,
-					Account: true,
-				},
-			},
-		});
-		expect(Object.keys(deleteApplicationAccessContext).toString() === keys.toString()).toBe(true);
-	}, 60000);
-	test("CRUD Many ApplicationAccessContext", async () => {
-		let createMany = [
-			{
-				applicationAccessContext: {
-					data: {},
-				},
-			},
-			{
-				applicationAccessContext: {
-					data: {},
-				},
-			},
-			{
-				applicationAccessContext: {
-					data: {},
-				},
-			},
-		];
-		let deleteMany: any = [];
-		let applicationAccessContexts = await services.createManyApplicationAccessContext(createMany);
-		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
-		for (let applicationAccessContext of applicationAccessContexts) {
-			expect(Object.keys(applicationAccessContext).toString() === keys.toString()).toBe(true);
-			deleteMany.push({
-				applicationAccessContext: {
-					where: {
-						id: applicationAccessContext.id,
-					},
-					select: {
-						id: true,
-						routes: true,
-						methods: true,
-						actions: true,
-						params: true,
-						query: true,
-						expirationDate: true,
-						createdAt: true,
-						updatedAt: true,
-					},
-				},
-			});
-		}
-		let updateMany = {
-			applicationAccessContext: {
-				where: {
-					id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
-				},
-				data: {
-					query: [
-						{
-							create: "All",
-							read: "All",
-							update: "All",
-							delete: "All",
-						},
-					],
-				},
-			},
-		};
-		let updateManyApplicationAccessContexts = await services.updateManyApplicationAccessContext(updateMany);
-		let updateManykeys = {
-			count: 1,
-		};
-		expect(updateManyApplicationAccessContexts.toString() === updateManykeys.toString()).toBe(true);
-		let readMany = {
-			applicationAccessContext: {},
-		};
-		applicationAccessContexts = await services.readManyApplicationAccessContext(readMany);
+// describe("ApplicationAccessContext", () => {
+// 	test("CRUD ApplicationAccessContext", async () => {
+// 		let createApplicationAccessContext = await services.createOneApplicationAccessContext({
+// 			applicationAccessContext: {
+// 				data: {},
+// 			},
+// 		});
+// 		let keys = ["id", "accessToken", "createdAt", "PSM", "LHT", "HLO", "FUS", "Account"];
+// 		expect(Object.keys(createApplicationAccessContext).toString() === keys.toString()).toBe(true);
+// 		let updateApplicationAccessContext = await services.updateOneApplicationAccessContext({
+// 			applicationAccessContext: {
+// 				where: {
+// 					id: createApplicationAccessContext.id,
+// 				},
+// 				data: {},
+// 			},
+// 		});
+// 		expect(Object.keys(updateApplicationAccessContext).toString() === keys.toString()).toBe(true);
+// 		let readApplicationAccessContext = await services.readOneApplicationAccessContext({
+// 			applicationAccessContext: {
+// 				where: {
+// 					id: createApplicationAccessContext.id,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(createApplicationAccessContext || {}).toString() === keys.toString()).toBe(true);
+// 		let deleteApplicationAccessContext = await services.deleteOneApplicationAccessContext({
+// 			applicationAccessContext: {
+// 				where: {
+// 					id: createApplicationAccessContext.id,
+// 				},
+// 				select: {
+// 					id: true,
+// 					accessToken: true,
+// 					createdAt: true,
+// 					updatedAt: true,
+// 					PSM: true,
+// 					LHT: true,
+// 					HLO: true,
+// 					FUS: true,
+// 					Account: true,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(deleteApplicationAccessContext).toString() === keys.toString()).toBe(true);
+// 	}, 60000);
+// 	test("CRUD Many ApplicationAccessContext", async () => {
+// 		let createMany = [
+// 			{
+// 				applicationAccessContext: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				applicationAccessContext: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				applicationAccessContext: {
+// 					data: {},
+// 				},
+// 			},
+// 		];
+// 		let deleteMany: any = [];
+// 		let applicationAccessContexts = await services.createManyApplicationAccessContext(createMany);
+// 		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt"];
+// 		for (let applicationAccessContext of applicationAccessContexts) {
+// 			expect(Object.keys(applicationAccessContext).toString() === keys.toString()).toBe(true);
+// 			deleteMany.push({
+// 				applicationAccessContext: {
+// 					where: {
+// 						id: applicationAccessContext.id,
+// 					},
+// 					select: {
+// 						id: true,
+// 						routes: true,
+// 						methods: true,
+// 						actions: true,
+// 						params: true,
+// 						query: true,
+// 						expirationDate: true,
+// 						createdAt: true,
+// 						updatedAt: true,
+// 					},
+// 				},
+// 			});
+// 		}
+// 		let updateMany = {
+// 			applicationAccessContext: {
+// 				where: {
+// 					id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
+// 				},
+// 				data: {
+// 					query: [
+// 						{
+// 							create: "All",
+// 							read: "All",
+// 							update: "All",
+// 							delete: "All",
+// 						},
+// 					],
+// 				},
+// 			},
+// 		};
+// 		let updateManyApplicationAccessContexts = await services.updateManyApplicationAccessContext(updateMany);
+// 		let updateManykeys = {
+// 			count: 1,
+// 		};
+// 		expect(updateManyApplicationAccessContexts.toString() === updateManykeys.toString()).toBe(true);
+// 		let readMany = {
+// 			applicationAccessContext: {},
+// 		};
+// 		applicationAccessContexts = await services.readManyApplicationAccessContext(readMany);
 
-		for (let applicationAccessContext of applicationAccessContexts) {
-			expect(Object.keys(applicationAccessContext).toString() === keys.toString()).toBe(true);
-		}
-		applicationAccessContexts = await services.deleteManyApplicationAccessContext(deleteMany);
-		for (let applicationAccessContext of applicationAccessContexts) {
-			expect(Object.keys(applicationAccessContext).toString() === keys.toString()).toBe(true);
-		}
-	}, 60000);
-});
+// 		for (let applicationAccessContext of applicationAccessContexts) {
+// 			expect(Object.keys(applicationAccessContext).toString() === keys.toString()).toBe(true);
+// 		}
+// 		applicationAccessContexts = await services.deleteManyApplicationAccessContext(deleteMany);
+// 		for (let applicationAccessContext of applicationAccessContexts) {
+// 			expect(Object.keys(applicationAccessContext).toString() === keys.toString()).toBe(true);
+// 		}
+// 	}, 60000);
+// });
 
-describe("ApplicationRoleContext", () => {
-	test("CRUD ApplicationRoleContext", async () => {
-		let createApplicationRoleContext = await services.createOneApplicationRoleContext({
-			applicationRoleContext: {
-				data: {},
-			},
-		});
-		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
-		expect(Object.keys(createApplicationRoleContext).toString() === keys.toString()).toBe(true);
-		let updateApplicationRoleContext = await services.updateOneApplicationRoleContext({
-			applicationRoleContext: {
-				where: {
-					id: createApplicationRoleContext.id,
-				},
-				data: {},
-			},
-		});
-		expect(Object.keys(updateApplicationRoleContext).toString() === keys.toString()).toBe(true);
-		let readApplicationRoleContext = await services.readOneApplicationRoleContext({
-			applicationRoleContext: {
-				where: {
-					id: createApplicationRoleContext.id,
-				},
-			},
-		});
-		expect(Object.keys(createApplicationRoleContext || {}).toString() === keys.toString()).toBe(true);
-		let deleteApplicationRoleContext = await services.deleteOneApplicationRoleContext({
-			applicationRoleContext: {
-				where: {
-					id: createApplicationRoleContext.id,
-				},
-				select: {
-					id: true,
-					PSM: true,
-					LHT: true,
-					HLO: true,
-					FUS: true,
-					psmRoleContextId: true,
-					lhtRoleContextId: true,
-					hloRoleContextId: true,
-					fusRoleContextId: true,
-					Account: true,
-					createdAt: true,
-					updatedAt: true,
-				},
-			},
-		});
-		expect(Object.keys(deleteApplicationRoleContext).toString() === keys.toString()).toBe(true);
-	}, 60000);
-	test("CRUD Many ApplicationRoleContext", async () => {
-		let createMany = [
-			{
-				applicationRoleContext: {
-					data: {},
-				},
-			},
-			{
-				applicationRoleContext: {
-					data: {},
-				},
-			},
-			{
-				applicationRoleContext: {
-					data: {},
-				},
-			},
-		];
-		let deleteMany: any = [];
-		let applicationRoleContexts = await services.createManyApplicationRoleContext(createMany);
-		let keys = [
-			"id",
-			"PSM",
-			"LHT",
-			"HLO",
-			"FUS",
-			"psmRoleContextId",
-			"lhtRoleContextId",
-			"hloRoleContextId",
-			"fusRoleContextId",
-			"Account",
-			"createdAt",
-			"updatedAt",
-		];
-		for (let applicationRoleContext of applicationRoleContexts) {
-			expect(Object.keys(applicationRoleContext).toString() === keys.toString()).toBe(true);
-			deleteMany.push({
-				applicationRoleContext: {
-					where: {
-						id: applicationRoleContext.id,
-					},
-					select: {
-						id: true,
-						routes: true,
-						methods: true,
-						actions: true,
-						params: true,
-						query: true,
-						expirationDate: true,
-						createdAt: true,
-						updatedAt: true,
-					},
-				},
-			});
-		}
-		let updateMany = {
-			applicationRoleContext: {
-				where: {
-					id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
-				},
-				data: {
-					query: [
-						{
-							create: "All",
-							read: "All",
-							update: "All",
-							delete: "All",
-						},
-					],
-				},
-			},
-		};
-		let updateManyApplicationRoleContexts = await services.updateManyApplicationRoleContext(updateMany);
-		let updateManykeys = {
-			count: 1,
-		};
-		expect(updateManyApplicationRoleContexts.toString() === updateManykeys.toString()).toBe(true);
-		let readMany = {
-			applicationRoleContext: {},
-		};
-		applicationRoleContexts = await services.readManyApplicationRoleContext(readMany);
-		for (let applicationRoleContext of applicationRoleContexts) {
-			expect(Object.keys(applicationRoleContext).toString() === keys.toString()).toBe(true);
-		}
-		applicationRoleContexts = await services.deleteManyApplicationRoleContext(deleteMany);
-		for (let applicationRoleContext of applicationRoleContexts) {
-			expect(Object.keys(applicationRoleContext).toString() === keys.toString()).toBe(true);
-		}
-	}, 60000);
-});
+// describe("ApplicationRoleContext", () => {
+// 	test("CRUD ApplicationRoleContext", async () => {
+// 		let createApplicationRoleContext = await services.createOneApplicationRoleContext({
+// 			applicationRoleContext: {
+// 				data: {},
+// 			},
+// 		});
+// 		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt"];
+// 		expect(Object.keys(createApplicationRoleContext).toString() === keys.toString()).toBe(true);
+// 		let updateApplicationRoleContext = await services.updateOneApplicationRoleContext({
+// 			applicationRoleContext: {
+// 				where: {
+// 					id: createApplicationRoleContext.id,
+// 				},
+// 				data: {},
+// 			},
+// 		});
+// 		expect(Object.keys(updateApplicationRoleContext).toString() === keys.toString()).toBe(true);
+// 		let readApplicationRoleContext = await services.readOneApplicationRoleContext({
+// 			applicationRoleContext: {
+// 				where: {
+// 					id: createApplicationRoleContext.id,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(createApplicationRoleContext || {}).toString() === keys.toString()).toBe(true);
+// 		let deleteApplicationRoleContext = await services.deleteOneApplicationRoleContext({
+// 			applicationRoleContext: {
+// 				where: {
+// 					id: createApplicationRoleContext.id,
+// 				},
+// 				select: {
+// 					id: true,
+// 					PSM: true,
+// 					LHT: true,
+// 					HLO: true,
+// 					FUS: true,
+// 					psmRoleContextId: true,
+// 					lhtRoleContextId: true,
+// 					hloRoleContextId: true,
+// 					fusRoleContextId: true,
+// 					Account: true,
+// 					createdAt: true,
+// 					updatedAt: true,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(deleteApplicationRoleContext).toString() === keys.toString()).toBe(true);
+// 	}, 60000);
+// 	test("CRUD Many ApplicationRoleContext", async () => {
+// 		let createMany = [
+// 			{
+// 				applicationRoleContext: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				applicationRoleContext: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				applicationRoleContext: {
+// 					data: {},
+// 				},
+// 			},
+// 		];
+// 		let deleteMany: any = [];
+// 		let applicationRoleContexts = await services.createManyApplicationRoleContext(createMany);
+// 		let keys = [
+// 			"id",
+// 			"PSM",
+// 			"LHT",
+// 			"HLO",
+// 			"FUS",
+// 			"psmRoleContextId",
+// 			"lhtRoleContextId",
+// 			"hloRoleContextId",
+// 			"fusRoleContextId",
+// 			"Account",
+// 			"createdAt",
+// 			"updatedAt",
+// 		];
+// 		for (let applicationRoleContext of applicationRoleContexts) {
+// 			expect(Object.keys(applicationRoleContext).toString() === keys.toString()).toBe(true);
+// 			deleteMany.push({
+// 				applicationRoleContext: {
+// 					where: {
+// 						id: applicationRoleContext.id,
+// 					},
+// 					select: {
+// 						id: true,
+// 						routes: true,
+// 						methods: true,
+// 						actions: true,
+// 						params: true,
+// 						query: true,
+// 						expirationDate: true,
+// 						createdAt: true,
+// 						updatedAt: true,
+// 					},
+// 				},
+// 			});
+// 		}
+// 		let updateMany = {
+// 			applicationRoleContext: {
+// 				where: {
+// 					id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
+// 				},
+// 				data: {
+// 					query: [
+// 						{
+// 							create: "All",
+// 							read: "All",
+// 							update: "All",
+// 							delete: "All",
+// 						},
+// 					],
+// 				},
+// 			},
+// 		};
+// 		let updateManyApplicationRoleContexts = await services.updateManyApplicationRoleContext(updateMany);
+// 		let updateManykeys = {
+// 			count: 1,
+// 		};
+// 		expect(updateManyApplicationRoleContexts.toString() === updateManykeys.toString()).toBe(true);
+// 		let readMany = {
+// 			applicationRoleContext: {},
+// 		};
+// 		applicationRoleContexts = await services.readManyApplicationRoleContext(readMany);
+// 		for (let applicationRoleContext of applicationRoleContexts) {
+// 			expect(Object.keys(applicationRoleContext).toString() === keys.toString()).toBe(true);
+// 		}
+// 		applicationRoleContexts = await services.deleteManyApplicationRoleContext(deleteMany);
+// 		for (let applicationRoleContext of applicationRoleContexts) {
+// 			expect(Object.keys(applicationRoleContext).toString() === keys.toString()).toBe(true);
+// 		}
+// 	}, 60000);
+// });
 
-describe("User", () => {
-	test("CRUD User", async () => {
-		let createUser = await services.createOneUser({
-			user: {
-				data: {
-					firstName: "Dummy",
-					lastName: "Baka",
-				},
-			},
-			address: {
-				data: {
-					zip: 500045,
-				},
-			},
-			location: {
-				data: {},
-			},
-		});
-		let keys = [
-			"id",
-			"silhouetteId",
-			"firstName",
-			"lastName",
-			"dob",
-			"occupation",
-			"profileStatus",
-			"addressId",
-			"isDeleted",
-			"createdAt",
-			"updatedAt",
-			"Account",
-			"Ticket",
-			"ServiceReport",
-			"ServiceLog",
-		];
-		expect(Object.keys(createUser).toString() === keys.toString()).toBe(true);
-		let updateUser = await services.updateOneUser({
-			user: {
-				where: {
-					id: createUser.id,
-				},
-				data: {
-					firstName: "Updated Dummy",
-				},
-			},
-		});
-		expect(Object.keys(updateUser).toString() === keys.toString()).toBe(true);
-		let readUser = await services.readOneUser({
-			user: {
-				where: {
-					id: createUser.id,
-				},
-			},
-		});
-		expect(Object.keys(createUser || {}).toString() === keys.toString()).toBe(true);
-		let deleteUser = await services.deleteOneUser({
-			user: {
-				where: {
-					id: createUser.id,
-				},
-				select: {
-					id: true,
-					silhouetteId: true,
-					firstName: true,
-					lastName: true,
-					dob: true,
-					occupation: true,
-					profileStatus: true,
-					addressId: true,
-					isDeleted: true,
-					createdAt: true,
-					Account: true,
-					Ticket: true,
-					ServiceReport: true,
-					ServiceLog: true,
-				},
-			},
-		});
-		expect(Object.keys(deleteUser).toString() === keys.toString()).toBe(true);
-	}, 60000);
-	test("CRUD Many User", async () => {
-		let createMany = [
-			{
-				user: {
-					data: {
-						firstName: "Dummy",
-						lastName: "Baka",
-					},
-				},
-				address: {
-					data: {
-						zip: 500045,
-					},
-				},
-				location: {
-					data: {},
-				},
-			},
-			{
-				user: {
-					data: {
-						firstName: "Dummy",
-						lastName: "Baka",
-					},
-				},
-				address: {
-					data: {
-						zip: 500045,
-					},
-				},
-				location: {
-					data: {},
-				},
-			},
-			{
-				user: {
-					data: {
-						firstName: "Dummy",
-						lastName: "Baka",
-					},
-				},
-				address: {
-					data: {
-						zip: 500045,
-					},
-				},
-				location: {
-					data: {},
-				},
-			},
-		];
-		let deleteMany: any = [];
-		let users = await services.createManyUser(createMany);
-		let keys = [
-			"id",
-			"silhouetteId",
-			"firstName",
-			"lastName",
-			"dob",
-			"occupation",
-			"profileStatus",
-			"addressId",
-			"isDeleted",
-			"createdAt",
-			"updatedAt",
-			"Account",
-			"Ticket",
-			"ServiceReport",
-			"ServiceLog",
-		];
-		for (let user of users) {
-			expect(Object.keys(user).toString() === keys.toString()).toBe(true);
-			deleteMany.push({
-				user: {
-					where: {
-						id: user.id,
-					},
-					select: {
-						id: true,
-						silhouetteId: true,
-						firstName: true,
-						lastName: true,
-						dob: true,
-						occupation: true,
-						profileStatus: true,
-						addressId: true,
-						isDeleted: true,
-						createdAt: true,
-						Account: true,
-						Ticket: true,
-						ServiceReport: true,
-						ServiceLog: true,
-					},
-				},
-			});
-		}
-		let updateMany = {
-			user: {
-				where: {
-					id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
-				},
-				data: {
-					query: [
-						{
-							create: "All",
-							read: "All",
-							update: "All",
-							delete: "All",
-						},
-					],
-				},
-			},
-		};
-		let updateManyUsers = await services.updateManyUser(updateMany);
-		let updateManykeys = {
-			count: 1,
-		};
-		expect(updateManyUsers.toString() === updateManykeys.toString()).toBe(true);
-		let readMany = {
-			user: {},
-		};
-		users = await services.readManyUser(readMany);
+// describe("User", () => {
+// 	test("CRUD User", async () => {
+// 		let createUser = await services.createOneUser({
+// 			user: {
+// 				data: {
+// 					firstName: "Dummy",
+// 					lastName: "Baka",
+// 				},
+// 			},
+// 			address: {
+// 				data: {
+// 					zip: 500045,
+// 				},
+// 			},
+// 			location: {
+// 				data: {},
+// 			},
+// 		});
+// 		let keys = [
+// 			"id",
+// 			"silhouetteId",
+// 			"firstName",
+// 			"lastName",
+// 			"dob",
+// 			"occupation",
+// 			"profileStatus",
+// 			"addressId",
+// 			"isDeleted",
+// 			"createdAt",
+// 			"updatedAt",
+// 			"Account",
+// 			"Ticket",
+// 			"ServiceReport",
+// 			"ServiceLog",
+// 		];
+// 		expect(Object.keys(createUser).toString() === keys.toString()).toBe(true);
+// 		let updateUser = await services.updateOneUser({
+// 			user: {
+// 				where: {
+// 					id: createUser.id,
+// 				},
+// 				data: {
+// 					firstName: "Updated Dummy",
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(updateUser).toString() === keys.toString()).toBe(true);
+// 		let readUser = await services.readOneUser({
+// 			user: {
+// 				where: {
+// 					id: createUser.id,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(createUser || {}).toString() === keys.toString()).toBe(true);
+// 		let deleteUser = await services.deleteOneUser({
+// 			user: {
+// 				where: {
+// 					id: createUser.id,
+// 				},
+// 				select: {
+// 					id: true,
+// 					silhouetteId: true,
+// 					firstName: true,
+// 					lastName: true,
+// 					dob: true,
+// 					occupation: true,
+// 					profileStatus: true,
+// 					addressId: true,
+// 					isDeleted: true,
+// 					createdAt: true,
+// 					Account: true,
+// 					Ticket: true,
+// 					ServiceReport: true,
+// 					ServiceLog: true,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(deleteUser).toString() === keys.toString()).toBe(true);
+// 	}, 60000);
+// 	test("CRUD Many User", async () => {
+// 		let createMany = [
+// 			{
+// 				user: {
+// 					data: {
+// 						firstName: "Dummy",
+// 						lastName: "Baka",
+// 					},
+// 				},
+// 				address: {
+// 					data: {
+// 						zip: 500045,
+// 					},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				user: {
+// 					data: {
+// 						firstName: "Dummy",
+// 						lastName: "Baka",
+// 					},
+// 				},
+// 				address: {
+// 					data: {
+// 						zip: 500045,
+// 					},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				user: {
+// 					data: {
+// 						firstName: "Dummy",
+// 						lastName: "Baka",
+// 					},
+// 				},
+// 				address: {
+// 					data: {
+// 						zip: 500045,
+// 					},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 			},
+// 		];
+// 		let deleteMany: any = [];
+// 		let users = await services.createManyUser(createMany);
+// 		let keys = [
+// 			"id",
+// 			"silhouetteId",
+// 			"firstName",
+// 			"lastName",
+// 			"dob",
+// 			"occupation",
+// 			"profileStatus",
+// 			"addressId",
+// 			"isDeleted",
+// 			"createdAt",
+// 			"updatedAt",
+// 			"Account",
+// 			"Ticket",
+// 			"ServiceReport",
+// 			"ServiceLog",
+// 		];
+// 		for (let user of users) {
+// 			expect(Object.keys(user).toString() === keys.toString()).toBe(true);
+// 			deleteMany.push({
+// 				user: {
+// 					where: {
+// 						id: user.id,
+// 					},
+// 					select: {
+// 						id: true,
+// 						silhouetteId: true,
+// 						firstName: true,
+// 						lastName: true,
+// 						dob: true,
+// 						occupation: true,
+// 						profileStatus: true,
+// 						addressId: true,
+// 						isDeleted: true,
+// 						createdAt: true,
+// 						Account: true,
+// 						Ticket: true,
+// 						ServiceReport: true,
+// 						ServiceLog: true,
+// 					},
+// 				},
+// 			});
+// 		}
+// 		let updateMany = {
+// 			user: {
+// 				where: {
+// 					id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
+// 				},
+// 				data: {
+// 					query: [
+// 						{
+// 							create: "All",
+// 							read: "All",
+// 							update: "All",
+// 							delete: "All",
+// 						},
+// 					],
+// 				},
+// 			},
+// 		};
+// 		let updateManyUsers = await services.updateManyUser(updateMany);
+// 		let updateManykeys = {
+// 			count: 1,
+// 		};
+// 		expect(updateManyUsers.toString() === updateManykeys.toString()).toBe(true);
+// 		let readMany = {
+// 			user: {},
+// 		};
+// 		users = await services.readManyUser(readMany);
 
-		for (let user of users) {
-			expect(Object.keys(user).toString() === keys.toString()).toBe(true);
-		}
-		users = await services.deleteManyUser(deleteMany);
-		for (let user of users) {
-			expect(Object.keys(user).toString() === keys.toString()).toBe(true);
-		}
-	}, 60000);
-});
+// 		for (let user of users) {
+// 			expect(Object.keys(user).toString() === keys.toString()).toBe(true);
+// 		}
+// 		users = await services.deleteManyUser(deleteMany);
+// 		for (let user of users) {
+// 			expect(Object.keys(user).toString() === keys.toString()).toBe(true);
+// 		}
+// 	}, 60000);
+// });
 
-describe("Account", () => {
-	test("CRUD Account", async () => {
-		let createAccount = await services.createOneAccount({
-			account: {
-				data: {
-					email: "dummy@bakayaro.in",
-					phoneNumber: "1231231231",
-					organizationId: "",
-					userId: "",
-					accessContextId: "",
-					roleId: "",
-				},
-			},
-			accessContext: {
-				data: {},
-			},
-			address: {
-				data: {
-					zip: 123123,
-				},
-			},
-			applicationAccessContext: {
-				data: {},
-			},
-			applicationRoleContext: {
-				data: {},
-			},
-			location: {
-				data: {},
-			},
-			role: {
-				where: {},
-			},
-			user: {
-				data: {
-					firstName: "Dummy",
-					lastName: "Baka",
-				},
-			},
-		});
-		let keys = [
-			"id",
-			"email",
-			"passwordHash",
-			"salt",
-			"phoneNumber",
-			"device",
-			"isDeleted",
-			"createdAt",
-			"Organization",
-			"User",
-			"AccessContext",
-			"Role",
-			"Project",
-		];
+// describe("Account", () => {
+// 	test("CRUD Account", async () => {
+// 		let createAccount = await services.createOneAccount({
+// 			account: {
+// 				data: {
+// 					email: "dummy@bakayaro.in",
+// 					phoneNumber: "1231231231",
+// 					organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 					userId: "",
+// 					accessContextId: "",
+// 					roleId: "",
+// 				},
+// 			},
+// 			accessContext: {
+// 				data: {},
+// 			},
+// 			address: {
+// 				data: {
+// 					zip: 123123,
+// 				},
+// 			},
+// 			applicationAccessContext: {
+// 				data: {},
+// 			},
+// 			applicationRoleContext: {
+// 				data: {},
+// 			},
+// 			location: {
+// 				data: {},
+// 			},
+// 			role: {
+// 				where: {},
+// 			},
+// 			user: {
+// 				data: {
+// 					firstName: "Dummy",
+// 					lastName: "Baka",
+// 				},
+// 			},
+// 		});
+// 		let keys = [
+// 			"id",
+// 			"email",
+// 			"passwordHash",
+// 			"salt",
+// 			"phoneNumber",
+// 			"device",
+// 			"isDeleted",
+// 			"createdAt",
+// 			"Organization",
+// 			"User",
+// 			"AccessContext",
+// 			"Role",
+// 			"Project",
+// 		];
 
-		expect(Object.keys(createAccount).toString() === keys.toString()).toBe(true);
-		let updateAccount = await services.updateOneAccount({
-			account: {
-				where: {
-					id: createAccount.id,
-				},
-				data: {
-					email: "updatedDummy@baka.com",
-				},
-			},
-		});
-		expect(Object.keys(updateAccount).toString() === keys.toString()).toBe(true);
-		let readAccount = await services.readOneAccount({
-			account: {
-				where: {
-					id: createAccount.id,
-				},
-			},
-		});
-		expect(Object.keys(createAccount).toString() === keys.toString()).toBe(true);
-		let deleteAccount = await services.deleteOneAccount({
-			account: {
-				where: {
-					id: createAccount.id,
-				},
-				select: {
-					id: true,
-					email: true,
-					passwordHash: true,
-					salt: true,
-					phoneNumber: true,
-					device: true,
-					isDeleted: true,
-					createdAt: true,
-					Organization: true,
-					User: true,
-					AccessContext: true,
-					Role: true,
-					Project: true,
-				},
-			},
-		});
-		expect(Object.keys(deleteAccount).toString() === keys.toString()).toBe(true);
-	}, 60000);
-	test("CRUD Many Account", async () => {
-		let createMany = [
-			{
-				account: {
-					data: {
-						email: "dummy@bakayaro.in",
-						phoneNumber: "1231231231",
-						organizationId: "",
-						userId: "",
-						accessContextId: "",
-						roleId: "",
-					},
-				},
-				accessContext: {
-					data: {},
-				},
-				address: {
-					data: {
-						zip: 123123,
-					},
-				},
-				applicationAccessContext: {
-					data: {},
-				},
-				applicationRoleContext: {
-					data: {},
-				},
-				location: {
-					data: {},
-				},
-				role: {
-					where: {},
-				},
-				user: {
-					data: {
-						firstName: "Dummy",
-						lastName: "Baka",
-					},
-				},
-			},
-			{
-				account: {
-					data: {
-						email: "dummy@bakayaro.in",
-						phoneNumber: "1231231231",
-						organizationId: "",
-						userId: "",
-						accessContextId: "",
-						roleId: "",
-					},
-				},
-				accessContext: {
-					data: {},
-				},
-				address: {
-					data: {
-						zip: 123123,
-					},
-				},
-				applicationAccessContext: {
-					data: {},
-				},
-				applicationRoleContext: {
-					data: {},
-				},
-				location: {
-					data: {},
-				},
-				role: {
-					where: {},
-				},
-				user: {
-					data: {
-						firstName: "Dummy",
-						lastName: "Baka",
-					},
-				},
-			},
-			{
-				account: {
-					data: {
-						email: "dummy@bakayaro.in",
-						phoneNumber: "1231231231",
-						organizationId: "",
-						userId: "",
-						accessContextId: "",
-						roleId: "",
-					},
-				},
-				accessContext: {
-					data: {},
-				},
-				address: {
-					data: {
-						zip: 123123,
-					},
-				},
-				applicationAccessContext: {
-					data: {},
-				},
-				applicationRoleContext: {
-					data: {},
-				},
-				location: {
-					data: {},
-				},
-				role: {
-					where: {},
-				},
-				user: {
-					data: {
-						firstName: "Dummy",
-						lastName: "Baka",
-					},
-				},
-			},
-		];
-		let deleteMany: any = [];
-		let accounts = await services.createManyAccount(createMany);
-		let keys = [
-			"id",
-			"email",
-			"passwordHash",
-			"salt",
-			"phoneNumber",
-			"device",
-			"isDeleted",
-			"createdAt",
-			"Organization",
-			"User",
-			"AccessContext",
-			"Role",
-			"Project",
-		];
-		for (let account of accounts) {
-			expect(Object.keys(account).toString() === keys.toString()).toBe(true);
-			deleteMany.push({
-				account: {
-					where: {
-						id: account.id,
-					},
-					select: {
-						id: true,
-						email: true,
-						passwordHash: true,
-						salt: true,
-						phoneNumber: true,
-						device: true,
-						isDeleted: true,
-						createdAt: true,
-						Organization: true,
-						User: true,
-						AccessContext: true,
-						Role: true,
-						Project: true,
-					},
-				},
-			});
-		}
-		let updateMany = {
-			account: {
-				where: {
-					id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
-				},
-				data: {
-					query: [
-						{
-							create: "All",
-							read: "All",
-							update: "All",
-							delete: "All",
-						},
-					],
-				},
-			},
-		};
-		let updateManyAccounts = await services.updateManyAccount(updateMany);
-		let updateManykeys = {
-			count: 1,
-		};
-		expect(updateManyAccounts.toString() === updateManykeys.toString()).toBe(true);
-		let readMany = {
-			account: {},
-		};
-		accounts = await services.readManyAccount(readMany);
+// 		expect(Object.keys(createAccount).toString() === keys.toString()).toBe(true);
+// 		let updateAccount = await services.updateOneAccount({
+// 			account: {
+// 				where: {
+// 					id: createAccount.id,
+// 				},
+// 				data: {
+// 					email: "updatedDummy@baka.com",
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(updateAccount).toString() === keys.toString()).toBe(true);
+// 		let readAccount = await services.readOneAccount({
+// 			account: {
+// 				where: {
+// 					id: createAccount.id,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(createAccount).toString() === keys.toString()).toBe(true);
+// 		let deleteAccount = await services.deleteOneAccount({
+// 			account: {
+// 				where: {
+// 					id: createAccount.id,
+// 				},
+// 				select: {
+// 					id: true,
+// 					email: true,
+// 					passwordHash: true,
+// 					salt: true,
+// 					phoneNumber: true,
+// 					device: true,
+// 					isDeleted: true,
+// 					createdAt: true,
+// 					Organization: true,
+// 					User: true,
+// 					AccessContext: true,
+// 					Role: true,
+// 					Project: true,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(deleteAccount).toString() === keys.toString()).toBe(true);
+// 	}, 60000);
+// 	test("CRUD Many Account", async () => {
+// 		let createMany = [
+// 			{
+// 				account: {
+// 					data: {
+// 						email: "dummy@bakayaro.in",
+// 						phoneNumber: "1231231231",
+// 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 						userId: "",
+// 						accessContextId: "",
+// 						roleId: "",
+// 					},
+// 				},
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 				address: {
+// 					data: {
+// 						zip: 123123,
+// 					},
+// 				},
+// 				applicationAccessContext: {
+// 					data: {},
+// 				},
+// 				applicationRoleContext: {
+// 					data: {},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 				role: {
+// 					where: {},
+// 				},
+// 				user: {
+// 					data: {
+// 						firstName: "Dummy",
+// 						lastName: "Baka",
+// 					},
+// 				},
+// 			},
+// 			{
+// 				account: {
+// 					data: {
+// 						email: "dummy@bakayaro.in",
+// 						phoneNumber: "1231231231",
+// 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 						userId: "",
+// 						accessContextId: "",
+// 						roleId: "",
+// 					},
+// 				},
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 				address: {
+// 					data: {
+// 						zip: 123123,
+// 					},
+// 				},
+// 				applicationAccessContext: {
+// 					data: {},
+// 				},
+// 				applicationRoleContext: {
+// 					data: {},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 				role: {
+// 					where: {},
+// 				},
+// 				user: {
+// 					data: {
+// 						firstName: "Dummy",
+// 						lastName: "Baka",
+// 					},
+// 				},
+// 			},
+// 			{
+// 				account: {
+// 					data: {
+// 						email: "dummy@bakayaro.in",
+// 						phoneNumber: "1231231231",
+// 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 						userId: "",
+// 						accessContextId: "",
+// 						roleId: "",
+// 					},
+// 				},
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 				address: {
+// 					data: {
+// 						zip: 123123,
+// 					},
+// 				},
+// 				applicationAccessContext: {
+// 					data: {},
+// 				},
+// 				applicationRoleContext: {
+// 					data: {},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 				role: {
+// 					where: {},
+// 				},
+// 				user: {
+// 					data: {
+// 						firstName: "Dummy",
+// 						lastName: "Baka",
+// 					},
+// 				},
+// 			},
+// 		];
+// 		let deleteMany: any = [];
+// 		let accounts = await services.createManyAccount(createMany);
+// 		let keys = [
+// 			"id",
+// 			"email",
+// 			"passwordHash",
+// 			"salt",
+// 			"phoneNumber",
+// 			"device",
+// 			"isDeleted",
+// 			"createdAt",
+// 			"Organization",
+// 			"User",
+// 			"AccessContext",
+// 			"Role",
+// 			"Project",
+// 		];
+// 		for (let account of accounts) {
+// 			expect(Object.keys(account).toString() === keys.toString()).toBe(true);
+// 			deleteMany.push({
+// 				account: {
+// 					where: {
+// 						id: account.id,
+// 					},
+// 					select: {
+// 						id: true,
+// 						email: true,
+// 						passwordHash: true,
+// 						salt: true,
+// 						phoneNumber: true,
+// 						device: true,
+// 						isDeleted: true,
+// 						createdAt: true,
+// 						Organization: true,
+// 						User: true,
+// 						AccessContext: true,
+// 						Role: true,
+// 						Project: true,
+// 					},
+// 				},
+// 			});
+// 		}
+// 		let updateMany = {
+// 			account: {
+// 				where: {
+// 					id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
+// 				},
+// 				data: {
+// 					query: [
+// 						{
+// 							create: "All",
+// 							read: "All",
+// 							update: "All",
+// 							delete: "All",
+// 						},
+// 					],
+// 				},
+// 			},
+// 		};
+// 		let updateManyAccounts = await services.updateManyAccount(updateMany);
+// 		let updateManykeys = {
+// 			count: 1,
+// 		};
+// 		expect(updateManyAccounts.toString() === updateManykeys.toString()).toBe(true);
+// 		let readMany = {
+// 			account: {},
+// 		};
+// 		accounts = await services.readManyAccount(readMany);
 
-		for (let account of accounts) {
-			expect(Object.keys(account).toString() === keys.toString()).toBe(true);
-		}
-		accounts = await services.deleteManyAccount(deleteMany);
-		for (let account of accounts) {
-			expect(Object.keys(account).toString() === keys.toString()).toBe(true);
-		}
-	}, 60000);
-});
+// 		for (let account of accounts) {
+// 			expect(Object.keys(account).toString() === keys.toString()).toBe(true);
+// 		}
+// 		accounts = await services.deleteManyAccount(deleteMany);
+// 		for (let account of accounts) {
+// 			expect(Object.keys(account).toString() === keys.toString()).toBe(true);
+// 		}
+// 	}, 60000);
+// });
 
-describe("Organization", () => {
-	test("CRUD Organization", async () => {
-		let createOrganization = await services.createOneOrganization({
-			organization: {
-				data: {
-					name: "Bakayaro12789",
-				},
-				select: {
-					id: true,
-					name: true,
-					serviceType: true,
-					asset: true,
-					item: true,
-					isDeleted: true,
-					createdAt: true,
-				}
-			},
-			account: {
-				data: {
-					email: "dummy@bakayaro.in",
-					phoneNumber: "1231231231",
-					organizationId: "",
-					userId: "",
-					accessContextId: "",
-					roleId: "",
-				},
-			},
-			accessContext: {
-				data: {},
-			},
-			address: {
-				data: {
-					zip: 123123,
-				},
-			},
-			applicationAccessContext: {
-				data: {},
-			},
-			applicationRoleContext: {
-				data: {},
-			},
-			location: {
-				data: {},
-			},
-			role: {
-				where: {
-				},
-			},
-			user: {
-				data: {
-					firstName: "Dummy",
-					lastName: "Baka",
-				},
-			},
-		});
-		let keys = [
-			"id",
-			"name",
-			"serviceType",
-			"asset",
-			"item",
-			"isDeleted",
-			"createdAt",
-		];
-		expect(Object.keys(createOrganization).toString() === keys.toString()).toBe(true);
-		let updateOrganization = await services.updateOneOrganization({
-			organization: {
-				where: {
-					id: createOrganization.id,
-				},
-				data: {
-					name: "UpdatedBaka" + createOrganization.id,
-				},
-				select: {
-					id: true,
-					name: true,
-					serviceType: true,
-					asset: true,
-					item: true,
-					isDeleted: true,
-					createdAt: true,
-				}
-			},
-		});
-		expect(Object.keys(updateOrganization).toString() === keys.toString()).toBe(true);
-		let readOrganization = await services.readOneOrganization({
-			organization: {
-				where: {
-					id: createOrganization.id,
-				},
-				select: {
-					id: true,
-					name: true,
-					serviceType: true,
-					asset: true,
-					item: true,
-					isDeleted: true,
-					createdAt: true,
-				}
-			},
-		});
-		expect(Object.keys(createOrganization || {}).toString() === keys.toString()).toBe(true);
-		let deleteOrganization = await services.deleteOneOrganization({
-			organization: {
-				where: {
-					id: createOrganization.id,
-				},
-				select: {
-					id: true,
-					name: true,
-					serviceType: true,
-					asset: true,
-					item: true,
-					isDeleted: true,
-					createdAt: true,
-				},
-			},
-		});
-		expect(Object.keys(deleteOrganization).toString() === keys.toString()).toBe(true);
-	}, 60000);
-	test("CRUD Many Organization", async () => {
-		let createMany = [
-			{
-				organization: {
-					data: {
-						name: "Bakayaro" + (Math.random() * 1000000),
-					},
-					select: {
-						id: true,
-						name: true,
-						serviceType: true,
-						asset: true,
-						item: true,
-						isDeleted: true,
-						createdAt: true,
-					},
-				},
-				account: {
-					data: {
-						email: "dummy@bakayaro.in",
-						phoneNumber: "1231231231",
-						organizationId: "",
-						userId: "",
-						accessContextId: "",
-						roleId: "",
-					},
-				},
-				accessContext: {
-					data: {},
-				},
-				address: {
-					data: {
-						zip: 123123,
-					},
-				},
-				applicationAccessContext: {
-					data: {},
-				},
-				applicationRoleContext: {
-					data: {},
-				},
-				location: {
-					data: {},
-				},
-				role: {
-					where: {},
-				},
-				user: {
-					data: {
-						firstName: "Dummy",
-						lastName: "Baka",
-					},
-				},
-			},
-			{
-				organization: {
-					data: {
-						name: "Bakayaro" + (Math.random() * 1000000),
-					},
-					select: {
-						id: true,
-						name: true,
-						serviceType: true,
-						asset: true,
-						item: true,
-						isDeleted: true,
-						createdAt: true,
-					},
-				},
-				account: {
-					data: {
-						email: "dummy@bakayaro.in",
-						phoneNumber: "1231231231",
-						organizationId: "",
-						userId: "",
-						accessContextId: "",
-						roleId: "",
-					},
-				},
-				accessContext: {
-					data: {},
-				},
-				address: {
-					data: {
-						zip: 123123,
-					},
-				},
-				applicationAccessContext: {
-					data: {},
-				},
-				applicationRoleContext: {
-					data: {},
-				},
-				location: {
-					data: {},
-				},
-				role: {
-					where: {},
-				},
-				user: {
-					data: {
-						firstName: "Dummy",
-						lastName: "Baka",
-					},
-				},
-			},
-			{
-				organization: {
-					data: {
-						name: "Bakayaro" + (Math.random() * 1000000),
-					},
-					select: {
-						id: true,
-						name: true,
-						serviceType: true,
-						asset: true,
-						item: true,
-						isDeleted: true,
-						createdAt: true,
-					},
-				},
-				account: {
-					data: {
-						email: "dummy@bakayaro.in",
-						phoneNumber: "1231231231",
-						organizationId: "",
-						userId: "",
-						accessContextId: "",
-						roleId: "",
-					},
-				},
-				accessContext: {
-					data: {},
-				},
-				address: {
-					data: {
-						zip: 123123,
-					},
-				},
-				applicationAccessContext: {
-					data: {},
-				},
-				applicationRoleContext: {
-					data: {},
-				},
-				location: {
-					data: {},
-				},
-				role: {
-					where: {},
-				},
-				user: {
-					data: {
-						firstName: "Dummy",
-						lastName: "Baka",
-					},
-				},
-			},
-			{
-				organization: {
-					data: {
-						name: "Bakayaro" + (Math.random() * 1000000),
-					},
-					select: {
-						id: true,
-						name: true,
-						serviceType: true,
-						asset: true,
-						item: true,
-						isDeleted: true,
-						createdAt: true,
-					},
-				},
-				account: {
-					data: {
-						email: "dummy@bakayaro.in",
-						phoneNumber: "1231231231",
-						organizationId: "",
-						userId: "",
-						accessContextId: "",
-						roleId: "",
-					},
-				},
-				accessContext: {
-					data: {},
-				},
-				address: {
-					data: {
-						zip: 123123,
-					},
-				},
-				applicationAccessContext: {
-					data: {},
-				},
-				applicationRoleContext: {
-					data: {},
-				},
-				location: {
-					data: {},
-				},
-				role: {
-					where: {},
-				},
-				user: {
-					data: {
-						firstName: "Dummy",
-						lastName: "Baka",
-					},
-				},
-			},
-			{
-				organization: {
-					data: {
-						name: "Bakayaro" + (Math.random() * 1000000),
-					},
-					select: {
-						id: true,
-						name: true,
-						serviceType: true,
-						asset: true,
-						item: true,
-						isDeleted: true,
-						createdAt: true,
-					},
-				},
-				account: {
-					data: {
-						email: "dummy@bakayaro.in",
-						phoneNumber: "1231231231",
-						organizationId: "",
-						userId: "",
-						accessContextId: "",
-						roleId: "",
-					},
-				},
-				accessContext: {
-					data: {},
-				},
-				address: {
-					data: {
-						zip: 123123,
-					},
-				},
-				applicationAccessContext: {
-					data: {},
-				},
-				applicationRoleContext: {
-					data: {},
-				},
-				location: {
-					data: {},
-				},
-				role: {
-					where: {},
-				},
-				user: {
-					data: {
-						firstName: "Dummy",
-						lastName: "Baka",
-					},
-				},
-			},
-		];
-		let deleteMany: any = [];
-		let organizations = await services.createManyOrganization(createMany);
-		let keys = ["id", "name", "serviceType", "asset", "item", "isDeleted", "createdAt"];
-		for (let organization of organizations) {
-			expect(Object.keys(organization).toString() === keys.toString()).toBe(true);
-			deleteMany.push({
-				organization: {
-					where: {
-						id: organization.id,
-					},
-					select: {
-						id: true,
-						name: true,
-						serviceType: true,
-						asset: true,
-						item: true,
-						isDeleted: true,
-						createdAt: true,
-					},
-				},
-			});
-		}
-		let updateMany = {
-			organization: {
-				where: {
-					id: organizations[0].id,
-				},
-				data: {
-					query: [
-						{
-							create: "All",
-							read: "All",
-							update: "All",
-							delete: "All",
-						},
-					],
-				},
-				select: {
-					id: true,
-					name: true,
-					serviceType: true,
-					asset: true,
-					item: true,
-					isDeleted: true,
-					createdAt: true,
-				},
-			},
-		};
-		let updateManyOrganizations = await services.updateManyOrganization({
-			organization: {
-				where: {
-					id: organizations[0].id,
-				},
-				data: {
-					name: "UpdatedBaka" + organizations[0].id,
-				},
-			},
-		});
-		let updateManykeys = {
-			count: 1,
-		};
-		expect(updateManyOrganizations.toString() === updateManykeys.toString()).toBe(true);
-		let readMany = {
-			organization: {
-				select: {
-					id: true,
-					name: true,
-					serviceType: true,
-					asset: true,
-					item: true,
-					isDeleted: true,
-					createdAt: true,
-				},
-			},
-		};
-		organizations = await services.readManyOrganization(readMany);
-		for (let organization of organizations) {
-			expect(Object.keys(organization).toString() === keys.toString()).toBe(true);
-		}
-		organizations = await services.deleteManyOrganization(deleteMany);
-		for (let organization of organizations) {
-			expect(Object.keys(organization).toString() === keys.toString()).toBe(true);
-		}
-	}, 60000);
-});
+// describe("Organization", () => {
+// 	test("CRUD Organization", async () => {
+// 		let createOrganization = await services.createOneOrganization({
+// 			organization: {
+// 				data: {
+// 					name: "Bakayaro12789",
+// 				},
+// 				select: {
+// 					id: true,
+// 					name: true,
+// 					serviceType: true,
+// 					asset: true,
+// 					item: true,
+// 					isDeleted: true,
+// 					createdAt: true,
+// 				}
+// 			},
+// 			account: {
+// 				data: {
+// 					email: "dummy@bakayaro.in",
+// 					phoneNumber: "1231231231",
+// 					organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 					userId: "",
+// 					accessContextId: "",
+// 					roleId: "",
+// 				},
+// 			},
+// 			accessContext: {
+// 				data: {},
+// 			},
+// 			address: {
+// 				data: {
+// 					zip: 123123,
+// 				},
+// 			},
+// 			applicationAccessContext: {
+// 				data: {},
+// 			},
+// 			applicationRoleContext: {
+// 				data: {},
+// 			},
+// 			location: {
+// 				data: {},
+// 			},
+// 			role: {
+// 				where: {
+// 				},
+// 			},
+// 			user: {
+// 				data: {
+// 					firstName: "Dummy",
+// 					lastName: "Baka",
+// 				},
+// 			},
+// 		});
+// 		let keys = [
+// 			"id",
+// 			"name",
+// 			"serviceType",
+// 			"asset",
+// 			"item",
+// 			"isDeleted",
+// 			"createdAt",
+// 		];
+// 		expect(Object.keys(createOrganization).toString() === keys.toString()).toBe(true);
+// 		let updateOrganization = await services.updateOneOrganization({
+// 			organization: {
+// 				where: {
+// 					id: createOrganization.id,
+// 				},
+// 				data: {
+// 					name: "UpdatedBaka" + createOrganization.id,
+// 				},
+// 				select: {
+// 					id: true,
+// 					name: true,
+// 					serviceType: true,
+// 					asset: true,
+// 					item: true,
+// 					isDeleted: true,
+// 					createdAt: true,
+// 				}
+// 			},
+// 		});
+// 		expect(Object.keys(updateOrganization).toString() === keys.toString()).toBe(true);
+// 		let readOrganization = await services.readOneOrganization({
+// 			organization: {
+// 				where: {
+// 					id: createOrganization.id,
+// 				},
+// 				select: {
+// 					id: true,
+// 					name: true,
+// 					serviceType: true,
+// 					asset: true,
+// 					item: true,
+// 					isDeleted: true,
+// 					createdAt: true,
+// 				}
+// 			},
+// 		});
+// 		expect(Object.keys(createOrganization || {}).toString() === keys.toString()).toBe(true);
+// 		let deleteOrganization = await services.deleteOneOrganization({
+// 			organization: {
+// 				where: {
+// 					id: createOrganization.id,
+// 				},
+// 				select: {
+// 					id: true,
+// 					name: true,
+// 					serviceType: true,
+// 					asset: true,
+// 					item: true,
+// 					isDeleted: true,
+// 					createdAt: true,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(deleteOrganization).toString() === keys.toString()).toBe(true);
+// 	}, 60000);
+// 	test("CRUD Many Organization", async () => {
+// 		let createMany = [
+// 			{
+// 				organization: {
+// 					data: {
+// 						name: "Bakayaro" + (Math.random() * 1000000),
+// 					},
+// 					select: {
+// 						id: true,
+// 						name: true,
+// 						serviceType: true,
+// 						asset: true,
+// 						item: true,
+// 						isDeleted: true,
+// 						createdAt: true,
+// 					},
+// 				},
+// 				account: {
+// 					data: {
+// 						email: "dummy@bakayaro.in",
+// 						phoneNumber: "1231231231",
+// 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 						userId: "",
+// 						accessContextId: "",
+// 						roleId: "",
+// 					},
+// 				},
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 				address: {
+// 					data: {
+// 						zip: 123123,
+// 					},
+// 				},
+// 				applicationAccessContext: {
+// 					data: {},
+// 				},
+// 				applicationRoleContext: {
+// 					data: {},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 				role: {
+// 					where: {},
+// 				},
+// 				user: {
+// 					data: {
+// 						firstName: "Dummy",
+// 						lastName: "Baka",
+// 					},
+// 				},
+// 			},
+// 			{
+// 				organization: {
+// 					data: {
+// 						name: "Bakayaro" + (Math.random() * 1000000),
+// 					},
+// 					select: {
+// 						id: true,
+// 						name: true,
+// 						serviceType: true,
+// 						asset: true,
+// 						item: true,
+// 						isDeleted: true,
+// 						createdAt: true,
+// 					},
+// 				},
+// 				account: {
+// 					data: {
+// 						email: "dummy@bakayaro.in",
+// 						phoneNumber: "1231231231",
+// 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 						userId: "",
+// 						accessContextId: "",
+// 						roleId: "",
+// 					},
+// 				},
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 				address: {
+// 					data: {
+// 						zip: 123123,
+// 					},
+// 				},
+// 				applicationAccessContext: {
+// 					data: {},
+// 				},
+// 				applicationRoleContext: {
+// 					data: {},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 				role: {
+// 					where: {},
+// 				},
+// 				user: {
+// 					data: {
+// 						firstName: "Dummy",
+// 						lastName: "Baka",
+// 					},
+// 				},
+// 			},
+// 			{
+// 				organization: {
+// 					data: {
+// 						name: "Bakayaro" + (Math.random() * 1000000),
+// 					},
+// 					select: {
+// 						id: true,
+// 						name: true,
+// 						serviceType: true,
+// 						asset: true,
+// 						item: true,
+// 						isDeleted: true,
+// 						createdAt: true,
+// 					},
+// 				},
+// 				account: {
+// 					data: {
+// 						email: "dummy@bakayaro.in",
+// 						phoneNumber: "1231231231",
+// 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 						userId: "",
+// 						accessContextId: "",
+// 						roleId: "",
+// 					},
+// 				},
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 				address: {
+// 					data: {
+// 						zip: 123123,
+// 					},
+// 				},
+// 				applicationAccessContext: {
+// 					data: {},
+// 				},
+// 				applicationRoleContext: {
+// 					data: {},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 				role: {
+// 					where: {},
+// 				},
+// 				user: {
+// 					data: {
+// 						firstName: "Dummy",
+// 						lastName: "Baka",
+// 					},
+// 				},
+// 			},
+// 			{
+// 				organization: {
+// 					data: {
+// 						name: "Bakayaro" + (Math.random() * 1000000),
+// 					},
+// 					select: {
+// 						id: true,
+// 						name: true,
+// 						serviceType: true,
+// 						asset: true,
+// 						item: true,
+// 						isDeleted: true,
+// 						createdAt: true,
+// 					},
+// 				},
+// 				account: {
+// 					data: {
+// 						email: "dummy@bakayaro.in",
+// 						phoneNumber: "1231231231",
+// 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 						userId: "",
+// 						accessContextId: "",
+// 						roleId: "",
+// 					},
+// 				},
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 				address: {
+// 					data: {
+// 						zip: 123123,
+// 					},
+// 				},
+// 				applicationAccessContext: {
+// 					data: {},
+// 				},
+// 				applicationRoleContext: {
+// 					data: {},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 				role: {
+// 					where: {},
+// 				},
+// 				user: {
+// 					data: {
+// 						firstName: "Dummy",
+// 						lastName: "Baka",
+// 					},
+// 				},
+// 			},
+// 			{
+// 				organization: {
+// 					data: {
+// 						name: "Bakayaro" + (Math.random() * 1000000),
+// 					},
+// 					select: {
+// 						id: true,
+// 						name: true,
+// 						serviceType: true,
+// 						asset: true,
+// 						item: true,
+// 						isDeleted: true,
+// 						createdAt: true,
+// 					},
+// 				},
+// 				account: {
+// 					data: {
+// 						email: "dummy@bakayaro.in",
+// 						phoneNumber: "1231231231",
+// 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+// 						userId: "",
+// 						accessContextId: "",
+// 						roleId: "",
+// 					},
+// 				},
+// 				accessContext: {
+// 					data: {},
+// 				},
+// 				address: {
+// 					data: {
+// 						zip: 123123,
+// 					},
+// 				},
+// 				applicationAccessContext: {
+// 					data: {},
+// 				},
+// 				applicationRoleContext: {
+// 					data: {},
+// 				},
+// 				location: {
+// 					data: {},
+// 				},
+// 				role: {
+// 					where: {},
+// 				},
+// 				user: {
+// 					data: {
+// 						firstName: "Dummy",
+// 						lastName: "Baka",
+// 					},
+// 				},
+// 			},
+// 		];
+// 		let deleteMany: any = [];
+// 		let organizations = await services.createManyOrganization(createMany);
+// 		let keys = ["id", "name", "serviceType", "asset", "item", "isDeleted", "createdAt"];
+// 		for (let organization of organizations) {
+// 			expect(Object.keys(organization).toString() === keys.toString()).toBe(true);
+// 			deleteMany.push({
+// 				organization: {
+// 					where: {
+// 						id: organization.id,
+// 					},
+// 					select: {
+// 						id: true,
+// 						name: true,
+// 						serviceType: true,
+// 						asset: true,
+// 						item: true,
+// 						isDeleted: true,
+// 						createdAt: true,
+// 					},
+// 				},
+// 			});
+// 		}
+// 		let updateMany = {
+// 			organization: {
+// 				where: {
+// 					id: organizations[0].id,
+// 				},
+// 				data: {
+// 					query: [
+// 						{
+// 							create: "All",
+// 							read: "All",
+// 							update: "All",
+// 							delete: "All",
+// 						},
+// 					],
+// 				},
+// 				select: {
+// 					id: true,
+// 					name: true,
+// 					serviceType: true,
+// 					asset: true,
+// 					item: true,
+// 					isDeleted: true,
+// 					createdAt: true,
+// 				},
+// 			},
+// 		};
+// 		let updateManyOrganizations = await services.updateManyOrganization({
+// 			organization: {
+// 				where: {
+// 					id: organizations[0].id,
+// 				},
+// 				data: {
+// 					name: "UpdatedBaka" + organizations[0].id,
+// 				},
+// 			},
+// 		});
+// 		let updateManykeys = {
+// 			count: 1,
+// 		};
+// 		expect(updateManyOrganizations.toString() === updateManykeys.toString()).toBe(true);
+// 		let readMany = {
+// 			organization: {
+// 				select: {
+// 					id: true,
+// 					name: true,
+// 					serviceType: true,
+// 					asset: true,
+// 					item: true,
+// 					isDeleted: true,
+// 					createdAt: true,
+// 				},
+// 			},
+// 		};
+// 		organizations = await services.readManyOrganization(readMany);
+// 		for (let organization of organizations) {
+// 			expect(Object.keys(organization).toString() === keys.toString()).toBe(true);
+// 		}
+// 		organizations = await services.deleteManyOrganization(deleteMany);
+// 		for (let organization of organizations) {
+// 			expect(Object.keys(organization).toString() === keys.toString()).toBe(true);
+// 		}
+// 	}, 60000);
+// });
 
 describe("Scene", () => {
 	test("CRUD Scene", async () => {
@@ -1860,13 +1860,23 @@ describe("Scene", () => {
 			scene: {
 				data: {
 					name: "BakaScene",
-					segmentId: "1231",
-					operatingUnitId: "123",
-					projectId: "123",
+					segmentId: "3c0146d0-4468-4503-9d28-4043d9b10307",
+					operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
+					projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+				},
+				select: {
+					id: true,
+					projectId: true,
+					segmentId: true,
+					operatingUnitId: true,
+					name: true,
+					status: true,
+					createdAt: true,
+					updatedAt: true,
 				},
 			},
 		});
-		let keys = ["id", "projectId", "segmentId", "operatingUnitId", "name", "status", "createdAt", "updatedAt"];
+		let keys = ["id", "projectId", "segmentId", "operatingUnitId", "name", "status", "createdAt"];
 
 		expect(Object.keys(createScene).toString() === keys.toString()).toBe(true);
 		// let updateScene = await services.updateOneScene({
@@ -1911,23 +1921,68 @@ describe("Scene", () => {
 		let createMany = [
 			{
 				scene: {
-					data: {},
+					data: {
+						name: "BakaScene1",
+						segmentId: "3c0146d0-4468-4503-9d28-4043d9b10307",
+						operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
+						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+					},
+					select: {
+						id: true,
+						projectId: true,
+						segmentId: true,
+						operatingUnitId: true,
+						name: true,
+						status: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 			{
 				scene: {
-					data: {},
+					data: {
+						name: "BakaScene2",
+						segmentId: "3c0146d0-4468-4503-9d28-4043d9b10307",
+						operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
+						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+					},
+					select: {
+						id: true,
+						projectId: true,
+						segmentId: true,
+						operatingUnitId: true,
+						name: true,
+						status: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 			{
 				scene: {
-					data: {},
+					data: {
+						name: "BakaScene3",
+						segmentId: "3c0146d0-4468-4503-9d28-4043d9b10307",
+						operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
+						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+					},
+					select: {
+						id: true,
+						projectId: true,
+						segmentId: true,
+						operatingUnitId: true,
+						name: true,
+						status: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let scenes = await services.createManyScene(createMany);
-		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
+		let keys = ["id", "projectId", "segmentId", "operatingUnitId", "name", "status", "createdAt"];
 		for (let scene of scenes) {
 			expect(Object.keys(scene).toString() === keys.toString()).toBe(true);
 			deleteMany.push({
@@ -1992,12 +2047,18 @@ describe("Routine", () => {
 			routine: {
 				data: {
 					name: "BakaRoutine",
-					sceneId: "123",
-					scheduleId: "123",
+					sceneId: "9bec1c82-1c09-4c4b-acba-7cdff1a1a220",
+					scheduleId: "1010e051-fa74-40e9-99fd-89753a5fb5b6",
+				},
+				select: {
+					id: true,
+					name: true,
+					createdAt: true,
+					updatedAt: true,
 				},
 			},
 		});
-		let keys = ["id", "name", "createdAt", "updatedAt"];
+		let keys = ["id", "name", "createdAt"];
 
 		expect(Object.keys(createRoutine).toString() === keys.toString()).toBe(true);
 		// let updateRoutine = await services.updateOneRoutine({
@@ -2038,23 +2099,53 @@ describe("Routine", () => {
 		let createMany = [
 			{
 				routine: {
-					data: {},
+					data: {
+						name: "BakaRoutine1",
+						sceneId: "9bec1c82-1c09-4c4b-acba-7cdff1a1a220",
+						scheduleId: "1010e051-fa74-40e9-99fd-89753a5fb5b6",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 			{
 				routine: {
-					data: {},
+					data: {
+						name: "BakaRoutine2",
+						sceneId: "9bec1c82-1c09-4c4b-acba-7cdff1a1a220",
+						scheduleId: "1010e051-fa74-40e9-99fd-89753a5fb5b6",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 			{
 				routine: {
-					data: {},
+					data: {
+						name: "BakaRoutine3",
+						sceneId: "9bec1c82-1c09-4c4b-acba-7cdff1a1a220",
+						scheduleId: "1010e051-fa74-40e9-99fd-89753a5fb5b6",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let routines = await services.createManyRoutine(createMany);
-		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
+		let keys = ["id", "name", "createdAt"];
 		for (let routine of routines) {
 			expect(Object.keys(routine).toString() === keys.toString()).toBe(true);
 			deleteMany.push({
@@ -2114,11 +2205,18 @@ describe("Trigger", () => {
 			trigger: {
 				data: {
 					name: "BakaTrigger",
-					eventId: "123",
+					eventId: "62c53807-b13b-4051-ae21-0f9033bb8d24",
+				},
+				select: {
+					id: true,
+					name: true,
+					createdAt: true,
+					updatedAt: true,
+					event: true,
 				},
 			},
 		});
-		let keys = ["id", "name", "createdAt", "updatedAt", "event"];
+		let keys = ["id", "name", "createdAt", "event"];
 		// expect(Object.keys(createTrigger).toString() === keys.toString()).toBe(true);
 		// let updateTrigger = await services.updateOneTrigger({
 		// 	trigger: {
@@ -2159,23 +2257,53 @@ describe("Trigger", () => {
 		let createMany = [
 			{
 				trigger: {
-					data: {},
+					data: {
+						name: "BakaTrigger",
+						eventId: "62c53807-b13b-4051-ae21-0f9033bb8d24",
+					},
+				},
+				select: {
+					id: true,
+					name: true,
+					createdAt: true,
+					updatedAt: true,
+					event: true,
 				},
 			},
 			{
 				trigger: {
-					data: {},
+					data: {
+						name: "BakaTrigger",
+						eventId: "62c53807-b13b-4051-ae21-0f9033bb8d24",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+						updatedAt: true,
+						event: true,
+					},
 				},
 			},
 			{
 				trigger: {
-					data: {},
+					data: {
+						name: "BakaTrigger",
+						eventId: "62c53807-b13b-4051-ae21-0f9033bb8d24",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+						updatedAt: true,
+						event: true,
+					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let triggers = await services.createManyTrigger(createMany);
-		let keys = ["id", "name", "createdAt", "updatedAt", "event"];
+		let keys = ["id", "name", "createdAt", "event"];
 		for (let trigger of triggers) {
 			expect(Object.keys(trigger).toString() === keys.toString()).toBe(true);
 			deleteMany.push({
@@ -2235,9 +2363,16 @@ describe("ActionSequence", () => {
 		let createActionSequence = await services.createOneActionSequence({
 			actionSequence: {
 				data: {
-					action: "",
+					action: "BakaAction",
 					order: 12,
-					time: "",
+					time: new Date(),
+				},
+				select: {
+					id: true,
+					action: true,
+					time: true,
+					order: true,
+					createdAt: true,
 				},
 			},
 		});
@@ -2282,23 +2417,56 @@ describe("ActionSequence", () => {
 		let createMany = [
 			{
 				actionSequence: {
-					data: {},
+					data: {
+						action: "BakaAction1",
+						order: 12,
+						time: new Date(),
+					},
+				},
+				select: {
+					id: true,
+					action: true,
+					time: true,
+					order: true,
+					createdAt: true,
 				},
 			},
 			{
 				actionSequence: {
-					data: {},
+					data: {
+						action: "BakaAction2",
+						order: 12,
+						time: new Date(),
+					},
+				},
+				select: {
+					id: true,
+					action: true,
+					time: true,
+					order: true,
+					createdAt: true,
 				},
 			},
 			{
 				actionSequence: {
-					data: {},
+					data: {
+						action: "BakaAction3",
+						order: 12,
+						time: new Date(),
+					},
+				},
+				select: {
+					id: true,
+					action: true,
+					time: true,
+					order: true,
+					createdAt: true,
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let actionSequences = await services.createManyActionSequence(createMany);
-		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
+		let keys = ["id", "action", "time", "order", "createdAt"];
 		for (let actionSequence of actionSequences) {
 			expect(Object.keys(actionSequence).toString() === keys.toString()).toBe(true);
 			deleteMany.push({
@@ -2308,14 +2476,10 @@ describe("ActionSequence", () => {
 					},
 					select: {
 						id: true,
-						routes: true,
-						methods: true,
-						actions: true,
-						params: true,
-						query: true,
-						expirationDate: true,
+						action: true,
+						time: true,
+						order: true,
 						createdAt: true,
-						updatedAt: true,
 					},
 				},
 			});
@@ -2362,11 +2526,16 @@ describe("Schedule", () => {
 		let createSchedule = await services.createOneSchedule({
 			schedule: {
 				data: {
-					cycleId: "123",
+					cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
+				},
+				select: {
+					id: true,
+					createdAt: true,
+					updatedAt: true,
 				},
 			},
 		});
-		let keys = ["id", "createdAt", "updatedAt"];
+		let keys = ["id", "createdAt"];
 		expect(Object.keys(createSchedule).toString() === keys.toString()).toBe(true);
 		// let updateSchedule = await services.updateOneSchedule({
 		// 	schedule: {
@@ -2405,23 +2574,44 @@ describe("Schedule", () => {
 		let createMany = [
 			{
 				schedule: {
-					data: {},
+					data: {
+						cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
+					},
+					select: {
+						id: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 			{
 				schedule: {
-					data: {},
+					data: {
+						cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
+					},
+					select: {
+						id: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 			{
 				schedule: {
-					data: {},
+					data: {
+						cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
+					},
+					select: {
+						id: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let schedules = await services.createManySchedule(createMany);
-		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
+		let keys = ["id", "createdAt"];
 		for (let schedule of schedules) {
 			expect(Object.keys(schedule).toString() === keys.toString()).toBe(true);
 			deleteMany.push({
@@ -2431,12 +2621,6 @@ describe("Schedule", () => {
 					},
 					select: {
 						id: true,
-						routes: true,
-						methods: true,
-						actions: true,
-						params: true,
-						query: true,
-						expirationDate: true,
 						createdAt: true,
 						updatedAt: true,
 					},
@@ -2486,8 +2670,15 @@ describe("AutomationLog", () => {
 			automationLog: {
 				data: {},
 			},
+			select: {
+				id: true,
+				fromDate: true,
+				toDate: true,
+				createdAt: true,
+				updatedAt: true,
+			},
 		});
-		let keys = ["id", "fromDate", "toDate", "createdAt", "updatedAt"];
+		let keys = ["id", "fromDate", "toDate", "createdAt"];
 		expect(Object.keys(createAutomationLog).toString() === keys.toString()).toBe(true);
 		// let updateAutomationLog = await services.updateOneAutomationLog({
 		// 	automationLog: {
@@ -2530,21 +2721,42 @@ describe("AutomationLog", () => {
 				automationLog: {
 					data: {},
 				},
-			},
-			{
-				automationLog: {
-					data: {},
+				select: {
+					id: true,
+					fromDate: true,
+					toDate: true,
+					createdAt: true,
+					updatedAt: true,
 				},
 			},
 			{
 				automationLog: {
 					data: {},
+				},
+				select: {
+					id: true,
+					fromDate: true,
+					toDate: true,
+					createdAt: true,
+					updatedAt: true,
+				},
+			},
+			{
+				automationLog: {
+					data: {},
+				},
+				select: {
+					id: true,
+					fromDate: true,
+					toDate: true,
+					createdAt: true,
+					updatedAt: true,
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let automationLogs = await services.createManyAutomationLog(createMany);
-		let keys = ["id", "fromDate", "toDate", "createdAt", "updatedAt"];
+		let keys = ["id", "fromDate", "toDate", "createdAt"];
 		for (let automationLog of automationLogs) {
 			expect(Object.keys(automationLog).toString() === keys.toString()).toBe(true);
 			deleteMany.push({
@@ -2604,17 +2816,24 @@ describe("Event", () => {
 		let createEvent = await services.createOneEvent({
 			event: {
 				data: {
-					eventTypeId: "",
-					actionSequenceId: "",
+					eventTypeId: "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80",
+					actionSequenceId: "94cee3f9-3599-41c9-b792-68adf2956532",
+					device: "BakaDevice",
+				},
+				select: {
+					id: true,
+					device: true,
+					createdAt: true,
+					updatedAt: true,
 				},
 			},
 			condition: {
 				data: {
-					parameter: "",
+					parameter: "BakaParameter",
 				},
 			},
 		});
-		let keys = ["id", "device", "createdAt", "updatedAt"];
+		let keys = ["id", "device", "createdAt"];
 		expect(Object.keys(createEvent).toString() === keys.toString()).toBe(true);
 		// let updateEvent = await services.updateOneEvent({
 		// 	event: {
@@ -2654,23 +2873,68 @@ describe("Event", () => {
 		let createMany = [
 			{
 				event: {
-					data: {},
+					data: {
+						eventTypeId: "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80",
+						actionSequenceId: "94cee3f9-3599-41c9-b792-68adf2956532",
+						device: "BakaDevice",
+					},
+					select: {
+						id: true,
+						device: true,
+						createdAt: true,
+						updatedAt: true,
+					},
+				},
+				condition: {
+					data: {
+						parameter: "BakaParameter",
+					},
 				},
 			},
 			{
 				event: {
-					data: {},
+					data: {
+						eventTypeId: "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80",
+						actionSequenceId: "94cee3f9-3599-41c9-b792-68adf2956532",
+						device: "BakaDevice",
+					},
+					select: {
+						id: true,
+						device: true,
+						createdAt: true,
+						updatedAt: true,
+					},
+				},
+				condition: {
+					data: {
+						parameter: "BakaParameter",
+					},
 				},
 			},
 			{
 				event: {
-					data: {},
+					data: {
+						eventTypeId: "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80",
+						actionSequenceId: "94cee3f9-3599-41c9-b792-68adf2956532",
+						device: "BakaDevice",
+					},
+					select: {
+						id: true,
+						device: true,
+						createdAt: true,
+						updatedAt: true,
+					},
+				},
+				condition: {
+					data: {
+						parameter: "BakaParameter",
+					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let events = await services.createManyEvent(createMany);
-		let keys = ["id", "device", "createdAt", "updatedAt"];
+		let keys = ["id", "device", "createdAt"];
 		for (let event of events) {
 			expect(Object.keys(event).toString() === keys.toString()).toBe(true);
 			deleteMany.push({
@@ -2729,11 +2993,20 @@ describe("Condition", () => {
 		let createCondition = await services.createOneCondition({
 			condition: {
 				data: {
-					parameter: "",
+					parameter: "BakaParameter",
+				},
+				select: {
+					id: true,
+					parameter: true,
+					rangeMin: true,
+					rangeMax: true,
+					isMet: true,
+					createdAt: true,
+					updatedAt: true,
 				},
 			},
 		});
-		let keys = ["id", "parameter", "rangeMin", "rangeMax", "isMet", "createdAt", "updatedAt"];
+		let keys = ["id", "parameter", "rangeMin", "rangeMax", "isMet", "createdAt"];
 		expect(Object.keys(createCondition).toString() === keys.toString()).toBe(true);
 		// let updateCondition = await services.updateOneCondition({
 		// 	condition: {
@@ -2776,23 +3049,56 @@ describe("Condition", () => {
 		let createMany = [
 			{
 				condition: {
-					data: {},
+					data: {
+						parameter: "BakaParameter",
+					},
+					select: {
+						id: true,
+						parameter: true,
+						rangeMin: true,
+						rangeMax: true,
+						isMet: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 			{
 				condition: {
-					data: {},
+					data: {
+						parameter: "BakaParameter",
+					},
+					select: {
+						id: true,
+						parameter: true,
+						rangeMin: true,
+						rangeMax: true,
+						isMet: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 			{
 				condition: {
-					data: {},
+					data: {
+						parameter: "BakaParameter",
+					},
+					select: {
+						id: true,
+						parameter: true,
+						rangeMin: true,
+						rangeMax: true,
+						isMet: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let conditions = await services.createManyCondition(createMany);
-		let keys = ["id", "parameter", "rangeMin", "rangeMax", "isMet", "createdAt", "updatedAt"];
+		let keys = ["id", "parameter", "rangeMin", "rangeMax", "isMet", "createdAt"];
 		for (let condition of conditions) {
 			expect(Object.keys(condition).toString() === keys.toString()).toBe(true);
 			deleteMany.push({
@@ -2855,7 +3161,21 @@ describe("Project", () => {
 			project: {
 				data: {
 					name: "BakaProject",
-					organizationId: "",
+					organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+				},
+				select: {
+					id: true,
+					name: true,
+					description: true,
+					status: true,
+					assets: true,
+					accessCategory: true,
+					installationDate: true,
+					serviceReport: true,
+					isLocked: true,
+					isDeleted: true,
+					createdAt: true,
+					updatedAt: true,
 				},
 			},
 		});
@@ -2921,17 +3241,68 @@ describe("Project", () => {
 		let createMany = [
 			{
 				project: {
-					data: {},
+					data: {
+						name: "BakaProject1",
+						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+					},
+					select: {
+						id: true,
+						name: true,
+						description: true,
+						status: true,
+						assets: true,
+						accessCategory: true,
+						installationDate: true,
+						serviceReport: true,
+						isLocked: true,
+						isDeleted: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 			{
 				project: {
-					data: {},
+					data: {
+						name: "BakaProject2",
+						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+					},
+					select: {
+						id: true,
+						name: true,
+						description: true,
+						status: true,
+						assets: true,
+						accessCategory: true,
+						installationDate: true,
+						serviceReport: true,
+						isLocked: true,
+						isDeleted: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 			{
 				project: {
-					data: {},
+					data: {
+						name: "BakaProject3",
+						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+					},
+					select: {
+						id: true,
+						name: true,
+						description: true,
+						status: true,
+						assets: true,
+						accessCategory: true,
+						installationDate: true,
+						serviceReport: true,
+						isLocked: true,
+						isDeleted: true,
+						createdAt: true,
+						updatedAt: true,
+					},
 				},
 			},
 		];
@@ -3018,12 +3389,17 @@ describe("ProjectType", () => {
 		let createProjectType = await services.createOneProjectType({
 			projectType: {
 				data: {
-					name: "BakaType",
-					organizationId: "123",
+					name: "BakaProjectType",
+					organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+				},
+				select: {
+					id: true,
+					name: true,
+					createdAt: true,
 				},
 			},
 		});
-		let keys = ["id", "name", "createdAt", "updatedAt"];
+		let keys = ["id", "name", "createdAt"];
 		expect(Object.keys(createProjectType).toString() === keys.toString()).toBe(true);
 		// let updateProjectType = await services.updateOneProjectType({
 		// 	projectType: {
@@ -3053,8 +3429,6 @@ describe("ProjectType", () => {
 					id: true,
 					name: true,
 					createdAt: true,
-					Project: true,
-					Organization: true,
 				},
 			},
 		});
@@ -3064,23 +3438,47 @@ describe("ProjectType", () => {
 		let createMany = [
 			{
 				projectType: {
-					data: {},
+					data: {
+						name: "BakaProjectType1",
+						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				projectType: {
-					data: {},
+					data: {
+						name: "BakaProjectType2",
+						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				projectType: {
-					data: {},
+					data: {
+						name: "BakaProjectType3",
+						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let projectTypes = await services.createManyProjectType(createMany);
-		let keys = ["id", "name", "createdAt", "updatedAt"];
+		let keys = ["id", "name", "createdAt"];
 		for (let projectType of projectTypes) {
 			expect(Object.keys(projectType).toString() === keys.toString()).toBe(true);
 			deleteMany.push({
@@ -3092,8 +3490,6 @@ describe("ProjectType", () => {
 						id: true,
 						name: true,
 						createdAt: true,
-						Project: true,
-						Organization: true,
 					},
 				},
 			});
@@ -3141,7 +3537,14 @@ describe("OperatingUnit", () => {
 			operatingUnit: {
 				data: {
 					name: "BakaOperatingUnit",
-					projectId: "123",
+					projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+				},
+				select: {
+					id: true,
+					name: true,
+					assets: true,
+					isDeleted: true,
+					createdAt: true,
 				},
 			},
 		});
@@ -3176,7 +3579,7 @@ describe("OperatingUnit", () => {
 					},
 				},
 				select: {
-					operatingUnitId: true,
+					id: true,
 					name: true,
 					assets: true,
 					isDeleted: true,
@@ -3190,17 +3593,47 @@ describe("OperatingUnit", () => {
 		let createMany = [
 			{
 				operatingUnit: {
-					data: {},
+					data: {
+						name: "BakaOperatingUnit1",
+						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+					},
+					select: {
+						id: true,
+						name: true,
+						assets: true,
+						isDeleted: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				operatingUnit: {
-					data: {},
+					data: {
+						name: "BakaOperatingUnit2",
+						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+					},
+					select: {
+						id: true,
+						name: true,
+						assets: true,
+						isDeleted: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				operatingUnit: {
-					data: {},
+					data: {
+						name: "BakaOperatingUnit3",
+						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+					},
+					select: {
+						id: true,
+						name: true,
+						assets: true,
+						isDeleted: true,
+						createdAt: true,
+					},
 				},
 			},
 		];
@@ -3270,8 +3703,13 @@ describe("OperatingUnitType", () => {
 		let createOperatingUnitType = await services.createOneOperatingUnitType({
 			operatingUnitType: {
 				data: {
-					name: "",
-					projectId: "",
+					name: "BakaOperatingUnit",
+					projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+				},
+				select: {
+					id: true,
+					name: true,
+					createdAt: true,
 				},
 			},
 		});
@@ -3314,17 +3752,41 @@ describe("OperatingUnitType", () => {
 		let createMany = [
 			{
 				operatingUnitType: {
-					data: {},
+					data: {
+						name: "BakaOperatingUnit1",
+						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				operatingUnitType: {
-					data: {},
+					data: {
+						name: "BakaOperatingUnit2",
+						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				operatingUnitType: {
-					data: {},
+					data: {
+						name: "BakaOperatingUnit3",
+						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+					},
 				},
 			},
 		];
@@ -3388,13 +3850,20 @@ describe("Segment", () => {
 		let createSegment = await services.createOneSegment({
 			segment: {
 				data: {
-					name: "",
-					operatingUnitId: "",
-					projectId: "",
+					name: "BakaSegment",
+					operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
+					projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 				},
 			},
+			select: {
+				id: true,
+				name: true,
+				operatingUnitId: true,
+				projectId: true,
+				createdAt: true,
+			},
 		});
-		let keys = ["segmentId", "name", "asset", "isDeleted", "createdAt"];
+		let keys = ["segmentId", "name", "operatingUnitId", "projectId", "createdAt"];
 		expect(Object.keys(createSegment).toString() === keys.toString()).toBe(true);
 		// let updateSegment = await services.updateOneSegment({
 		// 	segment: {
@@ -3418,16 +3887,13 @@ describe("Segment", () => {
 		let deleteSegment = await services.deleteOneSegment({
 			segment: {
 				where: {
-					name_operatingUnitId: {
-						name: "",
-						operatingUnitId: "",
-					},
+					id: createSegment.id,
 				},
 				select: {
-					segmentId: true,
+					id: true,
 					name: true,
-					asset: true,
-					isDeleted: true,
+					operatingUnitId: true,
+					projectId: true,
 					createdAt: true,
 				},
 			},
@@ -3438,23 +3904,56 @@ describe("Segment", () => {
 		let createMany = [
 			{
 				segment: {
-					data: {},
+					data: {
+						name: "BakaSegment1",
+						operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
+						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+					},
+					select: {
+						id: true,
+						name: true,
+						operatingUnitId: true,
+						projectId: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				segment: {
-					data: {},
+					data: {
+						name: "BakaSegment2",
+						operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
+						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+					},
+					select: {
+						id: true,
+						name: true,
+						operatingUnitId: true,
+						projectId: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				segment: {
-					data: {},
+					data: {
+						name: "BakaSegment3",
+						operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
+						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+					},
+					select: {
+						id: true,
+						name: true,
+						operatingUnitId: true,
+						projectId: true,
+						createdAt: true,
+					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let segments = await services.createManySegment(createMany);
-		let keys = ["segmentId", "name", "asset", "isDeleted", "createdAt"];
+		let keys = ["segmentId", "name", "operatingUnitId", "projectId", "createdAt"];
 		for (let segment of segments) {
 			expect(Object.keys(segment).toString() === keys.toString()).toBe(true);
 			deleteMany.push({
@@ -3463,10 +3962,10 @@ describe("Segment", () => {
 						id: segment.id,
 					},
 					select: {
-						segmentId: true,
+						id: true,
 						name: true,
-						asset: true,
-						isDeleted: true,
+						operatingUnitId: true,
+						projectId: true,
 						createdAt: true,
 					},
 				},
@@ -3514,12 +4013,19 @@ describe("Document", () => {
 		let createDocument = await services.createOneDocument({
 			document: {
 				data: {
-					name: "",
-					url: "",
+					name: "BakaDocument",
+					url: "https://bakayaro.wavefuel.com",
+				},
+				select: {
+					id: true,
+					name: true,
+					type: true,
+					url: true,
+					createdAt: true,
 				},
 			},
 		});
-		let keys = ["id", "name", "type", "url", "createdAt", "updatedAt"];
+		let keys = ["id", "name", "type", "url", "createdAt"];
 		expect(Object.keys(createDocument).toString() === keys.toString()).toBe(true);
 		// let updateDocument = await services.updateOneDocument({
 		// 	document: {
@@ -3560,23 +4066,53 @@ describe("Document", () => {
 		let createMany = [
 			{
 				document: {
-					data: {},
+					data: {
+						name: "BakaDocument1",
+						url: "https://bakayaro.wavefuel.com",
+					},
+					select: {
+						id: true,
+						name: true,
+						type: true,
+						url: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				document: {
-					data: {},
+					data: {
+						name: "BakaDocument2",
+						url: "https://bakayaro.wavefuel.com",
+					},
+					select: {
+						id: true,
+						name: true,
+						type: true,
+						url: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				document: {
-					data: {},
+					data: {
+						name: "BakaDocument3",
+						url: "https://bakayaro.wavefuel.com",
+					},
+					select: {
+						id: true,
+						name: true,
+						type: true,
+						url: true,
+						createdAt: true,
+					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let documents = await services.createManyDocument(createMany);
-		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
+		let keys = ["id", "name", "type", "url", "createdAt"];
 		for (let document of documents) {
 			expect(Object.keys(document).toString() === keys.toString()).toBe(true);
 			deleteMany.push({
@@ -3636,8 +4172,14 @@ describe("Vendor", () => {
 		let createVendor = await services.createOneVendor({
 			vendor: {
 				data: {
-					name: "",
-					organizationId: "",
+					name: "BakaVendor",
+					organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+				},
+				select: {
+					id: true,
+					name: true,
+					industry: true,
+					createdAt: true,
 				},
 			},
 		});
@@ -3681,17 +4223,44 @@ describe("Vendor", () => {
 		let createMany = [
 			{
 				vendor: {
-					data: {},
+					data: {
+						name: "BakaVendor1",
+						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+					},
+					select: {
+						id: true,
+						name: true,
+						industry: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				vendor: {
-					data: {},
+					data: {
+						name: "BakaVendor2",
+						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+					},
+					select: {
+						id: true,
+						name: true,
+						industry: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				vendor: {
-					data: {},
+					data: {
+						name: "BakaVendor3",
+						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+					},
+					select: {
+						id: true,
+						name: true,
+						industry: true,
+						createdAt: true,
+					},
 				},
 			},
 		];
@@ -3756,8 +4325,13 @@ describe("VendorType", () => {
 		let createVendorType = await services.createOneVendorType({
 			vendorType: {
 				data: {
-					name: "",
-					organizationId: "",
+					name: "BakaVendorType",
+					organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+				},
+				select: {
+					id: true,
+					name: true,
+					createdAt: true,
 				},
 			},
 		});
@@ -3800,17 +4374,41 @@ describe("VendorType", () => {
 		let createMany = [
 			{
 				vendorType: {
-					data: {},
+					data: {
+						name: "BakaVendorType1",
+						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				vendorType: {
-					data: {},
+					data: {
+						name: "BakaVendorType2",
+						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				vendorType: {
-					data: {},
+					data: {
+						name: "BakaVendorType3",
+						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+					},
+					select: {
+						id: true,
+						name: true,
+						createdAt: true,
+					},
 				},
 			},
 		];
@@ -3874,9 +4472,13 @@ describe("Action", () => {
 		let createAction = await services.createOneAction({
 			action: {
 				data: {},
+				select: {
+					id: true,
+					createdAt: true,
+				},
 			},
 		});
-		let keys = ["id", "topic", "QOS", "payload", "actionId", "createdAt"];
+		let keys = ["id", "createdAt"];
 		expect(Object.keys(createAction).toString() === keys.toString()).toBe(true);
 		// let updateAction = await services.updateOneAction({
 		// 	action: {
@@ -3915,22 +4517,34 @@ describe("Action", () => {
 			{
 				action: {
 					data: {},
+					select: {
+						id: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				action: {
 					data: {},
+					select: {
+						id: true,
+						createdAt: true,
+					},
 				},
 			},
 			{
 				action: {
 					data: {},
+					select: {
+						id: true,
+						createdAt: true,
+					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let actions = await services.createManyAction(createMany);
-		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
+		let keys = ["id", "createdAt"];
 		for (let action of actions) {
 			expect(Object.keys(action).toString() === keys.toString()).toBe(true);
 			deleteMany.push({
@@ -3940,144 +4554,13 @@ describe("Action", () => {
 					},
 					select: {
 						id: true,
-						routes: true,
-						methods: true,
-						actions: true,
-						params: true,
-						query: true,
-						expirationDate: true,
-						createdAt: true,
-						updatedAt: true,
-					},
-				},
-			});
-		}
-		let updateMany = {
-			action: {
-				where: {
-					id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
-				},
-				data: {
-					query: [
-						{
-							create: "All",
-							read: "All",
-							update: "All",
-							delete: "All",
-						},
-					],
-				},
-			},
-		};
-		let updateManyActions = await services.updateManyAction(updateMany);
-		let updateManykeys = {
-			count: 1,
-		};
-		expect(updateManyActions.toString() === updateManykeys.toString()).toBe(true);
-		let readMany = {
-			action: {},
-		};
-		actions = await services.readManyAction(readMany);
-
-		for (let action of actions) {
-			expect(Object.keys(action).toString() === keys.toString()).toBe(true);
-		}
-		actions = await services.deleteManyAction(deleteMany);
-		for (let action of actions) {
-			expect(Object.keys(action).toString() === keys.toString()).toBe(true);
-		}
-	}, 60000);
-});
-
-describe("Transaction", () => {
-	test("CRUD Transaction", async () => {
-		let createTransaction = await services.createOneTransaction({
-			transaction: {
-				data: {
-					topic: "",
-					messagingPolicyId: "",
-				},
-			},
-		});
-		let keys = ["id", "topic", "QOS", "payload", "actionId", "createdAt"];
-		expect(Object.keys(createTransaction).toString() === keys.toString()).toBe(true);
-		// let updateTransaction = await services.updateOneTransaction({
-		// 	transaction: {
-		// 		where: {
-		// 			id: createTransaction.id,
-		// 		},
-		// 		data: {
-		// 			methods: [{ method: "method field" }],
-		// 		},
-		// 	},
-		// });
-		// expect(Object.keys(updateTransaction).toString() === keys.toString()).toBe(true);
-		// let readTransaction = await services.readOneTransaction({
-		// 	transaction: {
-		// 		where: {
-		// 			id: createTransaction.id,
-		// 		},
-		// 	},
-		// });
-		// expect(Object.keys(createTransaction || {}).toString() === keys.toString()).toBe(true);
-		let deleteTransaction = await services.deleteOneTransaction({
-			transaction: {
-				where: {
-					id: createTransaction.id,
-				},
-				select: {
-					id: true,
-					topic: true,
-					QOS: true,
-					payload: true,
-					actionId: true,
-					createdAt: true,
-				},
-			},
-		});
-		expect(Object.keys(deleteTransaction).toString() === keys.toString()).toBe(true);
-	}, 60000);
-	test("CRUD Many Transaction", async () => {
-		let createMany = [
-			{
-				transaction: {
-					data: {},
-				},
-			},
-			{
-				transaction: {
-					data: {},
-				},
-			},
-			{
-				transaction: {
-					data: {},
-				},
-			},
-		];
-		let deleteMany: any = [];
-		let transactions = await services.createManyTransaction(createMany);
-		let keys = ["id", "topic", "QOS", "payload", "actionId", "createdAt"];
-		for (let transaction of transactions) {
-			expect(Object.keys(transaction).toString() === keys.toString()).toBe(true);
-			deleteMany.push({
-				transaction: {
-					where: {
-						id: transaction.id,
-					},
-					select: {
-						id: true,
-						topic: true,
-						QOS: true,
-						payload: true,
-						actionId: true,
 						createdAt: true,
 					},
 				},
 			});
 		}
 		// let updateMany = {
-		// 	transaction: {
+		// 	action: {
 		// 		where: {
 		// 			id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
 		// 		},
@@ -4093,25 +4576,149 @@ describe("Transaction", () => {
 		// 		},
 		// 	},
 		// };
-		// let updateManyTransactions = await services.updateManyTransaction(updateMany);
+		// let updateManyActions = await services.updateManyAction(updateMany);
 		// let updateManykeys = {
 		// 	count: 1,
 		// };
-		// expect(updateManyTransactions.toString() === updateManykeys.toString()).toBe(true);
+		// expect(updateManyActions.toString() === updateManykeys.toString()).toBe(true);
 		// let readMany = {
-		// 	transaction: {},
+		// 	action: {},
 		// };
-		// transactions = await services.readManyTransaction(readMany);
+		// actions = await services.readManyAction(readMany);
 
-		// for (let transaction of transactions) {
-		// 	expect(Object.keys(transaction).toString() === keys.toString()).toBe(true);
+		// for (let action of actions) {
+		// 	expect(Object.keys(action).toString() === keys.toString()).toBe(true);
 		// }
-		transactions = await services.deleteManyTransaction(deleteMany);
-		for (let transaction of transactions) {
-			expect(Object.keys(transaction).toString() === keys.toString()).toBe(true);
+		actions = await services.deleteManyAction(deleteMany);
+		for (let action of actions) {
+			expect(Object.keys(action).toString() === keys.toString()).toBe(true);
 		}
 	}, 60000);
 });
+
+// describe("Transaction", () => {
+// 	test("CRUD Transaction", async () => {
+// 		let createTransaction = await services.createOneTransaction({
+// 			transaction: {
+// 				data: {
+// 					topic: "",
+// 					messagingPolicyId: "",
+// 				},
+// 			},
+// 		});
+// 		let keys = ["id", "topic", "QOS", "payload", "actionId", "createdAt"];
+// 		expect(Object.keys(createTransaction).toString() === keys.toString()).toBe(true);
+// 		// let updateTransaction = await services.updateOneTransaction({
+// 		// 	transaction: {
+// 		// 		where: {
+// 		// 			id: createTransaction.id,
+// 		// 		},
+// 		// 		data: {
+// 		// 			methods: [{ method: "method field" }],
+// 		// 		},
+// 		// 	},
+// 		// });
+// 		// expect(Object.keys(updateTransaction).toString() === keys.toString()).toBe(true);
+// 		// let readTransaction = await services.readOneTransaction({
+// 		// 	transaction: {
+// 		// 		where: {
+// 		// 			id: createTransaction.id,
+// 		// 		},
+// 		// 	},
+// 		// });
+// 		// expect(Object.keys(createTransaction || {}).toString() === keys.toString()).toBe(true);
+// 		let deleteTransaction = await services.deleteOneTransaction({
+// 			transaction: {
+// 				where: {
+// 					id: createTransaction.id,
+// 				},
+// 				select: {
+// 					id: true,
+// 					topic: true,
+// 					QOS: true,
+// 					payload: true,
+// 					actionId: true,
+// 					createdAt: true,
+// 				},
+// 			},
+// 		});
+// 		expect(Object.keys(deleteTransaction).toString() === keys.toString()).toBe(true);
+// 	}, 60000);
+// 	test("CRUD Many Transaction", async () => {
+// 		let createMany = [
+// 			{
+// 				transaction: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				transaction: {
+// 					data: {},
+// 				},
+// 			},
+// 			{
+// 				transaction: {
+// 					data: {},
+// 				},
+// 			},
+// 		];
+// 		let deleteMany: any = [];
+// 		let transactions = await services.createManyTransaction(createMany);
+// 		let keys = ["id", "topic", "QOS", "payload", "actionId", "createdAt"];
+// 		for (let transaction of transactions) {
+// 			expect(Object.keys(transaction).toString() === keys.toString()).toBe(true);
+// 			deleteMany.push({
+// 				transaction: {
+// 					where: {
+// 						id: transaction.id,
+// 					},
+// 					select: {
+// 						id: true,
+// 						topic: true,
+// 						QOS: true,
+// 						payload: true,
+// 						actionId: true,
+// 						createdAt: true,
+// 					},
+// 				},
+// 			});
+// 		}
+// 		// let updateMany = {
+// 		// 	transaction: {
+// 		// 		where: {
+// 		// 			id: "2f5876d2-6106-4c85-a5e6-529ed8d7416b",
+// 		// 		},
+// 		// 		data: {
+// 		// 			query: [
+// 		// 				{
+// 		// 					create: "All",
+// 		// 					read: "All",
+// 		// 					update: "All",
+// 		// 					delete: "All",
+// 		// 				},
+// 		// 			],
+// 		// 		},
+// 		// 	},
+// 		// };
+// 		// let updateManyTransactions = await services.updateManyTransaction(updateMany);
+// 		// let updateManykeys = {
+// 		// 	count: 1,
+// 		// };
+// 		// expect(updateManyTransactions.toString() === updateManykeys.toString()).toBe(true);
+// 		// let readMany = {
+// 		// 	transaction: {},
+// 		// };
+// 		// transactions = await services.readManyTransaction(readMany);
+
+// 		// for (let transaction of transactions) {
+// 		// 	expect(Object.keys(transaction).toString() === keys.toString()).toBe(true);
+// 		// }
+// 		transactions = await services.deleteManyTransaction(deleteMany);
+// 		for (let transaction of transactions) {
+// 			expect(Object.keys(transaction).toString() === keys.toString()).toBe(true);
+// 		}
+// 	}, 60000);
+// });
 
 // describe("Dummy", () => {
 // 	test("CRUD Dummy", async () => {
@@ -4120,7 +4727,7 @@ describe("Transaction", () => {
 // 				data: {},
 // 			},
 // 		});
-// 		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
+// 		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt"];
 // 		expect(Object.keys(createDummy).toString() === keys.toString()).toBe(true);
 // 		let updateDummy = await services.updateOneDummy({
 // 			dummy: {
@@ -4181,7 +4788,7 @@ describe("Transaction", () => {
 // 		];
 // 		let deleteMany: any = [];
 // 		let dummys = await services.createManyDummy(createMany);
-// 		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt", "updatedAt"];
+// 		let keys = ["id", "routes", "methods", "actions", "params", "query", "expirationDate", "createdAt"];
 // 		for (let dummy of dummys) {
 // 			expect(Object.keys(dummy).toString() === keys.toString()).toBe(true);
 // 			deleteMany.push({

@@ -1201,6 +1201,7 @@ describe("Account", () => {
                     salt: true,
                     phoneNumber: true,
                     device: true,
+					organizationId: true,
                     isDeleted: true,
                     createdAt: true,
                     Organization: true,
@@ -1354,6 +1355,7 @@ describe("Account", () => {
                         salt: true,
                         phoneNumber: true,
                         device: true,
+						organizationId: true,
                         isDeleted: true,
                         createdAt: true,
                         Organization: true,
@@ -1399,10 +1401,10 @@ describe("Account", () => {
         }
         accounts = await services.deleteManyAccount(deleteMany)
         expect(accounts.length > 0).toBe(true)
-        for (let account of accounts) {
-            expect(account.email).toBe("updatedDummy@baka.com")
-            expect(account.phoneNumber).toBe("1231231231")
-            expect(account.organizationId).toBe(
+        for (let index in accounts) {
+            expect(accounts[index].email).toBe("updatedDummy@baka.com")
+            expect(accounts[index].phoneNumber).toBe(createMany[index].account.data.phoneNumber)
+            expect(accounts[index].organizationId).toBe(
                 "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
             )
         }

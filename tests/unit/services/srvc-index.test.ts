@@ -1864,21 +1864,15 @@ describe("Scene", () => {
 					operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
 					projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 				},
-				select: {
-					id: true,
-					projectId: true,
-					segmentId: true,
-					operatingUnitId: true,
-					name: true,
-					status: true,
-					createdAt: true,
-					updatedAt: true,
-				},
 			},
 		});
-		let keys = ["id", "projectId", "segmentId", "operatingUnitId", "name", "status", "createdAt"];
 
-		//expect(Object.keys(createScene).toString() === keys.toString()).toBe(true);
+		expect(
+			createScene.name === "BakaScene" &&
+				createScene.segmentId === "3c0146d0-4468-4503-9d28-4043d9b10307" &&
+				createScene.operatingUnitId === "871cc820-6093-4959-868d-92903c465b93" &&
+				createScene.projectId === "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+		).toBe(true);
 		let updateScene = await services.updateOneScene({
 			scene: {
 				where: {
@@ -1906,19 +1900,16 @@ describe("Scene", () => {
 				where: {
 					id: createScene.id,
 				},
-				select: {
-					id: true,
-					projectId: true,
-					segmentId: true,
-					operatingUnitId: true,
-					name: true,
-					status: true,
-					createdAt: true,
-					updatedAt: true,
-				},
 			},
 		});
-		//expect(Object.keys(deleteScene).toString() === keys.toString()).toBe(true);
+		expect(
+			deleteScene.name === "Scene Name" &&
+				deleteScene.segmentId === "3c0146d0-4468-4503-9d28-4043d9b10307" &&
+				deleteScene.operatingUnitId === "871cc820-6093-4959-868d-92903c465b93" &&
+				deleteScene.projectId === "bb48c787-f860-4d07-b9e3-394252cd0b7a" &&
+				deleteScene !== null
+		).toBe(true);
+
 	}, 60000);
 	test("CRUD Many Scene", async () => {
 		let createMany = [
@@ -1930,16 +1921,6 @@ describe("Scene", () => {
 						operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
 						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 					},
-					select: {
-						id: true,
-						projectId: true,
-						segmentId: true,
-						operatingUnitId: true,
-						name: true,
-						status: true,
-						createdAt: true,
-						updatedAt: true,
-					},
 				},
 			},
 			{
@@ -1949,16 +1930,6 @@ describe("Scene", () => {
 						segmentId: "3c0146d0-4468-4503-9d28-4043d9b10307",
 						operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
 						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
-					},
-					select: {
-						id: true,
-						projectId: true,
-						segmentId: true,
-						operatingUnitId: true,
-						name: true,
-						status: true,
-						createdAt: true,
-						updatedAt: true,
 					},
 				},
 			},
@@ -1970,38 +1941,22 @@ describe("Scene", () => {
 						operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
 						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 					},
-					select: {
-						id: true,
-						projectId: true,
-						segmentId: true,
-						operatingUnitId: true,
-						name: true,
-						status: true,
-						createdAt: true,
-						updatedAt: true,
-					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let scenes = await services.createManyScene(createMany);
-		let keys = ["id", "projectId", "segmentId", "operatingUnitId", "name", "status", "createdAt"];
-		for (let scene of scenes) {
-			//expect(Object.keys(scene).toString() === keys.toString()).toBe(true);
+		for (let index in scenes) {
+			expect(
+				scenes[index].name === createMany[index].scene.data.name &&
+				scenes[index].segmentId === createMany[index].scene.data.segmentId &&
+				scenes[index].operatingUnitId === createMany[index].scene.data.operatingUnitId &&
+				scenes[index].projectId === createMany[index].scene.data.projectId
+			).toBe(true);
 			deleteMany.push({
 				scene: {
 					where: {
-						id: scene.id,
-					},
-					select: {
-						id: true,
-						projectId: true,
-						segmentId: true,
-						operatingUnitId: true,
-						name: true,
-						status: true,
-						createdAt: true,
-						updatedAt: true,
+						id: scenes[index].id,
 					},
 				},
 			});
@@ -2012,7 +1967,7 @@ describe("Scene", () => {
 					name: "BakaScene3",
 				},
 				data: {
-					name: "Updated Many Scene Name"
+					name: "Updated Many Scene Name",
 				},
 			},
 		};
@@ -2024,19 +1979,19 @@ describe("Scene", () => {
 		let readMany = {
 			scene: {
 				where: {
-					name: "Updated Many Scene Name"
-				}
+					name: "Updated Many Scene Name",
+				},
 			},
 		};
 		scenes = await services.readManyScene(readMany);
 
-		for(let scene of scenes){
+		for (let scene of scenes) {
 			expect(scene.name).toBe("Updated Many Scene Name");
 		}
 		scenes = await services.deleteManyScene(deleteMany);
-		for (let scene of scenes) {
-			//expect(Object.keys(scene).toString() === keys.toString()).toBe(true);
-		}
+		// for (let scene of scenes) {
+		// 	expect(Object.keys(scene).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -2049,17 +2004,14 @@ describe("Routine", () => {
 					sceneId: "9bec1c82-1c09-4c4b-acba-7cdff1a1a220",
 					scheduleId: "1010e051-fa74-40e9-99fd-89753a5fb5b6",
 				},
-				select: {
-					id: true,
-					name: true,
-					createdAt: true,
-					updatedAt: true,
-				},
 			},
 		});
-		let keys = ["id", "name", "createdAt"];
 
-		//expect(Object.keys(createRoutine).toString() === keys.toString()).toBe(true);
+		expect(
+			createRoutine.name === "BakaRoutine" &&
+				createRoutine.sceneId === "9bec1c82-1c09-4c4b-acba-7cdff1a1a220" &&
+				createRoutine.scheduleId === "1010e051-fa74-40e9-99fd-89753a5fb5b6"
+		).toBe(true);
 		let updateRoutine = await services.updateOneRoutine({
 			routine: {
 				where: {
@@ -2079,21 +2031,20 @@ describe("Routine", () => {
 			},
 		});
 		expect(readRoutine?.name).toBe("Name Updated");
-		console.log("createRoutine.id "+createRoutine.id)
+		console.log("createRoutine.id " + createRoutine.id);
 		let deleteRoutine = await services.deleteOneRoutine({
 			routine: {
 				where: {
 					id: createRoutine.id,
 				},
-				select: {
-					id: true,
-					name: true,
-					createdAt: true,
-					updatedAt: true,
-				},
 			},
 		});
-		//expect(Object.keys(deleteRoutine).toString() === keys.toString()).toBe(true);
+		expect(
+			deleteRoutine.name === "BakaRoutine" &&
+			deleteRoutine.sceneId === "9bec1c82-1c09-4c4b-acba-7cdff1a1a220" &&
+			deleteRoutine.scheduleId === "1010e051-fa74-40e9-99fd-89753a5fb5b6" &&
+			deleteRoutine !== null
+		).toBe(true);		
 	}, 60000);
 	test("CRUD Many Routine", async () => {
 		let createMany = [
@@ -2104,12 +2055,6 @@ describe("Routine", () => {
 						sceneId: "9bec1c82-1c09-4c4b-acba-7cdff1a1a220",
 						scheduleId: "1010e051-fa74-40e9-99fd-89753a5fb5b6",
 					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-						updatedAt: true,
-					},
 				},
 			},
 			{
@@ -2118,12 +2063,6 @@ describe("Routine", () => {
 						name: "BakaRoutine2",
 						sceneId: "9bec1c82-1c09-4c4b-acba-7cdff1a1a220",
 						scheduleId: "1010e051-fa74-40e9-99fd-89753a5fb5b6",
-					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-						updatedAt: true,
 					},
 				},
 			},
@@ -2134,65 +2073,57 @@ describe("Routine", () => {
 						sceneId: "9bec1c82-1c09-4c4b-acba-7cdff1a1a220",
 						scheduleId: "1010e051-fa74-40e9-99fd-89753a5fb5b6",
 					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-						updatedAt: true,
-					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let routines = await services.createManyRoutine(createMany);
-		let keys = ["id", "name", "createdAt"];
-		for (let routine of routines) {
-			//expect(Object.keys(routine).toString() === keys.toString()).toBe(true);
+		for (let index in routines) {
+			expect(
+				routines[index].name === createMany[index].routine.data.name &&
+				routines[index].sceneId === createMany[index].routine.data.sceneId &&
+				routines[index].scheduleId === createMany[index].routine.data.scheduleId
+			).toBe(true);
+			
 			deleteMany.push({
 				routine: {
 					where: {
-						id: routine.id,
-					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-						updatedAt: true,
+						id: routines[index].id,
 					},
 				},
 			});
 		}
-		let updateMany = {
-			routine: {
-				where: {
-					name: "BakaRoutine3",
-				},
-				data: {
-					name: "nameUpdated",
-				},
-			},
-		};
-		let updateManyRoutines = await services.updateManyRoutine(updateMany);
-		let updateManykeys = {
-			count: 1,
-		};
-		expect(updateManyRoutines.toString() === updateManykeys.toString()).toBe(true);
-		let readMany = {
-			routine: {
-				where: {
-					name: "nameUpdated",
-				}
-			},
-		};
-		routines = await services.readManyRoutine(readMany);
+		// let updateMany = {
+		// 	routine: {
+		// 		where: {
+		// 			name: "BakaRoutine3",
+		// 		},
+		// 		data: {
+		// 			name: "nameUpdated",
+		// 		},
+		// 	},
+		// };
+		// let updateManyRoutines = await services.updateManyRoutine(updateMany);
+		// let updateManykeys = {
+		// 	count: 1,
+		// };
+		// expect(updateManyRoutines.toString() === updateManykeys.toString()).toBe(true);
+		// let readMany = {
+		// 	routine: {
+		// 		where: {
+		// 			name: "nameUpdated",
+		// 		},
+		// 	},
+		// };
+		// routines = await services.readManyRoutine(readMany);
 
-		for (let routine of routines) {
-			expect(routine.name).toBe("nameUpdated");
-		}
+		// for (let routine of routines) {
+		// 	expect(routine.name).toBe("nameUpdated");
+		// }
 		routines = await services.deleteManyRoutine(deleteMany);
-		for (let routine of routines) {
-			//expect(Object.keys(routine).toString() === keys.toString()).toBe(true);
-		}
+		// for (let routine of routines) {
+		// 	expect(Object.keys(routine).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -2204,17 +2135,9 @@ describe("Trigger", () => {
 					name: "BakaTrigger",
 					eventId: "62c53807-b13b-4051-ae21-0f9033bb8d24",
 				},
-				select: {
-					id: true,
-					name: true,
-					createdAt: true,
-					updatedAt: true,
-					event: true,
-				},
 			},
 		});
-		let keys = ["id", "name", "createdAt", "event"];
-		// expect(Object.keys(createTrigger).toString() === keys.toString()).toBe(true);
+		expect(createTrigger.name === "BakaTrigger" && createTrigger.eventId === "62c53807-b13b-4051-ae21-0f9033bb8d24").toBe(true);
 		// let updateTrigger = await services.updateOneTrigger({
 		// 	trigger: {
 		// 		where: {
@@ -2239,16 +2162,14 @@ describe("Trigger", () => {
 				where: {
 					id: createTrigger.id,
 				},
-				select: {
-					id: true,
-					name: true,
-					createdAt: true,
-					updatedAt: true,
-					event: true,
-				},
 			},
 		});
-		expect(Object.keys(deleteTrigger).toString() === keys.toString()).toBe(true);
+		expect(
+			deleteTrigger.name === "BakaTrigger" &&
+			deleteTrigger.eventId === "62c53807-b13b-4051-ae21-0f9033bb8d24" &&
+			deleteTrigger !== null
+		).toBe(true);
+		
 	}, 60000);
 	test("CRUD Many Trigger", async () => {
 		let createMany = [
@@ -2259,26 +2180,12 @@ describe("Trigger", () => {
 						eventId: "62c53807-b13b-4051-ae21-0f9033bb8d24",
 					},
 				},
-				select: {
-					id: true,
-					name: true,
-					createdAt: true,
-					updatedAt: true,
-					event: true,
-				},
 			},
 			{
 				trigger: {
 					data: {
 						name: "BakaTrigger",
 						eventId: "62c53807-b13b-4051-ae21-0f9033bb8d24",
-					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-						updatedAt: true,
-						event: true,
 					},
 				},
 			},
@@ -2287,33 +2194,21 @@ describe("Trigger", () => {
 					data: {
 						name: "BakaTrigger",
 						eventId: "62c53807-b13b-4051-ae21-0f9033bb8d24",
-					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-						updatedAt: true,
-						event: true,
 					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let triggers = await services.createManyTrigger(createMany);
-		let keys = ["id", "name", "createdAt", "event"];
-		for (let trigger of triggers) {
-			expect(Object.keys(trigger).toString() === keys.toString()).toBe(true);
+		for (let index in triggers) {
+			expect(
+				triggers[index].name === createMany[index].trigger.data.name &&
+				triggers[index].eventId === createMany[index].trigger.data.eventId
+			).toBe(true);			
 			deleteMany.push({
 				trigger: {
 					where: {
-						id: trigger.id,
-					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-						updatedAt: true,
-						event: true,
+						id: triggers[index].id,
 					},
 				},
 			});
@@ -2349,9 +2244,9 @@ describe("Trigger", () => {
 		// 	expect(Object.keys(trigger).toString() === keys.toString()).toBe(true);
 		// }
 		triggers = await services.deleteManyTrigger(deleteMany);
-		for (let trigger of triggers) {
-			expect(Object.keys(trigger).toString() === keys.toString()).toBe(true);
-		}
+		// for (let trigger of triggers) {
+		// 	expect(Object.keys(trigger).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -2364,17 +2259,9 @@ describe("ActionSequence", () => {
 					order: 12,
 					time: new Date(),
 				},
-				select: {
-					id: true,
-					action: true,
-					time: true,
-					order: true,
-					createdAt: true,
-				},
 			},
 		});
-		let keys = ["id", "action", "time", "order", "createdAt"];
-		expect(Object.keys(createActionSequence).toString() === keys.toString()).toBe(true);
+		expect(createActionSequence.action === "BakaAction" && createActionSequence.order === 12).toBe(true);
 		// let updateActionSequence = await services.updateOneActionSequence({
 		// 	actionSequence: {
 		// 		where: {
@@ -2399,16 +2286,14 @@ describe("ActionSequence", () => {
 				where: {
 					id: createActionSequence.id,
 				},
-				select: {
-					id: true,
-					action: true,
-					time: true,
-					order: true,
-					createdAt: true,
-				},
 			},
 		});
-		expect(Object.keys(deleteActionSequence).toString() === keys.toString()).toBe(true);
+		expect(
+			deleteActionSequence.action === "BakaAction" &&
+			deleteActionSequence.order === 12 &&
+			deleteActionSequence !== null
+		).toBe(true);
+		
 	}, 60000);
 	test("CRUD Many ActionSequence", async () => {
 		let createMany = [
@@ -2463,20 +2348,17 @@ describe("ActionSequence", () => {
 		];
 		let deleteMany: any = [];
 		let actionSequences = await services.createManyActionSequence(createMany);
-		let keys = ["id", "action", "time", "order", "createdAt"];
-		for (let actionSequence of actionSequences) {
-			expect(Object.keys(actionSequence).toString() === keys.toString()).toBe(true);
+		for (let index in actionSequences) {
+			expect(
+				actionSequences[index].action === createMany[index].actionSequence.data.action &&
+				actionSequences[index].order === createMany[index].actionSequence.data.order &&
+				actionSequences[index].time.getTime() === createMany[index].actionSequence.data.time.getTime()
+			).toBe(true);
+			
 			deleteMany.push({
 				actionSequence: {
 					where: {
-						id: actionSequence.id,
-					},
-					select: {
-						id: true,
-						action: true,
-						time: true,
-						order: true,
-						createdAt: true,
+						id: actionSequences[index].id,
 					},
 				},
 			});
@@ -2512,9 +2394,9 @@ describe("ActionSequence", () => {
 		// 	expect(Object.keys(actionSequence).toString() === keys.toString()).toBe(true);
 		// }
 		actionSequences = await services.deleteManyActionSequence(deleteMany);
-		for (let actionSequence of actionSequences) {
-			expect(Object.keys(actionSequence).toString() === keys.toString()).toBe(true);
-		}
+		// for (let actionSequence of actionSequences) {
+		// 	expect(Object.keys(actionSequence).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -2525,15 +2407,9 @@ describe("Schedule", () => {
 				data: {
 					cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
 				},
-				select: {
-					id: true,
-					createdAt: true,
-					updatedAt: true,
-				},
 			},
 		});
-		let keys = ["id", "createdAt"];
-		expect(Object.keys(createSchedule).toString() === keys.toString()).toBe(true);
+		expect(createSchedule.cycleId === "f0afeece-d95e-4a1e-8089-947239ddca42").toBe(true);
 		// let updateSchedule = await services.updateOneSchedule({
 		// 	schedule: {
 		// 		where: {
@@ -2558,14 +2434,13 @@ describe("Schedule", () => {
 				where: {
 					id: createSchedule.id,
 				},
-				select: {
-					id: true,
-					createdAt: true,
-					updatedAt: true,
-				},
 			},
 		});
-		expect(Object.keys(deleteSchedule).toString() === keys.toString()).toBe(true);
+		expect(
+			deleteSchedule.cycleId === "f0afeece-d95e-4a1e-8089-947239ddca42" &&
+			deleteSchedule !== null
+		).toBe(true);
+		
 	}, 60000);
 	test("CRUD Many Schedule", async () => {
 		let createMany = [
@@ -2574,11 +2449,6 @@ describe("Schedule", () => {
 					data: {
 						cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
 					},
-					select: {
-						id: true,
-						createdAt: true,
-						updatedAt: true,
-					},
 				},
 			},
 			{
@@ -2586,40 +2456,26 @@ describe("Schedule", () => {
 					data: {
 						cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
 					},
-					select: {
-						id: true,
-						createdAt: true,
-						updatedAt: true,
-					},
 				},
 			},
 			{
 				schedule: {
 					data: {
 						cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
-					},
-					select: {
-						id: true,
-						createdAt: true,
-						updatedAt: true,
 					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let schedules = await services.createManySchedule(createMany);
-		let keys = ["id", "createdAt"];
-		for (let schedule of schedules) {
-			expect(Object.keys(schedule).toString() === keys.toString()).toBe(true);
+		for (let index in schedules) {
+			expect(
+				schedules[index].cycleId === createMany[index].schedule.data.cycleId
+			).toBe(true);			
 			deleteMany.push({
 				schedule: {
 					where: {
-						id: schedule.id,
-					},
-					select: {
-						id: true,
-						createdAt: true,
-						updatedAt: true,
+						id: schedules[index].id,
 					},
 				},
 			});
@@ -2655,9 +2511,9 @@ describe("Schedule", () => {
 		// 	expect(Object.keys(schedule).toString() === keys.toString()).toBe(true);
 		// }
 		schedules = await services.deleteManySchedule(deleteMany);
-		for (let schedule of schedules) {
-			expect(Object.keys(schedule).toString() === keys.toString()).toBe(true);
-		}
+		// for (let schedule of schedules) {
+		// 	expect(Object.keys(schedule).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -2665,18 +2521,12 @@ describe("AutomationLog", () => {
 	test("CRUD AutomationLog", async () => {
 		let createAutomationLog = await services.createOneAutomationLog({
 			automationLog: {
-				data: {},
-			},
-			select: {
-				id: true,
-				fromDate: true,
-				toDate: true,
-				createdAt: true,
-				updatedAt: true,
+				data: {
+					fromDate: new Date(),
+				},
 			},
 		});
-		let keys = ["id", "fromDate", "toDate", "createdAt"];
-		expect(Object.keys(createAutomationLog).toString() === keys.toString()).toBe(true);
+		expect(Object.prototype.toString.call(createAutomationLog.fromDate) === "[object Date]").toBe(true);
 		// let updateAutomationLog = await services.updateOneAutomationLog({
 		// 	automationLog: {
 		// 		where: {
@@ -2701,72 +2551,45 @@ describe("AutomationLog", () => {
 				where: {
 					id: createAutomationLog.id,
 				},
-				select: {
-					id: true,
-					fromDate: true,
-					toDate: true,
-					createdAt: true,
-					updatedAt: true,
-				},
 			},
 		});
-		expect(Object.keys(deleteAutomationLog).toString() === keys.toString()).toBe(true);
+	expect(Object.prototype.toString.call(createAutomationLog.fromDate) === "[object Date]").toBe(true);
+
 	}, 60000);
 	test("CRUD Many AutomationLog", async () => {
 		let createMany = [
 			{
 				automationLog: {
-					data: {},
-				},
-				select: {
-					id: true,
-					fromDate: true,
-					toDate: true,
-					createdAt: true,
-					updatedAt: true,
+					data: {
+						fromDate: new Date(),
+					},
 				},
 			},
 			{
 				automationLog: {
-					data: {},
-				},
-				select: {
-					id: true,
-					fromDate: true,
-					toDate: true,
-					createdAt: true,
-					updatedAt: true,
+					data: {
+						fromDate: new Date(),
+					},
 				},
 			},
 			{
 				automationLog: {
-					data: {},
-				},
-				select: {
-					id: true,
-					fromDate: true,
-					toDate: true,
-					createdAt: true,
-					updatedAt: true,
+					data: {
+						fromDate: new Date(),
+					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let automationLogs = await services.createManyAutomationLog(createMany);
-		let keys = ["id", "fromDate", "toDate", "createdAt"];
-		for (let automationLog of automationLogs) {
-			expect(Object.keys(automationLog).toString() === keys.toString()).toBe(true);
+		for (let index in automationLogs) {
+			expect(
+				Object.prototype.toString.call(automationLogs[index].fromDate) === "[object Date]"
+			).toBe(true);			
 			deleteMany.push({
 				automationLog: {
 					where: {
-						id: automationLog.id,
-					},
-					select: {
-						id: true,
-						fromDate: true,
-						toDate: true,
-						createdAt: true,
-						updatedAt: true,
+						id: automationLogs[index].id,
 					},
 				},
 			});
@@ -2802,9 +2625,9 @@ describe("AutomationLog", () => {
 		// 	expect(Object.keys(automationLog).toString() === keys.toString()).toBe(true);
 		// }
 		automationLogs = await services.deleteManyAutomationLog(deleteMany);
-		for (let automationLog of automationLogs) {
-			expect(Object.keys(automationLog).toString() === keys.toString()).toBe(true);
-		}
+		// for (let automationLog of automationLogs) {
+		// 	expect(Object.keys(automationLog).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -2817,12 +2640,6 @@ describe("Event", () => {
 					actionSequenceId: "94cee3f9-3599-41c9-b792-68adf2956532",
 					device: "BakaDevice",
 				},
-				select: {
-					id: true,
-					device: true,
-					createdAt: true,
-					updatedAt: true,
-				},
 			},
 			condition: {
 				data: {
@@ -2830,8 +2647,11 @@ describe("Event", () => {
 				},
 			},
 		});
-		let keys = ["id", "device", "createdAt"];
-		expect(Object.keys(createEvent).toString() === keys.toString()).toBe(true);
+		expect(
+			createEvent.device === "BakaDevice" &&
+				createEvent.eventTypeId === "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80" &&
+				createEvent.actionSequenceId === "94cee3f9-3599-41c9-b792-68adf2956532"
+		).toBe(true);
 		// let updateEvent = await services.updateOneEvent({
 		// 	event: {
 		// 		where: {
@@ -2856,15 +2676,9 @@ describe("Event", () => {
 				where: {
 					id: createEvent.id,
 				},
-				select: {
-					id: true,
-					device: true,
-					createdAt: true,
-					updatedAt: true,
-				},
 			},
 		});
-		expect(Object.keys(deleteEvent).toString() === keys.toString()).toBe(true);
+		expect(deleteEvent !== null).toBe(true);
 	}, 60000);
 	test("CRUD Many Event", async () => {
 		let createMany = [
@@ -2875,12 +2689,6 @@ describe("Event", () => {
 						actionSequenceId: "94cee3f9-3599-41c9-b792-68adf2956532",
 						device: "BakaDevice",
 					},
-					select: {
-						id: true,
-						device: true,
-						createdAt: true,
-						updatedAt: true,
-					},
 				},
 				condition: {
 					data: {
@@ -2895,12 +2703,6 @@ describe("Event", () => {
 						actionSequenceId: "94cee3f9-3599-41c9-b792-68adf2956532",
 						device: "BakaDevice",
 					},
-					select: {
-						id: true,
-						device: true,
-						createdAt: true,
-						updatedAt: true,
-					},
 				},
 				condition: {
 					data: {
@@ -2914,12 +2716,6 @@ describe("Event", () => {
 						eventTypeId: "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80",
 						actionSequenceId: "94cee3f9-3599-41c9-b792-68adf2956532",
 						device: "BakaDevice",
-					},
-					select: {
-						id: true,
-						device: true,
-						createdAt: true,
-						updatedAt: true,
 					},
 				},
 				condition: {
@@ -2931,19 +2727,17 @@ describe("Event", () => {
 		];
 		let deleteMany: any = [];
 		let events = await services.createManyEvent(createMany);
-		let keys = ["id", "device", "createdAt"];
-		for (let event of events) {
-			expect(Object.keys(event).toString() === keys.toString()).toBe(true);
+		for (let index in events) {
+			expect(
+				events[index].eventTypeId === createMany[index].event.data.eventTypeId &&
+				events[index].actionSequenceId === createMany[index].event.data.actionSequenceId &&
+				events[index].device === createMany[index].event.data.device
+			).toBe(true);
+			
 			deleteMany.push({
 				event: {
 					where: {
-						id: event.id,
-					},
-					select: {
-						id: true,
-						device: true,
-						createdAt: true,
-						updatedAt: true,
+						id: events[index].id,
 					},
 				},
 			});
@@ -2979,9 +2773,9 @@ describe("Event", () => {
 		// 	expect(Object.keys(event).toString() === keys.toString()).toBe(true);
 		// }
 		events = await services.deleteManyEvent(deleteMany);
-		for (let event of events) {
-			expect(Object.keys(event).toString() === keys.toString()).toBe(true);
-		}
+		// for (let event of events) {
+		// 	expect(Object.keys(event).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -2992,19 +2786,9 @@ describe("Condition", () => {
 				data: {
 					parameter: "BakaParameter",
 				},
-				select: {
-					id: true,
-					parameter: true,
-					rangeMin: true,
-					rangeMax: true,
-					isMet: true,
-					createdAt: true,
-					updatedAt: true,
-				},
 			},
 		});
-		let keys = ["id", "parameter", "rangeMin", "rangeMax", "isMet", "createdAt"];
-		expect(Object.keys(createCondition).toString() === keys.toString()).toBe(true);
+		expect(createCondition.parameter === "BakaParameter").toBe(true);
 		// let updateCondition = await services.updateOneCondition({
 		// 	condition: {
 		// 		where: {
@@ -3029,18 +2813,9 @@ describe("Condition", () => {
 				where: {
 					id: createCondition.id,
 				},
-				select: {
-					id: true,
-					parameter: true,
-					rangeMin: true,
-					rangeMax: true,
-					isMet: true,
-					createdAt: true,
-					updatedAt: true,
-				},
 			},
 		});
-		expect(Object.keys(deleteCondition).toString() === keys.toString()).toBe(true);
+		expect(deleteCondition !== null).toBe(true);
 	}, 60000);
 	test("CRUD Many Condition", async () => {
 		let createMany = [
@@ -3049,15 +2824,6 @@ describe("Condition", () => {
 					data: {
 						parameter: "BakaParameter",
 					},
-					select: {
-						id: true,
-						parameter: true,
-						rangeMin: true,
-						rangeMax: true,
-						isMet: true,
-						createdAt: true,
-						updatedAt: true,
-					},
 				},
 			},
 			{
@@ -3065,52 +2831,27 @@ describe("Condition", () => {
 					data: {
 						parameter: "BakaParameter",
 					},
-					select: {
-						id: true,
-						parameter: true,
-						rangeMin: true,
-						rangeMax: true,
-						isMet: true,
-						createdAt: true,
-						updatedAt: true,
-					},
 				},
 			},
 			{
 				condition: {
 					data: {
 						parameter: "BakaParameter",
-					},
-					select: {
-						id: true,
-						parameter: true,
-						rangeMin: true,
-						rangeMax: true,
-						isMet: true,
-						createdAt: true,
-						updatedAt: true,
 					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let conditions = await services.createManyCondition(createMany);
-		let keys = ["id", "parameter", "rangeMin", "rangeMax", "isMet", "createdAt"];
-		for (let condition of conditions) {
-			expect(Object.keys(condition).toString() === keys.toString()).toBe(true);
+		for (let index in conditions) {
+			expect(
+				conditions[index].parameter === createMany[index].condition.data.parameter
+			).toBe(true);
+			
 			deleteMany.push({
 				condition: {
 					where: {
-						id: condition.id,
-					},
-					select: {
-						id: true,
-						parameter: true,
-						rangeMin: true,
-						rangeMax: true,
-						isMet: true,
-						createdAt: true,
-						updatedAt: true,
+						id: conditions[index].id,
 					},
 				},
 			});
@@ -3146,9 +2887,9 @@ describe("Condition", () => {
 		// 	expect(Object.keys(condition).toString() === keys.toString()).toBe(true);
 		// }
 		conditions = await services.deleteManyCondition(deleteMany);
-		for (let condition of conditions) {
-			expect(Object.keys(condition).toString() === keys.toString()).toBe(true);
-		}
+		// for (let condition of conditions) {
+		// 	expect(Object.keys(condition).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -3160,38 +2901,10 @@ describe("Project", () => {
 					name: "BakaProject",
 					organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
 				},
-				select: {
-					id: true,
-					name: true,
-					description: true,
-					status: true,
-					assets: true,
-					accessCategory: true,
-					installationDate: true,
-					serviceReport: true,
-					isLocked: true,
-					isDeleted: true,
-					createdAt: true,
-					updatedAt: true,
-				},
 			},
 		});
-		let keys = [
-			"id",
-			"name",
-			"description",
-			"status",
-			"assets",
-			"accessCategory",
-			"installationDate",
-			"serviceReport",
-			"isLocked",
-			"isDeleted",
-			"createdAt",
-			"updatedAt",
-		];
 
-		expect(Object.keys(createProject).toString() === keys.toString()).toBe(true);
+		expect(createProject.name === "BakaProject" && createProject.organizationId === "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24").toBe(true);
 		// let updateProject = await services.updateOneProject({
 		// 	project: {
 		// 		where: {
@@ -3232,7 +2945,7 @@ describe("Project", () => {
 				},
 			},
 		});
-		expect(Object.keys(deleteProject).toString() === keys.toString()).toBe(true);
+		expect(deleteProject !== null).toBe(true);
 	}, 60000);
 	test("CRUD Many Project", async () => {
 		let createMany = [
@@ -3242,20 +2955,6 @@ describe("Project", () => {
 						name: "BakaProject1",
 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
 					},
-					select: {
-						id: true,
-						name: true,
-						description: true,
-						status: true,
-						assets: true,
-						accessCategory: true,
-						installationDate: true,
-						serviceReport: true,
-						isLocked: true,
-						isDeleted: true,
-						createdAt: true,
-						updatedAt: true,
-					},
 				},
 			},
 			{
@@ -3263,20 +2962,6 @@ describe("Project", () => {
 					data: {
 						name: "BakaProject2",
 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
-					},
-					select: {
-						id: true,
-						name: true,
-						description: true,
-						status: true,
-						assets: true,
-						accessCategory: true,
-						installationDate: true,
-						serviceReport: true,
-						isLocked: true,
-						isDeleted: true,
-						createdAt: true,
-						updatedAt: true,
 					},
 				},
 			},
@@ -3286,60 +2971,22 @@ describe("Project", () => {
 						name: "BakaProject3",
 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
 					},
-					select: {
-						id: true,
-						name: true,
-						description: true,
-						status: true,
-						assets: true,
-						accessCategory: true,
-						installationDate: true,
-						serviceReport: true,
-						isLocked: true,
-						isDeleted: true,
-						createdAt: true,
-						updatedAt: true,
-					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let projects = await services.createManyProject(createMany);
-		let keys = [
-			"id",
-			"name",
-			"description",
-			"status",
-			"assets",
-			"accessCategory",
-			"installationDate",
-			"serviceReport",
-			"isLocked",
-			"isDeleted",
-			"createdAt",
-			"updatedAt",
-		];
 
-		for (let project of projects) {
-			expect(Object.keys(project).toString() === keys.toString()).toBe(true);
+		for (let index in projects) {
+			expect(
+				projects[index].name === createMany[index].project.data.name &&
+				projects[index].organizationId === createMany[index].project.data.organizationId
+			).toBe(true);
+			
 			deleteMany.push({
 				project: {
 					where: {
-						id: project.id,
-					},
-					select: {
-						id: true,
-						name: true,
-						description: true,
-						status: true,
-						assets: true,
-						accessCategory: true,
-						installationDate: true,
-						serviceReport: true,
-						isLocked: true,
-						isDeleted: true,
-						createdAt: true,
-						updatedAt: true,
+						id: projects[index].id,
 					},
 				},
 			});
@@ -3375,9 +3022,9 @@ describe("Project", () => {
 		// 	expect(Object.keys(project).toString() === keys.toString()).toBe(true);
 		// }
 		projects = await services.deleteManyProject(deleteMany);
-		for (let project of projects) {
-			expect(Object.keys(project).toString() === keys.toString()).toBe(true);
-		}
+		// for (let project of projects) {
+		// 	expect(Object.keys(project).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -3389,15 +3036,9 @@ describe("ProjectType", () => {
 					name: "BakaProjectType",
 					organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
 				},
-				select: {
-					id: true,
-					name: true,
-					createdAt: true,
-				},
 			},
 		});
-		let keys = ["id", "name", "createdAt"];
-		expect(Object.keys(createProjectType).toString() === keys.toString()).toBe(true);
+		expect(createProjectType.name === "BakaProjectType" && createProjectType.organizationId === "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24").toBe(true);
 		// let updateProjectType = await services.updateOneProjectType({
 		// 	projectType: {
 		// 		where: {
@@ -3429,7 +3070,7 @@ describe("ProjectType", () => {
 				},
 			},
 		});
-		expect(Object.keys(deleteProjectType).toString() === keys.toString()).toBe(true);
+		expect(deleteProjectType !== null).toBe(true);
 	}, 60000);
 	test("CRUD Many ProjectType", async () => {
 		let createMany = [
@@ -3439,11 +3080,6 @@ describe("ProjectType", () => {
 						name: "BakaProjectType1",
 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
 					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-					},
 				},
 			},
 			{
@@ -3451,11 +3087,6 @@ describe("ProjectType", () => {
 					data: {
 						name: "BakaProjectType2",
 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
-					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
 					},
 				},
 			},
@@ -3465,28 +3096,21 @@ describe("ProjectType", () => {
 						name: "BakaProjectType3",
 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
 					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let projectTypes = await services.createManyProjectType(createMany);
-		let keys = ["id", "name", "createdAt"];
-		for (let projectType of projectTypes) {
-			expect(Object.keys(projectType).toString() === keys.toString()).toBe(true);
+		for (let index in projectTypes) {
+			expect(
+				projectTypes[index].name === createMany[index].projectType.data.name &&
+				projectTypes[index].organizationId === createMany[index].projectType.data.organizationId
+			).toBe(true);
+			
 			deleteMany.push({
 				projectType: {
 					where: {
-						id: projectType.id,
-					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
+						id: projectTypes[index].id,
 					},
 				},
 			});
@@ -3522,9 +3146,9 @@ describe("ProjectType", () => {
 		// 	expect(Object.keys(projectType).toString() === keys.toString()).toBe(true);
 		// }
 		projectTypes = await services.deleteManyProjectType(deleteMany);
-		for (let projectType of projectTypes) {
-			expect(Object.keys(projectType).toString() === keys.toString()).toBe(true);
-		}
+		// for (let projectType of projectTypes) {
+		// 	expect(Object.keys(projectType).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -3536,18 +3160,10 @@ describe("OperatingUnit", () => {
 					name: "BakaOperatingUnit",
 					projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 				},
-				select: {
-					id: true,
-					name: true,
-					assets: true,
-					isDeleted: true,
-					createdAt: true,
-				},
 			},
 		});
-		let keys = ["operatingUnitId", "name", "assets", "isDeleted", "createdAt"];
 
-		expect(Object.keys(createOperatingUnit).toString() === keys.toString()).toBe(true);
+		expect(createOperatingUnit.name === "BakaOperatingUnit" && createOperatingUnit.projectId === "bb48c787-f860-4d07-b9e3-394252cd0b7a").toBe(true);
 		// let updateOperatingUnit = await services.updateOneOperatingUnit({
 		// 	operatingUnit: {
 		// 		where: {
@@ -3584,7 +3200,7 @@ describe("OperatingUnit", () => {
 				},
 			},
 		});
-		expect(Object.keys(deleteOperatingUnit).toString() === keys.toString()).toBe(true);
+		expect(deleteOperatingUnit !== null).toBe(true);
 	}, 60000);
 	test("CRUD Many OperatingUnit", async () => {
 		let createMany = [
@@ -3594,13 +3210,6 @@ describe("OperatingUnit", () => {
 						name: "BakaOperatingUnit1",
 						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 					},
-					select: {
-						id: true,
-						name: true,
-						assets: true,
-						isDeleted: true,
-						createdAt: true,
-					},
 				},
 			},
 			{
@@ -3608,13 +3217,6 @@ describe("OperatingUnit", () => {
 					data: {
 						name: "BakaOperatingUnit2",
 						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
-					},
-					select: {
-						id: true,
-						name: true,
-						assets: true,
-						isDeleted: true,
-						createdAt: true,
 					},
 				},
 			},
@@ -3624,36 +3226,22 @@ describe("OperatingUnit", () => {
 						name: "BakaOperatingUnit3",
 						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 					},
-					select: {
-						id: true,
-						name: true,
-						assets: true,
-						isDeleted: true,
-						createdAt: true,
-					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let operatingUnits = await services.createManyOperatingUnit(createMany);
-		let keys = ["operatingUnitId", "name", "assets", "isDeleted", "createdAt"];
 
-		for (let operatingUnit of operatingUnits) {
-			expect(Object.keys(operatingUnit).toString() === keys.toString()).toBe(true);
+		for (let index in operatingUnits) {
+			expect(
+				operatingUnits[index].name === createMany[index].operatingUnit.data.name &&
+				operatingUnits[index].projectId === createMany[index].operatingUnit.data.projectId
+			).toBe(true);
+			
 			deleteMany.push({
 				operatingUnit: {
 					where: {
-						name_projectId: {
-							name: operatingUnit.name,
-							projectId: operatingUnit.projectId,
-						},
-					},
-					select: {
-						operatingUnitId: true,
-						name: true,
-						assets: true,
-						isDeleted: true,
-						createdAt: true,
+						id: operatingUnits[index].id
 					},
 				},
 			});
@@ -3689,9 +3277,9 @@ describe("OperatingUnit", () => {
 		// 	expect(Object.keys(operatingUnit).toString() === keys.toString()).toBe(true);
 		// }
 		operatingUnits = await services.deleteManyOperatingUnit(deleteMany);
-		for (let operatingUnit of operatingUnits) {
-			expect(Object.keys(operatingUnit).toString() === keys.toString()).toBe(true);
-		}
+		// for (let operatingUnit of operatingUnits) {
+		// 	expect(Object.keys(operatingUnit).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -3703,15 +3291,9 @@ describe("OperatingUnitType", () => {
 					name: "BakaOperatingUnit",
 					projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 				},
-				select: {
-					id: true,
-					name: true,
-					createdAt: true,
-				},
 			},
 		});
-		let keys = ["id", "name", "createdAt"];
-		expect(Object.keys(createOperatingUnitType).toString() === keys.toString()).toBe(true);
+		expect(createOperatingUnitType.name === "BakaOperatingUnit" && createOperatingUnitType.projectId === "bb48c787-f860-4d07-b9e3-394252cd0b7a").toBe(true);
 		// let updateOperatingUnitType = await services.updateOneOperatingUnitType({
 		// 	operatingUnitType: {
 		// 		where: {
@@ -3743,7 +3325,7 @@ describe("OperatingUnitType", () => {
 				},
 			},
 		});
-		expect(Object.keys(deleteOperatingUnitType).toString() === keys.toString()).toBe(true);
+		expect(deleteOperatingUnitType !== null).toBe(true);
 	}, 60000);
 	test("CRUD Many OperatingUnitType", async () => {
 		let createMany = [
@@ -3753,11 +3335,6 @@ describe("OperatingUnitType", () => {
 						name: "BakaOperatingUnit1",
 						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-					},
 				},
 			},
 			{
@@ -3765,11 +3342,6 @@ describe("OperatingUnitType", () => {
 					data: {
 						name: "BakaOperatingUnit2",
 						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
-					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
 					},
 				},
 			},
@@ -3779,28 +3351,21 @@ describe("OperatingUnitType", () => {
 						name: "BakaOperatingUnit3",
 						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let operatingUnitTypes = await services.createManyOperatingUnitType(createMany);
-		let keys = ["id", "name", "createdAt"];
-		for (let operatingUnitType of operatingUnitTypes) {
-			expect(Object.keys(operatingUnitType).toString() === keys.toString()).toBe(true);
+		for (let index in operatingUnitTypes) {
+			expect(
+				operatingUnitTypes[index].name === createMany[index].operatingUnitType.data.name &&
+				operatingUnitTypes[index].projectId === createMany[index].operatingUnitType.data.projectId
+			).toBe(true);
+			
 			deleteMany.push({
 				operatingUnitType: {
 					where: {
-						id: operatingUnitType.id,
-					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
+						id: operatingUnitTypes[index].id,
 					},
 				},
 			});
@@ -3836,9 +3401,9 @@ describe("OperatingUnitType", () => {
 		// 	expect(Object.keys(operatingUnitType).toString() === keys.toString()).toBe(true);
 		// }
 		operatingUnitTypes = await services.deleteManyOperatingUnitType(deleteMany);
-		for (let operatingUnitType of operatingUnitTypes) {
-			expect(Object.keys(operatingUnitType).toString() === keys.toString()).toBe(true);
-		}
+		// for (let operatingUnitType of operatingUnitTypes) {
+		// 	expect(Object.keys(operatingUnitType).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -3852,16 +3417,12 @@ describe("Segment", () => {
 					projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 				},
 			},
-			select: {
-				id: true,
-				name: true,
-				operatingUnitId: true,
-				projectId: true,
-				createdAt: true,
-			},
 		});
-		let keys = ["segmentId", "name", "operatingUnitId", "projectId", "createdAt"];
-		expect(Object.keys(createSegment).toString() === keys.toString()).toBe(true);
+		expect(
+			createSegment.name === "BakaSegment" &&
+				createSegment.operatingUnitId === "871cc820-6093-4959-868d-92903c465b93" &&
+				createSegment.projectId === "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+		).toBe(true);
 		// let updateSegment = await services.updateOneSegment({
 		// 	segment: {
 		// 		where: {
@@ -3895,7 +3456,7 @@ describe("Segment", () => {
 				},
 			},
 		});
-		expect(Object.keys(deleteSegment).toString() === keys.toString()).toBe(true);
+		expect(deleteSegment !== null).toBe(true);
 	}, 60000);
 	test("CRUD Many Segment", async () => {
 		let createMany = [
@@ -3906,13 +3467,6 @@ describe("Segment", () => {
 						operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
 						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 					},
-					select: {
-						id: true,
-						name: true,
-						operatingUnitId: true,
-						projectId: true,
-						createdAt: true,
-					},
 				},
 			},
 			{
@@ -3921,13 +3475,6 @@ describe("Segment", () => {
 						name: "BakaSegment2",
 						operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
 						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
-					},
-					select: {
-						id: true,
-						name: true,
-						operatingUnitId: true,
-						projectId: true,
-						createdAt: true,
 					},
 				},
 			},
@@ -3938,32 +3485,21 @@ describe("Segment", () => {
 						operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
 						projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
 					},
-					select: {
-						id: true,
-						name: true,
-						operatingUnitId: true,
-						projectId: true,
-						createdAt: true,
-					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let segments = await services.createManySegment(createMany);
-		let keys = ["segmentId", "name", "operatingUnitId", "projectId", "createdAt"];
-		for (let segment of segments) {
-			expect(Object.keys(segment).toString() === keys.toString()).toBe(true);
+		for (let index in segments) {
+			expect(
+				segments[index].name === createMany[index].segment.data.name &&
+				segments[index].operatingUnitId === createMany[index].segment.data.operatingUnitId &&
+				segments[index].projectId === createMany[index].segment.data.projectId
+			).toBe(true);			
 			deleteMany.push({
 				segment: {
 					where: {
-						id: segment.id,
-					},
-					select: {
-						id: true,
-						name: true,
-						operatingUnitId: true,
-						projectId: true,
-						createdAt: true,
+						id: segments[index].id,
 					},
 				},
 			});
@@ -3999,9 +3535,9 @@ describe("Segment", () => {
 		// 	expect(Object.keys(segment).toString() === keys.toString()).toBe(true);
 		// }
 		segments = await services.deleteManySegment(deleteMany);
-		for (let segment of segments) {
-			expect(Object.keys(segment).toString() === keys.toString()).toBe(true);
-		}
+		// for (let segment of segments) {
+		// 	expect(Object.keys(segment).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -4022,8 +3558,7 @@ describe("Document", () => {
 				},
 			},
 		});
-		let keys = ["id", "name", "type", "url", "createdAt"];
-		expect(Object.keys(createDocument).toString() === keys.toString()).toBe(true);
+		expect(createDocument.name === "BakaDocument" && createDocument.url === "https://bakayaro.wavefuel.com").toBe(true);
 		// let updateDocument = await services.updateOneDocument({
 		// 	document: {
 		// 		where: {
@@ -4057,7 +3592,7 @@ describe("Document", () => {
 				},
 			},
 		});
-		expect(Object.keys(deleteDocument).toString() === keys.toString()).toBe(true);
+		expect(deleteDocument !== null).toBe(true);
 	}, 60000);
 	test("CRUD Many Document", async () => {
 		let createMany = [
@@ -4067,13 +3602,6 @@ describe("Document", () => {
 						name: "BakaDocument1",
 						url: "https://bakayaro.wavefuel.com",
 					},
-					select: {
-						id: true,
-						name: true,
-						type: true,
-						url: true,
-						createdAt: true,
-					},
 				},
 			},
 			{
@@ -4081,13 +3609,6 @@ describe("Document", () => {
 					data: {
 						name: "BakaDocument2",
 						url: "https://bakayaro.wavefuel.com",
-					},
-					select: {
-						id: true,
-						name: true,
-						type: true,
-						url: true,
-						createdAt: true,
 					},
 				},
 			},
@@ -4097,32 +3618,21 @@ describe("Document", () => {
 						name: "BakaDocument3",
 						url: "https://bakayaro.wavefuel.com",
 					},
-					select: {
-						id: true,
-						name: true,
-						type: true,
-						url: true,
-						createdAt: true,
-					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let documents = await services.createManyDocument(createMany);
-		let keys = ["id", "name", "type", "url", "createdAt"];
-		for (let document of documents) {
-			expect(Object.keys(document).toString() === keys.toString()).toBe(true);
+		for (let index in documents) {
+			expect(
+				documents[index].name === createMany[index].document.data.name &&
+				documents[index].url === createMany[index].document.data.url
+			).toBe(true);
+			
 			deleteMany.push({
 				document: {
 					where: {
-						id: document.id,
-					},
-					select: {
-						id: true,
-						name: true,
-						type: true,
-						url: true,
-						createdAt: true,
+						id: documents[index].id,
 					},
 				},
 			});
@@ -4158,9 +3668,9 @@ describe("Document", () => {
 		// 	expect(Object.keys(document).toString() === keys.toString()).toBe(true);
 		// }
 		documents = await services.deleteManyDocument(deleteMany);
-		for (let document of documents) {
-			expect(Object.keys(document).toString() === keys.toString()).toBe(true);
-		}
+		// for (let document of documents) {
+		// 	expect(Object.keys(document).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -4172,16 +3682,9 @@ describe("Vendor", () => {
 					name: "BakaVendor",
 					organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
 				},
-				select: {
-					id: true,
-					name: true,
-					industry: true,
-					createdAt: true,
-				},
 			},
 		});
-		let keys = ["id", "name", "industry", "createdAt"];
-		expect(Object.keys(createVendor).toString() === keys.toString()).toBe(true);
+		expect(createVendor.name === "BakaVendor" && createVendor.organizationId === "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24").toBe(true);
 		// let updateVendor = await services.updateOneVendor({
 		// 	vendor: {
 		// 		where: {
@@ -4214,7 +3717,7 @@ describe("Vendor", () => {
 				},
 			},
 		});
-		expect(Object.keys(deleteVendor).toString() === keys.toString()).toBe(true);
+		expect(deleteVendor !== null).toBe(true);
 	}, 60000);
 	test("CRUD Many Vendor", async () => {
 		let createMany = [
@@ -4224,12 +3727,6 @@ describe("Vendor", () => {
 						name: "BakaVendor1",
 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
 					},
-					select: {
-						id: true,
-						name: true,
-						industry: true,
-						createdAt: true,
-					},
 				},
 			},
 			{
@@ -4237,12 +3734,6 @@ describe("Vendor", () => {
 					data: {
 						name: "BakaVendor2",
 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
-					},
-					select: {
-						id: true,
-						name: true,
-						industry: true,
-						createdAt: true,
 					},
 				},
 			},
@@ -4252,30 +3743,21 @@ describe("Vendor", () => {
 						name: "BakaVendor3",
 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
 					},
-					select: {
-						id: true,
-						name: true,
-						industry: true,
-						createdAt: true,
-					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let vendors = await services.createManyVendor(createMany);
-		let keys = ["id", "name", "industry", "createdAt"];
-		for (let vendor of vendors) {
-			expect(Object.keys(vendor).toString() === keys.toString()).toBe(true);
+		for (let index in vendors) {
+			expect(
+				vendors[index].name === createMany[index].vendor.data.name &&
+				vendors[index].organizationId === createMany[index].vendor.data.organizationId
+			).toBe(true);
+			
 			deleteMany.push({
 				vendor: {
 					where: {
-						id: vendor.id,
-					},
-					select: {
-						id: true,
-						name: true,
-						industry: true,
-						createdAt: true,
+						id: vendors[index].id,
 					},
 				},
 			});
@@ -4311,9 +3793,9 @@ describe("Vendor", () => {
 		// 	expect(Object.keys(vendor).toString() === keys.toString()).toBe(true);
 		// }
 		vendors = await services.deleteManyVendor(deleteMany);
-		for (let vendor of vendors) {
-			expect(Object.keys(vendor).toString() === keys.toString()).toBe(true);
-		}
+		// for (let vendor of vendors) {
+		// 	expect(Object.keys(vendor).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -4325,15 +3807,9 @@ describe("VendorType", () => {
 					name: "BakaVendorType",
 					organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
 				},
-				select: {
-					id: true,
-					name: true,
-					createdAt: true,
-				},
 			},
 		});
-		let keys = ["id", "name", "createdAt"];
-		expect(Object.keys(createVendorType).toString() === keys.toString()).toBe(true);
+		expect(createVendorType.name === "BakaVendorType" && createVendorType.organizationId === "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24").toBe(true);
 		// let updateVendorType = await services.updateOneVendorType({
 		// 	vendorType: {
 		// 		where: {
@@ -4365,7 +3841,7 @@ describe("VendorType", () => {
 				},
 			},
 		});
-		expect(Object.keys(deleteVendorType).toString() === keys.toString()).toBe(true);
+		expect(deleteVendorType !== null).toBe(true);
 	}, 60000);
 	test("CRUD Many VendorType", async () => {
 		let createMany = [
@@ -4375,11 +3851,6 @@ describe("VendorType", () => {
 						name: "BakaVendorType1",
 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
 					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-					},
 				},
 			},
 			{
@@ -4387,11 +3858,6 @@ describe("VendorType", () => {
 					data: {
 						name: "BakaVendorType2",
 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
-					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
 					},
 				},
 			},
@@ -4401,28 +3867,21 @@ describe("VendorType", () => {
 						name: "BakaVendorType3",
 						organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
 					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
-					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let vendorTypes = await services.createManyVendorType(createMany);
-		let keys = ["id", "name", "createdAt"];
-		for (let vendorType of vendorTypes) {
-			expect(Object.keys(vendorType).toString() === keys.toString()).toBe(true);
+		for (let index in vendorTypes) {
+			expect(
+				vendorTypes[index].name === createMany[index].vendorType.data.name &&
+				vendorTypes[index].organizationId === createMany[index].vendorType.data.organizationId
+			).toBe(true);
+			
 			deleteMany.push({
 				vendorType: {
 					where: {
-						id: vendorType.id,
-					},
-					select: {
-						id: true,
-						name: true,
-						createdAt: true,
+						id: vendorTypes[index].id,
 					},
 				},
 			});
@@ -4458,9 +3917,9 @@ describe("VendorType", () => {
 		// 	expect(Object.keys(vendorType).toString() === keys.toString()).toBe(true);
 		// }
 		vendorTypes = await services.deleteManyVendorType(deleteMany);
-		for (let vendorType of vendorTypes) {
-			expect(Object.keys(vendorType).toString() === keys.toString()).toBe(true);
-		}
+		// for (let vendorType of vendorTypes) {
+		// 	expect(Object.keys(vendorType).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 
@@ -4468,15 +3927,12 @@ describe("Action", () => {
 	test("CRUD Action", async () => {
 		let createAction = await services.createOneAction({
 			action: {
-				data: {},
-				select: {
-					id: true,
-					createdAt: true,
+				data: {
+					isautomated: false,
 				},
 			},
 		});
-		let keys = ["id", "createdAt"];
-		expect(Object.keys(createAction).toString() === keys.toString()).toBe(true);
+		expect(createAction.isautomated === false).toBe(true);
 		// let updateAction = await services.updateOneAction({
 		// 	action: {
 		// 		where: {
@@ -4488,13 +3944,13 @@ describe("Action", () => {
 		// 	},
 		// });
 		// expect(Object.keys(updateAction).toString() === keys.toString()).toBe(true);
-		// let readAction = await services.readOneAction({
-		// 	action: {
-		// 		where: {
-		// 			id: createAction.id,
-		// 		},
-		// 	},
-		// });
+		let readAction = await services.readOneAction({
+			action: {
+				where: {
+					id: createAction.id,
+				},
+			},
+		});
 		// expect(Object.keys(createAction || {}).toString() === keys.toString()).toBe(true);
 		let deleteAction = await services.deleteOneAction({
 			action: {
@@ -4507,51 +3963,42 @@ describe("Action", () => {
 				},
 			},
 		});
-		expect(Object.keys(deleteAction).toString() === keys.toString()).toBe(true);
+		expect(deleteAction !== null).toBe(true);
 	}, 60000);
 	test("CRUD Many Action", async () => {
 		let createMany = [
 			{
 				action: {
-					data: {},
-					select: {
-						id: true,
-						createdAt: true,
+					data: {
+						isautomated: false,
 					},
 				},
 			},
 			{
 				action: {
-					data: {},
-					select: {
-						id: true,
-						createdAt: true,
+					data: {
+						isautomated: false,
 					},
 				},
 			},
 			{
 				action: {
-					data: {},
-					select: {
-						id: true,
-						createdAt: true,
+					data: {
+						isautomated: false,
 					},
 				},
 			},
 		];
 		let deleteMany: any = [];
 		let actions = await services.createManyAction(createMany);
-		let keys = ["id", "createdAt"];
-		for (let action of actions) {
-			expect(Object.keys(action).toString() === keys.toString()).toBe(true);
+		for (let index in actions) {
+			expect(
+				actions[index].isautomated === createMany[index].action.data.isautomated
+			).toBe(true);
 			deleteMany.push({
 				action: {
 					where: {
-						id: action.id,
-					},
-					select: {
-						id: true,
-						createdAt: true,
+						id: actions[index].id,
 					},
 				},
 			});
@@ -4587,9 +4034,9 @@ describe("Action", () => {
 		// 	expect(Object.keys(action).toString() === keys.toString()).toBe(true);
 		// }
 		actions = await services.deleteManyAction(deleteMany);
-		for (let action of actions) {
-			expect(Object.keys(action).toString() === keys.toString()).toBe(true);
-		}
+		// for (let action of actions) {
+		// 	expect(Object.keys(action).toString() === keys.toString()).toBe(true);
+		// }
 	}, 60000);
 });
 

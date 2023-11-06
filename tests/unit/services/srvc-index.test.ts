@@ -150,11 +150,12 @@ describe("AccessContext", () => {
 
 describe("Role", () => {
     test("CRUD Role", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createRole = await services.createOneRole({
             role: {
                 data: {
                     name: "Hello World",
-                    organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                    organizationId: organization[0].id,
                     accessContextId: "",
                 },
             },
@@ -164,7 +165,7 @@ describe("Role", () => {
         })
         expect(createRole.name).toBe("Hello World")
         expect(createRole.organizationId).toBe(
-            "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+            organization[0].id
         )
         let updateRole = await services.updateOneRole({
             role: {
@@ -178,7 +179,7 @@ describe("Role", () => {
         })
         expect(updateRole.name).toBe("Bye World")
         expect(updateRole.organizationId).toBe(
-            "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+            organization[0].id
         )
         let readRole = await services.readOneRole({
             role: {
@@ -189,7 +190,7 @@ describe("Role", () => {
         })
         expect(readRole?.name).toBe("Bye World")
         expect(readRole?.organizationId).toBe(
-            "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+            organization[0].id
         )
         let deleteRole = await services.deleteOneRole({
             role: {
@@ -213,12 +214,13 @@ describe("Role", () => {
         expect(deleteRole.name).toBe("Bye World")
     }, 60000)
     test("CRUD Many Role", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createMany = [
             {
                 role: {
                     data: {
                         name: "Hello World 1",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                         accessContextId: "",
                     },
                 },
@@ -230,7 +232,7 @@ describe("Role", () => {
                 role: {
                     data: {
                         name: "Hello World 2",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                         accessContextId: "",
                     },
                 },
@@ -242,7 +244,7 @@ describe("Role", () => {
                 role: {
                     data: {
                         name: "Hello World 3",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                         accessContextId: "",
                     },
                 },
@@ -259,7 +261,7 @@ describe("Role", () => {
             i += 1
             expect(role.name).toBe("Hello World " + i)
             expect(role.organizationId).toBe(
-                "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                organization[0].id
             )
             deleteMany.push({
                 role: {
@@ -309,7 +311,7 @@ describe("Role", () => {
         for (let role of roles) {
             expect(role.name).toBe("Hello World 4")
             expect(role.organizationId).toBe(
-                "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                organization[0].id
             )
         }
         roles = await services.deleteManyRole(deleteMany)
@@ -1119,15 +1121,18 @@ describe("User", () => {
 
 describe("Account", () => {
     test("CRUD Account", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createAccount = await services.createOneAccount({
             account: {
                 data: {
                     email: "dummy@bakayaro.in",
                     phoneNumber: "1231231231",
-                    organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                    organizationId: organization[0].id,
                     userId: "",
                     accessContextId: "",
                     roleId: "",
+					provider: "Provider Name test1",
+					providerAccountId: "Provider Account Id test1"
                 },
             },
             accessContext: {
@@ -1160,7 +1165,7 @@ describe("Account", () => {
         expect(createAccount.email).toBe("dummy@bakayaro.in")
         expect(createAccount.phoneNumber).toBe("1231231231")
         expect(createAccount.organizationId).toBe(
-            "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+            organization[0].id
         )
         let updateAccount = await services.updateOneAccount({
             account: {
@@ -1175,7 +1180,7 @@ describe("Account", () => {
         expect(updateAccount.email).toBe("updatedDummy@baka.com")
         expect(updateAccount.phoneNumber).toBe("1231231231")
         expect(updateAccount.organizationId).toBe(
-            "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+            organization[0].id
         )
         let readAccount = await services.readOneAccount({
             account: {
@@ -1187,7 +1192,7 @@ describe("Account", () => {
         expect(readAccount?.email).toBe("updatedDummy@baka.com")
         expect(readAccount?.phoneNumber).toBe("1231231231")
         expect(readAccount?.organizationId).toBe(
-            "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+            organization[0].id
         )
         let deleteAccount = await services.deleteOneAccount({
             account: {
@@ -1215,20 +1220,23 @@ describe("Account", () => {
         expect(deleteAccount.email).toBe("updatedDummy@baka.com")
         expect(deleteAccount.phoneNumber).toBe("1231231231")
         expect(deleteAccount.organizationId).toBe(
-            "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+            organization[0].id
         )
     }, 60000)
     test("CRUD Many Account", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createMany = [
             {
                 account: {
                     data: {
                         email: "dummy@bakayaro.in",
                         phoneNumber: "1231231231",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                         userId: "",
                         accessContextId: "",
                         roleId: "",
+						provider: "Provider Name test1",
+					providerAccountId: "Provider Account Id test1"
                     },
                 },
                 accessContext: {
@@ -1263,10 +1271,12 @@ describe("Account", () => {
                     data: {
                         email: "dummy@bakayaro.in",
                         phoneNumber: "1231231232",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                         userId: "",
                         accessContextId: "",
                         roleId: "",
+						provider: "Provider Name test2",
+					providerAccountId: "Provider Account Id test2"
                     },
                 },
                 accessContext: {
@@ -1301,10 +1311,12 @@ describe("Account", () => {
                     data: {
                         email: "dummy@bakayaro.in",
                         phoneNumber: "1231231233",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                         userId: "",
                         accessContextId: "",
                         roleId: "",
+						provider: "Provider Name test3",
+					providerAccountId: "Provider Account Id test3"
                     },
                 },
                 accessContext: {
@@ -1341,7 +1353,7 @@ describe("Account", () => {
         for (let account of accounts) {
             expect(account.email).toBe("dummy@bakayaro.in")
             expect(account.organizationId).toBe(
-                "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                organization[0].id
             )
             deleteMany.push({
                 account: {
@@ -1396,7 +1408,7 @@ describe("Account", () => {
         for (let account of accounts) {
             expect(account.email).toBe("updatedDummy@baka.com")
             expect(account.organizationId).toBe(
-                "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                organization[0].id
             )
         }
         accounts = await services.deleteManyAccount(deleteMany)
@@ -1405,7 +1417,7 @@ describe("Account", () => {
             expect(accounts[index].email).toBe("updatedDummy@baka.com")
             expect(accounts[index].phoneNumber).toBe(createMany[index].account.data.phoneNumber)
             expect(accounts[index].organizationId).toBe(
-                "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                organization[0].id
             )
         }
     }, 60000)
@@ -1413,6 +1425,7 @@ describe("Account", () => {
 
 describe("Organization", () => {
     test("CRUD Organization", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createOrganization = await services.createOneOrganization({
             organization: {
                 data: {
@@ -1432,10 +1445,12 @@ describe("Organization", () => {
                 data: {
                     email: "dummy@bakayaro.in",
                     phoneNumber: "1231231231",
-                    organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                    organizationId: organization[0].id,
                     userId: "",
                     accessContextId: "",
                     roleId: "",
+					provider: "Provider Name test1",
+					providerAccountId: "Provider Account Id test1"
                 },
             },
             accessContext: {
@@ -1522,6 +1537,7 @@ describe("Organization", () => {
         expect(deleteOrganization.name).toBe("UpdatedBaka123")
     }, 60000)
     test("CRUD Many Organization", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createMany = [
             {
                 organization: {
@@ -1542,10 +1558,12 @@ describe("Organization", () => {
                     data: {
                         email: "dummy@bakayaro.in",
                         phoneNumber: "1231231231",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                         userId: "",
                         accessContextId: "",
                         roleId: "",
+						provider: "Provider Name test1",
+					providerAccountId: "Provider Account Id test1"
                     },
                 },
                 accessContext: {
@@ -1594,10 +1612,12 @@ describe("Organization", () => {
                     data: {
                         email: "dummy@bakayaro.in",
                         phoneNumber: "1231231231",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                         userId: "",
                         accessContextId: "",
                         roleId: "",
+						provider: "Provider Name test3",
+					providerAccountId: "Provider Account Id test2"
                     },
                 },
                 accessContext: {
@@ -1646,10 +1666,12 @@ describe("Organization", () => {
                     data: {
                         email: "dummy@bakayaro.in",
                         phoneNumber: "1231231231",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                         userId: "",
                         accessContextId: "",
                         roleId: "",
+						provider: "Provider Name test3",
+					providerAccountId: "Provider Account Id test3"
                     },
                 },
                 accessContext: {
@@ -1698,10 +1720,12 @@ describe("Organization", () => {
                     data: {
                         email: "dummy@bakayaro.in",
                         phoneNumber: "1231231231",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                         userId: "",
                         accessContextId: "",
                         roleId: "",
+						provider: "Provider Name test4",
+					providerAccountId: "Provider Account Id test4"
                     },
                 },
                 accessContext: {
@@ -1750,10 +1774,12 @@ describe("Organization", () => {
                     data: {
                         email: "dummy@bakayaro.in",
                         phoneNumber: "1231231231",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                         userId: "",
                         accessContextId: "",
                         roleId: "",
+						provider: "Provider Name test5",
+					providerAccountId: "Provider Account Id test5"
                     },
                 },
                 accessContext: {
@@ -1846,13 +1872,16 @@ describe("Organization", () => {
 
 describe("Scene", () => {
     test("CRUD Scene", async () => {
+		let operatingUnit = await services.readManyOperatingUnit({operatingUnit:{}})
+		let project = await services.readManyProject({project:{}})
+		let segment = await services.readManySegment({segment:{}})
         let createScene = await services.createOneScene({
             scene: {
                 data: {
                     name: "BakaScene",
-                    segmentId: "3c0146d0-4468-4503-9d28-4043d9b10307",
-                    operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
-                    projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                    segmentId: segment[0].id,
+                    operatingUnitId: operatingUnit[0].id,
+                    projectId: project[0].id,
                 },
             },
         })
@@ -1860,10 +1889,10 @@ describe("Scene", () => {
         expect(
             createScene.name === "BakaScene" &&
                 createScene.segmentId ===
-                    "3c0146d0-4468-4503-9d28-4043d9b10307" &&
+                    segment[0].id &&
                 createScene.operatingUnitId ===
-                    "871cc820-6093-4959-868d-92903c465b93" &&
-                createScene.projectId === "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                    operatingUnit[0].id &&
+                createScene.projectId === project[0].id
         ).toBe(true)
         let updateScene = await services.updateOneScene({
             scene: {
@@ -1885,13 +1914,13 @@ describe("Scene", () => {
         })
         expect(readScene?.name).toBe("Scene Name")
         expect(readScene?.segmentId).toBe(
-            "3c0146d0-4468-4503-9d28-4043d9b10307"
+            segment[0].id
         )
         expect(readScene?.operatingUnitId).toBe(
-            "871cc820-6093-4959-868d-92903c465b93"
+            operatingUnit[0].id
         )
         expect(readScene?.projectId).toBe(
-            "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+            project[0].id
         )
         let deleteScene = await services.deleteOneScene({
             scene: {
@@ -1902,24 +1931,27 @@ describe("Scene", () => {
         })
         expect(deleteScene?.name).toBe("Scene Name")
         expect(deleteScene?.segmentId).toBe(
-            "3c0146d0-4468-4503-9d28-4043d9b10307"
+            segment[0].id
         )
         expect(deleteScene?.operatingUnitId).toBe(
-            "871cc820-6093-4959-868d-92903c465b93"
+            operatingUnit[0].id
         )
         expect(deleteScene?.projectId).toBe(
-            "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+            project[0].id
         )
     }, 60000)
     test("CRUD Many Scene", async () => {
+		let project = await services.readManyProject({project:{}})
+		let operatingUnit = await services.readManyOperatingUnit({operatingUnit:{}})
+		let segment = await services.readManySegment({segment:{}})
         let createMany = [
             {
                 scene: {
                     data: {
                         name: "BakaScene1",
-                        segmentId: "3c0146d0-4468-4503-9d28-4043d9b10307",
-                        operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        segmentId: segment[0].id,
+                        operatingUnitId: operatingUnit[0].id,
+                        projectId: project[0].id,
                     },
                 },
             },
@@ -1927,9 +1959,9 @@ describe("Scene", () => {
                 scene: {
                     data: {
                         name: "BakaScene2",
-                        segmentId: "3c0146d0-4468-4503-9d28-4043d9b10307",
-                        operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        segmentId: segment[0].id,
+                        operatingUnitId: operatingUnit[0].id,
+                        projectId: project[0].id,
                     },
                 },
             },
@@ -1937,9 +1969,9 @@ describe("Scene", () => {
                 scene: {
                     data: {
                         name: "BakaScene3",
-                        segmentId: "3c0146d0-4468-4503-9d28-4043d9b10307",
-                        operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        segmentId: segment[0].id,
+                        operatingUnitId: operatingUnit[0].id,
+                        projectId: project[0].id,
                     },
                 },
             },
@@ -2002,12 +2034,14 @@ describe("Scene", () => {
 
 describe("Routine", () => {
     test("CRUD Routine", async () => {
+		let scene = await services.readManyScene({scene:{}})
+		let schedule = await services.readManySchedule({schedule:{}})
         let createRoutine = await services.createOneRoutine({
             routine: {
                 data: {
                     name: "BakaRoutine",
-                    sceneId: "9bec1c82-1c09-4c4b-acba-7cdff1a1a220",
-                    scheduleId: "1010e051-fa74-40e9-99fd-89753a5fb5b6",
+                    sceneId: scene[0].id,
+                    scheduleId: schedule[0].id,
                 },
             },
         })
@@ -2015,9 +2049,9 @@ describe("Routine", () => {
         expect(
             createRoutine.name === "BakaRoutine" &&
                 createRoutine.sceneId ===
-                    "9bec1c82-1c09-4c4b-acba-7cdff1a1a220" &&
+                    scene[0].id &&
                 createRoutine.scheduleId ===
-                    "1010e051-fa74-40e9-99fd-89753a5fb5b6"
+                    schedule[0].id
         ).toBe(true)
         let updateRoutine = await services.updateOneRoutine({
             routine: {
@@ -2049,20 +2083,22 @@ describe("Routine", () => {
         expect(
             deleteRoutine.name === "Name Updated" &&
                 deleteRoutine.sceneId ===
-                    "9bec1c82-1c09-4c4b-acba-7cdff1a1a220" &&
+                    scene[0].id &&
                 deleteRoutine.scheduleId ===
-                    "1010e051-fa74-40e9-99fd-89753a5fb5b6" &&
+                    schedule[0].id &&
                 deleteRoutine !== null
         ).toBe(true)
     }, 60000)
     test("CRUD Many Routine", async () => {
+		let scene = await services.readManyScene({scene:{}})
+		let schedule = await services.readManySchedule({schedule:{}})
         let createMany = [
             {
                 routine: {
                     data: {
                         name: "BakaRoutine1",
-                        sceneId: "9bec1c82-1c09-4c4b-acba-7cdff1a1a220",
-                        scheduleId: "1010e051-fa74-40e9-99fd-89753a5fb5b6",
+                        sceneId: scene[0].id,
+                        scheduleId: schedule[0].id,
                     },
                 },
             },
@@ -2070,8 +2106,8 @@ describe("Routine", () => {
                 routine: {
                     data: {
                         name: "BakaRoutine2",
-                        sceneId: "9bec1c82-1c09-4c4b-acba-7cdff1a1a220",
-                        scheduleId: "1010e051-fa74-40e9-99fd-89753a5fb5b6",
+                        sceneId: scene[0].id,
+                        scheduleId: schedule[0].id,
                     },
                 },
             },
@@ -2079,8 +2115,8 @@ describe("Routine", () => {
                 routine: {
                     data: {
                         name: "BakaRoutine3",
-                        sceneId: "9bec1c82-1c09-4c4b-acba-7cdff1a1a220",
-                        scheduleId: "1010e051-fa74-40e9-99fd-89753a5fb5b6",
+                        sceneId: scene[0].id,
+                        scheduleId: schedule[0].id,
                     },
                 },
             },
@@ -2142,17 +2178,18 @@ describe("Routine", () => {
 
 describe("Trigger", () => {
     test("CRUD Trigger", async () => {
+		let event = await services.readManyEvent({event:{}})
         let createTrigger = await services.createOneTrigger({
             trigger: {
                 data: {
                     name: "BakaTrigger",
-                    eventId: "62c53807-b13b-4051-ae21-0f9033bb8d24",
+                    eventId: event[0].id,
                 },
             },
         })
         expect(
             createTrigger.name === "BakaTrigger" &&
-                createTrigger.eventId === "62c53807-b13b-4051-ae21-0f9033bb8d24"
+                createTrigger.eventId === event[0].id
         ).toBe(true)
         let updateTrigger = await services.updateOneTrigger({
             trigger: {
@@ -2166,7 +2203,7 @@ describe("Trigger", () => {
         })
         expect(
             updateTrigger.name === "BakaTriggerUpdated" &&
-                updateTrigger.eventId === "62c53807-b13b-4051-ae21-0f9033bb8d24"
+                updateTrigger.eventId === event[0].id
         ).toBe(true)
         let readTrigger = await services.readOneTrigger({
             trigger: {
@@ -2177,7 +2214,7 @@ describe("Trigger", () => {
         })
         expect(
             readTrigger?.name === "BakaTriggerUpdated" &&
-                readTrigger.eventId === "62c53807-b13b-4051-ae21-0f9033bb8d24"
+                readTrigger.eventId === event[0].id
         ).toBe(true)
         let deleteTrigger = await services.deleteOneTrigger({
             trigger: {
@@ -2189,17 +2226,18 @@ describe("Trigger", () => {
         expect(
             deleteTrigger.name === "BakaTriggerUpdated" &&
                 deleteTrigger.eventId ===
-                    "62c53807-b13b-4051-ae21-0f9033bb8d24" &&
+                    event[0].id &&
                 deleteTrigger !== null
         ).toBe(true)
     }, 60000)
     test("CRUD Many Trigger", async () => {
+		let event = await services.readManyEvent({event:{}})
         let createMany = [
             {
                 trigger: {
                     data: {
                         name: "BakaTrigger",
-                        eventId: "62c53807-b13b-4051-ae21-0f9033bb8d24",
+                        eventId: event[0].id,
                     },
                 },
             },
@@ -2207,7 +2245,7 @@ describe("Trigger", () => {
                 trigger: {
                     data: {
                         name: "BakaTrigger",
-                        eventId: "62c53807-b13b-4051-ae21-0f9033bb8d24",
+                        eventId: event[0].id,
                     },
                 },
             },
@@ -2215,7 +2253,7 @@ describe("Trigger", () => {
                 trigger: {
                     data: {
                         name: "BakaTrigger",
-                        eventId: "62c53807-b13b-4051-ae21-0f9033bb8d24",
+                        eventId: event[0].id,
                     },
                 },
             },
@@ -2266,7 +2304,7 @@ describe("Trigger", () => {
         for (let trigger of triggers) {
             expect(
                 trigger?.name === "BakaTriggerUpdated" &&
-                    trigger.eventId === "62c53807-b13b-4051-ae21-0f9033bb8d24"
+                    trigger.eventId === event[0].id
             ).toBe(true)
         }
         triggers = await services.deleteManyTrigger(deleteMany)
@@ -2275,7 +2313,7 @@ describe("Trigger", () => {
             expect(
                 trigger.name === "BakaTriggerUpdated" &&
                     trigger.eventId ===
-                        "62c53807-b13b-4051-ae21-0f9033bb8d24" &&
+                        event[0].id &&
                     trigger !== null
             ).toBe(true)
         }
@@ -2447,15 +2485,16 @@ describe("ActionSequence", () => {
 
 describe("Schedule", () => {
     test("CRUD Schedule", async () => {
+		let cycle = await services.readManyCycle({cycle:{}})
         let createSchedule = await services.createOneSchedule({
             schedule: {
                 data: {
-                    cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
+                    cycleId: cycle[0].id,
                 },
             },
         })
         expect(
-            createSchedule.cycleId === "f0afeece-d95e-4a1e-8089-947239ddca42"
+            createSchedule.cycleId === cycle[0].id
         ).toBe(true)
         let updateSchedule = await services.updateOneSchedule({
             schedule: {
@@ -2466,7 +2505,7 @@ describe("Schedule", () => {
             },
         })
         expect(
-            updateSchedule.cycleId === "f0afeece-d95e-4a1e-8089-947239ddca42"
+            updateSchedule.cycleId === cycle[0].id
         ).toBe(true)
         let readSchedule = await services.readOneSchedule({
             schedule: {
@@ -2476,7 +2515,7 @@ describe("Schedule", () => {
             },
         })
         expect(
-            readSchedule?.cycleId === "f0afeece-d95e-4a1e-8089-947239ddca42"
+            readSchedule?.cycleId === cycle[0].id
         ).toBe(true)
         let deleteSchedule = await services.deleteOneSchedule({
             schedule: {
@@ -2486,30 +2525,31 @@ describe("Schedule", () => {
             },
         })
         expect(
-            deleteSchedule.cycleId === "f0afeece-d95e-4a1e-8089-947239ddca42" &&
+            deleteSchedule.cycleId === cycle[0].id &&
                 deleteSchedule !== null
         ).toBe(true)
     }, 60000)
     test("CRUD Many Schedule", async () => {
+		let cycle = await services.readManyCycle({cycle:{}})
         let createMany = [
             {
                 schedule: {
                     data: {
-                        cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
+                        cycleId: cycle[0].id,
                     },
                 },
             },
             {
                 schedule: {
                     data: {
-                        cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
+                        cycleId: cycle[0].id,
                     },
                 },
             },
             {
                 schedule: {
                     data: {
-                        cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
+                        cycleId: cycle[0].id,
                     },
                 },
             },
@@ -2533,7 +2573,7 @@ describe("Schedule", () => {
         let updateMany = {
             schedule: {
                 where: {
-                    cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
+                    cycleId: cycle[0].id,
                 },
                 data: {},
             },
@@ -2548,7 +2588,7 @@ describe("Schedule", () => {
         let readMany = {
             schedule: {
                 where: {
-                    cycleId: "f0afeece-d95e-4a1e-8089-947239ddca42",
+                    cycleId: cycle[0].id,
                 },
             },
         }
@@ -2556,14 +2596,14 @@ describe("Schedule", () => {
         expect(schedules.length > 0).toBe(true)
         for (let schedule of schedules) {
             expect(
-                schedule?.cycleId === "f0afeece-d95e-4a1e-8089-947239ddca42"
+                schedule?.cycleId === cycle[0].id
             ).toBe(true)
         }
         schedules = await services.deleteManySchedule(deleteMany)
         expect(schedules.length > 0).toBe(true)
         for (let schedule of schedules) {
             expect(
-                schedule.cycleId === "f0afeece-d95e-4a1e-8089-947239ddca42" &&
+                schedule.cycleId === cycle[0].id &&
                     schedule !== null
             ).toBe(true)
         }
@@ -2572,6 +2612,7 @@ describe("Schedule", () => {
 
 describe("AutomationLog", () => {
     test("CRUD AutomationLog", async () => {
+		let trigger = await services.readManyTrigger({trigger:{}})
         let createAutomationLog = await services.createOneAutomationLog({
             automationLog: {
                 data: {
@@ -2589,12 +2630,12 @@ describe("AutomationLog", () => {
                     id: createAutomationLog.id,
                 },
                 data: {
-                    triggerId: "eda8098c-e0b3-408c-82e1-86ba06a64232",
+                    triggerId: trigger[0].id,
                 },
             },
         })
         expect(updateAutomationLog.triggerId).toBe(
-            "eda8098c-e0b3-408c-82e1-86ba06a64232"
+            trigger[0].id
         )
         let readAutomationLog = await services.readOneAutomationLog({
             automationLog: {
@@ -2604,7 +2645,7 @@ describe("AutomationLog", () => {
             },
         })
         expect(readAutomationLog?.triggerId).toBe(
-            "eda8098c-e0b3-408c-82e1-86ba06a64232"
+            trigger[0].id
         )
         let deleteAutomationLog = await services.deleteOneAutomationLog({
             automationLog: {
@@ -2618,10 +2659,11 @@ describe("AutomationLog", () => {
                 "[object Date]"
         ).toBe(true)
         expect(deleteAutomationLog.triggerId).toBe(
-            "eda8098c-e0b3-408c-82e1-86ba06a64232"
+            trigger[0].id
         )
     }, 60000)
     test("CRUD Many AutomationLog", async () => {
+		let trigger = await services.readManyTrigger({trigger:{}})
         let createMany = [
             {
                 automationLog: {
@@ -2666,7 +2708,7 @@ describe("AutomationLog", () => {
             automationLog: {
                 where: {},
                 data: {
-                    triggerId: "eda8098c-e0b3-408c-82e1-86ba06a64232",
+                    triggerId: trigger[0].id,
                 },
             },
         }
@@ -2681,21 +2723,21 @@ describe("AutomationLog", () => {
         ).toBe(true)
         let readMany = {
             automationLog: {
-                where: { triggerId: "eda8098c-e0b3-408c-82e1-86ba06a64232" },
+                where: { triggerId: trigger[0].id },
             },
         }
         automationLogs = await services.readManyAutomationLog(readMany)
         expect(automationLogs.length > 0).toBe(true)
         for (let automationLog of automationLogs) {
             expect(automationLog.triggerId).toBe(
-                "eda8098c-e0b3-408c-82e1-86ba06a64232"
+                trigger[0].id
             )
         }
         automationLogs = await services.deleteManyAutomationLog(deleteMany)
         expect(automationLogs.length > 0).toBe(true)
         for (let automationLog of automationLogs) {
             expect(automationLog.triggerId).toBe(
-                "eda8098c-e0b3-408c-82e1-86ba06a64232"
+                trigger[0].id
             )
         }
     }, 60000)
@@ -2703,11 +2745,13 @@ describe("AutomationLog", () => {
 
 describe("Event", () => {
     test("CRUD Event", async () => {
+		let eventType = await services.readManyEventType({eventType:{}})
+		let actionSequence = await services.readManyActionSequence({actionSequence:{}})
         let createEvent = await services.createOneEvent({
             event: {
                 data: {
-                    eventTypeId: "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80",
-                    actionSequenceId: "94cee3f9-3599-41c9-b792-68adf2956532",
+                    eventTypeId: eventType[0].id,
+                    actionSequenceId: actionSequence[0].id,
                     device: "BakaDevice",
                 },
             },
@@ -2720,9 +2764,9 @@ describe("Event", () => {
         expect(
             createEvent.device === "BakaDevice" &&
                 createEvent.eventTypeId ===
-                    "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80" &&
+                    eventType[0].id &&
                 createEvent.actionSequenceId ===
-                    "94cee3f9-3599-41c9-b792-68adf2956532"
+                    actionSequence[0].id
         ).toBe(true)
         let updateEvent = await services.updateOneEvent({
             event: {
@@ -2737,9 +2781,9 @@ describe("Event", () => {
         expect(
             updateEvent.device === "BakaDeviceUpdated" &&
                 createEvent.eventTypeId ===
-                    "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80" &&
+                    eventType[0].id &&
                 createEvent.actionSequenceId ===
-                    "94cee3f9-3599-41c9-b792-68adf2956532"
+                    actionSequence[0].id
         ).toBe(true)
         let readEvent = await services.readOneEvent({
             event: {
@@ -2751,9 +2795,9 @@ describe("Event", () => {
         expect(
             readEvent?.device === "BakaDeviceUpdated" &&
                 createEvent.eventTypeId ===
-                    "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80" &&
+                    eventType[0].id &&
                 createEvent.actionSequenceId ===
-                    "94cee3f9-3599-41c9-b792-68adf2956532"
+                    actionSequence[0].id
         ).toBe(true)
         let deleteEvent = await services.deleteOneEvent({
             event: {
@@ -2765,20 +2809,22 @@ describe("Event", () => {
         expect(
             deleteEvent.device === "BakaDeviceUpdated" &&
                 createEvent.eventTypeId ===
-                    "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80" &&
+                    eventType[0].id &&
                 createEvent.actionSequenceId ===
-                    "94cee3f9-3599-41c9-b792-68adf2956532"
+                    actionSequence[0].id
         ).toBe(true)
         expect(deleteEvent !== null).toBe(true)
     }, 60000)
     test("CRUD Many Event", async () => {
+		let eventType = await services.readManyEventType({eventType:{}})
+		let actionSequence = await services.readManyActionSequence({actionSequence:{}})
         let createMany = [
             {
                 event: {
                     data: {
-                        eventTypeId: "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80",
+                        eventTypeId: eventType[0].id,
                         actionSequenceId:
-                            "94cee3f9-3599-41c9-b792-68adf2956532",
+                            actionSequence[0].id,
                         device: "BakaDevice",
                     },
                 },
@@ -2791,9 +2837,9 @@ describe("Event", () => {
             {
                 event: {
                     data: {
-                        eventTypeId: "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80",
+                        eventTypeId: eventType[0].id,
                         actionSequenceId:
-                            "94cee3f9-3599-41c9-b792-68adf2956532",
+                            actionSequence[0].id,
                         device: "BakaDevice",
                     },
                 },
@@ -2806,9 +2852,9 @@ describe("Event", () => {
             {
                 event: {
                     data: {
-                        eventTypeId: "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80",
+                        eventTypeId: eventType[0].id,
                         actionSequenceId:
-                            "94cee3f9-3599-41c9-b792-68adf2956532",
+                            actionSequence[0].id,
                         device: "BakaDevice",
                     },
                 },
@@ -2868,10 +2914,10 @@ describe("Event", () => {
         for (let event of events) {
             expect(event.device).toBe("BakaDeviceUpdated")
             expect(event.eventTypeId).toBe(
-                "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80"
+                eventType[0].id
             )
             expect(event.actionSequenceId).toBe(
-                "94cee3f9-3599-41c9-b792-68adf2956532"
+                actionSequence[0].id
             )
         }
         events = await services.deleteManyEvent(deleteMany)
@@ -2880,9 +2926,9 @@ describe("Event", () => {
             expect(
                 event.device === "BakaDeviceUpdated" &&
                     event.eventTypeId ===
-                        "cbcf16a2-2867-4f18-a83e-5f19aa5e4c80" &&
+                        eventType[0].id &&
                     event.actionSequenceId ===
-                        "94cee3f9-3599-41c9-b792-68adf2956532"
+                        actionSequence[0].id
             ).toBe(true)
             expect(event !== null).toBe(true)
         }
@@ -3023,11 +3069,12 @@ describe("Condition", () => {
 
 describe("Project", () => {
     test("CRUD Project", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createProject = await services.createOneProject({
             project: {
                 data: {
                     name: "BakaProject",
-                    organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                    organizationId: organization[0].id,
                 },
             },
         })
@@ -3035,7 +3082,7 @@ describe("Project", () => {
         expect(
             createProject.name === "BakaProject" &&
                 createProject.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
         ).toBe(true)
         let updateProject = await services.updateOneProject({
             project: {
@@ -3050,7 +3097,7 @@ describe("Project", () => {
         expect(
             updateProject.name === "BakaProjectUpdated" &&
                 updateProject.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
         ).toBe(true)
         let readProject = await services.readOneProject({
             project: {
@@ -3062,7 +3109,7 @@ describe("Project", () => {
         expect(
             readProject?.name === "BakaProjectUpdated" &&
                 readProject?.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
         ).toBe(true)
         let deleteProject = await services.deleteOneProject({
             project: {
@@ -3086,16 +3133,17 @@ describe("Project", () => {
                 },
             },
         })
-        expect(deleteProject.organizationId).toBe("88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24")
+        expect(deleteProject.organizationId).toBe(organization[0].id)
         expect(deleteProject !== null).toBe(true)
     }, 60000)
     test("CRUD Many Project", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createMany = [
             {
                 project: {
                     data: {
                         name: "BakaProject1",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                     },
                 },
             },
@@ -3103,7 +3151,7 @@ describe("Project", () => {
                 project: {
                     data: {
                         name: "BakaProject2",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                     },
                 },
             },
@@ -3111,7 +3159,7 @@ describe("Project", () => {
                 project: {
                     data: {
                         name: "BakaProject3",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                     },
                 },
             },
@@ -3164,7 +3212,7 @@ describe("Project", () => {
             expect(
                 project.name === "BakaProjectUpdated" &&
                     project.organizationId ===
-                        "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                        organization[0].id
             ).toBe(true)
         }
         projects = await services.deleteManyProject(deleteMany)
@@ -3172,7 +3220,7 @@ describe("Project", () => {
         for (let project of projects) {
             expect(
                 project.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
             ).toBe(true)
         }
     }, 60000)
@@ -3180,18 +3228,19 @@ describe("Project", () => {
 
 describe("ProjectType", () => {
     test("CRUD ProjectType", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createProjectType = await services.createOneProjectType({
             projectType: {
                 data: {
                     name: "BakaProjectType",
-                    organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                    organizationId: organization[0].id,
                 },
             },
         })
         expect(
             createProjectType.name === "BakaProjectType" &&
                 createProjectType.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
         ).toBe(true)
         let updateProjectType = await services.updateOneProjectType({
             projectType: {
@@ -3206,7 +3255,7 @@ describe("ProjectType", () => {
         expect(
             updateProjectType.name === "BakaProjectTypeUpdated" &&
                 updateProjectType.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
         ).toBe(true)
         let readProjectType = await services.readOneProjectType({
             projectType: {
@@ -3218,7 +3267,7 @@ describe("ProjectType", () => {
         expect(
             readProjectType?.name === "BakaProjectTypeUpdated" &&
                 readProjectType?.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
         ).toBe(true)
         let deleteProjectType = await services.deleteOneProjectType({
             projectType: {
@@ -3234,16 +3283,17 @@ describe("ProjectType", () => {
             },
         })
         expect(deleteProjectType.name).toBe("BakaProjectTypeUpdated")
-		expect(deleteProjectType.organizationId).toBe("88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24")
+		expect(deleteProjectType.organizationId).toBe(organization[0].id)
         expect(deleteProjectType !== null).toBe(true)
     }, 60000)
     test("CRUD Many ProjectType", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createMany = [
             {
                 projectType: {
                     data: {
                         name: "BakaProjectType1",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                     },
                 },
             },
@@ -3251,7 +3301,7 @@ describe("ProjectType", () => {
                 projectType: {
                     data: {
                         name: "BakaProjectType2",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                     },
                 },
             },
@@ -3259,7 +3309,7 @@ describe("ProjectType", () => {
                 projectType: {
                     data: {
                         name: "BakaProjectType3",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                     },
                 },
             },
@@ -3315,13 +3365,13 @@ describe("ProjectType", () => {
             expect(
                 projectType.name === "BakaProjectTypeUpdated" &&
                     projectType.organizationId ===
-                        "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                        organization[0].id
             ).toBe(true)
         }
         projectTypes = await services.deleteManyProjectType(deleteMany)
         expect(projectTypes.length > 0).toBe(true)
         for (let projectType of projectTypes) {
-			expect(projectType.organizationId).toBe("88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24")
+			expect(projectType.organizationId).toBe(organization[0].id)
             expect(projectType !== null).toBe(true)
         }
     }, 60000)
@@ -3329,11 +3379,12 @@ describe("ProjectType", () => {
 
 describe("OperatingUnit", () => {
     test("CRUD OperatingUnit", async () => {
+		let project = await services.readManyProject({project:{}})
         let createOperatingUnit = await services.createOneOperatingUnit({
             operatingUnit: {
                 data: {
                     name: "BakaOperatingUnit",
-                    projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                    projectId: project[0].id,
                 },
             },
         })
@@ -3341,7 +3392,7 @@ describe("OperatingUnit", () => {
         expect(
             createOperatingUnit.name === "BakaOperatingUnit" &&
                 createOperatingUnit.projectId ===
-                    "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                    project[0].id
         ).toBe(true)
         let updateOperatingUnit = await services.updateOneOperatingUnit({
             operatingUnit: {
@@ -3356,7 +3407,7 @@ describe("OperatingUnit", () => {
         expect(
             updateOperatingUnit.name === "BakaOperatingUnitUpdated" &&
                 updateOperatingUnit.projectId ===
-                    "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                    project[0].id
         ).toBe(true)
         let readOperatingUnit = await services.readOneOperatingUnit({
             operatingUnit: {
@@ -3368,7 +3419,7 @@ describe("OperatingUnit", () => {
         expect(
             readOperatingUnit?.name === "BakaOperatingUnitUpdated" &&
                 readOperatingUnit?.projectId ===
-                    "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                    project[0].id
         ).toBe(true)
         let deleteOperatingUnit = await services.deleteOneOperatingUnit({
             operatingUnit: {
@@ -3391,12 +3442,13 @@ describe("OperatingUnit", () => {
         expect(deleteOperatingUnit !== null).toBe(true)
     }, 60000)
     test("CRUD Many OperatingUnit", async () => {
+		let project = await services.readManyProject({project:{}})
         let createMany = [
             {
                 operatingUnit: {
                     data: {
                         name: "BakaOperatingUnit1",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        projectId: project[0].id,
                     },
                 },
             },
@@ -3404,7 +3456,7 @@ describe("OperatingUnit", () => {
                 operatingUnit: {
                     data: {
                         name: "BakaOperatingUnit2",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        projectId: project[0].id,
                     },
                 },
             },
@@ -3412,7 +3464,7 @@ describe("OperatingUnit", () => {
                 operatingUnit: {
                     data: {
                         name: "BakaOperatingUnit3",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        projectId: project[0].id,
                     },
                 },
             },
@@ -3468,14 +3520,14 @@ describe("OperatingUnit", () => {
             expect(
                 operatingUnit.name === "BakaOperatingUnitUpdatedMany" &&
                     operatingUnit.projectId ===
-                        "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                        project[0].id
             ).toBe(true)
         }
         operatingUnits = await services.deleteManyOperatingUnit(deleteMany)
         expect(operatingUnits.length > 0).toBe(true)
         for (let operatingUnit of operatingUnits) {
             expect(operatingUnit.projectId).toBe(
-                "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                project[0].id
             )
             expect(operatingUnit !== null).toBe(true)
         }
@@ -3484,12 +3536,13 @@ describe("OperatingUnit", () => {
 
 describe("OperatingUnitType", () => {
     test("CRUD OperatingUnitType", async () => {
+		let project = await services.readManyProject({project:{}})
         let createOperatingUnitType = await services.createOneOperatingUnitType(
             {
                 operatingUnitType: {
                     data: {
                         name: "BakaOperatingUnit",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        projectId: project[0].id,
                     },
                 },
             }
@@ -3497,7 +3550,7 @@ describe("OperatingUnitType", () => {
         expect(
             createOperatingUnitType.name === "BakaOperatingUnit" &&
                 createOperatingUnitType.projectId ===
-                    "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                    project[0].id
         ).toBe(true)
         let updateOperatingUnitType = await services.updateOneOperatingUnitType(
             {
@@ -3514,7 +3567,7 @@ describe("OperatingUnitType", () => {
         expect(
             updateOperatingUnitType.name === "BakaOperatingUnitUpdated" &&
                 updateOperatingUnitType.projectId ===
-                    "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                    project[0].id
         ).toBe(true)
         let readOperatingUnitType = await services.readOneOperatingUnitType({
             operatingUnitType: {
@@ -3526,7 +3579,7 @@ describe("OperatingUnitType", () => {
         expect(
             readOperatingUnitType?.name === "BakaOperatingUnitUpdated" &&
                 readOperatingUnitType?.projectId ===
-                    "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                    project[0].id
         ).toBe(true)
         let deleteOperatingUnitType = await services.deleteOneOperatingUnitType(
             {
@@ -3548,12 +3601,13 @@ describe("OperatingUnitType", () => {
         expect(deleteOperatingUnitType !== null).toBe(true)
     }, 60000)
     test("CRUD Many OperatingUnitType", async () => {
+		let project = await services.readManyProject({project:{}})
         let createMany = [
             {
                 operatingUnitType: {
                     data: {
                         name: "BakaOperatingUnit1",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        projectId: project[0].id,
                     },
                 },
             },
@@ -3561,7 +3615,7 @@ describe("OperatingUnitType", () => {
                 operatingUnitType: {
                     data: {
                         name: "BakaOperatingUnit2",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        projectId: project[0].id,
                     },
                 },
             },
@@ -3569,7 +3623,7 @@ describe("OperatingUnitType", () => {
                 operatingUnitType: {
                     data: {
                         name: "BakaOperatingUnit3",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        projectId: project[0].id,
                     },
                 },
             },
@@ -3627,7 +3681,7 @@ describe("OperatingUnitType", () => {
             expect(
                 operatingUnitType.name === "BakaOperatingUnitUpdated" &&
                     operatingUnitType.projectId ===
-                        "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                        project[0].id
             ).toBe(true)
         }
         operatingUnitTypes = await services.deleteManyOperatingUnitType(
@@ -3636,7 +3690,7 @@ describe("OperatingUnitType", () => {
         expect(operatingUnitTypes.length > 0).toBe(true)
         for (let operatingUnitType of operatingUnitTypes) {
             expect(operatingUnitType.projectId).toBe(
-                "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                project[0].id
             )
         }
     }, 60000)
@@ -3644,21 +3698,23 @@ describe("OperatingUnitType", () => {
 
 describe("Segment", () => {
     test("CRUD Segment", async () => {
+		let operatingUnit = await services.readManyOperatingUnit({operatingUnit:{}})
+		let project = await services.readManyProject({project:{}})
         let createSegment = await services.createOneSegment({
             segment: {
                 data: {
                     name: "BakaSegment",
-                    operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
-                    projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                    operatingUnitId: operatingUnit[0].id,
+                    projectId: project[0].id,
                 },
             },
         })
         expect(
             createSegment.name === "BakaSegment" &&
                 createSegment.operatingUnitId ===
-                    "871cc820-6093-4959-868d-92903c465b93" &&
+                    operatingUnit[0].id &&
                 createSegment.projectId ===
-                    "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                    project[0].id
         ).toBe(true)
         let updateSegment = await services.updateOneSegment({
             segment: {
@@ -3673,9 +3729,9 @@ describe("Segment", () => {
         expect(
             updateSegment.name === "BakaSegmentUpdated" &&
                 updateSegment.operatingUnitId ===
-                    "871cc820-6093-4959-868d-92903c465b93" &&
+                    operatingUnit[0].id &&
                 updateSegment.projectId ===
-                    "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                    project[0].id
         ).toBe(true)
         let readSegment = await services.readOneSegment({
             segment: {
@@ -3687,9 +3743,9 @@ describe("Segment", () => {
         expect(
             readSegment?.name === "BakaSegmentUpdated" &&
                 readSegment?.operatingUnitId ===
-                    "871cc820-6093-4959-868d-92903c465b93" &&
+                    operatingUnit[0].id &&
                 readSegment?.projectId ===
-                    "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                    project[0].id
         ).toBe(true)
         let deleteSegment = await services.deleteOneSegment({
             segment: {
@@ -3708,20 +3764,22 @@ describe("Segment", () => {
         expect(
             deleteSegment.name === "BakaSegmentUpdated" &&
                 deleteSegment.operatingUnitId ===
-                    "871cc820-6093-4959-868d-92903c465b93" &&
+                    operatingUnit[0].id &&
                 deleteSegment.projectId ===
-                    "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                    project[0].id
         ).toBe(true)
         expect(deleteSegment !== null).toBe(true)
     }, 60000)
     test("CRUD Many Segment", async () => {
+		let project = await services.readManyProject({project:{}})
+		let operatingUnit = await services.readManyOperatingUnit({operatingUnit:{}})
         let createMany = [
             {
                 segment: {
                     data: {
                         name: "BakaSegment0",
-                        operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        operatingUnitId: operatingUnit[0].id,
+                        projectId: project[0].id,
                     },
                 },
             },
@@ -3729,8 +3787,8 @@ describe("Segment", () => {
                 segment: {
                     data: {
                         name: "BakaSegment2",
-                        operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        operatingUnitId: operatingUnit[0].id,
+                        projectId: project[0].id,
                     },
                 },
             },
@@ -3738,8 +3796,8 @@ describe("Segment", () => {
                 segment: {
                     data: {
                         name: "BakaSegment3",
-                        operatingUnitId: "871cc820-6093-4959-868d-92903c465b93",
-                        projectId: "bb48c787-f860-4d07-b9e3-394252cd0b7a",
+                        operatingUnitId: operatingUnit[0].id,
+                        projectId: project[0].id,
                     },
                 },
             },
@@ -3793,8 +3851,8 @@ describe("Segment", () => {
             expect(
                 segment.name === "BakaSegment1" &&
                     segment.operatingUnitId ===
-                        "871cc820-6093-4959-868d-92903c465b93" &&
-                    segment.projectId === "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                        operatingUnit[0].id &&
+                    segment.projectId === project[0].id
             ).toBe(true)
         }
         segments = await services.deleteManySegment(deleteMany)
@@ -3805,8 +3863,8 @@ describe("Segment", () => {
             expect(
                 segment.name === "BakaSegment" + i &&
                     segment.operatingUnitId ===
-                        "871cc820-6093-4959-868d-92903c465b93" &&
-                    segment.projectId === "bb48c787-f860-4d07-b9e3-394252cd0b7a"
+                        operatingUnit[0].id &&
+                    segment.projectId === project[0].id
             ).toBe(true)
             expect(segment !== null).toBe(true)
         }
@@ -3966,18 +4024,19 @@ describe("Document", () => {
 
 describe("Vendor", () => {
     test("CRUD Vendor", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createVendor = await services.createOneVendor({
             vendor: {
                 data: {
                     name: "BakaVendor",
-                    organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                    organizationId: organization[0].id,
                 },
             },
         })
         expect(
             createVendor.name === "BakaVendor" &&
                 createVendor.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
         ).toBe(true)
         let updateVendor = await services.updateOneVendor({
             vendor: {
@@ -3992,7 +4051,7 @@ describe("Vendor", () => {
         expect(
             updateVendor.name === "BakaVendorUpdated" &&
                 updateVendor.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
         ).toBe(true)
         let readVendor = await services.readOneVendor({
             vendor: {
@@ -4004,7 +4063,7 @@ describe("Vendor", () => {
         expect(
             readVendor?.name === "BakaVendorUpdated" &&
                 readVendor?.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
         ).toBe(true)
         let deleteVendor = await services.deleteOneVendor({
             vendor: {
@@ -4023,12 +4082,13 @@ describe("Vendor", () => {
         expect(deleteVendor !== null).toBe(true)
     }, 60000)
     test("CRUD Many Vendor", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createMany = [
             {
                 vendor: {
                     data: {
                         name: "BakaVendor1",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                     },
                 },
             },
@@ -4036,7 +4096,7 @@ describe("Vendor", () => {
                 vendor: {
                     data: {
                         name: "BakaVendor2",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                     },
                 },
             },
@@ -4044,7 +4104,7 @@ describe("Vendor", () => {
                 vendor: {
                     data: {
                         name: "BakaVendor3",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                     },
                 },
             },
@@ -4097,14 +4157,14 @@ describe("Vendor", () => {
             expect(
                 vendor.name === "BakaVendorUpdated" &&
                     vendor.organizationId ===
-                        "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                        organization[0].id
             ).toBe(true)
         }
         vendors = await services.deleteManyVendor(deleteMany)
         expect(vendors.length > 0).toBe(true)
         for (let vendor of vendors) {
             expect(
-                vendor.organizationId === "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                vendor.organizationId === organization[0].id
             ).toBe(true)
         }
     }, 60000)
@@ -4112,18 +4172,19 @@ describe("Vendor", () => {
 
 describe("VendorType", () => {
     test("CRUD VendorType", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createVendorType = await services.createOneVendorType({
             vendorType: {
                 data: {
                     name: "BakaVendorType",
-                    organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                    organizationId: organization[0].id,
                 },
             },
         })
         expect(
             createVendorType.name === "BakaVendorType" &&
                 createVendorType.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
         ).toBe(true)
         let updateVendorType = await services.updateOneVendorType({
             vendorType: {
@@ -4138,7 +4199,7 @@ describe("VendorType", () => {
         expect(
             updateVendorType.name === "BakaVendorTypeUpdated" &&
                 updateVendorType.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
         ).toBe(true)
         let readVendorType = await services.readOneVendorType({
             vendorType: {
@@ -4150,7 +4211,7 @@ describe("VendorType", () => {
         expect(
             readVendorType?.name === "BakaVendorTypeUpdated" &&
                 readVendorType?.organizationId ===
-                    "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                    organization[0].id
         ).toBe(true)
         let deleteVendorType = await services.deleteOneVendorType({
             vendorType: {
@@ -4168,12 +4229,13 @@ describe("VendorType", () => {
         expect(deleteVendorType !== null).toBe(true)
     }, 60000)
     test("CRUD Many VendorType", async () => {
+		let organization = await services.readManyOrganization({organization:{}})
         let createMany = [
             {
                 vendorType: {
                     data: {
                         name: "BakaVendorType1",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                     },
                 },
             },
@@ -4181,7 +4243,7 @@ describe("VendorType", () => {
                 vendorType: {
                     data: {
                         name: "BakaVendorType2",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                     },
                 },
             },
@@ -4189,7 +4251,7 @@ describe("VendorType", () => {
                 vendorType: {
                     data: {
                         name: "BakaVendorType3",
-                        organizationId: "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24",
+                        organizationId: organization[0].id,
                     },
                 },
             },
@@ -4245,14 +4307,14 @@ describe("VendorType", () => {
             expect(
                 vendorType.name === "BakaVendorTypeUpdated" &&
                     vendorType.organizationId ===
-                        "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                        organization[0].id
             ).toBe(true)
         }
         vendorTypes = await services.deleteManyVendorType(deleteMany)
         expect(vendorTypes.length > 0).toBe(true)
         for (let vendorType of vendorTypes) {
             expect(vendorType.organizationId).toBe(
-                "88071a9c-1e90-48d8-b3bd-bcf7bd7f2e24"
+                organization[0].id
             )
         }
     }, 60000)

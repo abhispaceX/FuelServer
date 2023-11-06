@@ -118,6 +118,8 @@ import {
 	createThingGroup,
 	createThingType,
 	registerCertificate,
+	updateThing,
+	updateThingGroup,
 } from "../mqtt/ctr-iot-thing";
 import { createOneConnectionPolicy, updateOneConnectionPolicy } from "../../data/services/srvc-connectionPolicy";
 import express, { NextFunction, Request, Response } from "express";
@@ -125,6 +127,7 @@ import express, { NextFunction, Request, Response } from "express";
 import { getThingShadow } from "../mqtt/ctr-iot-shadow";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { Configuration } from '../../data/prisma/generated/mongoClient/index';
 
 export async function ctrlCreateAction(data: CreateOneAction): Promise<Object> {
 	try {
@@ -268,7 +271,7 @@ export async function ctrlDeleteManyCommunicationPolicy(data: DeleteOneCommunica
 
 export async function ctrlUpdateCommunicationPolicy(data: UpdateOneCommunicationPolicy) {
 	try {
-		if(data.bootMessage || data.statusValidateMessage || data.terminateMessage){
+		if((data.bootMessage || data.statusValidateMessage || data.terminateMessage) && (!data.bootMessage?.where || !data.statusValidateMessage?.where || !data.terminateMessage?.where)){
 			let messagingPolicy = await mongo.communicationPolicy.findUnique({
 				where: {
 					id: data.communicationPolicy.where.id,
@@ -279,13 +282,13 @@ export async function ctrlUpdateCommunicationPolicy(data: UpdateOneCommunication
 					TerminateMessage: true
 				}
 			});
-			if (data.bootMessage && messagingPolicy?.BootMessage.length !== 0) {
+			if (data.bootMessage && !data.bootMessage.where && messagingPolicy?.BootMessage.length !== 0) {
 				throw "BootMessage already exist in CommunicationPolicy " + data.communicationPolicy.where.id
 			}
-			if (data.statusValidateMessage && messagingPolicy?.StatusValidateMessage.length !==  0){
+			if (data.statusValidateMessage && !data.statusValidateMessage.where && messagingPolicy?.StatusValidateMessage.length !==  0){
 				throw "StatusValidateMessage already exist in CommunicationPolicy " + data.communicationPolicy.where.id
 			}
-			if (data.terminateMessage && messagingPolicy?.TerminateMessage.length !== 0) {
+			if (data.terminateMessage && !data.terminateMessage.where && messagingPolicy?.TerminateMessage.length !== 0) {
 				throw "TerminateMessage already exist in CommunicationPolicy " + data.communicationPolicy.where.id
 			}
 		}
@@ -406,7 +409,33 @@ export async function ctrlDeleteManyDevice(data: DeleteOneDevice[]) {
 
 export async function ctrlUpdateDevice(data: UpdateOneDevice) {
 	try {
-		let device: any = await updateOneDevice(data);
+		if((data.connectionPolicy || data.pricingPolicy) && (!data.connectionPolicy?.where || !data.pricingPolicy?.where)){
+			let initialDevice = await mongo.device.findUnique({
+				where: {
+					id: data.device.where.id,
+				},
+				select: {
+					ConnectionPolicy: true,
+					PricingPolicy: true,
+				}
+			});
+			if (data.connectionPolicy && !data.connectionPolicy.where && initialDevice?.ConnectionPolicy?.id !== undefined) {
+				throw "ConnectionPolicy already exist in Device " + data.device.where.id
+			}
+			if (data.pricingPolicy && !data.pricingPolicy.where && initialDevice?.PricingPolicy?.id !==  undefined){
+				throw "PricingPolicy already exist in Device " + data.device.where.id
+			}
+		}
+		let device = await updateOneDevice(data);
+		let item = await mongo.item.findUnique({ where: { id: device.itemId }, include: { ItemType: true } });
+		if(device?.deviceName){
+			if(item?.ItemType?.name && item?.ItemType?.vendorId){
+				let thing = await updateThing({ thingName: device?.deviceName, thingTypeName: `${item?.ItemType?.name}-${item?.ItemType?.vendorId}` });
+			}
+			else {
+				let thing = await updateThing({ thingName: device?.deviceName});
+			}
+		}
 		serverLogger.info("Device Updated Successfully: " + device.id);
 		return device;
 	} catch (err) {
@@ -519,7 +548,31 @@ export async function ctrlDeleteManyItem(data: DeleteOneItem[]) {
 
 export async function ctrlUpdateItem(data: UpdateOneItem) {
 	try {
-		let item: any = await updateOneItem(data);
+		if(data.image && !data.image?.where){
+			let initialItem = await mongo.item.findUnique({
+				where: {
+					id: data.item.where.id,
+				},
+				select: {
+					image: true,
+				}
+			});
+			if (initialItem?.image !== null) {
+				throw "Image already exist in Item " + data.item.where.id
+			}
+		}
+		let item = await updateOneItem(data);
+		if(item.name && item.vendor){
+			if(!item.description){
+				item.description = ""
+			}
+			let itemThingGroup = await updateThingGroup({
+				thingGroupName: `item-${item.name}-${item.vendor}`,
+				thingGroupProperties: {
+					thingGroupDescription: item.description,
+				}
+			});
+		}
 		serverLogger.info("Item Updated Successfully: " + item.id);
 		return item;
 	} catch (err) {
@@ -565,7 +618,6 @@ export async function ctrlCreateItemType(data: CreateOneItemType): Promise<Objec
 		});
 		const keys: any = Object.keys(attributes);
 		const first3Keys = keys.slice(0, 3);
-	  
 		const reducedAttr: any = {};
 		for (const key of first3Keys) {
 			reducedAttr[key] = attributes[key];

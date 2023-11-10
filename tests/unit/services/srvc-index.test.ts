@@ -1453,26 +1453,6 @@ describe("Organization", () => {
 					providerAccountId: "Provider Account Id test1"
                 },
             },
-            accessContext: {
-                data: {},
-            },
-            address: {
-                data: {
-                    zip: 123123,
-                },
-            },
-            applicationAccessContext: {
-                data: {},
-            },
-            applicationRoleContext: {
-                data: {},
-            },
-            location: {
-                data: {},
-            },
-            role: {
-                where: {},
-            },
             user: {
                 data: {
                     firstName: "Dummy",

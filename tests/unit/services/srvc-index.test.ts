@@ -648,6 +648,9 @@ describe("ApplicationAccessContext", () => {
                         accessToken: "accessToken",
                     },
                 },
+                accessContext: {
+                    data: {}
+                }
             })
         expect(createApplicationAccessContext.accessToken).toBe("accessToken")
         let updateApplicationAccessContext =
@@ -1563,9 +1566,6 @@ describe("Organization", () => {
                 location: {
                     data: {},
                 },
-                role: {
-                    where: {},
-                },
                 user: {
                     data: {
                         firstName: "Dummy",
@@ -1616,9 +1616,6 @@ describe("Organization", () => {
                 },
                 location: {
                     data: {},
-                },
-                role: {
-                    where: {},
                 },
                 user: {
                     data: {
@@ -1671,9 +1668,6 @@ describe("Organization", () => {
                 location: {
                     data: {},
                 },
-                role: {
-                    where: {},
-                },
                 user: {
                     data: {
                         firstName: "Dummy",
@@ -1725,9 +1719,6 @@ describe("Organization", () => {
                 location: {
                     data: {},
                 },
-                role: {
-                    where: {},
-                },
                 user: {
                     data: {
                         firstName: "Dummy",
@@ -1778,9 +1769,6 @@ describe("Organization", () => {
                 },
                 location: {
                     data: {},
-                },
-                role: {
-                    where: {},
                 },
                 user: {
                     data: {

@@ -203,10 +203,10 @@ describe("Role", () => {
                     createdAt: true,
                     updatedAt: true,
                     AccessContext: true,
-                    PSMApplicationRoleContext: true,
-                    LHTApplicationRoleContext: true,
-                    HLOApplicationRoleContext: true,
-                    FUSApplicationRoleContext: true,
+                    PSMApplicationRoleContexts: true,
+                    LHTApplicationRoleContexts: true,
+                    HLOApplicationRoleContexts: true,
+                    FUSApplicationRoleContexts: true,
                     Organization: true,
                 },
             },
@@ -526,10 +526,10 @@ describe("Address", () => {
                     isDeleted: true,
                     createdAt: true,
                     updatedAt: true,
-                    User: true,
-                    Project: true,
-                    OperatingUnit: true,
-                    Location: true,
+                    Users: true,
+                    Projects: true,
+                    OperatingUnits: true,
+                    Locations: true,
                 },
             },
         })
@@ -839,7 +839,7 @@ describe("ApplicationRoleContext", () => {
                         lhtRoleContextId: true,
                         hloRoleContextId: true,
                         fusRoleContextId: true,
-                        Account: true,
+                        Accounts: true,
                         createdAt: true,
                         updatedAt: true,
                     },
@@ -981,7 +981,7 @@ describe("User", () => {
                 },
                 select: {
                     id: true,
-                    silhouetteId: true,
+                    Silhouette: true,
                     firstName: true,
                     lastName: true,
                     dob: true,
@@ -991,9 +991,9 @@ describe("User", () => {
                     isDeleted: true,
                     createdAt: true,
                     Account: true,
-                    Ticket: true,
-                    ServiceReport: true,
-                    ServiceLog: true,
+                    Tickets: true,
+                    ServiceReports: true,
+                    ServiceLogs: true,
                 },
             },
         })
@@ -1208,7 +1208,7 @@ describe("Account", () => {
                     passwordHash: true,
                     salt: true,
                     phoneNumber: true,
-                    device: true,
+                    Devices: true,
 					organizationId: true,
                     isDeleted: true,
                     createdAt: true,
@@ -1216,7 +1216,7 @@ describe("Account", () => {
                     User: true,
                     AccessContext: true,
                     Role: true,
-                    Project: true,
+                    Projects: true,
                 },
             },
         })
@@ -1438,8 +1438,8 @@ describe("Organization", () => {
                     id: true,
                     name: true,
                     serviceType: true,
-                    asset: true,
-                    item: true,
+                    Devices: true,
+                    Items: true,
                     isDeleted: true,
                     createdAt: true,
                 },
@@ -1476,8 +1476,8 @@ describe("Organization", () => {
                     id: true,
                     name: true,
                     serviceType: true,
-                    asset: true,
-                    item: true,
+                    Devices: true,
+                    Items: true,
                     isDeleted: true,
                     createdAt: true,
                 },
@@ -1493,8 +1493,8 @@ describe("Organization", () => {
                     id: true,
                     name: true,
                     serviceType: true,
-                    asset: true,
-                    item: true,
+                    Devices: true,
+                    Items: true,
                     isDeleted: true,
                     createdAt: true,
                 },
@@ -1510,8 +1510,8 @@ describe("Organization", () => {
                     id: true,
                     name: true,
                     serviceType: true,
-                    asset: true,
-                    item: true,
+                    Devices: true,
+                    Items: true,
                     isDeleted: true,
                     createdAt: true,
                 },
@@ -2293,14 +2293,14 @@ describe("ActionSequence", () => {
         let createActionSequence = await services.createOneActionSequence({
             actionSequence: {
                 data: {
-                    action: "BakaAction",
+                    Action: "BakaAction",
                     order: 12,
                     time: new Date(),
                 },
             },
         })
         expect(
-            createActionSequence.action === "BakaAction" &&
+            createActionSequence.Action === "BakaAction" &&
                 createActionSequence.order === 12
         ).toBe(true)
         let updateActionSequence = await services.updateOneActionSequence({
@@ -2314,7 +2314,7 @@ describe("ActionSequence", () => {
             },
         })
         expect(
-            updateActionSequence.action === "BakaAction" &&
+            updateActionSequence.Action === "BakaAction" &&
                 updateActionSequence.order === 11
         ).toBe(true)
         let readActionSequence = await services.readOneActionSequence({
@@ -2325,7 +2325,7 @@ describe("ActionSequence", () => {
             },
         })
         expect(
-            readActionSequence?.action === "BakaAction" &&
+            readActionSequence?.Action === "BakaAction" &&
                 readActionSequence?.order === 11
         ).toBe(true)
         let deleteActionSequence = await services.deleteOneActionSequence({
@@ -2336,7 +2336,7 @@ describe("ActionSequence", () => {
             },
         })
         expect(
-            deleteActionSequence.action === "BakaAction" &&
+            deleteActionSequence.Action === "BakaAction" &&
                 deleteActionSequence.order === 11 &&
                 deleteActionSequence !== null
         ).toBe(true)
@@ -2346,14 +2346,14 @@ describe("ActionSequence", () => {
             {
                 actionSequence: {
                     data: {
-                        action: "BakaAction1",
+                        Action: "BakaAction1",
                         order: 12,
                         time: new Date(),
                     },
                 },
                 select: {
                     id: true,
-                    action: true,
+                    Action: true,
                     time: true,
                     order: true,
                     createdAt: true,
@@ -2362,14 +2362,14 @@ describe("ActionSequence", () => {
             {
                 actionSequence: {
                     data: {
-                        action: "BakaAction2",
+                        Action: "BakaAction2",
                         order: 12,
                         time: new Date(),
                     },
                 },
                 select: {
                     id: true,
-                    action: true,
+                    Action: true,
                     time: true,
                     order: true,
                     createdAt: true,
@@ -2378,14 +2378,14 @@ describe("ActionSequence", () => {
             {
                 actionSequence: {
                     data: {
-                        action: "BakaAction3",
+                        Action: "BakaAction3",
                         order: 12,
                         time: new Date(),
                     },
                 },
                 select: {
                     id: true,
-                    action: true,
+                    Action: true,
                     time: true,
                     order: true,
                     createdAt: true,
@@ -2400,7 +2400,7 @@ describe("ActionSequence", () => {
         for (let index in actionSequences) {
             expect(
                 actionSequences[index].action ===
-                    createMany[index].actionSequence.data.action &&
+                    createMany[index].actionSequence.data.Action &&
                     actionSequences[index].order ===
                         createMany[index].actionSequence.data.order &&
                     actionSequences[index].time.getTime() ===
@@ -2720,17 +2720,17 @@ describe("Event", () => {
                 data: {
                     eventTypeId: eventType[0].id,
                     actionSequenceId: actionSequence[0].id,
-                    device: "BakaDevice",
+                    Device: "BakaDevice",
                 },
             },
             condition: {
                 data: {
-                    parameter: "BakaParameter",
+                    Parameter: "BakaParameter",
                 },
             },
         })
         expect(
-            createEvent.device === "BakaDevice" &&
+            createEvent.Device === "BakaDevice" &&
                 createEvent.eventTypeId ===
                     eventType[0].id &&
                 createEvent.actionSequenceId ===
@@ -2742,12 +2742,12 @@ describe("Event", () => {
                     id: createEvent.id,
                 },
                 data: {
-                    device: "BakaDeviceUpdated",
+                    Device: "BakaDeviceUpdated",
                 },
             },
         })
         expect(
-            updateEvent.device === "BakaDeviceUpdated" &&
+            updateEvent.Device === "BakaDeviceUpdated" &&
                 createEvent.eventTypeId ===
                     eventType[0].id &&
                 createEvent.actionSequenceId ===
@@ -2761,7 +2761,7 @@ describe("Event", () => {
             },
         })
         expect(
-            readEvent?.device === "BakaDeviceUpdated" &&
+            readEvent?.Device === "BakaDeviceUpdated" &&
                 createEvent.eventTypeId ===
                     eventType[0].id &&
                 createEvent.actionSequenceId ===
@@ -2775,7 +2775,7 @@ describe("Event", () => {
             },
         })
         expect(
-            deleteEvent.device === "BakaDeviceUpdated" &&
+            deleteEvent.Device === "BakaDeviceUpdated" &&
                 createEvent.eventTypeId ===
                     eventType[0].id &&
                 createEvent.actionSequenceId ===
@@ -2793,12 +2793,12 @@ describe("Event", () => {
                         eventTypeId: eventType[0].id,
                         actionSequenceId:
                             actionSequence[0].id,
-                        device: "BakaDevice",
+                            Device: "BakaDevice",
                     },
                 },
                 condition: {
                     data: {
-                        parameter: "BakaParameter",
+                        Parameter: "BakaParameter",
                     },
                 },
             },
@@ -2808,12 +2808,12 @@ describe("Event", () => {
                         eventTypeId: eventType[0].id,
                         actionSequenceId:
                             actionSequence[0].id,
-                        device: "BakaDevice",
+                            Device: "BakaDevice",
                     },
                 },
                 condition: {
                     data: {
-                        parameter: "BakaParameter",
+                        Parameter: "BakaParameter",
                     },
                 },
             },
@@ -2823,12 +2823,12 @@ describe("Event", () => {
                         eventTypeId: eventType[0].id,
                         actionSequenceId:
                             actionSequence[0].id,
-                        device: "BakaDevice",
+                            Device: "BakaDevice",
                     },
                 },
                 condition: {
                     data: {
-                        parameter: "BakaParameter",
+                        Parameter: "BakaParameter",
                     },
                 },
             },
@@ -2842,7 +2842,7 @@ describe("Event", () => {
                     createMany[index].event.data.eventTypeId &&
                     events[index].actionSequenceId ===
                         createMany[index].event.data.actionSequenceId &&
-                    events[index].device === createMany[index].event.data.device
+                    events[index].device === createMany[index].event.data.Device
             ).toBe(true)
 
             deleteMany.push({
@@ -2856,10 +2856,10 @@ describe("Event", () => {
         let updateMany = {
             event: {
                 where: {
-                    device: "BakaDevice",
+                    Device: "BakaDevice",
                 },
                 data: {
-                    device: "BakaDeviceUpdated",
+                    Device: "BakaDeviceUpdated",
                 },
             },
         }
@@ -2873,7 +2873,7 @@ describe("Event", () => {
         let readMany = {
             event: {
                 where: {
-                    device: "BakaDeviceUpdated",
+                    Device: "BakaDeviceUpdated",
                 },
             },
         }
@@ -2908,11 +2908,11 @@ describe("Condition", () => {
         let createCondition = await services.createOneCondition({
             condition: {
                 data: {
-                    parameter: "BakaParameter",
+                    Parameter: "BakaParameter",
                 },
             },
         })
-        expect(createCondition.parameter === "BakaParameter").toBe(true)
+        expect(createCondition.Parameter === "BakaParameter").toBe(true)
         let updateCondition = await services.updateOneCondition({
             condition: {
                 where: {
@@ -2924,7 +2924,7 @@ describe("Condition", () => {
                 },
             },
         })
-        expect(updateCondition.parameter).toBe("BakaParameter")
+        expect(updateCondition.Parameter).toBe("BakaParameter")
         expect(updateCondition.rangeMax).toBe(60.5)
         expect(updateCondition.rangeMin).toBe(0)
         let readCondition = await services.readOneCondition({
@@ -2934,7 +2934,7 @@ describe("Condition", () => {
                 },
             },
         })
-        expect(readCondition?.parameter).toBe("BakaParameter")
+        expect(readCondition?.Parameter).toBe("BakaParameter")
         expect(readCondition?.rangeMax).toBe(60.5)
         expect(readCondition?.rangeMin).toBe(0)
         let deleteCondition = await services.deleteOneCondition({
@@ -2944,7 +2944,7 @@ describe("Condition", () => {
                 },
             },
         })
-        expect(deleteCondition.parameter).toBe("BakaParameter")
+        expect(deleteCondition.Parameter).toBe("BakaParameter")
         expect(deleteCondition.rangeMax).toBe(60.5)
         expect(deleteCondition.rangeMin).toBe(0)
         expect(deleteCondition !== null).toBe(true)
@@ -2954,21 +2954,21 @@ describe("Condition", () => {
             {
                 condition: {
                     data: {
-                        parameter: "BakaParameter",
+                        Parameter: "BakaParameter",
                     },
                 },
             },
             {
                 condition: {
                     data: {
-                        parameter: "BakaParameter",
+                        Parameter: "BakaParameter",
                     },
                 },
             },
             {
                 condition: {
                     data: {
-                        parameter: "BakaParameter",
+                        Parameter: "BakaParameter",
                     },
                 },
             },
@@ -2979,7 +2979,7 @@ describe("Condition", () => {
         for (let index in conditions) {
             expect(
                 conditions[index].parameter ===
-                    createMany[index].condition.data.parameter
+                    createMany[index].condition.data.Parameter
             ).toBe(true)
 
             deleteMany.push({
@@ -2993,7 +2993,7 @@ describe("Condition", () => {
         let updateMany = {
             condition: {
                 where: {
-                    parameter: "BakaParameter",
+                    Parameter: "BakaParameter",
                 },
                 data: {
                     rangeMax: 60.5,
@@ -3013,7 +3013,7 @@ describe("Condition", () => {
         let readMany = {
             condition: {
                 where: {
-                    parameter: "BakaParameter",
+                    Parameter: "BakaParameter",
                 },
             },
         }
@@ -3089,7 +3089,7 @@ describe("Project", () => {
                     name: true,
                     description: true,
                     status: true,
-                    assets: true,
+                    Devices: true,
                     accessCategory: true,
                     installationDate: true,
                     serviceReport: true,
@@ -3400,7 +3400,7 @@ describe("OperatingUnit", () => {
                 select: {
                     id: true,
                     name: true,
-                    assets: true,
+                    Devices: true,
                     isDeleted: true,
                     createdAt: true,
                 },

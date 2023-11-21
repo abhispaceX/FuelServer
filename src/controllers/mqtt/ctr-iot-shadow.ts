@@ -1,9 +1,54 @@
-import { GetRetainedMessageCommand, GetThingShadowCommand, IoTDataPlaneClient, PublishCommand } from "@aws-sdk/client-iot-data-plane";
+import { GetRetainedMessageCommand, GetThingShadowCommand, IoTDataPlaneClient, PublishCommand, UpdateThingShadowCommand } from "@aws-sdk/client-iot-data-plane";
 import { Request, Response } from "express";
 
 import AWS from "aws-sdk";
 import { listThingsInThingGroup } from "./ctr-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+
+interface UpdateThingShadowPayload {
+	state: {
+		desired?: {
+			[key: string]: any
+		},
+		reported?: {
+			[key: string]: any
+		}
+	}
+}
+
+/**
+ * Update the shadow document for a given AWS IoT thing.
+ *
+ * @param {string} thingName - The name of the IoT thing whose shadow you want to fetch.
+ * @returns {Promise<Record<string, any> | null>} - Returns the shadow document as a JavaScript object, or null if not found.
+ */
+export const updateThingShadow = async (thingName: string, payload: UpdateThingShadowPayload): Promise<Record<string, any> | null> => {
+	const iotDataPlaneClient = new IoTDataPlaneClient({region: "ap-south-1"}); // replace 'your-region' with your AWS region
+
+	let payloadString = JSON.stringify(payload)
+
+	const command = new UpdateThingShadowCommand({
+		thingName: thingName,
+		payload: payloadString,
+	});
+
+	try {
+		const { payload } = await iotDataPlaneClient.send(command);
+
+		if (payload) {
+			// The payload is a DataView. Convert it to a string and then parse it as JSON.
+			const shadowDocument = JSON.parse(new TextDecoder().decode(payload));
+			serverLogger.info(`Successfully updated shadow for thing: ${thingName}`);
+			return shadowDocument;
+		} else {
+			serverLogger.warn(`Shadow document for thing '${thingName}' not updated or undefined.`);
+			return null;
+		}
+	} catch (error) {
+		serverLogger.error(`Error updating shadow for thing '${thingName}'`);
+		throw error;
+	}
+};
 
 /**
  * Fetch the shadow document for a given AWS IoT thing.
@@ -12,7 +57,7 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
  * @returns {Promise<Record<string, any> | null>} - Returns the shadow document as a JavaScript object, or null if not found.
  */
 export const getThingShadow = async (thingName: string): Promise<Record<string, any> | null> => {
-	const iotDataPlaneClient = new IoTDataPlaneClient({}); // replace 'your-region' with your AWS region
+	const iotDataPlaneClient = new IoTDataPlaneClient({region: "ap-south-1"}); // replace 'your-region' with your AWS region
 
 	const command = new GetThingShadowCommand({
 		thingName: thingName,
@@ -43,7 +88,7 @@ export const getThingShadow = async (thingName: string): Promise<Record<string, 
  * @returns {Promise<Object | null>} - Returns the retained message as a string, or null if not found.
  */
 export const getRetainedMessage = async (topic: string): Promise<Object | null> => {
-	const iotDataPlaneClient = new IoTDataPlaneClient({});
+	const iotDataPlaneClient = new IoTDataPlaneClient({region: "ap-south-1"});
 
 	const command = new GetRetainedMessageCommand({ topic });
 
@@ -84,7 +129,7 @@ export const publishMessage = async (
 		messageExpiry?: number;
 	} = {}
 ): Promise<void> => {
-	const iotDataPlaneClient = new IoTDataPlaneClient({}); // Replace 'your-region' with your AWS region
+	const iotDataPlaneClient = new IoTDataPlaneClient({region: "ap-south-1"}); // Replace 'your-region' with your AWS region
 
 	const command = new PublishCommand({
 		topic,

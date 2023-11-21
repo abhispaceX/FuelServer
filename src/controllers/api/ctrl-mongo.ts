@@ -124,7 +124,7 @@ import {
 import { createOneConnectionPolicy, updateOneConnectionPolicy } from "../../data/services/srvc-connectionPolicy";
 import express, { NextFunction, Request, Response } from "express";
 
-import { getThingShadow } from "../mqtt/ctr-iot-shadow";
+import { getThingShadow, updateThingShadow } from "../mqtt/ctr-iot-shadow";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { Configuration } from '../../data/prisma/generated/mongoClient/index';
@@ -316,7 +316,15 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 		let item = await mongo.item.findFirst({ where: { id: device.itemId }, include: { ItemType: true } });
 		let thing = await createThing({ thingName: device.deviceName, thingTypeName: `${item?.ItemType?.name}-${item?.ItemType?.vendorId}` });
 		if (thing.thingName && item && item.ItemType) {
-			//let shadow = await getThingShadow(thing.thingName);
+			let payload = {
+				state: {
+					desired: {
+						"welcome": "aws-iot"
+					}
+				}
+			}
+			let createShadow = await updateThingShadow(thing.thingName, payload)
+			let shadow = await getThingShadow(thing.thingName);
 			let certificate = await createCertificate();
 			if (certificate && certificate.certificatePem) {
 				//let registerCert = await registerCertificate({ certificatePem: certificate.certificatePem, status: "ACTIVE" });
@@ -327,7 +335,7 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 							data: {
 								connectionString: "",
 								CommunicationPolicy: { connect: { id: device.communicationPolicyId } },
-								//shadowName: thing.thingName,
+								shadowName: thing.thingName,
 								Certificate: {
 									create: {
 										certificateARN: certificate.certificateArn,

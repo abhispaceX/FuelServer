@@ -52,7 +52,7 @@ export async function createThing(params: {
 	thingTypeName?: string;
 	attributes?: Record<string, string>;
 }): Promise<CreateThingResponse> {
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	try {
 		const { thingArn, thingName } = await iotClient.send(new CreateThingCommand(params));
@@ -82,7 +82,7 @@ export async function updateThing(params: {
 	expectedVersion?: number;
 	removeThingType?: boolean;
 }): Promise<void> {
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 	const _params = {
 		...params,
 		attributePayload: {
@@ -110,7 +110,7 @@ export async function updateThing(params: {
  */
 export async function deleteThing(params: { thingName: string; expectedVersion?: number }): Promise<void> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	try {
 		// Call the DeleteThing API
@@ -134,7 +134,7 @@ export async function deleteThing(params: { thingName: string; expectedVersion?:
  */
 export async function listThings(params: { nextToken?: string; maxResults?: number; thingTypeName?: string }): Promise<ListThingsResponse> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	try {
 		// Call the ListThings API
@@ -167,7 +167,7 @@ export async function createThingType(params: {
 	tags?: Array<{ Key: string; Value: string }>;
 	attributes?: Record<string, string>;
 }): Promise<CreateThingTypeResponse> {
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 	const _params = {
 		thingTypeName: params?.thingTypeName,
 		thingTypeProperties: {
@@ -202,7 +202,7 @@ export async function createThingType(params: {
  */
 export async function deleteThingType(thingTypeName: string): Promise<void> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	// Define the params variable
 	const params = {
@@ -231,7 +231,7 @@ export async function deleteThingType(thingTypeName: string): Promise<void> {
  */
 export async function listThingTypes(params: { nextToken?: string; maxResults?: number; thingTypeName?: string }): Promise<ListThingTypesResponse> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	try {
 		// Call the ListThingTypes API
@@ -266,7 +266,7 @@ export async function createThingGroup(params: {
 	tags?: Array<{ Key: string; Value: string }>;
 	attributes?: Record<string, string>;
 }): Promise<CreateThingGroupResponse> {
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 	const _params = {
 		thingGroupName: params?.thingGroupName,
 		parentGroupName: params?.parentGroupName,
@@ -317,7 +317,7 @@ export async function updateThingGroup(params: {
 	expectedVersion?: number;
 }): Promise<void> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	// Define the params variable using the function's options
 
@@ -347,7 +347,7 @@ export async function listThingGroups(params: {
 	parentGroup?: string;
 }): Promise<ListThingGroupsCommandOutput> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	try {
 		// Call the ListThingGroups API
@@ -376,7 +376,7 @@ export async function createDynamicThingGroup(params: {
 	description?: string;
 }): Promise<string> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	// Define the parameters for the CreateDynamicThingGroup API call
 	const _params = {
@@ -416,7 +416,7 @@ export async function updateDynamicThingGroup(params: {
 	description?: string;
 }): Promise<void> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	// Define the parameters for the UpdateDynamicThingGroup API call
 	const _params = {
@@ -448,7 +448,7 @@ export async function updateDynamicThingGroup(params: {
  */
 export async function deleteDynamicThingGroup(groupName: string, recursiveDelete = false): Promise<void> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	// Define the parameters for the DeleteThingGroup API call
 	const params = {
@@ -482,7 +482,7 @@ export const addThingToThingGroup = async (
 	thingGroupArn?: string,
 	overrideDynamicGroups?: boolean
 ): Promise<AddThingToThingGroupCommandOutput> => {
-	const client = new IoTClient({}); // Replace with your preferred AWS region
+	const client = new IoTClient({region: "ap-south-1"}); // Replace with your preferred AWS region
 
 	const params = {
 		thingName,
@@ -518,7 +518,7 @@ export const addThingToThingGroup = async (
  * }
  */
 export async function listThingsInThingGroup(thingGroupName: string): Promise<ListThingsInThingGroupCommandOutput> {
-	const iotClient = new IoTClient({});
+	const iotClient = new IoTClient({region: "ap-south-1"});
 
 	const command = new ListThingsInThingGroupCommand({
 		thingGroupName,
@@ -542,7 +542,7 @@ export async function listThingsInThingGroup(thingGroupName: string): Promise<Li
  * @throws {Error} Throws an error if the certificate and key creation fails.
  */
 export async function createCertificate(setActive: boolean = false): Promise<CreateKeysAndCertificateResponse> {
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 	const params = {
 		setAsActive: setActive,
 	};
@@ -572,7 +572,7 @@ export async function createCertificate(setActive: boolean = false): Promise<Cre
  */
 export async function deleteCertificate(certificateId: string, forceDelete = false): Promise<void> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	// Define the parameters for the DeleteCertificate API call
 	const params = {
@@ -606,7 +606,7 @@ export async function registerCertificate(params: {
 	status?: "ACTIVE" | "INACTIVE" | "REVOKED" | "PENDING_TRANSFER" | "REGISTER_INACTIVE" | "PENDING_ACTIVATION";
 }): Promise<RegisterCertificateResponse> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	try {
 		// Call the RegisterCertificate API
@@ -632,7 +632,7 @@ export async function registerCertificate(params: {
  */
 export async function listCertificates(pageSize: number = 50, marker?: string): Promise<ListCertificatesResponse> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	// Define the parameters for the ListCertificates API call
 	const params = {
@@ -667,7 +667,7 @@ export async function updateCertificate(params: {
 	newStatus: CertificateStatus | undefined;
 }): Promise<UpdateCertificateResponse> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	try {
 		// Call the UpdateCertificate API
@@ -692,7 +692,7 @@ export async function updateCertificate(params: {
  */
 export async function attachThingPrincipal(params: { thingName: string; principal: string }): Promise<void> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	try {
 		// Call the AttachThingPrincipal API

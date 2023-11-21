@@ -30,7 +30,7 @@ export const createIoTRuleWithHttpAction = async (params: {
 	roleArn: string
 }
 ): Promise<void> => {
-	const iotClient = new IoTClient({}); // Replace with your desired region
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Replace with your desired region
 	let action: Action[];
 	if (params.ruleType !== "url") {
 		action = [
@@ -87,7 +87,7 @@ export const createIoTRuleWithHttpAction = async (params: {
  * @returns {Promise<void>} - A Promise that resolves when the rule is successfully created.
  */
 export const shadowUpdateIoTRule = async (ruleName: string, thingName: string, httpEndpoint: string): Promise<void> => {
-	const iotClient = new IoTClient({}); // Replace with your region
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Replace with your region
 
 	const topicRulePayload: CreateTopicRuleCommandInput["topicRulePayload"] = {
 		sql: `SELECT * FROM '$aws/things/${thingName}/shadow/update/accepted'`,
@@ -121,7 +121,7 @@ export const shadowUpdateIoTRule = async (ruleName: string, thingName: string, h
  * @returns {Promise<void>}
  */
 export const updateIoTRule = async (ruleName: string, newSql: string, newActions: Action[]): Promise<void> => {
-	const iotClient = new IoTClient({}); // replace 'your-region' with your AWS region
+	const iotClient = new IoTClient({region: "ap-south-1"}); // replace 'your-region' with your AWS region
 
 	const params = {
 		ruleName,
@@ -150,7 +150,7 @@ export const updateIoTRule = async (ruleName: string, newSql: string, newActions
  * @returns {Promise<TopicRule>}
  */
 export const getIoTRule = async (ruleName: string): Promise<TopicRule | null> => {
-	const iotClient = new IoTClient({}); // replace 'your-region' with your AWS region
+	const iotClient = new IoTClient({region: "ap-south-1"}); // replace 'your-region' with your AWS region
 	const command = new GetTopicRuleCommand({ ruleName });
 
 	try {
@@ -176,7 +176,7 @@ export const getIoTRule = async (ruleName: string): Promise<TopicRule | null> =>
  * @returns {Promise<void>}
  */
 export const deleteIoTRule = async (ruleName: string): Promise<void> => {
-	const iotClient = new IoTClient({}); // replace 'your-region' with your AWS region
+	const iotClient = new IoTClient({region: "ap-south-1"}); // replace 'your-region' with your AWS region
 	const command = new DeleteTopicRuleCommand({ ruleName });
 
 	try {

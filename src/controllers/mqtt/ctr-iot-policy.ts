@@ -12,7 +12,7 @@ import { CreateThingGroupResponse, CreateThingResponse, CreateThingTypeResponse 
 import { UpdatePolicyResponse } from "aws-sdk/clients/organizations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-const iotClient = new IoTClient({});
+const iotClient = new IoTClient({region: "ap-south-1"});
 
 /**
  * Create a new IoT Policy.
@@ -24,7 +24,7 @@ const iotClient = new IoTClient({});
  */
 export async function createPolicy(params: { policyName: string; policyDocument: string }): Promise<CreatePolicyResponse> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	try {
 		// Call the CreatePolicy API
@@ -48,7 +48,7 @@ export async function createPolicy(params: { policyName: string; policyDocument:
  */
 export async function deletePolicy(policyName: string): Promise<void> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 
 	// Define parameters
 	const params = {
@@ -76,7 +76,7 @@ export async function deletePolicy(policyName: string): Promise<void> {
  */
 export async function updatePolicy(params: { policyName: string; newPolicyDocument: string }): Promise<Object> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({}); // Provide options as necessary
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
 	// Define parameters for creating a new policy version
 	const createParams = {
 		...params,
@@ -114,7 +114,7 @@ export async function updatePolicy(params: { policyName: string; newPolicyDocume
  * @throws {Error} Throws an error if attaching the policy fails.
  */
 export const attachPolicyToDevice = async (policyName: string, target: string): Promise<void> => {
-	const iotClient = new IoTClient({}); // Replace with your desired region
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Replace with your desired region
 
 	const attachPolicyParams = {
 		policyName,

@@ -123,11 +123,11 @@ import {
 } from "../mqtt/ctr-iot-thing";
 import { createOneConnectionPolicy, updateOneConnectionPolicy } from "../../data/services/srvc-connectionPolicy";
 import express, { NextFunction, Request, Response } from "express";
-
 import { getThingShadow, updateThingShadow } from "../mqtt/ctr-iot-shadow";
+
+import { Configuration } from '../../data/prisma/generated/mongoClient/index';
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { Configuration } from '../../data/prisma/generated/mongoClient/index';
 
 export async function ctrlCreateAction(data: CreateOneAction): Promise<Object> {
 	try {
@@ -314,7 +314,7 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 	try {
 		let device = await createOneDevice(data);
 		let item = await mongo.item.findFirst({ where: { id: device.itemId }, include: { ItemType: true } });
-		let thing = await createThing({ thingName: device.deviceName, thingTypeName: `${item?.ItemType?.name}-${item?.ItemType?.vendorId}` });
+		let thing = await createThing({ thingName: device.id, thingTypeName: `${item?.ItemType?.name}-${item?.ItemType?.vendorId}` });
 		if (thing.thingName && item && item.ItemType) {
 			let payload = {
 				state: {
@@ -323,11 +323,11 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 					}
 				}
 			}
-			let createShadow = await updateThingShadow(thing.thingName, payload)
-			let shadow = await getThingShadow(thing.thingName);
+			let shadow = await updateThingShadow(thing.thingName, payload)
 			let certificate = await createCertificate();
 			if (certificate && certificate.certificatePem) {
-				//let registerCert = await registerCertificate({ certificatePem: certificate.certificatePem, status: "ACTIVE" });
+
+				let registerCert = await registerCertificate({ certificatePem: certificate.certificatePem, status: "ACTIVE", caCertificatePem: process.env.CA_CERT });
 				if (certificate && certificate.certificateArn) {
 					let attachCert = await attachThingPrincipal({ thingName: thing.thingName, principal: certificate.certificateArn });
 					let communicationPolicy = await createOneConnectionPolicy({

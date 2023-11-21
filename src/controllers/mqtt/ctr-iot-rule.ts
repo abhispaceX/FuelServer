@@ -21,16 +21,15 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
  * @throws {Error} Throws an error if rule creation fails.
  */
 export const createIoTRuleWithHttpAction = async (params: {
-	ruleType: string,
-	ruleName: string,
-	sql: string,
-	url?: string,
-	description?: string,
-	targetTopic?: string,
-	roleArn: string
-}
-): Promise<void> => {
-	const iotClient = new IoTClient({region: "ap-south-1"}); // Replace with your desired region
+	ruleType: string;
+	ruleName: string;
+	sql: string;
+	url?: string;
+	description?: string;
+	targetTopic?: string;
+	roleArn: string;
+}): Promise<void> => {
+	const iotClient = new IoTClient({ region: "ap-south-1" }); // Replace with your desired region
 	let action: Action[];
 	if (params.ruleType !== "url") {
 		action = [
@@ -54,6 +53,12 @@ export const createIoTRuleWithHttpAction = async (params: {
 					//     service: "iotdata"
 					//   }
 					// }
+					headers: [
+						{
+							key: "Content-Type", // required
+							value: "application/json", // required
+						},
+					],
 				},
 			},
 		];
@@ -74,7 +79,7 @@ export const createIoTRuleWithHttpAction = async (params: {
 		serverLogger.info(`Successfully created rule ${params.ruleName}`);
 	} catch (error) {
 		serverLogger.error(`An error occurred while creating the rule`);
-		throw(error)
+		throw error;
 	}
 };
 
@@ -87,7 +92,7 @@ export const createIoTRuleWithHttpAction = async (params: {
  * @returns {Promise<void>} - A Promise that resolves when the rule is successfully created.
  */
 export const shadowUpdateIoTRule = async (ruleName: string, thingName: string, httpEndpoint: string): Promise<void> => {
-	const iotClient = new IoTClient({region: "ap-south-1"}); // Replace with your region
+	const iotClient = new IoTClient({ region: "ap-south-1" }); // Replace with your region
 
 	const topicRulePayload: CreateTopicRuleCommandInput["topicRulePayload"] = {
 		sql: `SELECT * FROM '$aws/things/${thingName}/shadow/update/accepted'`,
@@ -108,7 +113,7 @@ export const shadowUpdateIoTRule = async (ruleName: string, thingName: string, h
 		serverLogger.info("IoT Rule successfully updated.");
 	} catch (error) {
 		serverLogger.error(`An error occurred while creating the IoT rule: ${error}`);
-		throw(error)
+		throw error;
 	}
 };
 
@@ -121,7 +126,7 @@ export const shadowUpdateIoTRule = async (ruleName: string, thingName: string, h
  * @returns {Promise<void>}
  */
 export const updateIoTRule = async (ruleName: string, newSql: string, newActions: Action[]): Promise<void> => {
-	const iotClient = new IoTClient({region: "ap-south-1"}); // replace 'your-region' with your AWS region
+	const iotClient = new IoTClient({ region: "ap-south-1" }); // replace 'your-region' with your AWS region
 
 	const params = {
 		ruleName,
@@ -139,7 +144,7 @@ export const updateIoTRule = async (ruleName: string, newSql: string, newActions
 		serverLogger.info(`IoT rule '${ruleName}' updated successfully.`);
 	} catch (error) {
 		serverLogger.error(`Error updating IoT rule '${ruleName}'`);
-		throw(error)
+		throw error;
 	}
 };
 
@@ -150,7 +155,7 @@ export const updateIoTRule = async (ruleName: string, newSql: string, newActions
  * @returns {Promise<TopicRule>}
  */
 export const getIoTRule = async (ruleName: string): Promise<TopicRule | null> => {
-	const iotClient = new IoTClient({region: "ap-south-1"}); // replace 'your-region' with your AWS region
+	const iotClient = new IoTClient({ region: "ap-south-1" }); // replace 'your-region' with your AWS region
 	const command = new GetTopicRuleCommand({ ruleName });
 
 	try {
@@ -165,7 +170,7 @@ export const getIoTRule = async (ruleName: string): Promise<TopicRule | null> =>
 		}
 	} catch (error) {
 		serverLogger.error(`Error fetching IoT rule '${ruleName}'`);
-		throw(error)
+		throw error;
 	}
 };
 
@@ -176,7 +181,7 @@ export const getIoTRule = async (ruleName: string): Promise<TopicRule | null> =>
  * @returns {Promise<void>}
  */
 export const deleteIoTRule = async (ruleName: string): Promise<void> => {
-	const iotClient = new IoTClient({region: "ap-south-1"}); // replace 'your-region' with your AWS region
+	const iotClient = new IoTClient({ region: "ap-south-1" }); // replace 'your-region' with your AWS region
 	const command = new DeleteTopicRuleCommand({ ruleName });
 
 	try {
@@ -184,6 +189,6 @@ export const deleteIoTRule = async (ruleName: string): Promise<void> => {
 		serverLogger.info(`IoT rule '${ruleName}' deleted successfully.`);
 	} catch (error) {
 		serverLogger.error(`Error deleting IoT rule '${ruleName}'`);
-		throw(error)
+		throw error;
 	}
 };

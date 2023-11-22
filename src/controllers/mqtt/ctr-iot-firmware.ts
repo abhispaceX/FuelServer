@@ -1,7 +1,7 @@
 import Handlebars from "handlebars";
 import { Request } from "express";
 import { promises as fs } from "fs"; // Use promises interface
-import { mongo } from "../../data/prisma";
+import { mongo, postgres } from "../../data/prisma";
 
 export const generateInoFile = async (req: Request) => {
 	try {
@@ -120,6 +120,15 @@ export const generateInoFile = async (req: Request) => {
                 }
             })
 
+            let vendor = await postgres.vendor.findFirstOrThrow({
+                where:{
+                    id: item.vendorId,
+                },
+                include:{
+                    Organization: true,
+                }
+            })
+
             if(!item.ItemType){
                 throw new Error("Item doesn't have Item type for item: " + item.id)
             }
@@ -134,10 +143,10 @@ export const generateInoFile = async (req: Request) => {
 				AWS_ENDPOINT: "https://your-api-id.execute-api.us-east-1.amazonaws.com",
 				WIFI_PASSWORD: req.body.wifiPassword || "Demo_Password",
 				WIFI_SSID: req.body.ssid || "Demo_Wifi_SSID",
-				THING_ITEM_GROUP_NAME:  `item-${item.name}-${item.vendor}`,
+				THING_ITEM_GROUP_NAME:  `${vendor.Organization.name}-${vendor.name}-item-${item.name}`,
 				THING_TYPE_NAME: item.ItemType.name,
-                THING_ITEMTYPE_GROUP_NAME:  `item-type-${item.ItemType.name}-${item.ItemType.vendorId}`,
-                THING_PROJECT_GROUP_NAME:  `project-${device?.projectId}`,
+                THING_ITEMTYPE_GROUP_NAME:  `${vendor.Organization.name}-${vendor.name}-item-type-${item.ItemType.name}`,
+                THING_PROJECT_GROUP_NAME:  `${vendor.Organization.name}-project-${device?.projectId}`,
 				THING_ID: device.id,
                 THING_NAME: device.deviceName,
 			});

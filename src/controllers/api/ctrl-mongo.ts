@@ -128,6 +128,9 @@ import { getThingShadow, updateThingShadow } from "../mqtt/ctr-iot-shadow";
 import { Configuration } from '../../data/prisma/generated/mongoClient/index';
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ReadOneOrganization, readOneOrganization } from '../../data/services/srvc-organization';
+import { readOneVendor } from "../../data/services/srvc-vendor";
+import { readOneProject } from "../../data/services/srvc-project";
 
 export async function ctrlCreateAction(data: CreateOneAction): Promise<Object> {
 	try {
@@ -277,18 +280,18 @@ export async function ctrlUpdateCommunicationPolicy(data: UpdateOneCommunication
 					id: data.communicationPolicy.where.id,
 				},
 				select: {
-					BootMessage: true,
-					StatusValidateMessage: true,
-					TerminateMessage: true
+					BootMessages: true,
+					StatusValidateMessages: true,
+					TerminateMessages: true
 				}
 			});
-			if (data.bootMessage && !data.bootMessage.where && messagingPolicy?.BootMessage.length !== 0) {
+			if (data.bootMessage && !data.bootMessage.where && messagingPolicy?.BootMessages.length !== 0) {
 				throw "BootMessage already exist in CommunicationPolicy " + data.communicationPolicy.where.id
 			}
-			if (data.statusValidateMessage && !data.statusValidateMessage.where && messagingPolicy?.StatusValidateMessage.length !==  0){
+			if (data.statusValidateMessage && !data.statusValidateMessage.where && messagingPolicy?.StatusValidateMessages.length !==  0){
 				throw "StatusValidateMessage already exist in CommunicationPolicy " + data.communicationPolicy.where.id
 			}
-			if (data.terminateMessage && !data.terminateMessage.where && messagingPolicy?.TerminateMessage.length !== 0) {
+			if (data.terminateMessage && !data.terminateMessage.where && messagingPolicy?.TerminateMessages.length !== 0) {
 				throw "TerminateMessage already exist in CommunicationPolicy " + data.communicationPolicy.where.id
 			}
 		}
@@ -313,8 +316,14 @@ export async function ctrlUpdateManyCommunicationPolicy(data: UpdateManyCommunic
 export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 	try {
 		let device = await createOneDevice(data);
+		let project = await readOneProject({project: {where:{id: device.projectId}, select: {organizationId: true}}})
+		let organization
+		if(project?.organizationId){
+			organization = await readOneOrganization({where:{id: project?.organizationId}, select:{name:true}})
+		}
 		let item = await mongo.item.findFirst({ where: { id: device.itemId }, include: { ItemType: true } });
-		let thing = await createThing({ thingName: device.id, thingTypeName: `${item?.ItemType?.name}-${item?.ItemType?.vendorId}` });
+		let vendor = await readOneVendor({vendor: {where:{id:item?.ItemType?.vendorId}, select:{name: true}}})
+		let thing = await createThing({ thingName: device.id, thingTypeName: `${organization?.name}-${vendor?.name}-${item?.ItemType?.name}` });
 		if (thing.thingName && item && item.ItemType) {
 			let payload = {
 				state: {
@@ -327,10 +336,10 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 			let certificate = await createCertificate();
 			if (certificate && certificate.certificatePem) {
 
-				let registerCert = await registerCertificate({ certificatePem: certificate.certificatePem, status: "ACTIVE", caCertificatePem: process.env.CA_CERT });
+				//let registerCert = await registerCertificate({ certificatePem: certificate.certificatePem, status: "ACTIVE", caCertificatePem: process.env.CA_CERT });
 				if (certificate && certificate.certificateArn) {
 					let attachCert = await attachThingPrincipal({ thingName: thing.thingName, principal: certificate.certificateArn });
-					let communicationPolicy = await createOneConnectionPolicy({
+					let connectionPolicy = await createOneConnectionPolicy({
 						connectionPolicy: {
 							data: {
 								connectionString: "",
@@ -351,10 +360,10 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 							},
 						},
 					});
-					await addThingToThingGroup(thing.thingName, `item-${item.name}-${item.vendor}`);
-					await addThingToThingGroup(thing.thingName, `item-type-${item.ItemType.name}-${item.ItemType.vendorId}`);
-					let projectGroup = await createThingGroup({ thingGroupName: `project-${device?.projectId}` });
-					await addThingToThingGroup(thing.thingName, `project-${device?.projectId}`);
+					await addThingToThingGroup(thing.thingName, `${organization?.name}-${vendor?.name}-item-${item.name}`);
+					await addThingToThingGroup(thing.thingName, `${organization?.name}-${vendor?.name}-item-type-${item.ItemType.name}`);
+					let projectGroup = await createThingGroup({ thingGroupName: `${organization?.name}-project-${device?.projectId}` });
+					await addThingToThingGroup(thing.thingName, `${organization?.name}-project-${device?.projectId}`);
 				}
 			}
 		}
@@ -436,12 +445,17 @@ export async function ctrlUpdateDevice(data: UpdateOneDevice) {
 		}
 		let device = await updateOneDevice(data);
 		let item = await mongo.item.findUnique({ where: { id: device.itemId }, include: { ItemType: true } });
-		if(device?.deviceName){
+		if(device?.id){
 			if(item?.ItemType?.name && item?.ItemType?.vendorId){
-				let thing = await updateThing({ thingName: device?.deviceName, thingTypeName: `${item?.ItemType?.name}-${item?.ItemType?.vendorId}` });
+				let vendor = await readOneVendor({vendor: { where:{id:item.vendorId}, select:{name: true, organizationId: true}}})
+				let organization
+				if(vendor?.organizationId){
+					organization = await readOneOrganization({where:{ id: vendor.organizationId},select:{name: true}})
+				}
+				let thing = await updateThing({ thingName: device?.id, thingTypeName: `${organization?.name}-${vendor?.name}-${item?.ItemType?.name}` });
 			}
 			else {
-				let thing = await updateThing({ thingName: device?.deviceName});
+				let thing = await updateThing({ thingName: device?.id});
 			}
 		}
 		serverLogger.info("Device Updated Successfully: " + device.id);
@@ -465,11 +479,16 @@ export async function ctrlCreateItem(data: CreateOneItem): Promise<Object> {
 	try {
 		let attributes: Record<string, string> = {};
 		let item = await createOneItem(data);
-		let configuration = await mongo.configuration.findFirst({ where: { id: item.configuration }, select: { parameter: true } });
+		let configuration = await mongo.configuration.findFirst({ where: { id: item.configurationId }, select: { parameterIds: true } });
+		let vendor = await readOneVendor({vendor: { where:{id:item.vendorId}, select:{name: true, organizationId: true}}})
+		let organization
+		if(vendor?.organizationId){
+			organization = await readOneOrganization({where:{ id: vendor.organizationId},select:{name: true}})
+		}
 		let parameters = await mongo.parameter.findMany({
 			where: {
 				id: {
-					in: configuration?.parameter,
+					in: configuration?.parameterIds,
 				},
 			},
 		});
@@ -492,7 +511,7 @@ export async function ctrlCreateItem(data: CreateOneItem): Promise<Object> {
 			return { Key: `${i}`, Value: `${e}` };
 		});
 		let itemThingGroup = await createThingGroup({
-			thingGroupName: `item-${item.name}-${item.vendor}`,
+			thingGroupName: `${organization?.name}-${vendor?.name}-item-${item.name}`,
 			description: item.description || "",
 			tags: tags,
 			attributes: attributes,
@@ -570,12 +589,17 @@ export async function ctrlUpdateItem(data: UpdateOneItem) {
 			}
 		}
 		let item = await updateOneItem(data);
-		if(item.name && item.vendor){
+		if(item.name && item.vendorId){
+			let vendor = await readOneVendor({vendor: { where:{id:item.vendorId}, select:{name: true, organizationId: true}}})
+			let organization
+			if(vendor?.organizationId){
+				organization = await readOneOrganization({where:{ id: vendor.organizationId},select:{name: true}})
+			}
 			if(!item.description){
 				item.description = ""
 			}
 			let itemThingGroup = await updateThingGroup({
-				thingGroupName: `item-${item.name}-${item.vendor}`,
+				thingGroupName: `${organization?.name}-${vendor?.name}-item-${item.name}`,
 				thingGroupProperties: {
 					thingGroupDescription: item.description,
 				}
@@ -601,11 +625,16 @@ export async function ctrlUpdateManyItem(data: UpdateManyItem) {
 export async function ctrlCreateItemType(data: CreateOneItemType): Promise<Object> {
 	try {
 		let itemType = await createOneItemType(data);
+		let vendor = await readOneVendor({vendor: { where:{id:itemType.vendorId}, select:{name: true, organizationId: true}}})
+		let organization
+		if(vendor?.organizationId){
+			organization = await readOneOrganization({where:{ id: vendor.organizationId},select:{name: true}})
+		}
 		let attributes: Record<string, string> = {};
 		let parameters = await mongo.parameter.findMany({
 			where: {
 				id: {
-					in: itemType.attribute
+					in: itemType.attributeIds
 				},
 			},
 		});
@@ -631,13 +660,13 @@ export async function ctrlCreateItemType(data: CreateOneItemType): Promise<Objec
 			reducedAttr[key] = attributes[key];
 		}
 		let thingType = await createThingType({
-			thingTypeName: `${itemType.name}-${itemType.vendorId}`,
+			thingTypeName: `${organization?.name}-${vendor?.name}-${itemType.name}`,
 			description: itemType.description || "",
 			tags: [{ Key: "vendor", Value: itemType.vendorId }],
 			attributes: reducedAttr,
 		});
 		let thingGroup = await createThingGroup({
-			thingGroupName: `item-type-${itemType.name}-${itemType.vendorId}`,
+			thingGroupName: `${organization?.name}-${vendor?.name}-item-type-${itemType.name}`,
 			description: itemType.description || "",
 			tags: [{ Key: "vendor", Value: itemType.vendorId }],
 			attributes: reducedAttr,

@@ -12,6 +12,7 @@ import {
 
 import { createOneTransaction } from "../../data/services";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { updateRuleDestination } from "../mqtt/ctr-iot-rule";
 
 export const handleShadowUpdate = async ( body: {state: any}, thingId: string): Promise<void> => {
 
@@ -27,15 +28,18 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
     })
 }
 
-export async function confirmShadowHook(data: {confirmationToken:string}) {
+export async function confirmShadowHook(data: {arn: string, confirmationToken:string}) {
     try {
         const iotClient = new IoTClient({ region: "ap-south-1" });
         const input = { 
           confirmationToken: data.confirmationToken, 
         };
         const command = new ConfirmTopicRuleDestinationCommand(input);
-        const response = await iotClient.send(command);
-        return response
+        const confirmation = await iotClient.send(command);
+        if(confirmation) {
+            await updateRuleDestination(data.arn, "ENABLED");
+        }
+        return confirmation
     }
     catch(err) {
         throw err

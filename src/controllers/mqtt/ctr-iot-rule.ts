@@ -8,6 +8,7 @@ import {
 	IoTClient,
 	ReplaceTopicRuleCommand,
 	TopicRule,
+	UpdateTopicRuleDestinationCommand,
 } from "@aws-sdk/client-iot";
 
 import { serverLogger } from "../../middleware/logger/serverLogger";
@@ -197,7 +198,7 @@ export const deleteIoTRule = async (ruleName: string): Promise<void> => {
 };
 
 export const createRuleDestination = async (confirmationUrl: string) => {
-	const client = new IoTClient({ region: "ap-south-1" });
+	const iotClient = new IoTClient({ region: "ap-south-1" });
 	const input = {
 		destinationConfiguration: {
 			httpUrlConfiguration: {
@@ -206,5 +207,27 @@ export const createRuleDestination = async (confirmationUrl: string) => {
 		},
 	};
 	const command = new CreateTopicRuleDestinationCommand(input);
-	const response = await client.send(command);
+	try {
+		await iotClient.send(command);
+		serverLogger.info(`IoT rule destination created successfully.`);
+	} catch (error) {
+		serverLogger.error(`Error creating IoT rule destination.`);
+		throw error;
+	}
+};
+
+export const updateRuleDestination = async (arn: string, status: "ENABLED" | "IN_PROGRESS" | "DISABLED" | "ERROR" | "DELETING") => {
+	const iotClient = new IoTClient({ region: "ap-south-1" });
+	const input = {
+		arn: arn, // required
+		status: status, // required
+	};
+	const command = new UpdateTopicRuleDestinationCommand(input);
+	try {
+		await iotClient.send(command);
+		serverLogger.info(`IoT rule destination updated to ${status} successfully.`);
+	} catch (error) {
+		serverLogger.error(`Error updating IoT rule to ${status}`);
+		throw error;
+	}
 };

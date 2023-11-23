@@ -2,6 +2,7 @@ import {
 	Action,
 	CreateTopicRuleCommand,
 	CreateTopicRuleCommandInput,
+	CreateTopicRuleDestinationCommand,
 	DeleteTopicRuleCommand,
 	GetTopicRuleCommand,
 	IoTClient,
@@ -193,4 +194,17 @@ export const deleteIoTRule = async (ruleName: string): Promise<void> => {
 		serverLogger.error(`Error deleting IoT rule '${ruleName}'`);
 		throw error;
 	}
+};
+
+export const createRuleDestination = async (confirmationUrl: string) => {
+	const client = new IoTClient({ region: "ap-south-1" });
+	const input = {
+		destinationConfiguration: {
+			httpUrlConfiguration: {
+				confirmationUrl: confirmationUrl,
+			},
+		},
+	};
+	const command = new CreateTopicRuleDestinationCommand(input);
+	const response = await client.send(command);
 };

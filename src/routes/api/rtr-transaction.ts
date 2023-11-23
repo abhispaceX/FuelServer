@@ -28,7 +28,7 @@ router.post("/create", async (req: Request, res: Response, next: NextFunction) =
 
 router.post("/create/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let transaction = await ctrlCreateManyTransaction(req.body);
+		let transaction = await ctrlCreateManyTransaction(req.body, req.body.bulk);
 		res.status(200).json({
 			message: "Transactions Successfully Generated",
 			data: transaction,

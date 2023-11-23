@@ -411,8 +411,8 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 					}
 					await addThingToThingGroup(thing.thingName, `${organization?.name}-project-${device?.projectId}`);
 					await attachPolicyToDevice("Test-Policy-ACS", certificate.certificateArn);
-                    let confUrl = process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id;
-                    await createRuleDestination(confUrl);
+					let confUrl = process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id;
+					await createRuleDestination(confUrl);
 					await createIoTRuleWithHttpAction({
 						ruleType: "url",
 						ruleName: `https_shadow_update_${device.id}`,
@@ -950,11 +950,29 @@ export async function ctrlCreateTransaction(data: CreateOneTransaction): Promise
 	}
 }
 
-export async function ctrlCreateManyTransaction(data: CreateOneTransaction[]) {
+export async function ctrlCreateManyTransaction(data: any, bulk:  {topicName: string, messagingPolicyId: string, quantity: number} | null = null) {
 	try {
-		let transactions = await createManyTransaction(data);
-		serverLogger.info(transactions.length + " Transactions Successfully Generated");
-		return transactions;
+		if (bulk) {
+			let transactions: any = [];
+			for (let i = 0; i < bulk.quantity; ++i)
+			{
+				transactions.push(
+					await mongoClient.transaction.create({
+						data: {
+							topic: bulk.topicName + i,
+							messagingPolicyId: bulk.messagingPolicyId,
+						},
+					})
+				);
+			}
+			let response = await Promise.all(transactions);
+			serverLogger.info(transactions.length + " Transactions Successfully Generated");
+			return response;
+		} else {
+			let transactions = await createManyTransaction(data);
+			serverLogger.info(transactions.length + " Transactions Successfully Generated");
+			return transactions;
+		}
 	} catch (err) {
 		throw err;
 	}

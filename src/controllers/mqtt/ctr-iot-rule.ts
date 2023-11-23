@@ -25,6 +25,7 @@ export const createIoTRuleWithHttpAction = async (params: {
 	ruleName: string;
 	sql: string;
 	url?: string;
+	confirmationUrl?: string;
 	description?: string;
 	targetTopic?: string;
 	roleArn: string;
@@ -53,6 +54,7 @@ export const createIoTRuleWithHttpAction = async (params: {
 					//     service: "iotdata"
 					//   }
 					// }
+					confirmationUrl: params.confirmationUrl,
 					headers: [
 						{
 							key: "Content-Type", // required

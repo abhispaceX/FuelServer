@@ -110,6 +110,7 @@ import {
 	updateManyTransaction,
 	updateOneTransaction,
 } from "../../data/services/srvc-transaction";
+import { ReadOneOrganization, readOneOrganization } from '../../data/services/srvc-organization';
 import {
 	addThingToThingGroup,
 	attachThingPrincipal,
@@ -127,13 +128,12 @@ import express, { NextFunction, Request, Response } from "express";
 import { getThingShadow, updateThingShadow } from "../mqtt/ctr-iot-shadow";
 
 import { Configuration } from '../../data/prisma/generated/mongoClient/index';
-import { mongo } from "../../data/prisma";
-import { serverLogger } from "../../middleware/logger/serverLogger";
-import { ReadOneOrganization, readOneOrganization } from '../../data/services/srvc-organization';
-import { readOneVendor } from "../../data/services/srvc-vendor";
-import { readOneProject } from "../../data/services/srvc-project";
 import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
 import { createIoTRuleWithHttpAction } from "../mqtt/ctr-iot-rule";
+import { mongo } from "../../data/prisma";
+import { readOneProject } from "../../data/services/srvc-project";
+import { readOneVendor } from "../../data/services/srvc-vendor";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 import { updateOneParameter } from "../../data/services";
 
 export async function ctrlCreateAction(data: CreateOneAction): Promise<Object> {
@@ -381,7 +381,7 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 					}
 					await addThingToThingGroup(thing.thingName, `${organization?.name}-project-${device?.projectId}`);
 					await attachPolicyToDevice("Test-Policy-ACS", certificate.certificateArn)
-					await createIoTRuleWithHttpAction({ruleType:"url", ruleName:`https_shadow_update_${device.id}`, sql:`SELECT * FROM '$aws/things/${device.id}/shadow/update'`, url:`https://bdc4-2401-4900-3688-d280-1c8f-c928-45e3-f401.ngrok-free.app/hooks/aws/rule/shadow/reported/${device.id}`, roleArn:""})
+					await createIoTRuleWithHttpAction({ruleType:"url", ruleName:`https_shadow_update_${device.id}`, sql:`SELECT * FROM '$aws/things/${device.id}/shadow/update'`, url:`https://bdc4-2401-4900-3688-d280-1c8f-c928-45e3-f401.ngrok-free.app/hooks/aws/rule/shadow/reported/${device.id}`, confirmationUrl:`https://bdc4-2401-4900-3688-d280-1c8f-c928-45e3-f401.ngrok-free.app/hooks/aws/rule/confirm/${device.id}`, roleArn:""})
 				}
 			}
 		}

@@ -5,6 +5,7 @@ import AWS from "aws-sdk";
 import { listThingsInThingGroup } from "./ctr-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { createOneAction, createOneConnection, createOneMessagingPolicy, createOneTransaction, readManyAsset, readManyParameter, readOneDevice, readOneItem, readOneItemType, readOneParameter, updateOneTransaction } from "../../data/services";
+import {mongo} from "../../data/prisma"
 
 interface UpdateThingShadowPayload {
 	state: {
@@ -233,7 +234,7 @@ export const publishMessage = async (
 									}
 								}
 								else {
-									//throw new Error("Parameter type does not match")
+									throw new Error("Parameter type does not match")
 								}
 								break
 							}
@@ -250,50 +251,51 @@ export const publishMessage = async (
 			}
 		}
 		await iotDataPlaneClient.send(command);
-
-		let transaction = await createOneTransaction({
-			transaction: {
-				data: {
-					topic: topic,
-					payload: message,
-					QOS: options.qos,
-					messagingPolicyId: "655f2bbe52f25a6ea4dc645d"
+		mongo.$transaction (async(tx) => {
+			let transaction = await createOneTransaction({
+				transaction: {
+					data: {
+						topic: topic,
+						payload: message,
+						QOS: options.qos,
+						messagingPolicyId: "655f2bbe52f25a6ea4dc645d"
+					}
 				}
-			}
-		})
-		let action = await createOneAction({
-			action: {
-				data: {
-					actionType: "COMMAND",
-					transactionIds: [transaction.id],
-					status: true,
-					isUserGenerated: true,
-					isautomated: false
+			})
+			let action = await createOneAction({
+				action: {
+					data: {
+						actionType: "COMMAND",
+						transactionIds: [transaction.id],
+						status: true,
+						isUserGenerated: true,
+						isautomated: false
+					}
 				}
-			}
-		})
-
-		//only supports for one asset
-		let connection = await createOneConnection({
-			connection: {
-				data: {
-					assetId: messageJsonAssets[0],
-					connectionString: "",
-					initiationTime: new Date(),
-					bootActionId: action.id,
-					deviceId: topic
+			})
+	
+			//only supports for one asset
+			let connection = await createOneConnection({
+				connection: {
+					data: {
+						assetId: messageJsonAssets[0],
+						connectionString: "",
+						initiationTime: new Date(),
+						bootActionId: action.id,
+						deviceId: topic
+					}
 				}
-			}
-		})
-		transaction = await updateOneTransaction({
-			transaction: {
-				where: {
-					id: transaction.id
-				},
-				data: {
-					actionId: action.id
+			})
+			transaction = await updateOneTransaction({
+				transaction: {
+					where: {
+						id: transaction.id
+					},
+					data: {
+						actionId: action.id
+					}
 				}
-			}
+			})
 		})
 		serverLogger.info(`Successfully published message to topic: ${topic}`);
 	} catch (error) {

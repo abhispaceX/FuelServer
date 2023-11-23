@@ -47,6 +47,7 @@ export const createIoTRuleWithHttpAction = async (params: {
 		action = [
 			{
 				http: {
+					confirmationUrl: params.confirmationUrl,
 					url: params.url,
 					// auth: {
 					//   sigv4: {
@@ -54,7 +55,6 @@ export const createIoTRuleWithHttpAction = async (params: {
 					//     service: "iotdata"
 					//   }
 					// }
-					confirmationUrl: params.confirmationUrl,
 					headers: [
 						{
 							key: "Content-Type", // required

@@ -7,7 +7,7 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
-router.post("/shadow/reported/:thingId", async (req, res, next) => {
+router.post("/shadow/:thingId/reported", async (req, res, next) => {
 	try {
 		if (req.body.state && req.params.thingId) {
 			let confTransaction = await handleShadowUpdate(req.body, req.params.thingId);
@@ -24,7 +24,7 @@ router.post("/shadow/reported/:thingId", async (req, res, next) => {
 	}
 });
 
-router.post("/confirm/:thingId", async (req, res, next) => {
+router.post("/shadow/:thingId/", async (req, res, next) => {
 	try {
 		if (req.body.confirmationToken) {
 			let resp = await confirmShadowHook(req.body);

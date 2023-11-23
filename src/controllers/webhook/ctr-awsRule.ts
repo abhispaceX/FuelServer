@@ -27,7 +27,7 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
     })
 }
 
-export async function confirmShadowHook(data) {
+export async function confirmShadowHook(data: {confirmationToken:string}) {
     try {
         const iotClient = new IoTClient({ region: "ap-south-1" });
         const input = { 

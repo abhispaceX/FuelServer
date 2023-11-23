@@ -117,6 +117,7 @@ import {
 	createThing,
 	createThingGroup,
 	createThingType,
+	listThingGroups,
 	registerCertificate,
 	updateThing,
 	updateThingGroup,
@@ -131,6 +132,9 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 import { ReadOneOrganization, readOneOrganization } from '../../data/services/srvc-organization';
 import { readOneVendor } from "../../data/services/srvc-vendor";
 import { readOneProject } from "../../data/services/srvc-project";
+import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
+import { createIoTRuleWithHttpAction } from "../mqtt/ctr-iot-rule";
+import { updateOneParameter } from "../../data/services";
 
 export async function ctrlCreateAction(data: CreateOneAction): Promise<Object> {
 	try {
@@ -362,8 +366,22 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 					});
 					await addThingToThingGroup(thing.thingName, `${organization?.name}-${vendor?.name}-item-${item.name}`);
 					await addThingToThingGroup(thing.thingName, `${organization?.name}-${vendor?.name}-item-type-${item.ItemType.name}`);
-					let projectGroup = await createThingGroup({ thingGroupName: `${organization?.name}-project-${device?.projectId}` });
+					let thingGroups = await listThingGroups({});
+					let isThingGroupExist = false
+					if(thingGroups?.thingGroups){
+						for(let thingGroup of thingGroups?.thingGroups){
+							if(thingGroup?.groupName === `${organization?.name}-project-${device?.projectId}`){
+								isThingGroupExist = true
+								break
+							}
+						}
+					}
+					if(!isThingGroupExist){
+						await createThingGroup({ thingGroupName: `${organization?.name}-project-${device?.projectId}` });
+					}
 					await addThingToThingGroup(thing.thingName, `${organization?.name}-project-${device?.projectId}`);
+					await attachPolicyToDevice("Test-Policy-ACS", certificate.certificateArn)
+					await createIoTRuleWithHttpAction({ruleType:"url", ruleName:`https_shadow_update_${device.id}`, sql:`SELECT * FROM '$aws/things/${device.id}/shadow/update'`, url:`https://bdc4-2401-4900-3688-d280-1c8f-c928-45e3-f401.ngrok-free.app/hooks/aws/rule/shadow/reported/${device.id}`, roleArn:""})
 				}
 			}
 		}
@@ -750,7 +768,22 @@ export async function ctrlUpdateManyItemType(data: UpdateManyItemType) {
 
 export async function ctrlCreateMessagingPolicy(data: CreateOneMessagingPolicy): Promise<Object> {
 	try {
+		//need to verify parameter id must be in item type
 		let messagingPolicy = await createOneMessagingPolicy(data);
+		for(let i=0; i<messagingPolicy.parameterIds.length; i++){
+			let parameter = await updateOneParameter({
+				parameter:{
+					where: {
+						id: messagingPolicy.parameterIds[i]
+					},
+					data: {
+						messagingPolicyIds: {
+							push: messagingPolicy.id
+						}
+					}
+				}
+			})
+		}
 		serverLogger.info("MessagingPolicy Successfully Generated: " + messagingPolicy.id);
 		return messagingPolicy;
 	} catch (err) {

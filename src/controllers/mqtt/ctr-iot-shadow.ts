@@ -4,6 +4,7 @@ import { Request, Response } from "express";
 import AWS from "aws-sdk";
 import { listThingsInThingGroup } from "./ctr-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { createOneAction, createOneConnection, createOneMessagingPolicy, createOneTransaction, readManyAsset, readManyParameter, readOneDevice, readOneItem, readOneItemType, readOneParameter, updateOneTransaction } from "../../data/services";
 
 interface UpdateThingShadowPayload {
 	state: {
@@ -138,7 +139,162 @@ export const publishMessage = async (
 	});
 
 	try {
+		let device = await readOneDevice({
+			device: {
+				where: {
+					id: topic,
+				},
+				select: {
+					communicationPolicyId: true,
+					itemId: true,
+				}
+			}
+		})
+		if(!device){
+			throw new Error("No Device found on provided Topic")
+		}
+		let assets = await readManyAsset({
+			asset: {
+				where: {
+					deviceId: topic,
+				},
+				select: {
+					id: true,
+				}
+			}
+		})
+		let item = await readOneItem({
+			item: {
+				where:{
+					id: device?.itemId
+				},
+				select: {
+					itemTypeId: true
+				}
+			}
+		})
+		let itemType = await readOneItemType({
+			itemType: {
+				where: {
+					id: item?.itemTypeId
+				},
+				select: {
+					attributeIds: true
+				}
+			}
+		})
+		let parameters : any = []
+		if(itemType?.attributeIds){
+			for(let i=0; i<itemType?.attributeIds.length; i++){
+				let parameter = await readOneParameter({
+					parameter: {
+						where: {
+							id: itemType.attributeIds[i]
+						},
+						select: {
+							name: true
+						}
+					}
+				})
+				parameters.push(parameter)
+			}
+		}
+		let messageJson = JSON.parse(message)
+		let messageJsonAssets = Object.keys(messageJson)
+		for(let messageJsonAsset of messageJsonAssets){
+			let isAssetExist = false
+			for(let asset of assets){
+				if(asset.id === messageJsonAsset){
+					isAssetExist = true
+					let messageJsonParameters = Object.keys(messageJson[messageJsonAsset])
+					for(let messageJsonParameter of messageJsonParameters){
+						let isParameterExist = false
+						for(let parameter of parameters) {
+							if(messageJsonParameter==="status"){ //parameter.name
+								isParameterExist = true
+								if(parameter.type === "STRING" && typeof messageJson[messageJsonAsset][messageJsonParameter] == "string"){
+									if(!parameter.type.values.include(messageJson[messageJsonAsset][messageJsonParameter])) {
+										throw new Error("Parameter value does not match")
+									}
+								}
+								else if((parameter.type === "INTEGER" || parameter.type === "FLOAT") && typeof messageJson[messageJsonAsset][messageJsonParameter] == "number"){
+									if(!parameter.type.values.include(messageJson[messageJsonAsset][messageJsonParameter])) {
+										throw new Error("Parameter value does not match")
+									}
+								}
+								else if(parameter.type === "BOOLEAN" && typeof messageJson[messageJsonAsset][messageJsonParameter] == "boolean"){
+									if(!parameter.type.values.include(messageJson[messageJsonAsset][messageJsonParameter])) {
+										throw new Error("Parameter value does not match")
+									}
+								}
+								else if((parameter.type === "INTEGER_RANGE" || parameter.type === "FLOAT_RANGE") && typeof messageJson[messageJsonAsset][messageJsonParameter] == "number"){
+									if(!parameter.type.values.include(messageJson[messageJsonAsset][messageJsonParameter])) {
+										throw new Error("Parameter value does not match")
+									}
+								}
+								else {
+									//throw new Error("Parameter type does not match")
+								}
+								break
+							}
+						}
+						if(!isParameterExist){
+							throw new Error("No parameter found on provided message")
+						}
+					}
+					break
+				}
+			}
+			if(!isAssetExist){
+				throw new Error("No asset found on provided message")
+			}
+		}
 		await iotDataPlaneClient.send(command);
+
+		let transaction = await createOneTransaction({
+			transaction: {
+				data: {
+					topic: topic,
+					payload: message,
+					QOS: options.qos,
+					messagingPolicyId: "655f2bbe52f25a6ea4dc645d"
+				}
+			}
+		})
+		let action = await createOneAction({
+			action: {
+				data: {
+					actionType: "COMMAND",
+					transactionIds: [transaction.id],
+					status: true,
+					isUserGenerated: true,
+					isautomated: false
+				}
+			}
+		})
+
+		//only supports for one asset
+		let connection = await createOneConnection({
+			connection: {
+				data: {
+					assetId: messageJsonAssets[0],
+					connectionString: "",
+					initiationTime: new Date(),
+					bootActionId: action.id,
+					deviceId: topic
+				}
+			}
+		})
+		transaction = await updateOneTransaction({
+			transaction: {
+				where: {
+					id: transaction.id
+				},
+				data: {
+					actionId: action.id
+				}
+			}
+		})
 		serverLogger.info(`Successfully published message to topic: ${topic}`);
 	} catch (error) {
 		serverLogger.error(`Error publishing message to topic '${topic}'`);

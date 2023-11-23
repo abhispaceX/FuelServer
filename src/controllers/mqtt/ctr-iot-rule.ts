@@ -67,7 +67,7 @@ export const createIoTRuleWithHttpAction = async (params: {
 		sql: params.sql,
 		description: params.description,
 		actions: action,
-		ruleDisabled: true,
+		ruleDisabled: false,
 		awsIotSqlVersion: "2016-03-23",
 	};
 	const createTopicRuleParams = {

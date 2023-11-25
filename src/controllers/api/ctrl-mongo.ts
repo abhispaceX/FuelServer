@@ -128,7 +128,7 @@ import { createOneConnectionPolicy, updateOneConnectionPolicy } from "../../data
 import express, { NextFunction, Request, Response } from "express";
 import { getThingShadow, updateThingShadow } from "../mqtt/ctr-iot-shadow";
 
-import { Configuration } from "../../data/prisma/generated/mongoClient/index";
+import { Configuration, CommunicationPolicy } from '../../data/prisma/generated/mongoClient/index';
 import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
 import { mongo } from "../../data/prisma";
 import { readOneProject } from "../../data/services/srvc-project";
@@ -359,7 +359,7 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 				},
 			};
 			let shadow = await updateThingShadow(thing.thingName, payload);
-			let certificate = await createCertificate();
+			let certificate = await createCertificate(true);
 			if (certificate && certificate.certificatePem) {
 				//let registerCert = await registerCertificate({ certificatePem: certificate.certificatePem, status: "ACTIVE", caCertificatePem: process.env.CA_CERT });
 				if (certificate && certificate.certificateArn) {
@@ -848,6 +848,77 @@ export async function ctrlUpdateManyItemType(data: UpdateManyItemType) {
 export async function ctrlCreateMessagingPolicy(data: CreateOneMessagingPolicy): Promise<Object> {
 	try {
 		//need to verify parameter id must be in item type
+		let count = 0
+		if(data.messagingPolicy.data.bootMessageId){
+			count+=1
+		}
+		if(data.messagingPolicy.data.statusValidateMessageId){
+			count+=1
+		}
+		if(data.messagingPolicy.data.terminateMessageId){
+			count+=1
+		}
+		if(data.messagingPolicy.data.customMessageId){
+			count+=1
+		}
+		let communicationPolicy
+		if(count==1 && data.messagingPolicy.data.bootMessageId){
+			communicationPolicy = await readOneCommunicationPolicy({
+				communicationPolicy: {
+					where: {
+						id: data.messagingPolicy.data.bootMessageId
+					},
+					select: {
+						id: true,
+					}
+				}
+			})
+		}
+		else if(count==1 && data.messagingPolicy.data.statusValidateMessageId){
+			communicationPolicy = await readOneCommunicationPolicy({
+				communicationPolicy: {
+					where: {
+						id: data.messagingPolicy.data.statusValidateMessageId
+					},
+					select: {
+						id: true,
+					}
+				}
+			})
+		}
+		else if(count==1 && data.messagingPolicy.data.terminateMessageId){
+			communicationPolicy = await readOneCommunicationPolicy({
+				communicationPolicy: {
+					where: {
+						id: data.messagingPolicy.data.terminateMessageId
+					},
+					select: {
+						id: true,
+					}
+				}
+			})
+		}
+		else if(count==1 && data.messagingPolicy.data.customMessageId){
+			communicationPolicy = await readOneCommunicationPolicy({
+				communicationPolicy: {
+					where: {
+						id: data.messagingPolicy.data.customMessageId
+					},
+					select: {
+						id: true,
+					}
+				}
+			})
+		}
+		else {
+			throw new Error("Only One Communication Policy must be provided")
+		}
+
+		let item = await mongo.item.findFirst({
+			where: {
+				
+			}
+		})
 		let messagingPolicy = await createOneMessagingPolicy(data);
 		for (let i = 0; i < messagingPolicy.parameterIds.length; i++) {
 			let parameter = await updateOneParameter({

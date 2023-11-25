@@ -37,6 +37,7 @@ export const generateInoFile = async (req: Request) => {
         #include <ArduinoJson.h>
         #include <pgmspace.h>
         #include "WiFi.h"
+        #include "HardwareSerial.h"
 
         #define thingId  "{{THING_ID}}"
         
@@ -47,11 +48,15 @@ export const generateInoFile = async (req: Request) => {
         const char* projectGroup = "{{THING_PROJECT_GROUP_NAME}}";
         const char* thingType = "{{THING_ITEMTYPE_GROUP_NAME}}";
         const char* assets[{{ASSET_COUNT}}] = {{ OPEN_CURLY_BRACE }}{{#each ASSET_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
+        const String thingGroupTopic = "thing/group/" + String(thingGroup);
+        const String thingTypeTopic = "thing/type/" + String(thingType);
+        const String thingProjectTopic = "thing/group/" + String(projectGroup);
+        const String thingNameTopic = "thing/id/" + String(thingId);
         
         // Root CA, Client Certificate, and Client Private Key
-        const char* rootCACertificate = {{raw REOF}}{{THING_ROOT_CA_CERT}}{{raw EOF}};
-        const char* clientCertificate = {{raw RKEY}}{{THING_CERTIFICATE_PEM}}{{raw KEY}};
-        const char* clientPrivateKey = {{raw RKEY}}{{THING_PRIVATE_KEY}}{{raw KEY}};
+        const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};
+        const char* clientCertificate = {{raw RKEY}}{{raw THING_CERTIFICATE_PEM}}{{raw KEY}};
+        const char* clientPrivateKey = {{raw RKEY}}{{raw THING_PRIVATE_KEY}}{{raw KEY}};
     
         
         WiFiClientSecure net;
@@ -82,18 +87,17 @@ export const generateInoFile = async (req: Request) => {
             }
         }
         
-        void subscribeToTopics(char AWS_IOT_SUBSCRIBE_TOPIC[]) {
-            String thingGroupTopic = "thing/group/" + String(thingGroup);
-            String thingTypeTopic = "thing/type/" + String(thingType);
-            String thingProjectTopic = "thing/type/" + String(projectGroup);
-            String thingNameTopic = "thing/id/" + String(thingId);
+        void subscribeToTopics() {
             
             client.subscribe(thingGroupTopic.c_str());
             client.subscribe(thingTypeTopic.c_str());
             client.subscribe(thingProjectTopic.c_str());
             client.subscribe(thingNameTopic.c_str());
 
-            client.subscribe(AWS_IOT_SUBSCRIBE_TOPIC);
+            for(int i=0; i<{{ASSET_COUNT}}; i++){
+                const String assetNameTopic = "thing/id/" + String(thingId) + "/" + String(assets[i]);
+                client.subscribe(assetNameTopic.c_str());
+            }
 
             Serial.println("AWS IoT Connected!");
         }

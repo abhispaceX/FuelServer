@@ -4,12 +4,13 @@
  * Module dependencies.
  */
 
-import * as ocpp from "./controllers/ocpp/index"
+import * as ocpp from "./controllers/ocpp/index";
 
 import express, { Application, NextFunction, Request, Response } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
 import { mongo, postgres } from "./data/prisma";
 
+import { WebSocket } from "ws";
 import bodyParser from "body-parser";
 import compression from "compression";
 import cookieParser from "cookie-parser";
@@ -70,90 +71,49 @@ export function startServer(): Application {
 		next();
 	});
 
+	/**
+	 * Initiate Routers
+	 **/
+	setRoutes(server);
+
+	/**
+	 * OCPP Server Initialization
+	 **/
 	let socketServer = server.listen(ocppPort | 3080, () => {
 		serverLogger.info(`Socket Server started on port ${ocppPort}`);
 	});
 
-	socketServer.on("upgrade", function upgrade(request, socket, head) {
-		if (request.url) {
-			let pathname = url.parse(request.url).pathname;
-			let pathnames = Object.keys(ocpp.wssDict);
-			serverLogger.info(pathname + " is trying to connect to the server.");
-			//wsrateLimit(socket)
-			if (pathname && pathnames.includes(pathname)) {
-				ocpp.wssDict[pathname].handleUpgrade(request, socket, head, function done(ws: any) {
-					// if (ocpp.wssDict[pathname].clients.size > 2) {
-					//     serverLogger.info(pathname + ' connection is not unauthorized, multiple logger connections tried to be established.');
-					//     ws.send(pathname + ' connection is not unauthorized, multiple logger connections tried to be established.');
-					//     ws.close();
-					// }
-					// else {
-					ocpp.wssDict[pathname || ""].emit("connection", ws, request);
-					// }
-				});
-			} else {
-				socket.destroy();
-				serverLogger.info(pathname + " connection is not valid or unauthorized, socket connection destroyed.");
-			}
+	socketServer.on("upgrade", function upgrade(request: Request, socket: any, head: Buffer) {
+		let url = new URL(request.url);
+		let pathname = url.pathname;
+		let pathnames = Object.keys(ocpp.wssDict);
+		serverLogger.info(pathname + " is trying to connect to the server.");
+		//wsrateLimit(socket) //!Needs to be Reviewed before Production
+		if (pathnames.includes(pathname)) {
+			ocpp.wssDict[pathname].handleUpgrade(request, socket, head, function done(ws: WebSocket) {
+				if (ocpp.wssDict[pathname].clients.size > 2) {
+					serverLogger.info(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
+					ws.send(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
+					ws.close();
+				} else {
+					ocpp.wssDict[pathname].emit("connection", ws, request);
+				}
+			});
+		} else {
+			socket.destroy();
+			serverLogger.info(pathname + " connection is not valid or unauthorized, socket connection destroyed.");
 		}
 	});
 
-	//Initiate Routers
-	setRoutes(server);
-
-	//Database Initialization
+	/**
+	 * Database Initialization
+	 **/
 	if (mongo && postgres) {
 		ocpp.initiateOCPPServers();
 		serverLogger.info("Database Connectors Instantiated and Connected");
 	} else {
 		serverLogger.error("Database Connectors Could not be Instantiated");
 	}
-
-	// OCPP Server Initialization
-	// let socketServer = server.listen(ocppPort | 3080, () => {
-	// 	serverLogger.info(`Socket Server started on port ${ocppPort}`);
-	// });
-
-	// socketServer.on(
-	// 	"upgrade",
-	// 	function upgrade(request: Request, socket: any, head: Buffer) {
-	// 		let url = new URL(request.url);
-	// 		let pathname = url.pathname;
-	// 		let pathnames = Object.keys(ocpp.wssDict);
-	// 		serverLogger.info(pathname + " is trying to connect to the server.");
-	// 		//wsrateLimit(socket) //!Needs to be Reviewed before Production
-	// 		if (pathnames.includes(pathname)) {
-	// 			ocpp.wssDict[pathname].handleUpgrade(
-	// 				request,
-	// 				socket,
-	// 				head,
-	// 				function done(ws) {
-	// 					if (ocpp.wssDict[pathname].clients.size > 2) {
-	// 						serverLogger.info(
-	// 							pathname +
-	// 								" connection is not unauthorized, multiple logger connections tried to be established."
-	// 						);
-	// 						ws.send(
-	// 							pathname +
-	// 								" connection is not unauthorized, multiple logger connections tried to be established."
-	// 						);
-	// 						ws.close();
-	// 					} else {
-	// 						ocpp.wssDict[pathname].emit("connection", ws, request);
-	// 					}
-	// 				}
-	// 			);
-	// 		} else {
-	// 			socket.destroy();
-	// 			serverLogger.info(
-	// 				pathname +
-	// 					" connection is not valid or unauthorized, socket connection destroyed."
-	// 			);
-	// 		}
-	// 	}
-	// );
-
-	// ocpp.initiateOCPPServers();
 
 	/**
 	 * Server Monitoring

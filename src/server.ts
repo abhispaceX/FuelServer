@@ -3,6 +3,9 @@
 /**
  * Module dependencies.
  */
+
+import * as ocpp from "./controllers/ocpp/index"
+
 import express, { Application, NextFunction, Request, Response } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
 import { mongo, postgres } from "./data/prisma";
@@ -12,14 +15,15 @@ import compression from "compression";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import dotenv from "dotenv";
-import {extendResponseJSON} from "./middleware/communication/mw-response";
+import { extendResponseJSON } from "./middleware/communication/mw-response";
 import logRequestsAndResponse from "./middleware/logger/requestResponseLogger";
 import { logger } from "wavefuel-utils";
 import path from "path";
 import rateLimit from "express-rate-limit";
 import readline from "readline";
 import { serverLogger } from "./middleware/logger/serverLogger";
-import setRoutes from './routes/index';
+import setRoutes from "./routes/index";
+import url from "url";
 
 dotenv.config();
 
@@ -29,7 +33,7 @@ dotenv.config();
  */
 export function startServer(): Application {
 	const port = process.env.PORT || 3001;
-	const ocppPort = process.env.OCPPPORT || 3080;
+	const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
 
 	/**
 	 * Rate Limiter Configuration
@@ -41,9 +45,7 @@ export function startServer(): Application {
 
 	// Initialize express application
 	const server = express();
-	server.listen(port, () =>
-		serverLogger.info(`Worker Process started on Port: ${port} || PID: ${process.pid}`)
-	);
+	server.listen(port, () => serverLogger.info(`Worker Process started on Port: ${port} || PID: ${process.pid}`));
 
 	/**
 	 * Middlewares
@@ -63,15 +65,37 @@ export function startServer(): Application {
 	 */
 	server.use((req, res, next) => {
 		res.header("Access-Control-Allow-Origin", "*");
-		res.header(
-			"Access-Control-Allow-Headers",
-			"x-access-token, Origin, Content-Type, Accept"
-		);
-		res.header(
-			"Access-Control-Allow-Methods",
-			"GET, POST, PUT, DELETE, PATCH, OPTIONS"
-		);
+		res.header("Access-Control-Allow-Headers", "x-access-token, Origin, Content-Type, Accept");
+		res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
 		next();
+	});
+
+	let socketServer = server.listen(ocppPort | 3080, () => {
+		serverLogger.info(`Socket Server started on port ${ocppPort}`);
+	});
+
+	socketServer.on("upgrade", function upgrade(request, socket, head) {
+		if (request.url) {
+			let pathname = url.parse(request.url).pathname;
+			let pathnames = Object.keys(ocpp.wssDict);
+			serverLogger.info(pathname + " is trying to connect to the server.");
+			//wsrateLimit(socket)
+			if (pathname && pathnames.includes(pathname)) {
+				ocpp.wssDict[pathname].handleUpgrade(request, socket, head, function done(ws: any) {
+					// if (ocpp.wssDict[pathname].clients.size > 2) {
+					//     serverLogger.info(pathname + ' connection is not unauthorized, multiple logger connections tried to be established.');
+					//     ws.send(pathname + ' connection is not unauthorized, multiple logger connections tried to be established.');
+					//     ws.close();
+					// }
+					// else {
+					ocpp.wssDict[pathname || ""].emit("connection", ws, request);
+					// }
+				});
+			} else {
+				socket.destroy();
+				serverLogger.info(pathname + " connection is not valid or unauthorized, socket connection destroyed.");
+			}
+		}
 	});
 
 	//Initiate Routers
@@ -79,6 +103,7 @@ export function startServer(): Application {
 
 	//Database Initialization
 	if (mongo && postgres) {
+		ocpp.initiateOCPPServers();
 		serverLogger.info("Database Connectors Instantiated and Connected");
 	} else {
 		serverLogger.error("Database Connectors Could not be Instantiated");
@@ -140,9 +165,7 @@ export function startServer(): Application {
 	 * Exit Handlers
 	 */
 	process.on("exit", (signal) => {
-		serverLogger.error(
-			`Worked PID: ${process.pid}, exited on signal: ${signal}`
-		);
+		serverLogger.error(`Worked PID: ${process.pid}, exited on signal: ${signal}`);
 		// Cleanup logic can be placed here
 	});
 

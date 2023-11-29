@@ -1,0 +1,1039 @@
+"use strict";
+
+import {
+	AccessPolicy,
+	Action,
+	Asset,
+	CommunicationPolicy,
+	Connection,
+	Device,
+	MessagingPolicy,
+	Transaction,
+} from "../../data/prisma/generated/mongoClient";
+import { createOneAction, readOneAction, updateOneAction } from "../../data/services/srvc-action";
+import { createOneTransaction, readManyTransaction, readOneTransaction, updateOneTransaction } from "../../data/services/srvc-transaction";
+import { mongo, postgres } from "../../data/prisma";
+import { readOneAsset, readOneCommunicationPolicy, updateOneAsset } from "../../data/services";
+import { readOneDevice, updateOneDevice } from "../../data/services/srvc-device";
+
+import { serverLogger as logger } from "../../middleware/logger/serverLogger";
+import { readOneProject } from "../../data/services/srvc-project";
+import {sendUISocketMessage} from "./socketCommunication"
+
+/*
+ * Handle requests sent to or intiated by the OCPP server
+ */
+
+let _logger: any;
+
+
+
+
+const isAuth = function (
+	device: (Device & { AccessPolicy?: AccessPolicy | null; Assets?: Asset[] | [] | null }) | null,
+	action: string,
+	payload: [number, string, string, any],
+	idTag: string | number | null,
+	resolve: Function,
+	reject: Function
+) {
+	try {
+		let expiryDate = new Date();
+		expiryDate.setSeconds(expiryDate.getSeconds() + 30);
+		if (device?.AccessPolicy?.accessCategory === "PUBLIC") resolve(["Accepted", { idTag: idTag, expiryDate: expiryDate }]);
+		else if (device?.AccessPolicy?.idTags && device.AccessPolicy.idTags.length || 0 > 0) {
+			let authListIdTag = (device?.AccessPolicy?.idTags.find((e) => {
+				return (e && (e as Record<string, any>).idTag === idTag);
+			}) as Record<string, any>);
+			if (authListIdTag && device) {
+				if (authListIdTag.expiryDate > new Date().getTime() / 1000) {
+					console.log("Auth Status for " + action + " request: Accepted");
+					resolve(["Accepted", authListIdTag]);
+					return false;
+				} else if (authListIdTag.expiryDate < new Date().getTime() / 1000) {
+					console.log("Auth Status for " + action + " request: Expired");
+					resolve(["Expired", authListIdTag]);
+					return true;
+				} else {
+					let activeAsset = device.Assets?.find((e) => (e.metadata as Record<string, any>)?.connectorNumber === payload); //! Send payload to this function and use connectorId number to find asset.
+					if (activeAsset?.activeActionId) {
+						readOneAction({
+							action: {
+								where: {
+									id: activeAsset.activeActionId,
+								},
+							},
+						}).then((freshAction) => {
+							if (freshAction) {
+								mongo.transaction
+									.findFirst({
+										where: {
+											topic: "RemoteStartTransaction",
+											id: {
+												in: freshAction.transactionIds,
+											},
+										},
+									})
+									.then((cptx) => {
+										// if (
+										// 	cptx &&
+										// 	(cptx.metadata as Record<string, any>)?.expiryDate > new Date().getTime() / 1000 &&
+										// 	cptx.status === "Accepted"
+										// ) {
+										// 	console.log("Auth Status for " + action + " request: ConcurrentTx");
+										// 	resolve(["ConcurrentTx", authListIdTag]);
+										// } else {
+										// 	console.log("Auth Status for " + action + " request: Invalid");
+										// 	resolve(["Invalid", authListIdTag]);
+										// }
+									});
+							}
+						});
+					} else {
+						console.log("Auth Status for " + action + " request: Invalid");
+						resolve(["Invalid", authListIdTag]);
+					}
+				}
+			} else {
+				console.log("Auth Status for " + action + " request: Invalid");
+				resolve(["Invalid", idTag]);
+				return true;
+			}
+		} else {
+			console.log("Auth Status for " + action + " request: Invalid");
+			resolve(["Invalid", idTag]);
+			return true;
+		}
+	} catch (err) {
+		console.log(err);
+		reject(["Blocked", idTag]);
+	}
+};
+
+async function createChargingStationTransaction(
+	action: string,
+	idTag: string,
+	chargingStationId: string,
+	payload: Record<string, any>,
+	expirationTime: Date,
+	initiationDate: number | null = null
+): Promise<{ transaction: Transaction | null; chargingStation: string | null; session: null; err: any; status: number | string }> {
+	return new Promise(async (resolve, reject) => {
+		let freshStation: Device | null = await readOneDevice({
+			device: {
+				where: {
+					id: chargingStationId,
+				},
+			},
+		});
+		let communicationPolicy: (CommunicationPolicy & { CustomMessages?: MessagingPolicy[] }) | null = await readOneCommunicationPolicy({
+			communicationPolicy: {
+				where: {
+					id: freshStation?.communicationPolicyId,
+				},
+				include: {
+					CustomMessages: {
+						where: {
+							topic: action,
+						},
+					},
+				},
+			},
+		});
+		if (!communicationPolicy?.CustomMessages?.length) {
+			return;
+		}
+		createOneTransaction({
+			transaction: {
+				data: {
+					//! Find Asset Id
+					topic: action,
+					payload: { ...payload, expiryDate: expirationTime },
+					messagingPolicyId: communicationPolicy.CustomMessages[0].id,
+					assetId: "", //!
+				},
+			},
+		})
+			.then((tx: Transaction | null) => {
+				resolve({ transaction: tx, chargingStation: chargingStationId, session: null, err: null, status: 200 });
+			})
+			.catch((err) => {
+				reject({ transaction: null, chargingStation: null, session: null, err: err, status: 500 });
+			});
+	});
+}
+
+async function createChargeSession(
+	tx: Transaction | null,
+	res:
+		| ((props: {
+				session: Action | null;
+				transactionId: number | null;
+				idTag: { parentIdTag: string; expiryDate: Date };
+				message: string;
+				status: number;
+		  }) => { session: Action; transactionId: number; idTag: { parentIdTag: string; expiryDate: Date }; message: string; status: number } | void)
+		| undefined = undefined,
+	rej:
+		| ((props: {
+				session: Action | null;
+				transactionId: number | null;
+				idTag: { parentIdTag: string; expiryDate: Date };
+				message: string;
+				status: number;
+		  }) => { session: Action; transactionId: number; idTag: { parentIdTag: string; expiryDate: Date }; message: string; status: number } | void)
+		| undefined = undefined
+): Promise<{ session: Action | null; transactionId: number | null; idTag: { parentIdTag: string; expiryDate: Date }; message: string; status: number } | void> {
+	try {
+		return new Promise((resolve, reject) => {
+			if (tx) {
+				if (tx.topic === "StartTransaction") {
+					let connectorId = (tx.payload as Record<string, any> | null)?.connectorId;
+					createOneAction({
+						action: {
+							data: {
+								assetId: tx.assetId,
+								transactionIds: [tx.id],
+								metadata: { ...(tx.payload as Record<string, any>) }, //!
+								actionType: "SESSION",
+								status: true,
+							},
+						},
+					})
+						.then((newCss) => {
+							let expDate = new Date((newCss.metadata as Record<string, any>)?.expiryDate);
+							if (res)
+								res({
+									session: newCss,
+									transactionId: Number(newCss.createdAt),
+									idTag: { parentIdTag: (newCss.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
+									message: "ChargingStationSession for StartTransaction Created.",
+									status: 200,
+								});
+							else
+								resolve({
+									session: newCss,
+									transactionId: Number(newCss.createdAt),
+									idTag: { parentIdTag: (newCss.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
+									message: "ChargingStationSession for StartTransaction Created.",
+									status: 200,
+								});
+						})
+						.catch((err) => {
+							if (rej)
+								rej({
+									session: null,
+									transactionId: null,
+									idTag: {
+										parentIdTag: (tx.payload as Record<string, any>)?.idTag,
+										expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
+									},
+									message: "ChargingStationSession for StartTransaction was not created due to an error: " + err,
+									status: 500,
+								});
+							else
+								reject({
+									session: null,
+									transactionId: null,
+									idTag: {
+										parentIdTag: (tx.payload as Record<string, any>)?.idTag,
+										expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
+									},
+									message: "ChargingStationSession for StartTransaction was not created due to an error: " + err,
+									status: 500,
+								});
+						});
+				} else if (tx.topic === "StopTransaction" && tx.actionId) {
+					let payload = tx.payload as Record<string, any>;
+					readOneAction({
+						action: {
+							where: {
+								id: tx.actionId,
+							},
+						},
+					})
+						.then((css) => {
+							if (!css) {
+								logger.info(
+									"No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted: " + tx.id
+								);
+								resolve({
+									session: null,
+									transactionId: null,
+									idTag: { parentIdTag: payload.idTag, expiryDate: payload.expiryDate },
+									message: "No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.",
+									status: 201,
+								});
+							} else if (css && css.status) {
+								//Check here later
+								let expDate = new Date((css.metadata as Record<string, any>)?.expiryDate);
+								let energyImport = 0;
+								updateOneAction({
+									//! This might create an issue due to its asynchronicity. Check later
+									action: {
+										where: {
+											id: css.id,
+										},
+										data: {
+											transactionIds: {
+												push: tx.id,
+											},
+											status: false,
+										},
+									},
+								}).then(async (updatedAction) => {
+									let meterValues: Array<{ unit: string; context: string; measurand: string; location: string; value: string }> = (
+										await mongo.transaction.findMany({
+											where: {
+												id: {
+													in: updatedAction.transactionIds,
+												},
+											},
+										})
+									)
+										.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+										.map((e) => JSON.parse((e.payload as Record<string, any>)?.meterValue?.sampledValue))
+										.filter((e) => e.measurand === "Energy.Active.Import.Register");
+									if (meterValues.length) {
+										//! Use tx.payload to check if it is meter value or not?
+										energyImport = parseFloat(meterValues[meterValues.length - 1].value);
+										energyImport -= parseFloat(meterValues[meterValues.length - 1].value);
+									}
+									readOneDevice({
+										device: {
+											where: {
+												id: "", //!
+											},
+											include: {
+												PricingPolicy: true,
+											},
+										},
+									}).then((station) => {
+										if (station) {
+											readOneProject({
+												project: {
+													where: {
+														id: station.projectId,
+													},
+													include: {}, //!
+												},
+											}).then(async (project) => {
+												// let chargingFee = 0 //! Correct this formula
+												// 	// ((station.pricingPolicy?.price || 0 + project.sessionTariff?.price || 0) * energyImport) / 1000 +
+												// 	// 	project.serviceFee?.price || 0 + (project?.reservationFee?.price || 0);
+												// css.amount = chargingFee;
+												// css.save((err, saveStatus) => {
+												// 	logger.info("Charging Session Closed for Station: " + tx.chargingStation);
+												// 	resolve({
+												// 		session: css,
+												// 		transactionId: Number(css.createdAt),
+												// 		idTag: { parentIdTag: css.idTag, expiryDate: expDate },
+												// 		message: "ChargeStationSession updated for the StopTransaction Request.",
+												// 		status: 200,
+												// 	});
+												// });
+											});
+										}
+									});
+								});
+							} else {
+								let promises = new Promise((res, rej) => {
+									let expDate = new Date((css.metadata as Record<string, any>)?.expiryDate);
+									if (!css.status) {
+										res({
+											session: css,
+											transactionId: Number(css.createdAt),
+											idTag: { parentIdTag: (css.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
+											message: "ChargeStationSession updated for the StopTransaction Request.",
+										});
+									}
+									updateOneAction({
+										action: {
+											where: {
+												id: css.id,
+											},
+											data: {
+												status: false,
+												transactionIds: [...css.transactionIds, tx.id],
+											},
+										},
+									})
+										.then((updatedAction) => {
+											logger.info({
+												session: updatedAction,
+												transactionId: Number(updatedAction.createdAt),
+												idTag: { parentIdTag: (updatedAction.metadata as Record<string, any>).idTag, expiryDate: expDate },
+												message: "ChargeStationSession updated for the StopTransaction Request.",
+											});
+											logger.info(
+												"Multiple Charging Stations Sessions detected, Session Closed: " + css.id + ", for Asset:" + css.assetId
+											);
+											res({
+												session: css,
+												transactionId: Number(updatedAction.createdAt),
+												idTag: { parentIdTag: (updatedAction.metadata as Record<string, any>).idTag, expiryDate: expDate },
+												message: "ChargeStationSession updated for the StopTransaction Request.",
+											});
+										})
+										.catch((err) => {
+											logger.error(err);
+											rej(err);
+										});
+								});
+								Promise.all([promises])
+									.then((resp: any) => {
+										let newArr = css.createdAt;
+										resolve({
+											session: resp[0].session as any, //! might not be updated and change any
+											transactionId: Number(css.createdAt),
+											idTag: {
+												parentIdTag: (css.metadata as Record<string, any>).idTag,
+												expiryDate: (tx.metadata as Record<string, any>).expiryDate,
+											},
+											message:
+												"Multiple ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.",
+											status: 200,
+										});
+									})
+									.catch((err) => {
+										logger.error(err);
+									});
+							}
+						})
+						.catch((err) => {
+							reject({
+								session: null,
+								transactionId: null,
+								idTag: null,
+								message: "Find Operation Error when Looking for ChargingStationSession: " + err,
+								status: 500,
+							});
+						});
+				}
+			}
+		});
+	} catch (err) {
+		logger.error(err);
+	}
+}
+
+function requestHandler(
+	ws: any,
+	station: Device,
+	message: [number, string, string, any],
+	isServerRequest: boolean,
+	wsUI: any,
+	logger: Record<string, Function>
+) {
+	_logger = logger;
+	return new Promise((resolve, reject) => {
+		try {
+			if (isServerRequest) {
+				sendServerRequest(ws, message, station, wsUI, resolve, reject);
+			} else {
+				sendConfirmationRequest(ws, message, station, wsUI, resolve, reject);
+			}
+		} catch (err) {
+			reject({ status: 500, message: err });
+		}
+	});
+}
+
+async function handleServerRequestMessage([messageType, messageId, action, payload]: [number, string, string, any], station: Device) {
+	let modreq = [messageType, `"` + messageId + `"`, `"` + action + `"`, JSON.stringify(payload)];
+	return "[" + modreq.toString() + "]";
+}
+
+async function ConfStatusValidator(action: string, message: [number, string, string, any], station: Device): Promise<[string, Record<string, any>]> {
+	if (message[3].idTag) {
+		return new Promise((resolve, reject) => {
+			readOneDevice({
+				device: {
+					where: {
+						id: station.id,
+					},
+					include: {
+						AccessPolicies: true,
+						Assets: true,
+					},
+				},
+			}).then((updatedDevice: (Device & { AccessPolicy?: AccessPolicy | null; Assets?: Asset[] | [] | null }) | null) => {
+				isAuth(updatedDevice, action, message, message[3].idTag, resolve, reject);
+			});
+		});
+	} else {
+		let expiryDate: Date = new Date();
+		expiryDate.setSeconds(expiryDate.getSeconds() + 30);
+		return ["Invalid", { idTag: "NotApplicable", expiryDate: expiryDate }];
+	}
+}
+
+async function handleConfMessage(action: string, message: [number, string, string, any], station: Device): Promise<string> {
+	let resp: string;
+	let currentTime: Date = new Date();
+	let authStatus: [string, Record<string, any>] = await ConfStatusValidator(action, message, station);
+	let expiryDate = () => {
+		if (authStatus[1]) {
+			return authStatus[1].expiryDate;
+		} else {
+			let expiryDate: Date = new Date();
+			expiryDate.setSeconds(expiryDate.getSeconds() + 30);
+			return expiryDate;
+		}
+	};
+	let conf: [number, string] = [3, `"` + message[1] + `"`];
+	if (action === "Authorize") {
+		conf.push(
+			JSON.stringify({
+				idTagInfo: { expiryDate: expiryDate(), parentIdTag: message[3].idTag, status: authStatus[0] },
+			})
+		);
+	} else if (action === "BootNotification") {
+		let confStatus = () => {
+			if (station.serialNumber === message[3].boxSerialNumber) return "Accepted";
+			else return "Accepted"; //'Rejected'
+		};
+		updateOneDevice({
+			device: {
+				where: {
+					id: station.id,
+				},
+				data: {
+					deviceStatus: "ACTIVE",
+				},
+			},
+		})
+			.then((updatedDevice) => {
+				if (updatedDevice.metadata) _logger.info("Charging Station " + updatedDevice.serialNumber + " has been Booted");
+			})
+			.catch((err) => _logger.error(err));
+		conf.push(JSON.stringify({ status: confStatus(), currentTime: currentTime, interval: 60 }));
+	} else if (action === "Heartbeat") {
+		conf.push(JSON.stringify({ currentTime: currentTime }));
+	} else if (action === "MeterValues") {
+		if (message[3].transactionId) {
+			try {
+				readOneAction({
+					action: {
+						where: {
+							id: message[3].transactionId,
+						},
+						include: {
+							Connections: true,
+						},
+					},
+				}).then(async (freshAction: (Action & { Connections?: Connection[] }) | null) => {
+					if (freshAction && freshAction.Connections?.length) {
+						let recentEnergyConsumption = 0;
+						let meterValues: Array<{ unit: string; context: string; measurand: string; location: string; value: string }> = (
+							await mongo.transaction.findMany({
+								where: {
+									id: {
+										in: freshAction.transactionIds,
+									},
+								},
+							})
+						)
+							.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+							.map((e) => JSON.parse((e.payload as Record<string, any>)?.meterValue?.sampledValue))
+							.filter((e) => e.measurand === "Energy.Active.Import.Register");
+						if (meterValues.length) {
+							//! Use tx.payload to check if it is meter value or not?
+
+							meterValues.push(message[3].meterValue[0].sampledValue);
+							recentEnergyConsumption = parseFloat(meterValues[meterValues.length - 1].value) - parseFloat(meterValues[0].value);
+							// readOneDevice({
+							// 	device: {
+							// 		where: {
+							// 			id: freshAction.Connections[0].deviceId,
+							// 		},
+							// 		include: {
+							// 			PricingPolicy: true,
+							// 		},
+							// 	},
+							// }).then((freshDevice: (Device & { PricingPolicy?: PricingPolicy }) | null) => {
+							// 	if (freshDevice) {
+							// 		readOneProject({
+							// 			project: {
+							// 				where: {
+							// 					id: freshDevice.projectId,
+							// 				},
+							// 			},
+							// 		}).then(async (freshProject: Project | null) => {
+							// 			if (freshProject) {
+							// 				let energyVal = recentEnergyConsumption;
+							// 				let amount: number =
+							// 					(((freshDevice.PricingPolicy?.amount || 0) + (freshProject.sessionTariff?.price || 0)) *
+							// 						parseFloat(energyVal + "")) /
+							// 						1000 +
+							// 					(freshProject.serviceFee.price || 0);
+							// 				_logger.info("Meter Value: " + [message[3].meterValue[0].sampledValue]);
+							// 				updateOneAction({
+							// 					action: {
+							// 						data: {
+							// 							metadata: {
+							// 								set: {
+							// 									amount: amount,
+							// 								},
+							// 							},
+							// 						},
+							// 						where: {},
+							// 					},
+							// 				}).then((updatedAction) => {
+							// 					if (updatedAction) {
+							// 						_logger.info(
+							// 							"Charging Station " +
+							// 								(freshDevice.metadata as Record<string, any>).boxSerialNumber +
+							// 								" Session " +
+							// 								updatedAction.id +
+							// 								"Meter Value was updated with: " +
+							// 								message[3].meterValue[0].sampledValue
+							// 						);
+							// 					}
+							// 				});
+							// 			}
+							// 		});
+							// 	}
+							// });
+						}
+					}
+				});
+			} catch (err) {
+				_logger.error(err);
+			}
+		}
+		conf.push(JSON.stringify({}));
+	} else if (action === "DataTransfer") {
+		conf.push(JSON.stringify({ status: "Accepted", data: "Confirmation Data" }));
+	} else if (action === "DiagnosticsStatusNotification") {
+		conf.push(JSON.stringify({}));
+	} else if (action === "FirmwareStatusNotification") {
+		conf.push(JSON.stringify({}));
+	} else if (action === "StartTransaction") {
+		try {
+			let freshStation: Device | null = await readOneDevice({
+				device: {
+					where: {
+						id: station.id,
+					},
+				},
+			});
+			let expirationTime: Date = expiryDate();
+			let now = new Date();
+			let csResp = await createChargingStationTransaction(
+				action,
+				message[3].idTag,
+				station.id.toString(),
+				message[3],
+				expirationTime,
+				message[3].transactionId
+			);
+			if (csResp.transaction) {
+				if (authStatus[0] === "Accepted") {
+					// ({ session: newCss, transactionId: Number(newCss.initiationDate), idTag: { parentIdTag: newCss.idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.', status: 200 })
+					let css = await createChargeSession(csResp.transaction);
+					// There is no place to put expiryDate.
+					if (css?.session) {
+						let tid = css.session.createdAt;
+						let asset = (
+							await mongo.asset.findMany({
+								// Change this to findFirst
+								where: {
+									deviceId: freshStation?.id,
+								},
+							})
+						).find((e) => (e.metadata as Record<string, any>)?.connectorNumber === message[3].connectorId);
+						if (asset) {
+							updateOneAsset({
+								asset: {
+									where: {
+										id: asset.id,
+									},
+									data: {
+										activeActionId: css.session.id,
+									},
+								},
+							});
+							if (css.status === 200 && css.session) {
+								conf.push(
+									JSON.stringify({
+										idTagInfo: {
+											expiryDate: (csResp.transaction.payload as Record<string, any>)?.expiryDate.toISOString() || now.toISOString(), // No expiry in transaction
+											parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag.parentIdTag, // Where to place Id Tag.
+											status: authStatus[0],
+										},
+										transactionId: tid,
+									})
+								);
+							} else {
+								conf.push(
+									JSON.stringify({
+										idTagInfo: {
+											expiryDate: now.toISOString(),
+											parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag.parentIdTag,
+											status: "Rejected",
+										},
+									})
+								);
+							}
+						}
+					} else {
+						conf.push(
+							JSON.stringify({
+								idTagInfo: {
+									expiryDate: now.toISOString(),
+									parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag.parentIdTag,
+									status: "Rejected",
+								},
+							})
+						);
+					}
+				}
+			}
+			//logger.info(resp);
+		} catch (err) {
+			_logger.error(err);
+		}
+	} else if (action === "StatusNotification") {
+		readOneDevice({
+			device: {
+				where: {
+					id: station.id,
+				},
+			},
+		})
+			.then(async (doc) => {
+				if (doc) {
+					if (
+						!(
+							message[3].status === "Available" ||
+							message[3].status === "Preparing" ||
+							message[3].status === "Charging" ||
+							message[3].status === "SuspendedEVSE" ||
+							message[3].status === "SuspendedEV" ||
+							message[3].status === "Finishing" ||
+							message[3].status === "Reserved" ||
+							message[3].status === "Unavailable" ||
+							message[3].status === "Faulted"
+						)
+					) {
+						message[3].status = "Faulted";
+					}
+					if (message[3].connectorId === 0) {
+						updateOneDevice({
+							device: {
+								data: {
+									deviceStatus: message[3].status.toUpperCase(),
+								},
+								where: {
+									id: doc.id,
+								},
+							},
+						});
+					} else {
+						let asset = (
+							await mongo.asset.findMany({
+								// Change this to findFirst
+								where: {
+									deviceId: doc?.id,
+								},
+							})
+						).find((e) => (e.metadata as Record<string, any>)?.connectorNumber === message[3].connectorId);
+						if (asset) {
+							updateOneAsset({
+								asset: {
+									where: {
+										id: asset.id,
+									},
+									data: {
+										assetState: message[3].status.toUpperCase(), //! Where to place charging status of asset
+									},
+									include: {
+										Device: {
+											include: {
+												Assets: true,
+											},
+										},
+									},
+								},
+							}).then((updatedAsset: Asset & { Device?: Device & { Assets?: Asset[] } }) => {
+								if (!updatedAsset || !updatedAsset.Device || !updatedAsset.Device.Assets) {
+									_logger.error("No asset was updated!");
+								} else {
+									let availableConnectors = updatedAsset.Device?.Assets.filter((e) => {
+										return e.assetState === "AVAILABLE";
+									});
+									let usedConnectors = updatedAsset.Device?.Assets.filter((e) => {
+										return e.assetState !== "UNAVAILABLE";
+									});
+									if (message[3].status === "FAULTED") {
+										_logger.info(
+											"Charging Station " + station.serialNumber + "'s Connector " + message[3].connectorId + " status updated to Faulted"
+										);
+									}
+									let newAssetState: "CHARGING" | "UNAVAILABLE" | "AVAILABLE" | "" = "";
+									if (availableConnectors.length === 0) {
+										if (usedConnectors.length !== 0) newAssetState = "CHARGING";
+										else newAssetState = "UNAVAILABLE";
+									} else {
+										newAssetState = "AVAILABLE";
+									}
+									updateOneAsset({
+										asset: {
+											data: {
+												assetState: newAssetState,
+											},
+											where: {
+												id: updatedAsset.id,
+											},
+										},
+									});
+								}
+							});
+						}
+					}
+				}
+			})
+			.catch((err) => {
+				_logger.error(err);
+				_logger.info("Charging Station " + station.serialNumber + " status updated to " + message[3].status);
+			});
+		conf.push(JSON.stringify({}));
+	} else if (action === "StopTransaction") {
+		try {
+			let expirationTime = expiryDate();
+			let csResp = await createChargingStationTransaction(
+				action,
+				message[3].idTag,
+				station.id.toString(),
+				message[3],
+				expirationTime,
+				message[3].transactionId
+			);
+			let css = await createChargeSession(csResp.transaction);
+			let tid = css?.session?.createdAt;
+			readOneDevice({
+				device: {
+					where: {
+						id: station.id,
+					},
+				},
+			}).then((cs: Device | null) => {
+				if (cs) {
+					updateOneAsset({
+						asset: {
+							data: {
+								activeActionId: null,
+							},
+							where: {
+								id: css?.session?.id,
+							},
+						},
+					});
+				}
+			});
+			conf.push(
+				JSON.stringify({
+					idTagInfo: {
+						expiryDate: (csResp.transaction?.payload as Record<string, any>)?.expiryDate.toISOString(),
+						parentIdTag: (csResp.transaction?.payload as Record<string, any>)?.idTag.parentIdTag,
+						status: authStatus[0],
+					},
+				})
+			);
+		} catch (err) {
+			_logger.error(err);
+		}
+	} else {
+		_logger.info("Action not authorized... yet");
+	}
+	resp = "[" + conf.toString() + "]";
+	return resp;
+}
+
+function sendConfirmationRequest(wsOCPPClient: any, message: [number, string, string, any], station: Device, wsUI: any, cbres: Function, cbrej: Function) {
+	try {
+		let [messageType, messageId, action, payload] = message;
+		handleConfMessage(action, message, station).then((resp) => {
+			//sendUISocketMessage(wsUI, resp)
+			wsOCPPClient.send(resp, (err: any) => {
+				if (err) cbrej({ status: 400, message: err });
+				else {
+					let message = action + " Confirmation sent to " + station.serialNumber + ": " + resp;
+					sendUISocketMessage(wsUI, message);
+					_logger.info(message);
+					cbres({ status: 200, message: message });
+				}
+			});
+		});
+	} catch (err) {
+		cbrej({ status: 500, message: err });
+	}
+}
+
+async function sendSessionRequest(
+	ws: any,
+	req: [number, string, string, any],
+	station: Device,
+	wsUI: any,
+	cbres: Function,
+	cbrej: Function,
+	tx: { transaction: Transaction | null; chargingStation: string | null; session: null; err: any; status: number | string }
+) {
+	let [messageType, messageId, action, payload] = req;
+	let resp: any;
+	try {
+		if (tx.transaction && tx.transaction.topic === "RemoteStartTransaction") {
+			let listener = (raw: any) => {
+				if (ws.isAlive === true) {
+					if (Buffer.isBuffer(raw)) {
+						raw = raw.toString();
+					}
+					let msg = JSON.parse(raw.data);
+					if (msg[2] === "StartTransaction" && msg[3].idTag === payload.idTag) {
+						let log = "StartTransaction " + msg[1] + " initiated by RemoteStartTransaction: " + req;
+						_logger.info(log);
+						sendUISocketMessage(wsUI, log);
+						cbres({ status: 200, message: log, transaction: tx.transaction, startTransaction: msg });
+						ws.removeEventListener("message", listener);
+					}
+				}
+			};
+			ws.addEventListener("message", listener);
+			resp = await handleServerRequestMessage(req, station);
+			ws.send(resp, (err: any) => {
+				if (err) {
+					_logger.error("Websocket Error: " + err);
+					if (tx.transaction) {
+						tx.status = "Invalid";
+						updateOneTransaction({
+							transaction: {
+								where: {
+									id: tx.transaction.id,
+								},
+								data: {
+									payload: { ...(tx.transaction.payload as Record<string, any>), expiryDate: new Date().toISOString() },
+								},
+							},
+						});
+						cbrej({ status: 400, message: err, transaction: tx.transaction });
+					}
+				} else {
+					let message = action + " Request sent to " + station.serialNumber + " with the following payload: " + resp;
+					sendUISocketMessage(wsUI, message);
+					_logger.info(message);
+				}
+			});
+		} else if (tx.transaction && tx.transaction.topic === "RemoteStopTransaction") {
+			readOneDevice({
+				device: {
+					where: {
+						id: station.id,
+					},
+				},
+			})
+				.then(async (freshStation: Device | null) => {
+					if (freshStation) {
+						let listener = (raw: any) => {
+							if (ws.isAlive === true) {
+								if (Buffer.isBuffer(raw)) {
+									raw = raw.toString();
+								}
+								let msg = JSON.parse(raw.data);
+								if (msg[2] === "StopTransaction" && msg[3].transactionId === payload.transactionId) {
+									let log = "StopTransaction " + msg[1] + " initiated by RemoteStopTransaction: " + req;
+									_logger.info(log);
+									sendUISocketMessage(wsUI, log);
+									cbres({ status: 200, message: log, transaction: tx.transaction, startTransaction: msg });
+									ws.removeEventListener("message", listener);
+								}
+							}
+						};
+						ws.addEventListener("message", listener);
+						req[3] = { transactionId: payload.transactionId };
+						resp = await handleServerRequestMessage(req, freshStation);
+						ws.send(resp, (err: any) => {
+							if (err) {
+								_logger.error("Websocket Error: " + err);
+								if (tx.transaction) {
+									tx.status = "Invalid";
+									updateOneTransaction({
+										transaction: {
+											where: {
+												id: tx.transaction.id,
+											},
+											data: {
+												payload: { ...(tx.transaction.payload as Record<string, any>), expiryDate: new Date().toISOString() },
+											},
+										},
+									});
+									cbrej({ status: 400, message: err, transaction: tx.transaction });
+								}
+							} else {
+								let message = action + " Request sent to " + station.serialNumber + " with the following payload: " + resp;
+								sendUISocketMessage(wsUI, message);
+								_logger.info(message);
+							}
+						});
+					}
+				})
+				.catch((err) => {
+					logger.error(err);
+				});
+		} else {
+			cbrej({ status: 500, message: "Invalid Transaction", transaction: tx.transaction });
+		}
+	} catch (err) {
+		logger.error(err);
+	}
+}
+
+async function sendServerRequest(ws: any, req: [number, string, string, any], station: Device, wsUI: any, cbres: Function, cbrej: Function) {
+	try {
+		let [messageType, messageId, action, payload] = req;
+		let [confStatus, idToken] = (await ConfStatusValidator(action, req, station)) as [string, Record<string, any>];
+		createChargingStationTransaction(action, idToken.idTag, station.id.toString(), payload, idToken.expiryDate)
+			.then(async (tx) => {
+				if (tx.transaction) {
+					req[1] = tx.transaction.id.toString();
+					if (tx.transaction?.topic === "RemoteStartTransaction" || tx.transaction?.topic === "RemoteStopTransaction") {
+						sendSessionRequest(ws, req, station, wsUI, cbres, cbrej, tx);
+					} else {
+						let resp = await handleServerRequestMessage(req, station);
+						ws.send(resp, (err: any) => {
+							if (err) {
+								_logger.error("Websocket Error: " + err);
+								if (tx.transaction) {
+									tx.status = "Invalid";
+									updateOneTransaction({
+										transaction: {
+											where: {
+												id: tx.transaction.id,
+											},
+											data: {
+												payload: { ...(tx.transaction.payload as Record<string, any>), idTag: new Date().toISOString() },
+											},
+										},
+									});
+									cbrej({ status: 400, message: err, transaction: tx.transaction });
+								}
+							} else {
+								let message = action + " Request sent to " + station.serialNumber + " with the following payload: " + resp;
+								sendUISocketMessage(wsUI, message);
+								_logger.info(message);
+								cbres({ status: 200, message: message, transaction: tx.transaction });
+							}
+						});
+					}
+				}
+				//sendUISocketMessage(wsUI, resp);
+			})
+			.catch((err) => {
+				_logger.error(err);
+			});
+	} catch (err) {
+		cbrej({ status: 500, message: err });
+	}
+}
+
+module.exports = requestHandler;

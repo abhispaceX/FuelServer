@@ -4,7 +4,7 @@ import { Request, Response } from "express";
 import AWS from "aws-sdk";
 import { listThingGroups, listThingTypes, listThings, listThingsInThingGroup } from "./ctr-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { createOneAction, createOneConnection, createOneMessagingPolicy, createOneTransaction, readManyAsset, readManyParameter, readOneAsset, readOneCommunicationPolicy, readOneConfiguration, readOneDevice, readOneItem, readOneItemType, readOneParameter, updateOneAsset, updateOneTransaction } from "../../data/services";
+import { createOneAction, createOneConnection, createOneMessagingPolicy, createOneTransaction, readManyAsset, readManyParameter, readOneAsset, readOneCommunicationPolicy, readOneItemConfiguration, readOneDevice, readOneItem, readOneItemType, readOneParameter, updateOneAsset, updateOneTransaction } from "../../data/services";
 import {mongo} from "../../data/prisma"
 
 interface UpdateThingShadowPayload {
@@ -248,6 +248,7 @@ export const publishMessage = async (
 								payload: message,
 								QOS: options.qos,
 								messagingPolicyId: messagingPolicy?.id || "",
+								assetId: assetId
 							}
 						}
 					})
@@ -258,7 +259,8 @@ export const publishMessage = async (
 								transactionIds: [transaction.id],
 								status: true,
 								isUserGenerated: true,
-								isautomated: false
+								isautomated: false,
+								assetId: assetId
 							}
 						}
 					})
@@ -270,9 +272,6 @@ export const publishMessage = async (
 							},
 							data: {
 								activeActionId: action.id,
-								actionIdHistory: {
-									push: action.id
-								}
 							}
 						}
 					})
@@ -422,6 +421,7 @@ export const publishMessage = async (
 								payload: message,
 								QOS: options.qos,
 								messagingPolicyId: messagingPolicy?.id || "",
+								assetId: assets[0].id
 							}
 						}
 					})
@@ -432,7 +432,8 @@ export const publishMessage = async (
 								transactionIds: [transaction.id],
 								status: true,
 								isUserGenerated: true,
-								isautomated: false
+								isautomated: false,
+								assetId: assets[0].id
 							}
 						}
 					})
@@ -445,9 +446,6 @@ export const publishMessage = async (
 								},
 								data: {
 									activeActionId: action.id,
-									actionIdHistory: {
-										push: action.id
-									}
 								}
 							}
 						})

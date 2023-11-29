@@ -128,7 +128,7 @@ import { createOneConnectionPolicy, updateOneConnectionPolicy } from "../../data
 import express, { NextFunction, Request, Response } from "express";
 import { getThingShadow, updateThingShadow } from "../mqtt/ctr-iot-shadow";
 
-import { Configuration, CommunicationPolicy } from '../../data/prisma/generated/mongoClient/index';
+import { ItemConfiguration, CommunicationPolicy } from '../../data/prisma/generated/mongoClient/index';
 import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
 import { mongo } from "../../data/prisma";
 import { readOneProject } from "../../data/services/srvc-project";
@@ -549,8 +549,8 @@ export async function ctrlCreateItem(data: CreateOneItem): Promise<Object> {
 	try {
 		let attributes: Record<string, string> = {};
 		let item = await createOneItem(data);
-		let configuration = await mongo.configuration.findFirst({
-			where: { id: item.configurationId },
+		let configuration = await mongo.itemConfiguration.findFirst({
+			where: { id: item.itemConfigurationId },
 			select: { parameterIds: true },
 		});
 		let vendor = await readOneVendor({
@@ -1021,17 +1021,18 @@ export async function ctrlCreateTransaction(data: CreateOneTransaction): Promise
 	}
 }
 
-export async function ctrlCreateManyTransaction(data: any, bulk:  {topicName: string, messagingPolicyId: string, quantity: number} | null = null) {
+export async function ctrlCreateManyTransaction(data: any, bulk:  {topicName: string, messagingPolicyId: string, quantity: number, assetId: string} | null = null) {
 	try {
 		if (bulk) {
 			let transactions: any = [];
 			for (let i = 0; i < bulk.quantity; ++i)
 			{
 				transactions.push(
-					await mongoClient.transaction.create({
+					await mongo.transaction.create({
 						data: {
 							topic: bulk.topicName + i,
 							messagingPolicyId: bulk.messagingPolicyId,
+							assetId: bulk.assetId,
 						},
 					})
 				);

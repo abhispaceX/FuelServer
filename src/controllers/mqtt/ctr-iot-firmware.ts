@@ -36,6 +36,7 @@ export const generateInoFile = async (req: Request) => {
         #include <PubSubClient.h>
         #include <ArduinoJson.h>
         #include <pgmspace.h>
+        #include <vector>
         #include "WiFi.h"
         #include "HardwareSerial.h"
 
@@ -47,11 +48,14 @@ export const generateInoFile = async (req: Request) => {
         const char* thingGroup = "{{THING_ITEM_GROUP_NAME}}";
         const char* projectGroup = "{{THING_PROJECT_GROUP_NAME}}";
         const char* thingType = "{{THING_ITEMTYPE_GROUP_NAME}}";
-        const char* assets[{{ASSET_COUNT}}] = {{ OPEN_CURLY_BRACE }}{{#each ASSET_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
+        const int assetLength = {{ASSET_COUNT}};
+        const char* assets[assetLength] = {{ OPEN_CURLY_BRACE }}{{#each ASSET_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
+        const int   pins[assetLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
         const String thingGroupTopic = "thing/group/" + String(thingGroup);
         const String thingTypeTopic = "thing/type/" + String(thingType);
         const String thingProjectTopic = "thing/group/" + String(projectGroup);
         const String thingNameTopic = "thing/id/" + String(thingId);
+        std::vector<std::string> subscribeTopics;
         
         // Root CA, Client Certificate, and Client Private Key
         const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};
@@ -90,13 +94,18 @@ export const generateInoFile = async (req: Request) => {
         void subscribeToTopics() {
             
             client.subscribe(thingGroupTopic.c_str());
+            subscribeTopics.push_back(thingGroupTopic.c_str());
             client.subscribe(thingTypeTopic.c_str());
+            subscribeTopics.push_back(thingTypeTopic.c_str());
             client.subscribe(thingProjectTopic.c_str());
+            subscribeTopics.push_back(thingProjectTopic.c_str());
             client.subscribe(thingNameTopic.c_str());
+            subscribeTopics.push_back(thingNameTopic.c_str());
 
-            for(int i=0; i<{{ASSET_COUNT}}; i++){
+            for(int i=0; i<assetLength; i++){
                 const String assetNameTopic = "thing/id/" + String(thingId) + "/" + String(assets[i]);
                 client.subscribe(assetNameTopic.c_str());
+                subscribeTopics.push_back(assetNameTopic.c_str());
             }
 
             Serial.println("AWS IoT Connected!");
@@ -150,6 +159,12 @@ export const generateInoFile = async (req: Request) => {
                 },
                 include:{
                     ItemType: true,
+                    ItemConfiguration: {
+                        select: {
+                            assetCount: true,
+                            AssetConfigurations: true
+                        }
+                    },
                 }
             })
 
@@ -168,17 +183,17 @@ export const generateInoFile = async (req: Request) => {
                 },
                 select: {
                     id: true,
-                    Configuration: {
-                        select: {
-                            assetCount: true
-                        }
-                    }
                 }
             })
 
             let assetArray: any = []
             for(let asset of assets){
                 assetArray.push(asset?.id)
+            }
+
+            let pinArray: any = []
+            for(let assetConfiguration of item.ItemConfiguration.AssetConfigurations){
+                pinArray.push(assetConfiguration.pin)
             }
 
             if(!item.ItemType){
@@ -201,8 +216,9 @@ export const generateInoFile = async (req: Request) => {
                 THING_PROJECT_GROUP_NAME:  `${vendor.Organization.name}-project-${device?.projectId}`,
 				THING_ID: device.id,
                 THING_NAME: device.deviceName,
-                ASSET_COUNT: assets[0].Configuration.assetCount,
+                ASSET_COUNT: item.ItemConfiguration.assetCount,
                 ASSET_ARRAY: assetArray,
+                PIN_ARRAY: pinArray,
                 OPEN_CURLY_BRACE: "{",
                 CLOSE_CURLY_BRACE: "}",
                 REOF: 'R"EOF(',

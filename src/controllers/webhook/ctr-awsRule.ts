@@ -57,7 +57,8 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
                 topic: thingId,
                 payload: body,
                 messagingPolicyId: messagingPolicy?.id || "",
-                actionId: asset?.activeActionId
+                actionId: asset?.activeActionId,
+                assetId: assetKeys[0]
             }
         }
     })

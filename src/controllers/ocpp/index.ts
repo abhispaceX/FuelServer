@@ -4,7 +4,7 @@ export {};
 import WebSocket from "ws";
 
 import { Asset, Device } from "../../data/prisma/generated/mongoClient";
-import { readManyAsset, readManyDevice, readOneAction, readOneDevice, updateManyAsset, updateManyDevice, updateOneDevice } from "../../data/services";
+import { readManyAsset, readManyDevice, readOneAction, readOneDevice, updateManyAsset, updateManyDevice, updateOneAsset, updateOneDevice } from "../../data/services";
 
 declare global {
 	var wssDict: Record<string, any>;
@@ -15,7 +15,7 @@ global.wssDict = {};
 global.ocppClients = []; // for cleanup only
 
 const ocppController = require("./messageHandler.ts");
-import {logger} from "wavefuel-utils"
+import { logger } from "wavefuel-utils";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { sendUISocketMessage } from "./socketCommunication";
 export { sendUISocketMessage };
@@ -213,9 +213,9 @@ function spawnClient(endpoint: string, device: Device, pushOcppClient: Function,
 									for (let i of freshDevice?.Assets || []) {
 										let metadata = i.metadata as Record<string, any>;
 										let msg =
-											'[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":' +
+											'[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":"' +
 											metadata.connectorNumber +
-											"}]";
+											'"}]';
 										ocppController.messageHandler(device, JSON.parse(msg), global.ocppClients, wsUI);
 										if (i.activeActionId) {
 											let css = await readOneAction({
@@ -260,22 +260,33 @@ function spawnClient(endpoint: string, device: Device, pushOcppClient: Function,
 							return;
 						}
 					});
-					updateManyAsset({
+					readManyAsset({
 						asset: {
-							data: {
-								metadata: {
-									set: {
-										status: "DISCONNECTED",
-									},
-								},
-							},
 							where: {
 								deviceId: device.id,
-							},
-						},
-					}).catch((err) => {
-						serverLogger.error(err);
-					});
+							}
+						}
+					}).then(async (assets: Asset[]) => {
+						let promises: Promise<Asset | null>[] = [];
+						for(let asset of assets){
+							promises.push(updateOneAsset({
+								asset:{
+									data: {
+										metadata: {
+											...(asset.metadata as Record<string, any>),
+											status: "DISCONNECTED",
+										}
+									},
+									where: {
+										id: asset.id,
+									}
+								}
+							}))
+						}
+						await Promise.all(promises)
+					}).catch(err => {
+						_logger.error("Error occured while performing close operaion on websocket. Error: " + err);
+					})
 					updateOneDevice({
 						device: {
 							data: {

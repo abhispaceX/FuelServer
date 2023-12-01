@@ -84,8 +84,7 @@ export function startServer(): Application {
 	});
 
 	socketServer.on("upgrade", function upgrade(request: Request, socket: any, head: Buffer) {
-		let url = new URL(request.url);
-		let pathname = url.pathname;
+		let pathname = request.url;
 		let pathnames = Object.keys(ocpp.wssDict);
 		serverLogger.info(pathname + " is trying to connect to the server.");
 		//wsrateLimit(socket) //!Needs to be Reviewed before Production

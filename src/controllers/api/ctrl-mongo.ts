@@ -128,7 +128,6 @@ import { createOneConnectionPolicy, updateOneConnectionPolicy } from "../../data
 import express, { NextFunction, Request, Response } from "express";
 import { getThingShadow, updateThingShadow } from "../mqtt/ctr-iot-shadow";
 
-import { ItemConfiguration, CommunicationPolicy } from '../../data/prisma/generated/mongoClient/index';
 import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
 import { mongo } from "../../data/prisma";
 import { readOneProject } from "../../data/services/srvc-project";

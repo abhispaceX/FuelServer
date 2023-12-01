@@ -1,5 +1,6 @@
 import { Application } from "express";
 import apiRouter from './api';
+import ocppRouter from './ocpp/rtr-ocpp';
 import protocolRouter from './protocol';
 import webHookRouter from './webhooks';
 
@@ -27,7 +28,8 @@ const setRoutes = (server: Application): void => {
 	 */
 	server.use("/protocol", protocolRouter);
     server.use("/api", apiRouter);
-	server.use("/hooks", webHookRouter)
+	server.use("/hooks", webHookRouter);
+	server.use("/ocpp", ocppRouter);
 };
 
 export default setRoutes;

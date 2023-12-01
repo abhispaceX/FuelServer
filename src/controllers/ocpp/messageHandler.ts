@@ -18,7 +18,7 @@ const { VALID_ACTIONS, SERVER_INIT_ACTIONS, MESSAGE_TYPE } = require("./ocpp");
 
 export function messageHandler(
 	device: Device,
-	message: [number, string, string, Record<string, any>],
+	message: [number, string | null, string, Record<string, any>],
 	ocppClients: any[],
 	wsUI: any,
 	req?: Request,
@@ -32,7 +32,7 @@ export function messageHandler(
 			return e.id.toString() === device.id.toString();
 		});
 		if (ocppClient) {
-			let [messageType, messageId, action, payload]: [number, string, string, any] = message; // client to server
+			let [messageType, messageId, action, payload]: [number, string | null, string, any] = message; // client to server
 			//if(messageId === null)
 			let isValidAction: boolean = VALID_ACTIONS.includes(action);
 			let isServerAction: boolean = SERVER_INIT_ACTIONS.includes(action);

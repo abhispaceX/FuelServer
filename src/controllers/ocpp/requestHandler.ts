@@ -56,43 +56,43 @@ const isAuth = function (
 					return true;
 				} else {
 					let activeAsset = device.Assets?.find((e) => (e.metadata as Record<string, any>)?.connectorNumber === payload); //! Send payload to this function and use connectorId number to find asset.
-					if (activeAsset?.activeActionId) {
-						readOneAction({
-							action: {
-								where: {
-									id: activeAsset.activeActionId,
-								},
-							},
-						}).then((freshAction) => {
-							if (freshAction) {
-								mongo.transaction
-									.findFirst({
-										where: {
-											topic: "RemoteStartTransaction",
-											id: {
-												in: freshAction.transactionIds,
-											},
-										},
-									})
-									.then((cptx) => {
-										// if (
-										// 	cptx &&
-										// 	(cptx.metadata as Record<string, any>)?.expiryDate > new Date().getTime() / 1000 &&
-										// 	cptx.status === "Accepted"
-										// ) {
-										// 	console.log("Auth Status for " + action + " request: ConcurrentTx");
-										// 	resolve(["ConcurrentTx", authListIdTag]);
-										// } else {
-										// 	console.log("Auth Status for " + action + " request: Invalid");
-										// 	resolve(["Invalid", authListIdTag]);
-										// }
-									});
-							}
-						});
-					} else {
-						console.log("Auth Status for " + action + " request: Invalid");
-						resolve(["Invalid", authListIdTag]);
-					}
+					// if (activeAsset?.activeActionId) { //! Concurrent transactions must be implemented later.
+					// 	readOneAction({
+					// 		action: {
+					// 			where: {
+					// 				id: activeAsset.activeActionId,
+					// 			},
+					// 		},
+					// 	}).then((freshAction) => {
+					// 		if (freshAction) {
+					// 			mongo.transaction
+					// 				.findFirst({
+					// 					where: {
+					// 						topic: "RemoteStartTransaction",
+					// 						id: {
+					// 							in: freshAction.transactionIds,
+					// 						},
+					// 					},
+					// 				})
+					// 				.then((cptx) => {
+					// 					// if (
+					// 					// 	cptx &&
+					// 					// 	(cptx.metadata as Record<string, any>)?.expiryDate > new Date().getTime() / 1000 &&
+					// 					// 	cptx.status === "Accepted"
+					// 					// ) {
+					// 					// 	console.log("Auth Status for " + action + " request: ConcurrentTx");
+					// 					// 	resolve(["ConcurrentTx", authListIdTag]);
+					// 					// } else {
+					// 					// 	console.log("Auth Status for " + action + " request: Invalid");
+					// 					// 	resolve(["Invalid", authListIdTag]);
+					// 					// }
+					// 				});
+					// 		}
+					// 	});
+					// } else {
+					// 	console.log("Auth Status for " + action + " request: Invalid");
+					// 	resolve(["Invalid", authListIdTag]);
+					// }
 				}
 			} else {
 				console.log("Auth Status for " + action + " request: Invalid");
@@ -119,11 +119,14 @@ async function createChargingStationTransaction(
 	initiationDate: number | null = null
 ): Promise<{ transaction: Transaction | null; chargingStation: string | null; session: null; err: any; status: number | string }> {
 	return new Promise(async (resolve, reject) => {
-		let freshStation: Device | null = await readOneDevice({
+		let freshStation: Device & {Assets?: Asset[]} | null = await readOneDevice({
 			device: {
 				where: {
 					id: chargingStationId,
 				},
+				include: {
+					Assets: true,
+				}
 			},
 		});
 		let communicationPolicy: (CommunicationPolicy & { CustomMessages?: MessagingPolicy[] }) | null = await readOneCommunicationPolicy({
@@ -143,14 +146,18 @@ async function createChargingStationTransaction(
 		if (!communicationPolicy?.CustomMessages?.length) {
 			return;
 		}
+		let messagingPolicy = communicationPolicy?.CustomMessages.find(e => e.topic === action);
+		let asset = freshStation?.Assets?.find(e => (e.metadata as Record<string, any>).connectorNumber === payload.connectorId)
+		if(!messagingPolicy || !asset){ //! Add a proper code response later!
+			return;
+		}
 		createOneTransaction({
 			transaction: {
 				data: {
-					//! Find Asset Id
 					topic: action,
 					payload: { ...payload, expiryDate: expirationTime },
-					messagingPolicyId: communicationPolicy.CustomMessages[0].id,
-					assetId: "", //!
+					messagingPolicyId: messagingPolicy.id,
+					assetId: asset.id,
 				},
 			},
 		})
@@ -192,7 +199,7 @@ async function createChargeSession(
 					createOneAction({
 						action: {
 							data: {
-								assetId: tx.assetId,
+								assetIds: [tx.assetId],
 								transactionIds: [tx.id],
 								metadata: { ...(tx.payload as Record<string, any>) }, //!
 								actionType: "SESSION",
@@ -358,7 +365,7 @@ async function createChargeSession(
 											},
 										},
 									})
-										.then((updatedAction) => {
+										.then((updatedAction: Action) => {
 											logger.info({
 												session: updatedAction,
 												transactionId: Number(updatedAction.createdAt),
@@ -366,10 +373,10 @@ async function createChargeSession(
 												message: "ChargeStationSession updated for the StopTransaction Request.",
 											});
 											logger.info(
-												"Multiple Charging Stations Sessions detected, Session Closed: " + css.id + ", for Asset:" + css.assetId
+												"Multiple Charging Stations Sessions detected, Session Closed: " + updatedAction.id + ", for Asset:" + tx.assetId
 											);
 											res({
-												session: css,
+												session: updatedAction,
 												transactionId: Number(updatedAction.createdAt),
 												idTag: { parentIdTag: (updatedAction.metadata as Record<string, any>).idTag, expiryDate: expDate },
 												message: "ChargeStationSession updated for the StopTransaction Request.",
@@ -453,7 +460,7 @@ async function ConfStatusValidator(action: string, message: [number, string, str
 						id: station.id,
 					},
 					include: {
-						AccessPolicies: true,
+						AccessPolicy: true,
 						Assets: true,
 					},
 				},
@@ -644,16 +651,6 @@ async function handleConfMessage(action: string, message: [number, string, strin
 							})
 						).find((e) => (e.metadata as Record<string, any>)?.connectorNumber === message[3].connectorId);
 						if (asset) {
-							updateOneAsset({
-								asset: {
-									where: {
-										id: asset.id,
-									},
-									data: {
-										activeActionId: css.session.id,
-									},
-								},
-							});
 							if (css.status === 200 && css.session) {
 								conf.push(
 									JSON.stringify({
@@ -812,26 +809,6 @@ async function handleConfMessage(action: string, message: [number, string, strin
 			);
 			let css = await createChargeSession(csResp.transaction);
 			let tid = css?.session?.createdAt;
-			readOneDevice({
-				device: {
-					where: {
-						id: station.id,
-					},
-				},
-			}).then((cs: Device | null) => {
-				if (cs) {
-					updateOneAsset({
-						asset: {
-							data: {
-								activeActionId: null,
-							},
-							where: {
-								id: css?.session?.id,
-							},
-						},
-					});
-				}
-			});
 			conf.push(
 				JSON.stringify({
 					idTagInfo: {

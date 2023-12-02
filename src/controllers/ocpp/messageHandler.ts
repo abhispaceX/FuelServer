@@ -85,45 +85,48 @@ export function messageHandler(
 					break;
 			}
 		} else {
-			if (message[2] === "RemoteStopTransaction") {
-				readOneDevice({
-					device: {
-						where: { id: device.id },
-						select: {
-							Assets: true,
-						},
-					},
-				}).then(async (cs: (Device & { Assets?: Asset[] }) | null) => {
-					let activeConnector = cs?.Assets?.find((e) => {
-						return e.id === message[3].connectorId - 1 + ""; //! Change this.
-					});
-					if (activeConnector?.activeActionId) {
-						await updateOneAction({
-							action: {
-								where: {
-									id: activeConnector?.activeActionId,
-								},
-                                data: {
-                                    status: false,
-                                    actionType: "SESSION",
-                                    isUserGenerated: true, //"remoteStop"
-                                }
-							},
-						});
-						// await User.updateOne({ activeSession: activeConnector?.activeActionId }, { $unset: { activeSession: 1 } });
-						if (res) res.status(202).json({ status: 202, message: "Device is offline, hence changed session status to Remote Stop" });
-					} else {
-						sendUISocketMessage(wsUI, "OCPP Client is offline, and has no Active Sessions to the associated connector");
-						_logger.info("OCPP Client is offline, and has no Active Sessions to the associated connector.");
-						if (res)
-							res.status(503).json({ status: 503, message: "OCPP Client is offline, and has no Active Sessions to the associated connector" });
-					}
-				});
-			} else {
-				sendUISocketMessage(wsUI, "OCPP Client is offline, and is not connected to the Network.");
+			// if (message[2] === "RemoteStopTransaction") {
+			// 	readOneDevice({
+			// 		device: {
+			// 			where: { id: device.id },
+			// 			select: {
+			// 				Assets: true,
+			// 			},
+			// 		},
+			// 	}).then(async (cs: (Device & { Assets?: Asset[] }) | null) => {
+			// 		let activeConnector = cs?.Assets?.find((e) => {
+			// 			return e.id === message[3].connectorId + ""; //! Change this.
+			// 		});
+			// 		if (activeConnector?.activeActionId) { //! Remove remoteStop logic now.
+			// 			await updateOneAction({
+			// 				action: {
+			// 					where: {
+			// 						id: activeConnector?.activeActionId,
+			// 					},
+            //                     data: {
+            //                         status: false,
+            //                         actionType: "SESSION",
+            //                         isUserGenerated: true, //"remoteStop"
+            //                     }
+			// 				},
+			// 			});
+			// 			// await User.updateOne({ activeSession: activeConnector?.activeActionId }, { $unset: { activeSession: 1 } });
+			// 			if (res) res.status(202).json({ status: 202, message: "Device is offline, hence changed session status to Remote Stop" });
+			// 		} else {
+			// 			sendUISocketMessage(wsUI, "OCPP Client is offline, and has no Active Sessions to the associated connector");
+			// 			_logger.info("OCPP Client is offline, and has no Active Sessions to the associated connector.");
+			// 			if (res)
+			// 				res.status(503).json({ status: 503, message: "OCPP Client is offline, and has no Active Sessions to the associated connector" });
+			// 		}
+			// 	});
+			// } else {
+			// 	sendUISocketMessage(wsUI, "OCPP Client is offline, and is not connected to the Network.");
+			// 	_logger.info("OCPP Client is offline, and is not connected to the Network.");
+			// 	if (res) res.status(503).json({ status: 503, message: "OCPP Client is offline, and is not connected to the Network." });
+			// }
+			sendUISocketMessage(wsUI, "OCPP Client is offline, and is not connected to the Network.");
 				_logger.info("OCPP Client is offline, and is not connected to the Network.");
 				if (res) res.status(503).json({ status: 503, message: "OCPP Client is offline, and is not connected to the Network." });
-			}
 		}
 	} catch (err) {
 		serverLogger.error({ status: 500, message: err });

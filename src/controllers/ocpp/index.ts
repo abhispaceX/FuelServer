@@ -4,7 +4,17 @@ export {};
 import WebSocket from "ws";
 
 import { Asset, Device } from "../../data/prisma/generated/mongoClient";
-import { readManyAsset, readManyDevice, readOneAction, readOneDevice, updateManyAsset, updateManyDevice, updateOneAsset, updateOneDevice } from "../../data/services";
+import {
+	readManyAction,
+	readManyAsset,
+	readManyDevice,
+	readOneAction,
+	readOneDevice,
+	updateManyAsset,
+	updateManyDevice,
+	updateOneAsset,
+	updateOneDevice,
+} from "../../data/services";
 
 declare global {
 	var wssDict: Record<string, any>;
@@ -18,6 +28,7 @@ const ocppController = require("./messageHandler.ts");
 import { logger } from "wavefuel-utils";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { sendUISocketMessage } from "./socketCommunication";
+import { mongo } from "../../data/prisma";
 export { sendUISocketMessage };
 const kill = require("kill-port");
 
@@ -26,7 +37,7 @@ export function initiateOCPPServers() {
 		device: {
 			where: {
 				ConnectionPolicy: {
-					protocol: "WEBSOCKET",
+					communicationType: "WEBSOCKET",
 				},
 			},
 		},
@@ -217,15 +228,18 @@ function spawnClient(endpoint: string, device: Device, pushOcppClient: Function,
 											metadata.connectorNumber +
 											'"}]';
 										ocppController.messageHandler(device, JSON.parse(msg), global.ocppClients, wsUI);
-										if (i.activeActionId) {
-											let css = await readOneAction({
-												action: {
-													where: {
-														id: i.activeActionId,
-													},
+										let css = (await mongo.action.findMany({
+											where: {
+												assetIds: {
+													has: i.id,
 												},
-											});
-											if ((css?.metadata as Record<string, any>)?.status === "remoteStop") {
+												isUserGenerated: true,
+											},
+											orderBy: {
+												createdAt: "desc",
+											}
+										})).find(e => (e.metadata as Record<string, any>)?.status === "remoteStop");
+										if (css) {
 												let remoteStopMessage = [
 													2,
 													"000REMOTETRIG",
@@ -234,7 +248,6 @@ function spawnClient(endpoint: string, device: Device, pushOcppClient: Function,
 												];
 												//Stop transaction request to the charger.
 												ocppController.messageHandler(device, remoteStopMessage, global.ocppClients, wsUI);
-											}
 										}
 									}
 								})
@@ -264,29 +277,33 @@ function spawnClient(endpoint: string, device: Device, pushOcppClient: Function,
 						asset: {
 							where: {
 								deviceId: device.id,
-							}
-						}
-					}).then(async (assets: Asset[]) => {
-						let promises: Promise<Asset | null>[] = [];
-						for(let asset of assets){
-							promises.push(updateOneAsset({
-								asset:{
-									data: {
-										metadata: {
-											...(asset.metadata as Record<string, any>),
-											status: "DISCONNECTED",
-										}
-									},
-									where: {
-										id: asset.id,
-									}
-								}
-							}))
-						}
-						await Promise.all(promises)
-					}).catch(err => {
-						_logger.error("Error occured while performing close operaion on websocket. Error: " + err);
+							},
+						},
 					})
+						.then(async (assets: Asset[]) => {
+							let promises: Promise<Asset | null>[] = [];
+							for (let asset of assets) {
+								promises.push(
+									updateOneAsset({
+										asset: {
+											data: {
+												metadata: {
+													...(asset.metadata as Record<string, any>),
+													status: "DISCONNECTED",
+												},
+											},
+											where: {
+												id: asset.id,
+											},
+										},
+									})
+								);
+							}
+							await Promise.all(promises);
+						})
+						.catch((err) => {
+							_logger.error("Error occured while performing close operaion on websocket. Error: " + err);
+						});
 					updateOneDevice({
 						device: {
 							data: {

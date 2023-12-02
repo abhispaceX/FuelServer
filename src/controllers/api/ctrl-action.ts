@@ -153,7 +153,7 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 				if (ocppAction && device) {
 					let message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, req.body.payload];
 					let ocppClients = getOcppClients();
-					ocppController.messageHandler(device, req.body.payload, ocppClients, null, action, req, res, next);
+					ocppController.messageHandler(device, req.body.payload, ocppClients, null, req, res, next);
 				} else res.status(400).send("Invalid URL, check Action and Charging Station ID");
 			}
 		});

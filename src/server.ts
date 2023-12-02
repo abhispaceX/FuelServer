@@ -86,17 +86,17 @@ export function startServer(): Application {
 	socketServer.on("upgrade", function upgrade(request: Request, socket: any, head: Buffer) {
 		try {
 			let pathname = request.url;
-			let pathnames = Object.keys(ocpp.wssDict);
+			let pathnames = Object.keys(ocpp.wssOcppDict);
 			serverLogger.info(pathname + " is trying to connect to the server.");
 			//wsrateLimit(socket) //!Needs to be Reviewed before Production
 			if (pathnames.includes(pathname)) {
-				ocpp.wssDict[pathname].handleUpgrade(request, socket, head, function done(ws: WebSocket) {
-					if (ocpp.wssDict[pathname].clients.size > 2) {
+				ocpp.wssOcppDict[pathname].handleUpgrade(request, socket, head, function done(ws: WebSocket) {
+					if (ocpp.wssOcppDict[pathname].clients.size > 2) {
 						serverLogger.info(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
 						ws.send(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
 						ws.close();
 					} else {
-						ocpp.wssDict[pathname].emit("connection", ws, request);
+						ocpp.wssOcppDict[pathname].emit("connection", ws, request);
 					}
 				});
 			} else {

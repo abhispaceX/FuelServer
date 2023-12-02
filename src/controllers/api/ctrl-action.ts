@@ -10,7 +10,7 @@ import { getOcppClients } from "../../controllers/ocpp/index";
 import { mongo } from "../../data/prisma";
 
 export async function retrieveActionContextData(req: Request) {
-	let assets, devices, connectionPolicies;
+	let assets: any, devices: any, connectionPolicies: any;
 	if (req.body.deviceIds.length > 0) {
 		devices = await mongo.device.findMany({
 			where: { id: { in: req.body.deviceIds } },
@@ -19,10 +19,10 @@ export async function retrieveActionContextData(req: Request) {
 				ConnectionPolicy: true,
 			},
 		});
-		assets = devices.map((e) => {
+		assets = devices.map((e:any) => {
 			return e.Assets;
 		});
-		connectionPolicies = devices.map((e) => {
+		connectionPolicies = devices.map((e:any) => {
 			return e.ConnectionPolicy;
 		});
 		return { assets, connectionPolicies, devices };
@@ -32,15 +32,16 @@ export async function retrieveActionContextData(req: Request) {
 			include: {
 				Device: {
 					include: {
+						Assets: true,
 						ConnectionPolicy: true,
 					},
 				},
 			},
 		});
-		devices = assets.forEach((e) => {
+		devices = assets.forEach((e:any) => {
 			return e.Device;
 		});
-		connectionPolicies = assets.forEach((e) => {
+		connectionPolicies = assets.forEach((e:any) => {
 			return e.Device.ConnectionPolicy;
 		});
 		return { assets, connectionPolicies, devices };
@@ -48,7 +49,7 @@ export async function retrieveActionContextData(req: Request) {
 		let { thingGroups } = await listThingGroups({});
 		if (thingGroups) {
 			let assets: string[] = [];
-			let thingGroup = thingGroups.find((e) => {
+			let thingGroup = thingGroups.find((e:any) => {
 				return e.groupName === req.body.topic;
 			});
 			if (thingGroup) {
@@ -61,10 +62,10 @@ export async function retrieveActionContextData(req: Request) {
 							ConnectionPolicy: true,
 						},
 					});
-					assets = devices.map((e) => {
+					assets = devices.map((e:any) => {
 						return e.Assets;
 					});
-					connectionPolicies = devices.map((e) => {
+					connectionPolicies = devices.map((e:any) => {
 						return e.ConnectionPolicy;
 					});
 				}
@@ -123,7 +124,7 @@ type CreateManyActionsRequest = {
 export async function handleActionRouting(req: Request, res: Response, next: NextFunction) {
 	let { assets, connectionPolicies, devices } = await retrieveActionContextData(req);
 	if (assets && devices && connectionPolicies && req.body.payload && (req.body.isUserGenerated || req.body.isAutomated)) {
-		let assetIds = assets.map((e) => {
+		let assetIds = assets.map((e:any) => {
 			return e.id;
 		});
 		let action = mongo.action.create({
@@ -136,10 +137,10 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 				actionType: req.body.actionType || "COMMAND",
 			},
 		});
-		devices.forEach(async (device) => {
+		devices.forEach(async (device:any) => {
 			let communicationType = device.ConnectionPolicy.communicationType;
 			if (communicationType === "MQTT") {
-				let publish = await shadowController.publishMessage(action, req.body.topic, req.body.payload, req.body.options);
+				let publish = await shadowController.publishMessage(action, device, device.ConnectionPolicy.connectionString, req.body.payload, req.body.options);
 				res.status(200).json({
 					message: `Command for topic: ${req.body.topic} Successfully Published`,
 					data: publish,

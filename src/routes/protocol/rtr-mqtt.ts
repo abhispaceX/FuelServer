@@ -229,7 +229,7 @@ router.get("/getRetainedMessages/:topic", async (req: Request, res: Response, ne
 
 router.post("/publish", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let publish = await shadowController.publishMessage(req.body.topic, req.body.message, req.body.options);
+		let publish = await shadowController.publishMessage(req.body.action, req.body.device, req.body.topic, req.body.payload, req.body.options);
 		res.status(200).json({
 			message: `Command for topic: ${req.body.topic} Successfully Published`,
 			data: publish,

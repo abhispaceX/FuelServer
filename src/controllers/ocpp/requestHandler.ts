@@ -138,9 +138,9 @@ async function createChargingStationTransaction(
 		}
 		let messagingPolicy = communicationPolicy?.CustomMessages.find((e) => e.topic === action);
 		let asset = freshStation?.Assets?.find((e) => (e.metadata as Record<string, any>).connectorNumber === payload.connectorId);
-		if (!messagingPolicy || !asset) {
+		if (!messagingPolicy) {
 			//! Add a proper code response later!
-			logger.error("No custom messaging policy or asset was found for topic: '" + action + "'. DeviceID: " + chargingStationId);
+			logger.error("No custom messaging policy was found for topic: '" + action + "'. DeviceID: " + chargingStationId);
 
 			return;
 		}
@@ -150,7 +150,7 @@ async function createChargingStationTransaction(
 					topic: action,
 					payload: { ...payload, expiryDate: expirationTime },
 					messagingPolicyId: messagingPolicy.id,
-					assetId: asset.id,
+					...(asset ? { assetId: asset.id } : {}),
 				},
 			},
 		})
@@ -270,6 +270,13 @@ async function createChargeSession(
 						});
 				} else if (tx.topic === "StopTransaction" && tx.actionId) {
 					let payload = tx.payload as Record<string, any>;
+					mongo.action.findFirst({
+						where: {
+							transactionIds: {
+								has: tx.id,
+							},
+						},
+					});
 					readOneAction({
 						action: {
 							where: {
@@ -517,8 +524,9 @@ async function handleConfMessage(action: string, message: [number, string, strin
 		);
 	} else if (action === "BootNotification") {
 		let confStatus = () => {
-			if (station.serialNumber === message[3].boxSerialNumber) return "Accepted";
-			else return "Accepted"; //'Rejected'
+			return "Accepted";
+			// if (station.id === message[3].boxSerialNumber) return "Accepted";
+			// else return "Accepted"; //'Rejected'
 		};
 		updateOneDevice({
 			device: {
@@ -531,7 +539,7 @@ async function handleConfMessage(action: string, message: [number, string, strin
 			},
 		})
 			.then((updatedDevice) => {
-				if (updatedDevice.metadata) _logger.info("Charging Station " + updatedDevice.serialNumber + " has been Booted");
+				if (updatedDevice.metadata) _logger.info("Charging Station " + updatedDevice.id + " has been Booted");
 			})
 			.catch((err) => _logger.error(err));
 		conf.push(JSON.stringify({ status: confStatus(), currentTime: currentTime, interval: 60 }));
@@ -826,7 +834,7 @@ async function handleConfMessage(action: string, message: [number, string, strin
 									});
 									if (message[3].status === "FAULTED") {
 										_logger.info(
-											"Charging Station " + station.serialNumber + "'s Connector " + message[3].connectorId + " status updated to Faulted"
+											"Charging Station " + station.id + "'s Connector " + message[3].connectorId + " status updated to Faulted"
 										);
 									}
 									let newAssetState: "CHARGING" | "UNAVAILABLE" | "AVAILABLE" | "" = "";
@@ -854,22 +862,33 @@ async function handleConfMessage(action: string, message: [number, string, strin
 			})
 			.catch((err) => {
 				_logger.error(err);
-				_logger.info("Charging Station " + station.serialNumber + " status updated to " + message[3].status);
+				_logger.info("Charging Station " + station.id + " status updated to " + message[3].status);
 			});
 		conf.push(JSON.stringify({}));
 	} else if (action === "StopTransaction") {
 		try {
 			let expirationTime = expiryDate();
-			// let csResp = await createChargingStationTransaction(
-			// 	action,
-			// 	message[3].idTag,
-			// 	station.id.toString(),
-			// 	message[3],
-			// 	expirationTime,
-			// 	message[3].transactionId
-			// );
-			// let css = await createChargeSession(csResp.transaction);
-			// let tid = css?.session?.createdAt;
+			let csResp = await createChargingStationTransaction(
+				action,
+				message[3].idTag,
+				station.id.toString(),
+				message[3],
+				expirationTime,
+				message[3].transactionId
+			);
+			if (csResp.transaction) {
+				await mongo.action.updateMany({
+					data: {
+						transactionIds: {
+							push: csResp.transaction?.id,
+						},
+						status: false,
+					},
+					where: {
+						createdAt: new Date(message[3].transactionId),
+					},
+				});
+			}
 			conf.push(
 				JSON.stringify({
 					idTagInfo: {
@@ -897,7 +916,7 @@ function sendConfirmationRequest(wsOCPPClient: any, message: [number, string, st
 			wsOCPPClient.send(resp, (err: any) => {
 				if (err) cbrej({ status: 400, message: err });
 				else {
-					let message = action + " Confirmation sent to " + station.serialNumber + ": " + resp;
+					let message = action + " Confirmation sent to " + station.id + ": " + resp;
 					sendUISocketMessage(wsUI, message);
 					_logger.info(message);
 					cbres({ status: 200, message: message });
@@ -957,7 +976,7 @@ async function sendSessionRequest(
 						cbrej({ status: 400, message: err, transaction: tx.transaction });
 					}
 				} else {
-					let message = action + " Request sent to " + station.serialNumber + " with the following payload: " + resp;
+					let message = action + " Request sent to " + station.id + " with the following payload: " + resp;
 					sendUISocketMessage(wsUI, message);
 					_logger.info(message);
 				}
@@ -1008,7 +1027,7 @@ async function sendSessionRequest(
 									cbrej({ status: 400, message: err, transaction: tx.transaction });
 								}
 							} else {
-								let message = action + " Request sent to " + station.serialNumber + " with the following payload: " + resp;
+								let message = action + " Request sent to " + station.id + " with the following payload: " + resp;
 								sendUISocketMessage(wsUI, message);
 								_logger.info(message);
 							}
@@ -1056,7 +1075,7 @@ async function sendServerRequest(ws: any, req: [number, string, string, any], st
 									cbrej({ status: 400, message: err, transaction: tx.transaction });
 								}
 							} else {
-								let message = action + " Request sent to " + station.serialNumber + " with the following payload: " + resp;
+								let message = action + " Request sent to " + station.id + " with the following payload: " + resp;
 								sendUISocketMessage(wsUI, message);
 								_logger.info(message);
 								cbres({ status: 200, message: message, transaction: tx.transaction });

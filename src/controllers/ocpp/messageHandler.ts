@@ -1,11 +1,11 @@
 "use strict";
 
-import { Asset, Device, Prisma } from "../../data/prisma/generated/mongoClient/index";
+import { Asset, ConnectionPolicy, Device, Prisma } from "../../data/prisma/generated/mongoClient/index";
 import { NextFunction, Request, Response } from "express";
 
 import { logger } from "wavefuel-utils";
 import { readOneDevice } from "../../data/services/srvc-device";
-import {sendUISocketMessage} from "./socketCommunication"
+import { sendUISocketMessage } from "./socketCommunication";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { updateOneAction } from "../../data/services/srvc-action";
 
@@ -14,21 +14,17 @@ const requestHandler = require("./requestHandler");
 const responseHandler = require("./responseHandler");
 const { VALID_ACTIONS, SERVER_INIT_ACTIONS, MESSAGE_TYPE } = require("./ocpp");
 
-
-
 export function messageHandler(
-	device: Device,
+	device: Device & { ConnectionPolicy: ConnectionPolicy },
 	message: [number, string | null, string, Record<string, any>],
 	ocppClients: any[],
 	wsUI: any,
-	action?: any,
 	req?: Request,
 	res?: Response,
 	next?: NextFunction
 ) {
 	try {
-		let providerName = (device.metadata as Record<string, any> | undefined | null)?.providerName
-		const _logger: Record<string, Function> = logger.initiateLogger(providerName + "/" + device.serialNumber);
+		const _logger: Record<string, Function> = logger.initiateLogger(device.ConnectionPolicy.connectionString);
 		const ocppClient: Record<string, any> = ocppClients.find((e) => {
 			return e.id.toString() === device.id.toString();
 		});
@@ -104,11 +100,11 @@ export function messageHandler(
 			// 					where: {
 			// 						id: activeConnector?.activeActionId,
 			// 					},
-            //                     data: {
-            //                         status: false,
-            //                         actionType: "SESSION",
-            //                         isUserGenerated: true, //"remoteStop"
-            //                     }
+			//                     data: {
+			//                         status: false,
+			//                         actionType: "SESSION",
+			//                         isUserGenerated: true, //"remoteStop"
+			//                     }
 			// 				},
 			// 			});
 			// 			// await User.updateOne({ activeSession: activeConnector?.activeActionId }, { $unset: { activeSession: 1 } });
@@ -126,8 +122,8 @@ export function messageHandler(
 			// 	if (res) res.status(503).json({ status: 503, message: "OCPP Client is offline, and is not connected to the Network." });
 			// }
 			sendUISocketMessage(wsUI, "OCPP Client is offline, and is not connected to the Network.");
-				_logger.info("OCPP Client is offline, and is not connected to the Network.");
-				if (res) res.status(503).json({ status: 503, message: "OCPP Client is offline, and is not connected to the Network." });
+			_logger.info("OCPP Client is offline, and is not connected to the Network.");
+			if (res) res.status(503).json({ status: 503, message: "OCPP Client is offline, and is not connected to the Network." });
 		}
 	} catch (err) {
 		serverLogger.error({ status: 500, message: err });

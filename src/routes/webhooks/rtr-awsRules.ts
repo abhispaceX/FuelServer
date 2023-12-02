@@ -45,7 +45,7 @@ router.param("thingId", (req: Request, res: Response, next: NextFunction) => {
 	let device = readOneDevice({
 		device: {
 			where: { id: req.params.thingId },
-			include: { Assets: true, ConnectionHistory: true, ConnectionPolicy: true, Item: { include: { CommunicationPolicy: true } } },
+			include: { Assets: true, ConnectionPolicy: true, Item: { include: { CommunicationPolicy: true } } },
 		},
 	});
 	req.device = device;

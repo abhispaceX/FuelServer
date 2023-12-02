@@ -517,11 +517,11 @@ export const addThingToThingGroup = async (
  *    console.error("An error occurred:", error);
  * }
  */
-export async function listThingsInThingGroup(thingGroupName: string): Promise<ListThingsInThingGroupCommandOutput> {
+export async function listThingsInThingGroup(thingGroupName: string, maxResults?: number): Promise<ListThingsInThingGroupCommandOutput> {
 	const iotClient = new IoTClient({region: "ap-south-1"});
 
 	const command = new ListThingsInThingGroupCommand({
-		thingGroupName,
+		thingGroupName, maxResults
 	});
 
 	try {

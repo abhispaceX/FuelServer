@@ -4,8 +4,9 @@ import { Request, Response } from "express";
 import AWS from "aws-sdk";
 import { listThingGroups, listThingTypes, listThings, listThingsInThingGroup } from "./ctr-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { createOneAction, createOneConnection, createOneMessagingPolicy, createOneTransaction, readManyAsset, readManyParameter, readOneAsset, readOneCommunicationPolicy, readOneItemConfiguration, readOneDevice, readOneItem, readOneItemType, readOneParameter, updateOneAsset, updateOneTransaction } from "../../data/services";
+import { createOneAction, createOneMessagingPolicy, createOneTransaction, readManyAsset, readManyParameter, readOneAsset, readOneCommunicationPolicy, readOneItemConfiguration, readOneDevice, readOneItem, readOneItemType, readOneParameter, updateOneAsset, updateOneTransaction, updateOneAction } from "../../data/services";
 import {mongo} from "../../data/prisma"
+import { includes } from 'lodash';
 
 interface UpdateThingShadowPayload {
 	state: {
@@ -110,6 +111,158 @@ export const getRetainedMessage = async (topic: string): Promise<Object | null> 
 	}
 };
 
+const verifyParameter = (parameters: {name: string, type: string, value: Object}[], message: string) => {
+	let messageJson = JSON.parse(message)
+				let messageJsonParameters = Object.keys(messageJson)
+				for(let messageJsonParameter of messageJsonParameters){
+					let isParameterExist = false
+					for(let parameter of parameters) {
+						if(messageJsonParameter===parameter.name){ //parameter.name
+							isParameterExist = true
+							let values: any = parameter.value
+							if(parameter.type === "STRING" && typeof messageJson[messageJsonParameter] == "string"){
+								let variable = messageJson[messageJsonParameter]
+								if(!values.includes(variable)) {
+									throw new Error("Parameter value does not match")
+								}
+							}
+							else if((parameter.type === "INTEGER" || parameter.type === "FLOAT") && typeof messageJson[messageJsonParameter] == "number"){
+								if(!values.includes(messageJson[messageJsonParameter])) {
+									throw new Error("Parameter value does not match")
+								}
+							}
+							else if(parameter.type === "BOOLEAN" && typeof messageJson[messageJsonParameter] == "boolean"){
+								if(!values.includes(messageJson[messageJsonParameter])) {
+									throw new Error("Parameter value does not match")
+								}
+							}
+							else if((parameter.type === "INTEGER_RANGE" || parameter.type === "FLOAT_RANGE") && typeof messageJson[messageJsonParameter] == "number"){
+								if(!(values.min<=messageJson[messageJsonParameter] && values.max>=messageJson[messageJsonParameter])) {
+									throw new Error("Parameter value does not match")
+								}
+							}
+							else {
+								throw new Error("Parameter type does not match")
+							}
+							break
+						}
+					}
+					if(!isParameterExist){
+						throw new Error("No parameter found on provided message")
+					}
+				}
+}
+
+const createAction = async (topic: string, message: string, messagingPolicyId:string, assetIds: string[], qos?: number | undefined): Promise<void> => {
+	await mongo.$transaction (async(tx) => {
+
+		
+
+		let action = await createOneAction({
+			action: {
+				data: {
+					actionType: "COMMAND",
+					status: true,
+					isUserGenerated: true,
+					isautomated: false,
+					assetIds: assetIds
+				}
+			}
+		})
+	
+		let transactions: string[] = []
+
+		for(let assetId of assetIds){
+			let transaction = await createOneTransaction({
+				transaction: {
+					data: {
+						topic: topic,
+						payload: message,
+						QOS: qos,
+						messagingPolicyId: messagingPolicyId || "",
+						actionId: action.id,
+						assetId: assetId
+					}
+				}
+			})
+			transactions.push(transaction.id)
+		}
+		action = await updateOneAction({
+			action: {
+				where: {
+					id: action.id
+				},
+				data: {
+					transactionIds: transactions
+				}
+			}
+		})
+	})
+}
+
+const getParameters = async (thingId: string, assetIds?: string[], returnAsset?: boolean): Promise<[Object[], string | undefined, Object[] | undefined] | null> => {
+
+	let device: {communicationPolicyId: string, Assets?:[{id: string}]}|null = await readOneDevice({
+		device: {
+			where: {
+				id: thingId,
+			},
+			select: {
+				communicationPolicyId: true,
+				Assets: {
+					select: {
+						id: true,
+					}
+				}
+			}
+		}
+	})
+	if(!device){
+		throw new Error("Provided device does not exist")
+	}
+	else if (device.Assets && assetIds){
+		for(let asset of device.Assets) {
+			let isAssetExist = false
+			for(let assetId of assetIds){
+				if(asset.id === assetId){
+					isAssetExist = true
+					break
+				}
+			}
+			if(!isAssetExist){
+				throw new Error("Provided device has no asset")
+			}
+		}
+	}
+	
+	let messagingPolicy = await mongo.messagingPolicy.findFirst({
+		where:{
+			customMessageId: device?.communicationPolicyId
+		},
+		select: {
+			id: true,
+		}
+	})
+	let parameters =  await readManyParameter({
+		parameter: {
+			where: {
+				messagingPolicyIds: {
+					has: messagingPolicy?.id
+				}
+			},
+			select: {
+				name: true,
+				type: true,
+				value: true
+			}
+		}
+	})
+	if(returnAsset==true){
+		return [parameters, messagingPolicy?.id, device?.Assets]
+	}
+	return [parameters, messagingPolicy?.id, undefined]
+}
+
 /**
  * Publish a message to a specific MQTT topic.
  *
@@ -145,425 +298,57 @@ export const publishMessage = async (
 			if(topicList.length==4){
 				let assetId = topicList[3]
 				let thingId = topicList[2]
-				let asset = await readOneAsset({
-					asset: {
-						where: {
-							id: assetId,
-						},
-						select: {
-							deviceId: true,
-						}
-					}
-				})
-				if(!asset){
-					throw new Error("assetid is Invalid")
-				}
-				let device = await readOneDevice({
-					device: {
-						where: {
-							id: asset?.deviceId,
-						},
-						select: {
-							communicationPolicyId: true,
-							itemId: true,
-						}
-					}
-				})
-				if(thingId!==asset?.deviceId){
-					throw new Error("Provided device has no asset of assetId "+ assetId)
-				}
-				let messagingPolicy = await mongo.messagingPolicy.findFirst({
-					where:{
-						customMessageId: device?.communicationPolicyId
-					},
-					select: {
-						id: true,
-						parameterIds: true
-					}
-				})
-				let parameters : any = []
-				if(messagingPolicy?.parameterIds){
-					for(let i=0; i<messagingPolicy?.parameterIds.length; i++){
-						let parameter = await readOneParameter({
-							parameter: {
-								where: {
-									id: messagingPolicy.parameterIds[i]
-								},
-								select: {
-									name: true,
-									type: true,
-									value: true
-								}
-							}
-						})
-						parameters.push(parameter)
-					}
-				}
-				
-				let messageJson = JSON.parse(message)
-				let messageJsonParameters = Object.keys(messageJson)
-				for(let messageJsonParameter of messageJsonParameters){
-					let isParameterExist = false
-					for(let parameter of parameters) {
-						if(messageJsonParameter===parameter.name){ //parameter.name
-							isParameterExist = true
-							let values: any = parameter.value.values
-							if(parameter.type === "STRING" && typeof messageJson[messageJsonParameter] == "string"){
-								let variable = messageJson[messageJsonParameter]
-								if(!values.includes(variable)) {
-									throw new Error("Parameter value does not match")
-								}
-							}
-							else if((parameter.type === "INTEGER" || parameter.type === "FLOAT") && typeof messageJson[messageJsonParameter] == "number"){
-								if(!values.includes(messageJson[messageJsonParameter])) {
-									throw new Error("Parameter value does not match")
-								}
-							}
-							else if(parameter.type === "BOOLEAN" && typeof messageJson[messageJsonParameter] == "boolean"){
-								if(!values.includes(messageJson[messageJsonParameter])) {
-									throw new Error("Parameter value does not match")
-								}
-							}
-							else if((parameter.type === "INTEGER_RANGE" || parameter.type === "FLOAT_RANGE") && typeof messageJson[messageJsonParameter] == "number"){
-								if(!(values.min<=messageJson[messageJsonParameter] && parameter.value.values.max>=messageJson[messageJsonParameter])) {
-									throw new Error("Parameter value does not match")
-								}
-							}
-							else {
-								throw new Error("Parameter type does not match")
-							}
-							break
-						}
-					}
-					if(!isParameterExist){
-						throw new Error("No parameter found on provided message")
-					}
-				}
-				await iotDataPlaneClient.send(command);
-				mongo.$transaction (async(tx) => {
-					let transaction = await createOneTransaction({
-						transaction: {
-							data: {
-								topic: topic,
-								payload: message,
-								QOS: options.qos,
-								messagingPolicyId: messagingPolicy?.id || "",
-								assetId: assetId
-							}
-						}
-					})
-					let action = await createOneAction({
-						action: {
-							data: {
-								actionType: "COMMAND",
-								transactionIds: [transaction.id],
-								status: true,
-								isUserGenerated: true,
-								isautomated: false,
-								assetId: assetId
-							}
-						}
-					})
-			
-					let asset = await updateOneAsset({
-						asset: {
-							where: {
-								id: assetId
-							},
-							data: {
-								activeActionId: action.id,
-							}
-						}
-					})
 
-					transaction = await updateOneTransaction({
-						transaction: {
-							where: {
-								id: transaction.id
-							},
-							data: {
-								actionId: action.id
-							}
-						}
-					})
-				})
+				let result: any = await getParameters(thingId, [assetId])
+
+				let parameters: any = result[0]
+				let messagingPolicyId: string = result[1]
+
+				
+				verifyParameter(parameters, message)
+				await createAction(topic, message, messagingPolicyId, [assetId], options.qos)
+				
+				await iotDataPlaneClient.send(command);
 			}
 			else{
 				let thingId = topicList[2]
-				let device = await readOneDevice({
-					device: {
-						where: {
-							id: thingId,
-						},
-						select: {
-							communicationPolicyId: true,
-							itemId: true,
-						}
-					}
-				})
-				if(!device){
-					throw new Error("No Device found on provided Topic")
-				}
-				let messagingPolicy = await mongo.messagingPolicy.findFirst({
-					where:{
-						customMessageId: device?.communicationPolicyId
-					},
-					select: {
-						id: true,
-						parameterIds: true
-					}
-				})
-				let assets = await readManyAsset({
-					asset: {
-						where: {
-							deviceId: thingId,
-						},
-						select: {
-							id: true,
-						}
-					}
-				})
-				let item = await readOneItem({
-					item: {
-						where:{
-							id: device?.itemId
-						},
-						select: {
-							itemTypeId: true
-						}
-					}
-				})
-				let itemType = await readOneItemType({
-					itemType: {
-						where: {
-							id: item?.itemTypeId
-						},
-						select: {
-							attributeIds: true
-						}
-					}
-				})
-				let parameters : any = []
-				if(messagingPolicy?.parameterIds){
-					for(let i=0; i<messagingPolicy?.parameterIds.length; i++){
-						let parameter = await readOneParameter({
-							parameter: {
-								where: {
-									id: messagingPolicy.parameterIds[i]
-								},
-								select: {
-									name: true,
-									type: true,
-									value: true
-								}
-							}
-						})
-						parameters.push(parameter)
-					}
-				}
+
 				let messageJson = JSON.parse(message)
 				let messageJsonAssets = Object.keys(messageJson)
-				for(let messageJsonAsset of messageJsonAssets){
-					let isAssetExist = false
-					for(let asset of assets){
-						if(asset.id === messageJsonAsset){
-							isAssetExist = true
-							let messageJsonParameters = Object.keys(messageJson[messageJsonAsset])
-							for(let messageJsonParameter of messageJsonParameters){
-								let isParameterExist = false
-								for(let parameter of parameters) {
-									if(messageJsonParameter===parameter.name){ //parameter.name
-										isParameterExist = true
-										let values :any = parameter.value.values
-										if(parameter.type === "STRING" && typeof messageJson[messageJsonAsset][messageJsonParameter] == "string"){
-											if(!values.includes(messageJson[messageJsonAsset][messageJsonParameter])) {
-												throw new Error("Parameter value does not match")
-											}
-										}
-										else if((parameter.type === "INTEGER" || parameter.type === "FLOAT") && typeof messageJson[messageJsonAsset][messageJsonParameter] == "number"){
-											if(!values.includes(messageJson[messageJsonAsset][messageJsonParameter])) {
-												throw new Error("Parameter value does not match")
-											}
-										}
-										else if(parameter.type === "BOOLEAN" && typeof messageJson[messageJsonAsset][messageJsonParameter] == "boolean"){
-											if(!values.includes(messageJson[messageJsonAsset][messageJsonParameter])) {
-												throw new Error("Parameter value does not match")
-											}
-										}
-										else if((parameter.type === "INTEGER_RANGE" || parameter.type === "FLOAT_RANGE") && typeof messageJson[messageJsonAsset][messageJsonParameter] == "number"){
-											if(!(values.min<=messageJson[messageJsonAsset][messageJsonParameter] && parameter.value.values.max>=messageJson[messageJsonAsset][messageJsonParameter])) {
-												throw new Error("Parameter value does not match")
-											}
-										}
-										else {
-											throw new Error("Parameter type does not match")
-										}
-										break
-									}
-								}
-								if(!isParameterExist){
-									throw new Error("No parameter found on provided message")
-								}
-							}
-							break
-						}
-					}
-					if(!isAssetExist){
-						throw new Error("No asset found on provided message")
-					}
-				}
-				await iotDataPlaneClient.send(command);
-				mongo.$transaction (async(tx) => {
-					let transaction = await createOneTransaction({
-						transaction: {
-							data: {
-								topic: topic,
-								payload: message,
-								QOS: options.qos,
-								messagingPolicyId: messagingPolicy?.id || "",
-								assetId: assets[0].id
-							}
-						}
-					})
-					let action = await createOneAction({
-						action: {
-							data: {
-								actionType: "COMMAND",
-								transactionIds: [transaction.id],
-								status: true,
-								isUserGenerated: true,
-								isautomated: false,
-								assetId: assets[0].id
-							}
-						}
-					})
-			
-					for(let messageJsonAsset of messageJsonAssets){
-						let asset = await updateOneAsset({
-							asset: {
-								where: {
-									id: messageJsonAsset
-								},
-								data: {
-									activeActionId: action.id,
-								}
-							}
-						})
-					}
-					transaction = await updateOneTransaction({
-						transaction: {
-							where: {
-								id: transaction.id
-							},
-							data: {
-								actionId: action.id
-							}
-						}
-					})
-				})
+				let result: any = await getParameters(thingId, messageJsonAssets)
+				let parameters: any = result[0]
+				let messagingPolicyId: string = result[1]
+				verifyParameter(parameters, message)
+				await createAction(topic, message, messagingPolicyId, messageJsonAssets, options.qos)
+				await iotDataPlaneClient.send(command);				
 			}
 		}
 
 		else if(topic.includes("thing/group/") || topic.includes("thing/type/")) {
 			let thingGroupName = topic.split("/")[2]
 			let thingGroups = await listThingGroups({})
-			let thingGroupNames: string[] = []
 			if(thingGroups.thingGroups){
+				let assets: string[] = []
+				let messagingPolicyId: string = ""
 				for(let thingGroup of thingGroups.thingGroups){
-					if(thingGroup.groupName){
-						thingGroupNames.push(thingGroup.groupName)
-					}
-				}
-			}
-			if(thingGroupNames.includes(thingGroupName)){
-				let things = await listThingsInThingGroup(thingGroupName)
-				let device
-				if(things?.things){
-					device = await readOneDevice({
-						device: {
-							where: {
-								id: things.things[0]
-							},
-							select: {
-								itemId: true
+					if(thingGroup.groupName == thingGroupName){
+						let things = await listThingsInThingGroup(thingGroupName, 100)
+						
+						if(things?.things){
+							for(let thing of things.things){
+								let result: any = await getParameters(thing, undefined ,true)
+
+								let parameters: any = result[0]
+								messagingPolicyId = result[1]
+								assets.push(result[2])
+								verifyParameter(parameters, message)
+								
 							}
-						}
-					})
-				}
-				let item = await readOneItem({
-					item: {
-						where: {
-							id: device?.itemId
-						},
-						select: {
-							itemTypeId: true
+							await createAction(topic, message, messagingPolicyId, assets, options.qos)
+							await iotDataPlaneClient.send(command);
 						}
 					}
-				})
-				let itemType = await readOneItemType({
-					itemType: {
-						where: {
-							id: item?.itemTypeId
-						}
-					}
-				})
-				let parameters : any = []
-				if(itemType?.attributeIds){
-					for(let i=0; i<itemType?.attributeIds.length; i++){
-						let parameter = await readOneParameter({
-							parameter: {
-								where: {
-									id: itemType.attributeIds[i]
-								},
-								select: {
-									name: true,
-									type: true,
-									value: true
-								}
-							}
-						})
-						parameters.push(parameter)
-					}
 				}
-				let messageJson = JSON.parse(message)
-				let messageJsonParameters = Object.keys(messageJson)
-				for(let messageJsonParameter of messageJsonParameters){
-					let isParameterExist = false
-					for(let parameter of parameters) {
-						if(messageJsonParameter===parameter.name){ //parameter.name
-							isParameterExist = true
-							let values :any = parameter.value.values
-							if(parameter.type === "STRING" && typeof messageJson[messageJsonParameter] == "string"){
-								if(!values.includes(messageJson[messageJsonParameter])) {
-									throw new Error("Parameter value does not match")
-								}
-							}
-							else if((parameter.type === "INTEGER" || parameter.type === "FLOAT") && typeof messageJson[messageJsonParameter] == "number"){
-								if(!values.includes(messageJson[messageJsonParameter])) {
-									throw new Error("Parameter value does not match")
-								}
-							}
-							else if(parameter.type === "BOOLEAN" && typeof messageJson[messageJsonParameter] == "boolean"){
-								if(!values.includess(messageJson[messageJsonParameter])) {
-									throw new Error("Parameter value does not match")
-								}
-							}
-							else if((parameter.type === "INTEGER_RANGE" || parameter.type === "FLOAT_RANGE") && typeof messageJson[messageJsonParameter] == "number"){
-								if(!(values.min<=messageJson[messageJsonParameter] && parameter.value.values.max>=messageJson[messageJsonParameter])) {
-									throw new Error("Parameter value does not match")
-								}
-							}
-							else {
-								throw new Error("Parameter type does not match")
-							}
-							break
-						}
-					}
-					if(!isParameterExist){
-						throw new Error("No parameter found on provided message")
-					}
-				}
-				await iotDataPlaneClient.send(command);
 			}
 			else {
 				throw new Error("thingGroupName is Invalid")

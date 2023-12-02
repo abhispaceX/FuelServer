@@ -18,7 +18,8 @@ import {mongo} from "../../data/prisma"
 
 export const handleShadowUpdate = async ( body: {state: any}, thingId: string): Promise<void> => {
 
-    let assetKeys = Object.keys(body["state"]["reported"])
+    let actionId = body["state"]["reported"]["actionId"]
+    let assetKeys = Object.keys(body["state"]["reported"]["assets"])
 
     let device = await readOneDevice({
         device: {
@@ -27,17 +28,6 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
             },
             select: {
                 communicationPolicyId: true,
-            }
-        }
-    })
-
-    let asset = await readOneAsset({
-        asset: {
-            where: {
-                id: assetKeys[0]
-            },
-            select: {
-                activeActionId: true
             }
         }
     })
@@ -57,7 +47,7 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
                 topic: thingId,
                 payload: body,
                 messagingPolicyId: messagingPolicy?.id || "",
-                actionId: asset?.activeActionId,
+                actionId: body["state"]["reported"]["actionId"],
                 assetId: assetKeys[0]
             }
         }
@@ -66,7 +56,7 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
     let action = await updateOneAction({
         action: {
             where: {
-                id: asset?.activeActionId || undefined
+                id: body["state"]["reported"]["actionId"] || undefined
             },
             data: {
                 confTransactionIds: {

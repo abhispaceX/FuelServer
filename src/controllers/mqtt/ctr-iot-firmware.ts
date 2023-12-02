@@ -50,7 +50,7 @@ export const generateInoFile = async (req: Request) => {
         const char* thingType = "{{THING_ITEMTYPE_GROUP_NAME}}";
         const int assetLength = {{ASSET_COUNT}};
         const char* assets[assetLength] = {{ OPEN_CURLY_BRACE }}{{#each ASSET_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
-        const int   pins[assetLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
+        const int   pins[assetLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}{{this}}{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
         const String thingGroupTopic = "thing/group/" + String(thingGroup);
         const String thingTypeTopic = "thing/type/" + String(thingType);
         const String thingProjectTopic = "thing/group/" + String(projectGroup);

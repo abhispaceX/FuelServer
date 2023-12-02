@@ -337,7 +337,7 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 		}
 		let item = await mongo.item.findFirst({
 			where: { id: device.itemId },
-			include: { ItemType: true },
+			include: { ItemType: true, CommunicationPolicy: true },
 		});
 		let vendor = await readOneVendor({
 			vendor: {
@@ -366,6 +366,7 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 						thingName: thing.thingName,
 						principal: certificate.certificateArn,
 					});
+					let protocol = {MQTT: "MQTT", OCPP: "WEBSOCKET"}
 					let connectionPolicy = await createOneConnectionPolicy({
 						connectionPolicy: {
 							data: {
@@ -386,8 +387,8 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 									},
 								},
 								Device: { connect: { id: device.id } },
-								protocol: "MQTT",
-								connectionType: "MQTT",
+								communicationType: item.CommunicationPolicy.protocol,
+								connectionType: protocol[item.CommunicationPolicy.protocol],
 							},
 						},
 					});

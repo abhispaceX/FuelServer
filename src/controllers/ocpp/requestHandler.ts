@@ -5,7 +5,6 @@ import {
 	Action,
 	Asset,
 	CommunicationPolicy,
-	Connection,
 	Device,
 	MessagingPolicy,
 	Transaction,
@@ -525,12 +524,9 @@ async function handleConfMessage(action: string, message: [number, string, strin
 						where: {
 							id: message[3].transactionId,
 						},
-						include: {
-							Connections: true,
-						},
 					},
-				}).then(async (freshAction: (Action & { Connections?: Connection[] }) | null) => {
-					if (freshAction && freshAction.Connections?.length) {
+				}).then(async (freshAction: (Action) | null) => {
+					if (freshAction) {
 						let recentEnergyConsumption = 0;
 						let meterValues: Array<{ unit: string; context: string; measurand: string; location: string; value: string }> = (
 							await mongo.transaction.findMany({

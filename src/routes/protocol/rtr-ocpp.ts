@@ -1,146 +1,76 @@
-// import * as ocppController from "../../controllers/ocpp/messageHandler";
-// import * as ocppService from "../../services/srvc-ocpp";
+import * as ocppController from "../../controllers/ocpp/messageHandler"
 
-// import express, { NextFunction, Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 
-// import { VALID_ACTIONS } from "../../controllers/ocpp/ocpp";
-// import { getOcppClients } from "../../controllers/ocpp/index";
-// import { logger } from "wavefuel-utils";
-// import { readAsset } from "../../data/services/srvc-asset";
-// import { serverLogger } from "../../middleware/logger/serverLogger";
+import { Device } from "../../data/prisma/generated/mongoClient";
+import { serverLogger as logger } from "../../middleware/logger/serverLogger";
+import { mongo } from "../../data/prisma";
+import { readOneDevice } from "../../data/services";
 
-// interface OCPPRequest extends Request {
-// 	ocppAction?: string;
-// 	chargingStation?: any;
-// 	device?: any;
-//     item?: any
-// }
+export {};
+const router = require("express").Router();
+const { VALID_ACTIONS } = require("../../controllers/ocpp/ocpp");
+const { getOcppClients } = require("../../controllers/ocpp/index");
 
-// const router = express.Router();
+router.post("/device/:ocppAction/:deviceId", (req: Request & { ocppAction: string; device: Device | null }, res: Response, next: NextFunction) => {
+	try {
+		if (req.ocppAction && req.device) {
+			let message: [number, string | null, string, Record<string, any>] = [2, null, req.ocppAction, req.body];
+			let ocppClients = getOcppClients();
+			ocppController.messageHandler(req.device, message, ocppClients, null, req, res, next);
+		} else res.status(400).send("Invalid URL, check Action and Charging Station ID");
+	} catch (err) {
+		res.status(500).send(err);
+	}
+});
 
-// /**
-//  * Create a new Charging Station
-//  */
-// router.post(
-// 	"/create/chargingstation",
-// 	(req: Request, res: Response, next: NextFunction) => {
-// 		ocppService.createChargingStation(req, res, next);
-// 	}
-// );
+router.param("ocppAction", (req: Request & { ocppAction: string }, res: Response, next: NextFunction, action: string) => {
+	try {
+		let ocppAction: string | null = VALID_ACTIONS.find((e: string) => {
+			return action.toUpperCase() === e.toUpperCase();
+		});
+		if (ocppAction) {
+			req.ocppAction = ocppAction;
+			next();
+		} else {
+			logger.info("Action is not Valid");
+			next();
+		}
+	} catch (err) {
+		logger.error(err);
+		next();
+	}
+});
 
-// /**
-//  * Delete a Charging Station
-//  */
-// router.post(
-// 	"/delete/chargingstation",
-// 	(req: Request, res: Response, next: NextFunction) => {
-// 		ocppService.deleteChargingStation(req, res, next);
-// 	}
-// );
+router.param("deviceId", (req: Request & { device?: Device | undefined }, res: Response, next: NextFunction, deviceId: string) => {
+	try {
+		mongo.device
+			.findFirst({
+				//! This should not be just serialNumber, later we need to add another thing to make it into a key.
+				where: {
+					id: deviceId,
+				},
+			})
+			.then((device: Device | null) => {
+				try{
+					if (!device) {
+						throw new Error("No device was found!");
+					} else {
+						req.device = device;
+						next();
+					}
+				} catch(err) {
+					logger.error(err);
+				}
+			})
+			.catch((err) => {
+				logger.error(err);
+				throw err;
+			});
+	} catch (err) {
+		logger.error(err);
+		next();
+	}
+});
 
-// /**
-//  * Update the Authorization List of a Charging Station
-//  */
-// router.post(
-// 	"/update/chargingstation/auth",
-// 	(req: Request, res: Response, next: NextFunction) => {
-// 		ocppService.updateChargingStationAuthList(req, res, next);
-// 	}
-// );
-
-// /**
-//  * Update all Charging Station Data
-//  */
-// router.post(
-// 	"/update/chargingstation/all",
-// 	(req: Request, res: Response, next: NextFunction) => {
-// 		ocppService.updateChargingStationAuthList(req, res, next);
-// 	}
-// );
-
-// /**
-//  * Route to handle various OCPP Actions on a specific Charging Station
-//  */
-// router.post(
-// 	"/chargingstation/:ocppAction/:chargingStationId",
-// 	(req: OCPPRequest, res: Response, next: NextFunction) => {
-// 		try {
-// 			if (req.ocppAction && req.chargingStation) {
-// 				let message = [2, null, req.ocppAction, req.body];
-// 				let ocppClients = getOcppClients();
-// 				ocppController.messageHandler(
-// 					req.device,
-// 					req.chargingStation,
-// 					message,
-// 					ocppClients,
-// 					null,
-// 					req,
-// 					res,
-// 					next
-// 				);
-// 			} else
-// 				res.status(400).send(
-// 					"Invalid URL, check Action and Charging Station ID"
-// 				);
-// 		} catch (err) {
-// 			res.status(500).send(err);
-// 		}
-// 	}
-// );
-
-// /**
-//  * Middleware to validate OCPP Action
-//  */
-// router.param(
-// 	"ocppAction",
-// 	(req: OCPPRequest, res: Response, next: NextFunction, action: string) => {
-// 		try {
-// 			let ocppAction = VALID_ACTIONS.find((e) => {
-// 				return action.toUpperCase() === e.toUpperCase();
-// 			});
-// 			if (ocppAction) {
-// 				req.ocppAction = ocppAction;
-// 				next();
-// 			} else {
-// 				serverLogger.info("Action is not Valid");
-// 				next();
-// 			}
-// 		} catch (err) {
-// 			serverLogger.error(err);
-// 			next();
-// 		}
-// 	}
-// );
-
-// /**
-//  * Middleware to set the chargingStation and device in the request based on the chargingStationId
-//  */
-// router.param(
-// 	"chargingStationId",
-// 	(
-// 		req: OCPPRequest,
-// 		res: Response,
-// 		next: NextFunction,
-// 		chargingStationId: string
-// 	) => {
-// 		try {
-// 			let data = {
-// 				asset: {
-// 					where: {
-// 						serialNumber: chargingStationId,
-// 					},
-// 				}
-// 			};
-// 			readAsset(data).then((asset: any) => {
-//                 req.chargingStation = asset;
-//                 req.device = asset.Device;
-//             });
-// 		} 
-//         catch (err) {
-// 			serverLogger.error(err);
-// 			next();
-// 		}
-// 	}
-// );
-
-// export default router;
+export default router;

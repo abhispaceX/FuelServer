@@ -10,20 +10,18 @@ import {
 } from "../../controllers/api/ctrl-mongo";
 import express, { NextFunction, Request, Response } from "express";
 
-import { DeleteOneAction } from "../../data/services/srvc-action";
+import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { cacheMiddleware } from "../../middleware/caching/mw-cache";
-import { mongo } from "../../data/prisma";
+import {
+	handleActionRouting,
+} from "../../controllers/api/ctrl-action";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
 router.post("/create", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await ctrlCreateAction(req.body);
-		res.status(200).json({
-			message: "Action Successfully Generated",
-			data: action,
-		});
+		let action = await handleActionRouting(req, res, next);
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
@@ -63,8 +61,8 @@ router.post("/read/one/:actionId", cacheMiddleware(), async (req: Request, res: 
 		let readInput = {
 			action: {
 				where: { id: req.params.actionId },
-				...req.body.action
-			}
+				...req.body.action,
+			},
 		};
 		let action = await ctrlReadAction(readInput);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(action));
@@ -101,7 +99,7 @@ router.get("/delete/one/:actionId", async (req: Request, res: Response, next: Ne
 		let deleteInput = {
 			action: {
 				where: { id: req.params.actionId },
-			}
+			},
 		};
 		let action = await ctrlDeleteAction(deleteInput);
 		res.status(200).json({

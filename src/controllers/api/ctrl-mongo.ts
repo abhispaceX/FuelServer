@@ -128,13 +128,13 @@ import { createOneConnectionPolicy, updateOneConnectionPolicy } from "../../data
 import express, { NextFunction, Request, Response } from "express";
 import { getThingShadow, updateThingShadow } from "../mqtt/ctr-iot-shadow";
 
+import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
 import { mongo } from "../../data/prisma";
 import { readOneProject } from "../../data/services/srvc-project";
 import { readOneVendor } from "../../data/services/srvc-vendor";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { updateOneParameter } from "../../data/services";
-import { $Enums } from "../../data/prisma/generated/mongoClient";
 
 export async function ctrlCreateAction(data: CreateOneAction): Promise<Object> {
 	try {
@@ -346,87 +346,221 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 				select: { name: true },
 			},
 		});
-		let thing = await createThing({
-			thingName: device.id,
-			thingTypeName: `${organization?.name}-${vendor?.name}-${item?.ItemType?.name}`,
-		});
-		if (thing.thingName && item && item.ItemType) {
-			let payload = {
-				state: {
-					desired: {
-						welcome: "aws-iot",
-					},
-				},
-			};
-			let shadow = await updateThingShadow(thing.thingName, payload);
-			let certificate = await createCertificate(true);
-			if (certificate && certificate.certificatePem) {
-				//let registerCert = await registerCertificate({ certificatePem: certificate.certificatePem, status: "ACTIVE", caCertificatePem: process.env.CA_CERT });
-				if (certificate && certificate.certificateArn) {
-					let attachCert = await attachThingPrincipal({
-						thingName: thing.thingName,
-						principal: certificate.certificateArn,
-					});
-					interface protocolType {
-						MQTT: $Enums.ConnectionType, OCPP: $Enums.ConnectionType, WEBSOCKET: $Enums.ConnectionType, HTTP: $Enums.ConnectionType, ZIGBEE: $Enums.ConnectionType, BLEMESH: $Enums.ConnectionType
-					}
-					let protocol: protocolType = {MQTT: "MQTT", OCPP: "WEBSOCKET", WEBSOCKET: "WEBSOCKET", HTTP: "API", ZIGBEE: "API", BLEMESH: "BLUETOOTH"}
-					let connectionPolicy = await createOneConnectionPolicy({
-						connectionPolicy: {
-							data: {
-								connectionString: "",
-								CommunicationPolicy: {
-									connect: {
-										id: device.communicationPolicyId,
-									},
-								},
-								shadowName: thing.thingName,
-								Certificate: {
-									create: {
-										certificateARN: certificate.certificateArn,
-										certificateId: certificate.certificateId,
-										certificatePEM: certificate.certificatePem,
-										privateKey: certificate.keyPair?.PrivateKey,
-										publicKey: certificate.keyPair?.PublicKey,
-									},
-								},
-								Device: { connect: { id: device.id } },
-								communicationType: item.CommunicationPolicy.protocol,
-								connectionType: protocol[item.CommunicationPolicy.protocol],
-							},
+		let certificate = await createCertificate(true);
+		if(item?.CommunicationPolicy.protocol === 'MQTT') {
+			let thing = await createThing({
+				thingName: device.id,
+				thingTypeName: `${organization?.name}-${vendor?.name}-${item?.ItemType?.name}`,
+			});
+			if (thing.thingName && item && item.ItemType) {
+				let payload = {
+					state: {
+						desired: {
+							welcome: "aws-iot",
 						},
-					});
-					await addThingToThingGroup(thing.thingName, `${organization?.name}-${vendor?.name}-item-${item.name}`);
-					await addThingToThingGroup(thing.thingName, `${organization?.name}-${vendor?.name}-item-type-${item.ItemType.name}`);
-					let thingGroups = await listThingGroups({});
-					let isThingGroupExist = false;
-					if (thingGroups?.thingGroups) {
-						for (let thingGroup of thingGroups?.thingGroups) {
-							if (thingGroup?.groupName === `${organization?.name}-project-${device?.projectId}`) {
-								isThingGroupExist = true;
-								break;
+					},
+				};
+				let shadow = await updateThingShadow(thing.thingName, payload);
+				if (certificate && certificate.certificatePem) {
+					//let registerCert = await registerCertificate({ certificatePem: certificate.certificatePem, status: "ACTIVE", caCertificatePem: process.env.CA_CERT });
+					if (certificate && certificate.certificateArn) {
+						let attachCert = await attachThingPrincipal({
+							thingName: thing.thingName,
+							principal: certificate.certificateArn,
+						});
+						let connectionString = `/mqtt/${device.id}`
+						let connectionPolicy = await createOneConnectionPolicy({
+							connectionPolicy: {
+								data: {
+									connectionString: connectionString,
+									CommunicationPolicy: {
+										connect: {
+											id: device.communicationPolicyId,
+										},
+									},
+									shadowName: thing.thingName,
+									Certificate: {
+										create: {
+											certificateARN: certificate.certificateArn,
+											certificateId: certificate.certificateId,
+											certificatePEM: certificate.certificatePem,
+											privateKey: certificate.keyPair?.PrivateKey,
+											publicKey: certificate.keyPair?.PublicKey,
+										},
+									},
+									Device: { connect: { id: device.id } },
+									communicationType: 'MQTT',
+									connectionType: 'MQTT',
+								},
+							},
+						});
+						await addThingToThingGroup(thing.thingName, `Item-${organization?.name}-${vendor?.name}-${item.name}`);
+						await addThingToThingGroup(thing.thingName, `ItemType-${organization?.name}-${vendor?.name}-${item.ItemType.name}`);
+						let thingGroups = await listThingGroups({});
+						let isThingGroupExist = false;
+						if (thingGroups?.thingGroups) {
+							for (let thingGroup of thingGroups?.thingGroups) {
+								if (thingGroup?.groupName === `Project-${organization?.name}-${device?.projectId}`) {
+									isThingGroupExist = true;
+									break;
+								}
 							}
 						}
-					}
-					if (!isThingGroupExist) {
-						await createThingGroup({
-							thingGroupName: `${organization?.name}-project-${device?.projectId}`,
+						if (!isThingGroupExist) {
+							await createThingGroup({
+								thingGroupName: `Project-${organization?.name}-${device?.projectId}`,
+							});
+						}
+						await addThingToThingGroup(thing.thingName, `Project-${organization?.name}-${device?.projectId}`);
+						await attachPolicyToDevice("Test-Policy-ACS", certificate.certificateArn);
+						let confUrl = process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id;
+						await createRuleDestination(confUrl);
+						await createIoTRuleWithHttpAction({
+							ruleType: "url",
+							ruleName: `https_shadow_update_${device.id}`,
+							sql: `SELECT * FROM '$aws/things/${device.id}/shadow/update'`,
+							url: process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id + "/reported",
+							confirmationUrl: confUrl,
+							roleArn: "",
 						});
 					}
-					await addThingToThingGroup(thing.thingName, `${organization?.name}-project-${device?.projectId}`);
-					await attachPolicyToDevice("Test-Policy-ACS", certificate.certificateArn);
-					let confUrl = process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id;
-					await createRuleDestination(confUrl);
-					await createIoTRuleWithHttpAction({
-						ruleType: "url",
-						ruleName: `https_shadow_update_${device.id}`,
-						sql: `SELECT * FROM '$aws/things/${device.id}/shadow/update'`,
-						url: process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id + "/reported",
-						confirmationUrl: confUrl,
-						roleArn: "",
-					});
 				}
 			}
+		}
+		else if(item?.CommunicationPolicy.protocol === 'OCPP') {
+			let connectionString = `/ocpp/${device.id}`
+			let connectionPolicy = await createOneConnectionPolicy({
+				connectionPolicy: {
+					data: {
+						connectionString: connectionString,
+						CommunicationPolicy: {
+							connect: {
+								id: device.communicationPolicyId,
+							},
+						},
+						Certificate: {
+							create: {
+								certificateARN: certificate.certificateArn,
+								certificateId: certificate.certificateId,
+								certificatePEM: certificate.certificatePem,
+								privateKey: certificate.keyPair?.PrivateKey,
+								publicKey: certificate.keyPair?.PublicKey,
+							},
+						},
+						Device: { connect: { id: device.id } },
+						communicationType: 'OCPP',
+						connectionType: 'WEBSOCKET',
+					},
+				},
+			});
+		}
+		else if(item?.CommunicationPolicy.protocol === 'WEBSOCKET') { 
+			let connectionString = `/ws/${device.id}`
+			let connectionPolicy = await createOneConnectionPolicy({
+				connectionPolicy: {
+					data: {
+						connectionString: connectionString,
+						CommunicationPolicy: {
+							connect: {
+								id: device.communicationPolicyId,
+							},
+						},
+						Certificate: {
+							create: {
+								certificateARN: certificate.certificateArn,
+								certificateId: certificate.certificateId,
+								certificatePEM: certificate.certificatePem,
+								privateKey: certificate.keyPair?.PrivateKey,
+								publicKey: certificate.keyPair?.PublicKey,
+							},
+						},
+						Device: { connect: { id: device.id } },
+						communicationType: 'OCPP',
+						connectionType: 'WEBSOCKET',
+					},
+				},
+			});
+		}
+		else if(item?.CommunicationPolicy.protocol === 'HTTP') { 
+			let connectionString = `http/${device.id}`
+			let connectionPolicy = await createOneConnectionPolicy({
+				connectionPolicy: {
+					data: {
+						connectionString: connectionString,
+						CommunicationPolicy: {
+							connect: {
+								id: device.communicationPolicyId,
+							},
+						},
+						Certificate: {
+							create: {
+								certificateARN: certificate.certificateArn,
+								certificateId: certificate.certificateId,
+								certificatePEM: certificate.certificatePem,
+								privateKey: certificate.keyPair?.PrivateKey,
+								publicKey: certificate.keyPair?.PublicKey,
+							},
+						},
+						Device: { connect: { id: device.id } },
+						communicationType: 'HTTP',
+						connectionType: 'API',
+					},
+				},
+			});
+		}
+		else if(item?.CommunicationPolicy.protocol === 'BLEMESH') { 
+			let connectionString = `/http/${device.id}`
+			let connectionPolicy = await createOneConnectionPolicy({
+				connectionPolicy: {
+					data: {
+						connectionString: connectionString,
+						CommunicationPolicy: {
+							connect: {
+								id: device.communicationPolicyId,
+							},
+						},
+						Certificate: {
+							create: {
+								certificateARN: certificate.certificateArn,
+								certificateId: certificate.certificateId,
+								certificatePEM: certificate.certificatePem,
+								privateKey: certificate.keyPair?.PrivateKey,
+								publicKey: certificate.keyPair?.PublicKey,
+							},
+						},
+						Device: { connect: { id: device.id } },
+						communicationType: 'HTTP',
+						connectionType: 'API',
+					},
+				},
+			});
+		}
+		else if(item?.CommunicationPolicy.protocol === 'ZIGBEE') { 
+			let connectionString = `/http/${device.id}`
+			let connectionPolicy = await createOneConnectionPolicy({
+				connectionPolicy: {
+					data: {
+						connectionString: connectionString,
+						CommunicationPolicy: {
+							connect: {
+								id: device.communicationPolicyId,
+							},
+						},
+						Certificate: {
+							create: {
+								certificateARN: certificate.certificateArn,
+								certificateId: certificate.certificateId,
+								certificatePEM: certificate.certificatePem,
+								privateKey: certificate.keyPair?.PrivateKey,
+								publicKey: certificate.keyPair?.PublicKey,
+							},
+						},
+						Device: { connect: { id: device.id } },
+						communicationType: 'HTTP',
+						connectionType: 'API',
+					},
+				},
+			});
 		}
 		serverLogger.info("Device Successfully Generated: " + device.id);
 		return device;
@@ -596,7 +730,7 @@ export async function ctrlCreateItem(data: CreateOneItem): Promise<Object> {
 			return { Key: `${i}`, Value: `${e}` };
 		});
 		let itemThingGroup = await createThingGroup({
-			thingGroupName: `${organization?.name}-${vendor?.name}-item-${item.name}`,
+			thingGroupName: `Item-${organization?.name}-${vendor?.name}-${item.name}`,
 			description: item.description || "",
 			tags: tags,
 			attributes: attributes,
@@ -692,7 +826,7 @@ export async function ctrlUpdateItem(data: UpdateOneItem) {
 				item.description = "";
 			}
 			let itemThingGroup = await updateThingGroup({
-				thingGroupName: `${organization?.name}-${vendor?.name}-item-${item.name}`,
+				thingGroupName: `Item-${organization?.name}-${vendor?.name}-${item.name}`,
 				thingGroupProperties: {
 					thingGroupDescription: item.description,
 				},

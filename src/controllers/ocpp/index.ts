@@ -37,7 +37,7 @@ export function initiateOCPPServers() {
 		device: {
 			where: {
 				ConnectionPolicy: {
-					communicationType: "WEBSOCKET",
+					connectionType: "WEBSOCKET", //! Later make it communictionType
 				},
 			},
 		},
@@ -46,7 +46,7 @@ export function initiateOCPPServers() {
 			serverLogger.info("Available ChargingStation: ");
 			for (let device of devices) {
 				if (device) {
-					let providerName = (device.metadata as Record<string, any> | undefined | null)?.providerName;
+					let providerName = (device.metadata as Record<string, any> | undefined | null)?.providerName; //! providername_serialnumber combined are not unique.
 					if (providerName) {
 						let wss = spawnClient("/ocpp/v1.6J/" + providerName + "/" + device.serialNumber, device, pushOcppClient, popOcppClient);
 						let name = "/ocpp/v1.6J/" + providerName + "/" + device.serialNumber;

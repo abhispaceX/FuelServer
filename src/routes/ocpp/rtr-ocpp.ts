@@ -52,11 +52,15 @@ router.param("deviceId", (req: Request & { device?: Device | undefined }, res: R
 				},
 			})
 			.then((device: Device | null) => {
-				if (!device) {
-					throw new Error("No device was found!");
-				} else {
-					req.device = device;
-					next();
+				try{
+					if (!device) {
+						throw new Error("No device was found!");
+					} else {
+						req.device = device;
+						next();
+					}
+				} catch(err) {
+					logger.error(err);
 				}
 			})
 			.catch((err) => {

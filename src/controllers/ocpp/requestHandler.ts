@@ -1,14 +1,6 @@
 "use strict";
 
-import {
-	AccessPolicy,
-	Action,
-	Asset,
-	CommunicationPolicy,
-	Device,
-	MessagingPolicy,
-	Transaction,
-} from "../../data/prisma/generated/mongoClient";
+import { AccessPolicy, Action, Asset, CommunicationPolicy, Device, MessagingPolicy, Transaction } from "../../data/prisma/generated/mongoClient";
 import { createOneAction, readOneAction, updateOneAction } from "../../data/services/srvc-action";
 import { createOneTransaction, readManyTransaction, readOneTransaction, updateOneTransaction } from "../../data/services/srvc-transaction";
 import { mongo, postgres } from "../../data/prisma";
@@ -17,16 +9,13 @@ import { readOneDevice, updateOneDevice } from "../../data/services/srvc-device"
 
 import { serverLogger as logger } from "../../middleware/logger/serverLogger";
 import { readOneProject } from "../../data/services/srvc-project";
-import {sendUISocketMessage} from "./socketCommunication"
+import { sendUISocketMessage } from "./socketCommunication";
 
 /*
  * Handle requests sent to or intiated by the OCPP server
  */
 
 let _logger: any;
-
-
-
 
 const isAuth = function (
 	device: (Device & { AccessPolicy?: AccessPolicy | null; Assets?: Asset[] | [] | null }) | null,
@@ -40,10 +29,10 @@ const isAuth = function (
 		let expiryDate = new Date();
 		expiryDate.setSeconds(expiryDate.getSeconds() + 30);
 		if (device?.AccessPolicy?.accessCategory === "PUBLIC") resolve(["Accepted", { idTag: idTag, expiryDate: expiryDate }]);
-		else if (device?.AccessPolicy?.idTags && device.AccessPolicy.idTags.length || 0 > 0) {
-			let authListIdTag = (device?.AccessPolicy?.idTags.find((e) => {
-				return (e && (e as Record<string, any>).idTag === idTag);
-			}) as Record<string, any>);
+		else if ((device?.AccessPolicy?.idTags && device.AccessPolicy.idTags.length) || 0 > 0) {
+			let authListIdTag = device?.AccessPolicy?.idTags.find((e) => {
+				return e && (e as Record<string, any>).idTag === idTag;
+			}) as Record<string, any>;
 			if (authListIdTag && device) {
 				if (authListIdTag.expiryDate > new Date().getTime() / 1000) {
 					console.log("Auth Status for " + action + " request: Accepted");
@@ -118,14 +107,14 @@ async function createChargingStationTransaction(
 	initiationDate: number | null = null
 ): Promise<{ transaction: Transaction | null; chargingStation: string | null; session: null; err: any; status: number | string }> {
 	return new Promise(async (resolve, reject) => {
-		let freshStation: Device & {Assets?: Asset[]} | null = await readOneDevice({
+		let freshStation: (Device & { Assets?: Asset[] }) | null = await readOneDevice({
 			device: {
 				where: {
 					id: chargingStationId,
 				},
 				include: {
 					Assets: true,
-				}
+				},
 			},
 		});
 		let communicationPolicy: (CommunicationPolicy & { CustomMessages?: MessagingPolicy[] }) | null = await readOneCommunicationPolicy({
@@ -143,11 +132,16 @@ async function createChargingStationTransaction(
 			},
 		});
 		if (!communicationPolicy?.CustomMessages?.length) {
+			//! Add a proper
+			logger.error("No custom messaging policy found for topic: '" + action + "'. DeviceID: " + chargingStationId);
 			return;
 		}
-		let messagingPolicy = communicationPolicy?.CustomMessages.find(e => e.topic === action);
-		let asset = freshStation?.Assets?.find(e => (e.metadata as Record<string, any>).connectorNumber === payload.connectorId)
-		if(!messagingPolicy || !asset){ //! Add a proper code response later!
+		let messagingPolicy = communicationPolicy?.CustomMessages.find((e) => e.topic === action);
+		let asset = freshStation?.Assets?.find((e) => (e.metadata as Record<string, any>).connectorNumber === payload.connectorId);
+		if (!messagingPolicy || !asset) {
+			//! Add a proper code response later!
+			logger.error("No custom messaging policy or asset was found for topic: '" + action + "'. DeviceID: " + chargingStationId);
+
 			return;
 		}
 		createOneTransaction({
@@ -195,6 +189,31 @@ async function createChargeSession(
 			if (tx) {
 				if (tx.topic === "StartTransaction") {
 					let connectorId = (tx.payload as Record<string, any> | null)?.connectorId;
+					if (!tx.assetId) {
+						if (rej)
+							rej({
+								session: null,
+								transactionId: null,
+								idTag: {
+									parentIdTag: (tx.payload as Record<string, any>)?.idTag,
+									expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
+								},
+								message: "Didn't find any assetId for StartTransaction: " + tx.id,
+								status: 500,
+							});
+						else
+							reject({
+								session: null,
+								transactionId: null,
+								idTag: {
+									parentIdTag: (tx.payload as Record<string, any>)?.idTag,
+									expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
+								},
+								message: "Didn't find any assetId for StartTransaction: " + tx.id,
+								status: 500,
+							});
+						return;
+					}
 					createOneAction({
 						action: {
 							data: {
@@ -211,7 +230,7 @@ async function createChargeSession(
 							if (res)
 								res({
 									session: newCss,
-									transactionId: Number(newCss.createdAt),
+									transactionId: Number(newCss.createdAt.getTime()),
 									idTag: { parentIdTag: (newCss.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
 									message: "ChargingStationSession for StartTransaction Created.",
 									status: 200,
@@ -219,7 +238,7 @@ async function createChargeSession(
 							else
 								resolve({
 									session: newCss,
-									transactionId: Number(newCss.createdAt),
+									transactionId: Number(newCss.createdAt.getTime()),
 									idTag: { parentIdTag: (newCss.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
 									message: "ChargingStationSession for StartTransaction Created.",
 									status: 200,
@@ -348,7 +367,7 @@ async function createChargeSession(
 									if (!css.status) {
 										res({
 											session: css,
-											transactionId: Number(css.createdAt),
+											transactionId: Number(css.createdAt.getTime()),
 											idTag: { parentIdTag: (css.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
 											message: "ChargeStationSession updated for the StopTransaction Request.",
 										});
@@ -367,16 +386,19 @@ async function createChargeSession(
 										.then((updatedAction: Action) => {
 											logger.info({
 												session: updatedAction,
-												transactionId: Number(updatedAction.createdAt),
+												transactionId: Number(updatedAction.createdAt.getTime()),
 												idTag: { parentIdTag: (updatedAction.metadata as Record<string, any>).idTag, expiryDate: expDate },
 												message: "ChargeStationSession updated for the StopTransaction Request.",
 											});
 											logger.info(
-												"Multiple Charging Stations Sessions detected, Session Closed: " + updatedAction.id + ", for Asset:" + tx.assetId
+												"Multiple Charging Stations Sessions detected, Session Closed: " +
+													updatedAction.id +
+													", for Asset:" +
+													tx.assetId
 											);
 											res({
 												session: updatedAction,
-												transactionId: Number(updatedAction.createdAt),
+												transactionId: Number(updatedAction.createdAt.getTime()),
 												idTag: { parentIdTag: (updatedAction.metadata as Record<string, any>).idTag, expiryDate: expDate },
 												message: "ChargeStationSession updated for the StopTransaction Request.",
 											});
@@ -388,10 +410,9 @@ async function createChargeSession(
 								});
 								Promise.all([promises])
 									.then((resp: any) => {
-										let newArr = css.createdAt;
 										resolve({
 											session: resp[0].session as any, //! might not be updated and change any
-											transactionId: Number(css.createdAt),
+											transactionId: Number(css.createdAt.getTime()),
 											idTag: {
 												parentIdTag: (css.metadata as Record<string, any>).idTag,
 												expiryDate: (tx.metadata as Record<string, any>).expiryDate,
@@ -519,88 +540,132 @@ async function handleConfMessage(action: string, message: [number, string, strin
 	} else if (action === "MeterValues") {
 		if (message[3].transactionId) {
 			try {
-				readOneAction({
-					action: {
+				readOneDevice({
+					device: {
 						where: {
-							id: message[3].transactionId,
+							id: station.id,
+						},
+						include: {
+							Assets: true,
 						},
 					},
-				}).then(async (freshAction: (Action) | null) => {
-					if (freshAction) {
-						let recentEnergyConsumption = 0;
-						let meterValues: Array<{ unit: string; context: string; measurand: string; location: string; value: string }> = (
-							await mongo.transaction.findMany({
-								where: {
-									id: {
-										in: freshAction.transactionIds,
+				})
+					.then((freshStation: (Device & { Assets?: Asset[] }) | null) => {
+						if (freshStation?.Assets) {
+							//! Handle the else condition properly
+							let station = freshStation;
+							mongo.action
+								.findFirst({
+									where: {
+										createdAt: new Date(message[3].transactionId),
+										assetIds: {
+											hasSome: station.Assets?.map((e) => e.id),
+										},
 									},
-								},
-							})
-						)
-							.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-							.map((e) => JSON.parse((e.payload as Record<string, any>)?.meterValue?.sampledValue))
-							.filter((e) => e.measurand === "Energy.Active.Import.Register");
-						if (meterValues.length) {
-							//! Use tx.payload to check if it is meter value or not?
+								})
+								.then(async (freshAction: Action | null) => {
+									if (freshAction) {
+										let recentEnergyConsumption = 0;
+										let meterValues: Array<{ unit: string; context: string; measurand: string; location: string; value: string }> = (
+											await mongo.transaction.findMany({
+												where: {
+													id: {
+														in: freshAction.transactionIds,
+													},
+												},
+											})
+										)
+											.filter((e) => (e.payload as Record<string, any>)?.meterValue)
+											.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+											.map((e) => (e.payload as Record<string, any>)?.meterValue[0]?.sampledValue);
 
-							meterValues.push(message[3].meterValue[0].sampledValue);
-							recentEnergyConsumption = parseFloat(meterValues[meterValues.length - 1].value) - parseFloat(meterValues[0].value);
-							// readOneDevice({
-							// 	device: {
-							// 		where: {
-							// 			id: freshAction.Connections[0].deviceId,
-							// 		},
-							// 		include: {
-							// 			PricingPolicy: true,
-							// 		},
-							// 	},
-							// }).then((freshDevice: (Device & { PricingPolicy?: PricingPolicy }) | null) => {
-							// 	if (freshDevice) {
-							// 		readOneProject({
-							// 			project: {
-							// 				where: {
-							// 					id: freshDevice.projectId,
-							// 				},
-							// 			},
-							// 		}).then(async (freshProject: Project | null) => {
-							// 			if (freshProject) {
-							// 				let energyVal = recentEnergyConsumption;
-							// 				let amount: number =
-							// 					(((freshDevice.PricingPolicy?.amount || 0) + (freshProject.sessionTariff?.price || 0)) *
-							// 						parseFloat(energyVal + "")) /
-							// 						1000 +
-							// 					(freshProject.serviceFee.price || 0);
-							// 				_logger.info("Meter Value: " + [message[3].meterValue[0].sampledValue]);
-							// 				updateOneAction({
-							// 					action: {
-							// 						data: {
-							// 							metadata: {
-							// 								set: {
-							// 									amount: amount,
-							// 								},
-							// 							},
-							// 						},
-							// 						where: {},
-							// 					},
-							// 				}).then((updatedAction) => {
-							// 					if (updatedAction) {
-							// 						_logger.info(
-							// 							"Charging Station " +
-							// 								(freshDevice.metadata as Record<string, any>).boxSerialNumber +
-							// 								" Session " +
-							// 								updatedAction.id +
-							// 								"Meter Value was updated with: " +
-							// 								message[3].meterValue[0].sampledValue
-							// 						);
-							// 					}
-							// 				});
-							// 			}
-							// 		});
-							// 	}
-							// });
+										let {
+											transaction: newTransaction,
+										}: {
+											transaction: Transaction | null;
+											chargingStation: string | null;
+											session: null;
+											err: any;
+											status: number | string;
+										} = await createChargingStationTransaction(action, message[3].idTag, station.id, message[3], expiryDate());
+										//! Use tx.payload to check if it is meter value or not?
+										if (newTransaction) {
+											updateOneAction({
+												action: {
+													where: {
+														id: freshAction.id,
+													},
+													data: {
+														transactionIds: [...freshAction.transactionIds, newTransaction.id],
+													},
+												},
+											});
+										}
+										meterValues.push(message[3].meterValue[0].sampledValue);
+										// recentEnergyConsumption = parseFloat(meterValues[meterValues.length - 1].value) - parseFloat(meterValues[0].value);
+										// readOneDevice({
+										// 	device: {
+										// 		where: {
+										// 			id: freshAction.Connections[0].deviceId,
+										// 		},
+										// 		include: {
+										// 			PricingPolicy: true,
+										// 		},
+										// 	},
+										// }).then((freshDevice: (Device & { PricingPolicy?: PricingPolicy }) | null) => {
+										// 	if (freshDevice) {
+										// 		readOneProject({
+										// 			project: {
+										// 				where: {
+										// 					id: freshDevice.projectId,
+										// 				},
+										// 			},
+										// 		}).then(async (freshProject: Project | null) => {
+										// 			if (freshProject) {
+										// 				let energyVal = recentEnergyConsumption;
+										// 				let amount: number =
+										// 					(((freshDevice.PricingPolicy?.amount || 0) + (freshProject.sessionTariff?.price || 0)) *
+										// 						parseFloat(energyVal + "")) /
+										// 						1000 +
+										// 					(freshProject.serviceFee.price || 0);
+										// 				_logger.info("Meter Value: " + [message[3].meterValue[0].sampledValue]);
+										// 				updateOneAction({
+										// 					action: {
+										// 						data: {
+										// 							metadata: {
+										// 								set: {
+										// 									amount: amount,
+										// 								},
+										// 							},
+										// 						},
+										// 						where: {},
+										// 					},
+										// 				}).then((updatedAction) => {
+										// 					if (updatedAction) {
+										// 						_logger.info(
+										// 							"Charging Station " +
+										// 								(freshDevice.metadata as Record<string, any>).boxSerialNumber +
+										// 								" Session " +
+										// 								updatedAction.id +
+										// 								"Meter Value was updated with: " +
+										// 								message[3].meterValue[0].sampledValue
+										// 						);
+										// 					}
+										// 				});
+										// 			}
+										// 		});
+										// 	}
+										// });
+									}
+								})
+								.catch((err) => {
+									logger.error("MeterValues: " + err);
+								});
 						}
-					}
-				});
+					})
+					.catch((err) => {
+						logger.error("MeterValues: " + err);
+					});
 			} catch (err) {
 				_logger.error(err);
 			}
@@ -637,7 +702,7 @@ async function handleConfMessage(action: string, message: [number, string, strin
 					let css = await createChargeSession(csResp.transaction);
 					// There is no place to put expiryDate.
 					if (css?.session) {
-						let tid = css.session.createdAt;
+						let tid = css.session.createdAt.getTime();
 						let asset = (
 							await mongo.asset.findMany({
 								// Change this to findFirst
@@ -651,8 +716,8 @@ async function handleConfMessage(action: string, message: [number, string, strin
 								conf.push(
 									JSON.stringify({
 										idTagInfo: {
-											expiryDate: (csResp.transaction.payload as Record<string, any>)?.expiryDate.toISOString() || now.toISOString(), // No expiry in transaction
-											parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag.parentIdTag, // Where to place Id Tag.
+											expiryDate: (csResp.transaction.payload as Record<string, any>)?.expiryDate || now.toISOString(), // No expiry in transaction
+											parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag, // Where to place Id Tag.
 											status: authStatus[0],
 										},
 										transactionId: tid,
@@ -663,7 +728,7 @@ async function handleConfMessage(action: string, message: [number, string, strin
 									JSON.stringify({
 										idTagInfo: {
 											expiryDate: now.toISOString(),
-											parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag.parentIdTag,
+											parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag,
 											status: "Rejected",
 										},
 									})
@@ -675,7 +740,7 @@ async function handleConfMessage(action: string, message: [number, string, strin
 							JSON.stringify({
 								idTagInfo: {
 									expiryDate: now.toISOString(),
-									parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag.parentIdTag,
+									parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag,
 									status: "Rejected",
 								},
 							})
@@ -795,21 +860,21 @@ async function handleConfMessage(action: string, message: [number, string, strin
 	} else if (action === "StopTransaction") {
 		try {
 			let expirationTime = expiryDate();
-			let csResp = await createChargingStationTransaction(
-				action,
-				message[3].idTag,
-				station.id.toString(),
-				message[3],
-				expirationTime,
-				message[3].transactionId
-			);
-			let css = await createChargeSession(csResp.transaction);
-			let tid = css?.session?.createdAt;
+			// let csResp = await createChargingStationTransaction(
+			// 	action,
+			// 	message[3].idTag,
+			// 	station.id.toString(),
+			// 	message[3],
+			// 	expirationTime,
+			// 	message[3].transactionId
+			// );
+			// let css = await createChargeSession(csResp.transaction);
+			// let tid = css?.session?.createdAt;
 			conf.push(
 				JSON.stringify({
 					idTagInfo: {
-						expiryDate: (csResp.transaction?.payload as Record<string, any>)?.expiryDate.toISOString(),
-						parentIdTag: (csResp.transaction?.payload as Record<string, any>)?.idTag.parentIdTag,
+						expiryDate: expirationTime,
+						parentIdTag: message[3].idTag,
 						status: authStatus[0],
 					},
 				})

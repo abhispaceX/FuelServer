@@ -370,7 +370,7 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 					interface protocolType {
 						MQTT: $Enums.ConnectionType, OCPP: $Enums.ConnectionType, WEBSOCKET: $Enums.ConnectionType, HTTP: $Enums.ConnectionType, ZIGBEE: $Enums.ConnectionType, BLEMESH: $Enums.ConnectionType
 					}
-					let protocol: protocolType = {MQTT: "MQTT", OCPP: "WEBSOCKET", WEBSOCKET: "WEBSOCKET", HTTP: "API", ZIGBEE: "WEBSOCKET", BLEMESH: "BLUETOOTH"}
+					let protocol: protocolType = {MQTT: "MQTT", OCPP: "WEBSOCKET", WEBSOCKET: "WEBSOCKET", HTTP: "API", ZIGBEE: "API", BLEMESH: "BLUETOOTH"}
 					let connectionPolicy = await createOneConnectionPolicy({
 						connectionPolicy: {
 							data: {

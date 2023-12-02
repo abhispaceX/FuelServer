@@ -111,49 +111,74 @@ export const getRetainedMessage = async (topic: string): Promise<Object | null> 
 	}
 };
 
-const verifyParameter = (parameters: {name: string, type: string, value: Object}[], message: string) => {
+const verifyParameter = async (message: string, thingId: string, assetIds?: string[], returnAsset?: boolean): Promise<[string, Object[] | undefined] | null> => {
+
+	let result: any
+	let assets: string[] = []
+	if(!assetIds) {
+		if(!returnAsset) {
+			result = await getParameters(thingId, undefined ,false)
+		}
+		else {
+			result = await getParameters(thingId, undefined ,true)
+			assetIds = result[2]
+		}
+	}
+	else {
+		result = await getParameters(thingId, assetIds ,false)
+	}
+	
+	let parameters: any = result[0]
+	let	messagingPolicyId: string = result[1]
 	let messageJson = JSON.parse(message)
-				let messageJsonParameters = Object.keys(messageJson)
-				for(let messageJsonParameter of messageJsonParameters){
-					let isParameterExist = false
-					for(let parameter of parameters) {
-						if(messageJsonParameter===parameter.name){ //parameter.name
-							isParameterExist = true
-							let values: any = parameter.value
-							if(parameter.type === "STRING" && typeof messageJson[messageJsonParameter] == "string"){
-								let variable = messageJson[messageJsonParameter]
-								if(!values.includes(variable)) {
-									throw new Error("Parameter value does not match")
-								}
-							}
-							else if((parameter.type === "INTEGER" || parameter.type === "FLOAT") && typeof messageJson[messageJsonParameter] == "number"){
-								if(!values.includes(messageJson[messageJsonParameter])) {
-									throw new Error("Parameter value does not match")
-								}
-							}
-							else if(parameter.type === "BOOLEAN" && typeof messageJson[messageJsonParameter] == "boolean"){
-								if(!values.includes(messageJson[messageJsonParameter])) {
-									throw new Error("Parameter value does not match")
-								}
-							}
-							else if((parameter.type === "INTEGER_RANGE" || parameter.type === "FLOAT_RANGE") && typeof messageJson[messageJsonParameter] == "number"){
-								if(!(values.min<=messageJson[messageJsonParameter] && values.max>=messageJson[messageJsonParameter])) {
-									throw new Error("Parameter value does not match")
-								}
-							}
-							else {
-								throw new Error("Parameter type does not match")
-							}
-							break
+	let messageJsonPayloads = messageJson.payload
+	for(let messageJsonPayload of messageJsonPayloads){
+		if(messageJsonPayload.assetId){
+			assets.push(messageJsonPayload.assetId)
+		}
+		let messageJsonParameters = Object.keys(messageJsonPayload.execution)
+		for(let messageJsonParameter of messageJsonParameters){
+			let isParameterExist = false
+			for(let parameter of parameters) {
+				if(messageJsonParameter===parameter.name){ //parameter.name
+					isParameterExist = true
+					let values: any = parameter.value
+					if(parameter.type === "STRING" && typeof messageJsonPayload.execution[messageJsonParameter] == "string"){
+						let variable = messageJsonPayload.execution[messageJsonParameter]
+						if(!values.values.includes(variable)) {
+							throw new Error("Parameter value does not match")
 						}
 					}
-					if(!isParameterExist){
-						throw new Error("No parameter found on provided message")
+					else if((parameter.type === "INTEGER" || parameter.type === "FLOAT") && typeof messageJsonPayload.execution[messageJsonParameter] == "number"){
+						if(!values.values.includes(messageJsonPayload.execution[messageJsonParameter])) {
+							throw new Error("Parameter value does not match")
+						}
 					}
+					else if(parameter.type === "BOOLEAN" && typeof messageJsonPayload.execution[messageJsonParameter] == "boolean"){
+						if(!values.values.includes(messageJsonPayload.execution[messageJsonParameter])) {
+							throw new Error("Parameter value does not match")
+						}
+					}
+					else if((parameter.type === "INTEGER_RANGE" || parameter.type === "FLOAT_RANGE") && typeof messageJsonPayload.execution[messageJsonParameter] == "number"){
+						if(!(values.min<=messageJsonPayload.execution[messageJsonParameter] && values.max>=messageJsonPayload.execution[messageJsonParameter])) {
+							throw new Error("Parameter value does not match")
+						}
+					}
+					else {
+						throw new Error("Parameter type does not match")
+					}
+					break
 				}
+			}
+			if(!isParameterExist){
+				throw new Error("No parameter found on provided message")
+			}
+		}
+	}
+	return [messagingPolicyId, assets]
 }
 
-const createAction = async (topic: string, message: string, messagingPolicyId:string, assetIds: string[], qos?: number | undefined): Promise<void> => {
+const createAction = async (topic: string, message: string, messagingPolicyId:string, assetIds: string[], qos?: number | undefined): Promise<string> => {
 	await mongo.$transaction (async(tx) => {
 
 		
@@ -197,7 +222,10 @@ const createAction = async (topic: string, message: string, messagingPolicyId:st
 				}
 			}
 		})
+
+		message = `{"actionId": ${action.id},"actionType": ${action.actionType}, ${message.slice(1,message.length-1)}}`
 	})
+	return message
 }
 
 const getParameters = async (thingId: string, assetIds?: string[], returnAsset?: boolean): Promise<[Object[], string | undefined, Object[] | undefined] | null> => {
@@ -286,12 +314,6 @@ export const publishMessage = async (
 ): Promise<void> => {
 	const iotDataPlaneClient = new IoTDataPlaneClient({region: "ap-south-1"}); // Replace 'your-region' with your AWS region
 
-	const command = new PublishCommand({
-		topic,
-		payload: Buffer.from(message),
-		...options,
-	});
-
 	try {
 		if(topic.includes("thing/id/")){
 			let topicList = topic.split("/")
@@ -299,27 +321,30 @@ export const publishMessage = async (
 				let assetId = topicList[3]
 				let thingId = topicList[2]
 
-				let result: any = await getParameters(thingId, [assetId])
-
-				let parameters: any = result[0]
-				let messagingPolicyId: string = result[1]
-
+				let result: any = await verifyParameter(message, thingId, [assetId], false) // verifies whether the parameter mentioned in message exist or not
+				let messagingPolicyId = result[0]
+				message = await createAction(topic, message, messagingPolicyId, [assetId], options.qos)
 				
-				verifyParameter(parameters, message)
-				await createAction(topic, message, messagingPolicyId, [assetId], options.qos)
-				
+				const command = new PublishCommand({
+					topic,
+					payload: Buffer.from(message),
+					...options,
+				});
 				await iotDataPlaneClient.send(command);
 			}
 			else{
 				let thingId = topicList[2]
 
-				let messageJson = JSON.parse(message)
-				let messageJsonAssets = Object.keys(messageJson)
-				let result: any = await getParameters(thingId, messageJsonAssets)
-				let parameters: any = result[0]
-				let messagingPolicyId: string = result[1]
-				verifyParameter(parameters, message)
-				await createAction(topic, message, messagingPolicyId, messageJsonAssets, options.qos)
+				let result: any = await verifyParameter(message, thingId, undefined, false)
+				let messagingPolicyId = result[0]
+				let assetIds = result[1]
+				message = await createAction(topic, message, messagingPolicyId, assetIds, options.qos)
+
+				const command = new PublishCommand({
+					topic,
+					payload: Buffer.from(message),
+					...options,
+				});
 				await iotDataPlaneClient.send(command);				
 			}
 		}
@@ -336,15 +361,21 @@ export const publishMessage = async (
 						
 						if(things?.things){
 							for(let thing of things.things){
-								let result: any = await getParameters(thing, undefined ,true)
-
-								let parameters: any = result[0]
-								messagingPolicyId = result[1]
-								assets.push(result[2])
-								verifyParameter(parameters, message)
-								
+								try {
+									let result: any = await verifyParameter(message, thing, undefined, true)
+									messagingPolicyId = result[0]
+									for(let asset of assets){
+										assets.push(result[1])
+									}
+								} catch {}
 							}
-							await createAction(topic, message, messagingPolicyId, assets, options.qos)
+							message = await createAction(topic, message, messagingPolicyId, assets, options.qos)
+
+							const command = new PublishCommand({
+								topic,
+								payload: Buffer.from(message),
+								...options,
+							});
 							await iotDataPlaneClient.send(command);
 						}
 					}

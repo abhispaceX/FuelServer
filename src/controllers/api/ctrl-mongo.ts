@@ -134,6 +134,7 @@ import { readOneProject } from "../../data/services/srvc-project";
 import { readOneVendor } from "../../data/services/srvc-vendor";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { updateOneParameter } from "../../data/services";
+import { $Enums } from "../../data/prisma/generated/mongoClient";
 
 export async function ctrlCreateAction(data: CreateOneAction): Promise<Object> {
 	try {
@@ -366,7 +367,10 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 						thingName: thing.thingName,
 						principal: certificate.certificateArn,
 					});
-					let protocol = {MQTT: "MQTT", OCPP: "WEBSOCKET"}
+					interface protocolType {
+						MQTT: $Enums.ConnectionType, OCPP: $Enums.ConnectionType, WEBSOCKET: $Enums.ConnectionType, HTTP: $Enums.ConnectionType, ZIGBEE: $Enums.ConnectionType, BLEMESH: $Enums.ConnectionType
+					}
+					let protocol: protocolType = {MQTT: "MQTT", OCPP: "WEBSOCKET", WEBSOCKET: "WEBSOCKET", HTTP: "API", ZIGBEE: "WEBSOCKET", BLEMESH: "BLUETOOTH"}
 					let connectionPolicy = await createOneConnectionPolicy({
 						connectionPolicy: {
 							data: {

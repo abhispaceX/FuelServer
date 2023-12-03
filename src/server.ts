@@ -86,11 +86,10 @@ export function startServer(): Application {
 
 	socketServer.on("upgrade", function upgrade(request: Request, socket: any, head: Buffer) {
 		try {
-			let pathname = request.url;
-			let pathnames = Object.keys(websocket.wssDict);
+			let pathname = request.url.replace(/\/$/, '');
 			serverLogger.info(pathname + " is trying to connect to the server.");
 			//wsrateLimit(socket) //!Needs to be Reviewed before Production
-			if (pathnames.includes(pathname)) {
+			if (Object.keys(websocket.wssDict).includes(pathname)) {
 				websocket.wssDict[pathname].handleUpgrade(request, socket, head, function done(ws: WebSocket) {
 					if (websocket.wssDict[pathname].clients.size > 2) {
 						serverLogger.info(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
@@ -100,7 +99,18 @@ export function startServer(): Application {
 						websocket.wssDict[pathname].emit("connection", ws, request);
 					}
 				});
-			} else {
+			} else if (Object.keys(ocpp.wssOcppDict).includes(pathname)){
+				ocpp.wssOcppDict[pathname].handleUpgrade(request, socket, head, function done(ws: WebSocket) {
+					if (ocpp.wssOcppDict[pathname].clients.size > 2) {
+						serverLogger.info(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
+						ws.send(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
+						ws.close();
+					} else {
+						ocpp.wssOcppDict[pathname].emit("connection", ws, request);
+					}
+				});
+			}
+			else {
 				socket.destroy();
 				serverLogger.info(pathname + " connection is not valid or unauthorized, socket connection destroyed.");
 			}
@@ -115,6 +125,7 @@ export function startServer(): Application {
 	if (mongo && postgres) {
 		// ocpp.initiateOCPPServers();
 		websocket.initiateWEBSOCKETServers();
+		ocpp.initiateOCPPServers();
 		serverLogger.info("Database Connectors Instantiated and Connected");
 	} else {
 		serverLogger.error("Database Connectors Could not be Instantiated");

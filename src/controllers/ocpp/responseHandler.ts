@@ -1,6 +1,6 @@
 "use strict";
 
-import { Asset, Device, MessagingPolicy, Transaction } from "../../data/prisma/generated/mongoClient";
+import { Action, Asset, Device, MessagingPolicy, Transaction } from "../../data/prisma/generated/mongoClient";
 import { readOneTransaction, updateOneAsset, updateOneDevice, updateOneTransaction } from "../../data/services";
 
 import {sendUISocketMessage} from "./socketCommunication"

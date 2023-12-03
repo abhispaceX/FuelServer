@@ -55,12 +55,12 @@ export function initiateOCPPServers() {
 			for (let device of devices) {
 				if (device.ConnectionPolicy?.connectionString) {
 					let wss = spawnClient(
-						device.ConnectionPolicy?.connectionString,
+						"/ocpp/device" + device.ConnectionPolicy?.connectionString, //! Remove /ocpp/device after db cleanup
 						device as Device & { ConnectionPolicy: ConnectionPolicy },
 						pushOcppClient,
 						popOcppClient
 					); //!
-					let name = device.ConnectionPolicy?.connectionString;
+					let name = "/ocpp/device" + device.ConnectionPolicy?.connectionString;
 					global.wssOcppDict[name] = wss;
 					serverLogger.info("Available Socket Connections: " + name);
 					device.deviceStatus = "INACTIVE";
@@ -77,7 +77,6 @@ export function initiateOCPPServers() {
 				} else {
 					serverLogger.error(device.deviceName + " has no Provider, therefore cannot create a Websocket Link.");
 				}
-				return;
 			}
 		})
 		.catch((err) => {
@@ -237,29 +236,29 @@ function spawnClient(endpoint: string, device: Device & { ConnectionPolicy: Conn
 											metadata.connectorNumber +
 											'"}]';
 										ocppController.messageHandler(device, JSON.parse(msg), global.ocppClients, wsUI);
-										let css = (
-											await mongo.action.findMany({
-												where: {
-													assetIds: {
-														has: i.id,
-													},
-													isUserGenerated: true,
-												},
-												orderBy: {
-													createdAt: "desc",
-												},
-											})
-										).find((e) => (e.metadata as Record<string, any>)?.status === "remoteStop");
-										if (css) {
-											let remoteStopMessage = [
-												2,
-												"000REMOTETRIG",
-												"RemoteStopTransaction",
-												{ transactionId: css?.transactionIds[css?.transactionIds.length - 1], connectorId: 1 }, //! Gotta change this later
-											];
-											//Stop transaction request to the charger.
-											ocppController.messageHandler(device, remoteStopMessage, global.ocppClients, wsUI);
-										}
+										// let css = ( //! Offline stop transaction handler.
+										// 	await mongo.action.findMany({
+										// 		where: {
+										// 			assetIds: {
+										// 				has: i.id,
+										// 			},
+										// 			isUserGenerated: true,
+										// 		},
+										// 		orderBy: {
+										// 			createdAt: "desc",
+										// 		},
+										// 	})
+										// ).find((e) => (e.metadata as Record<string, any>)?.status === "remoteStop");
+										// if (css) {
+										// 	let remoteStopMessage = [
+										// 		2,
+										// 		"000REMOTETRIG",
+										// 		"RemoteStopTransaction",
+										// 		{ transactionId: css?.transactionIds[css?.transactionIds.length - 1], connectorId: 1 }, //! Gotta change this later
+										// 	];
+										// 	//Stop transaction request to the charger.
+										// 	ocppController.messageHandler(device, remoteStopMessage, global.ocppClients, wsUI);
+										// }
 									}
 								})
 								.catch((err) => {

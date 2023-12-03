@@ -1,6 +1,6 @@
 "use strict";
 
-import { Asset, ConnectionPolicy, Device, Prisma } from "../../data/prisma/generated/mongoClient/index";
+import { Action, Asset, ConnectionPolicy, Device, Prisma } from "../../data/prisma/generated/mongoClient/index";
 import { NextFunction, Request, Response } from "express";
 
 import { logger } from "wavefuel-utils";
@@ -21,7 +21,8 @@ export function messageHandler(
 	wsUI: any,
 	req?: Request,
 	res?: Response,
-	next?: NextFunction
+	next?: NextFunction,
+	Action?: Action,
 ) {
 	try {
 		const _logger: Record<string, Function> = logger.initiateLogger(device.ConnectionPolicy.connectionString);
@@ -46,7 +47,7 @@ export function messageHandler(
 				case "CALL":
 					if (isValidRequest) {
 						// handle requests from the server, e.g. SetChargingProfile
-						requestHandler(ocppClient.ws, device, message, isServerRequest, wsUI, _logger)
+						requestHandler(ocppClient.ws, device, message, isServerRequest, wsUI, _logger, Action)
 							.then((resp: Record<string, any>) => {
 								if (res) res.status(resp.status).json({ resp });
 							})

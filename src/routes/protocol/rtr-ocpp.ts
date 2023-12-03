@@ -50,6 +50,9 @@ router.param("deviceId", (req: Request & { device?: Device | undefined }, res: R
 				where: {
 					id: deviceId,
 				},
+				include: {
+					ConnectionPolicy: true,
+				}
 			})
 			.then((device: Device | null) => {
 				try{

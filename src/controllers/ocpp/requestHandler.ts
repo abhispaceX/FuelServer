@@ -28,9 +28,10 @@ const isAuth = function (
 	try {
 		let expiryDate = new Date();
 		expiryDate.setSeconds(expiryDate.getSeconds() + 30);
-		if (device?.AccessPolicy?.accessCategory === "PUBLIC") resolve(["Accepted", { idTag: idTag, expiryDate: expiryDate }]);
-		else if ((device?.AccessPolicy?.idTags && device.AccessPolicy.idTags.length) || 0 > 0) {
-			let authListIdTag = device?.AccessPolicy?.idTags.find((e) => {
+		if (!device?.AccessPolicy?.accessCategory || device.AccessPolicy.accessCategory === "PUBLIC")
+			resolve(["Accepted", { idTag: idTag, expiryDate: expiryDate }]); //! later device.AccessPolicy.accessCategory is mandatory
+		else if ((device.AccessPolicy.idTags && device.AccessPolicy.idTags.length) || 0 > 0) {
+			let authListIdTag = device.AccessPolicy.idTags.find((e) => {
 				return e && (e as Record<string, any>).idTag === idTag;
 			}) as Record<string, any>;
 			if (authListIdTag && device) {
@@ -104,7 +105,8 @@ async function createChargingStationTransaction(
 	chargingStationId: string,
 	payload: Record<string, any>,
 	expirationTime: Date,
-	initiationDate: number | null = null
+	initiationDate: number | null = null,
+	Action?: Action
 ): Promise<{ transaction: Transaction | null; chargingStation: string | null; session: null; err: any; status: number | string }> {
 	return new Promise(async (resolve, reject) => {
 		let freshStation: (Device & { Assets?: Asset[] }) | null = await readOneDevice({
@@ -151,6 +153,7 @@ async function createChargingStationTransaction(
 					payload: { ...payload, expiryDate: expirationTime },
 					messagingPolicyId: messagingPolicy.id,
 					...(asset ? { assetId: asset.id } : {}),
+					...(Action ? { actionId: Action.id } : {}),
 				},
 			},
 		})
@@ -165,6 +168,7 @@ async function createChargingStationTransaction(
 
 async function createChargeSession(
 	tx: Transaction | null,
+	actionTx?: Transaction | null,
 	res:
 		| ((props: {
 				session: Action | null;
@@ -185,66 +189,13 @@ async function createChargeSession(
 		| undefined = undefined
 ): Promise<{ session: Action | null; transactionId: number | null; idTag: { parentIdTag: string; expiryDate: Date }; message: string; status: number } | void> {
 	try {
-		return new Promise((resolve, reject) => {
+		return new Promise(async (resolve, reject) => {
 			if (tx) {
-				if (tx.topic === "StartTransaction") {
-					let connectorId = (tx.payload as Record<string, any> | null)?.connectorId;
-					if (!tx.assetId) {
-						if (rej)
-							rej({
-								session: null,
-								transactionId: null,
-								idTag: {
-									parentIdTag: (tx.payload as Record<string, any>)?.idTag,
-									expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
-								},
-								message: "Didn't find any assetId for StartTransaction: " + tx.id,
-								status: 500,
-							});
-						else
-							reject({
-								session: null,
-								transactionId: null,
-								idTag: {
-									parentIdTag: (tx.payload as Record<string, any>)?.idTag,
-									expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
-								},
-								message: "Didn't find any assetId for StartTransaction: " + tx.id,
-								status: 500,
-							});
-						return;
-					}
-					createOneAction({
-						action: {
-							data: {
-								assetIds: [tx.assetId],
-								transactionIds: [tx.id],
-								metadata: { ...(tx.payload as Record<string, any>) }, //!
-								actionType: "SESSION",
-								status: true,
-							},
-						},
-					})
-						.then((newCss) => {
-							let expDate = new Date((newCss.metadata as Record<string, any>)?.expiryDate);
-							if (res)
-								res({
-									session: newCss,
-									transactionId: Number(newCss.createdAt.getTime()),
-									idTag: { parentIdTag: (newCss.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
-									message: "ChargingStationSession for StartTransaction Created.",
-									status: 200,
-								});
-							else
-								resolve({
-									session: newCss,
-									transactionId: Number(newCss.createdAt.getTime()),
-									idTag: { parentIdTag: (newCss.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
-									message: "ChargingStationSession for StartTransaction Created.",
-									status: 200,
-								});
-						})
-						.catch((err) => {
+				//! add proper error handling for no tx scenario
+				try {
+					if (tx.topic === "StartTransaction") {
+						let newCss: Action | null | undefined;
+						if (!tx.assetId) {
 							if (rej)
 								rej({
 									session: null,
@@ -253,7 +204,7 @@ async function createChargeSession(
 										parentIdTag: (tx.payload as Record<string, any>)?.idTag,
 										expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
 									},
-									message: "ChargingStationSession for StartTransaction was not created due to an error: " + err,
+									message: "Didn't find any assetId for StartTransaction: " + tx.id,
 									status: 500,
 								});
 							else
@@ -264,184 +215,261 @@ async function createChargeSession(
 										parentIdTag: (tx.payload as Record<string, any>)?.idTag,
 										expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
 									},
-									message: "ChargingStationSession for StartTransaction was not created due to an error: " + err,
+									message: "Didn't find any assetId for StartTransaction: " + tx.id,
 									status: 500,
 								});
-						});
-				} else if (tx.topic === "StopTransaction" && tx.actionId) {
-					let payload = tx.payload as Record<string, any>;
-					mongo.action.findFirst({
-						where: {
-							transactionIds: {
-								has: tx.id,
-							},
-						},
-					});
-					readOneAction({
-						action: {
-							where: {
-								id: tx.actionId,
-							},
-						},
-					})
-						.then((css) => {
-							if (!css) {
-								logger.info(
-									"No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted: " + tx.id
-								);
-								resolve({
-									session: null,
-									transactionId: null,
-									idTag: { parentIdTag: payload.idTag, expiryDate: payload.expiryDate },
-									message: "No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.",
-									status: 201,
-								});
-							} else if (css && css.status) {
-								//Check here later
-								let expDate = new Date((css.metadata as Record<string, any>)?.expiryDate);
-								let energyImport = 0;
-								updateOneAction({
-									//! This might create an issue due to its asynchronicity. Check later
-									action: {
-										where: {
-											id: css.id,
-										},
-										data: {
-											transactionIds: {
-												push: tx.id,
-											},
-											status: false,
-										},
+							return;
+						}
+						if (actionTx) {
+							newCss = await mongo.action.findFirst({
+								where: {
+									assetIds: {
+										has: actionTx.assetId,
 									},
-								}).then(async (updatedAction) => {
-									let meterValues: Array<{ unit: string; context: string; measurand: string; location: string; value: string }> = (
-										await mongo.transaction.findMany({
-											where: {
-												id: {
-													in: updatedAction.transactionIds,
-												},
-											},
-										})
-									)
-										.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-										.map((e) => JSON.parse((e.payload as Record<string, any>)?.meterValue?.sampledValue))
-										.filter((e) => e.measurand === "Energy.Active.Import.Register");
-									if (meterValues.length) {
-										//! Use tx.payload to check if it is meter value or not?
-										energyImport = parseFloat(meterValues[meterValues.length - 1].value);
-										energyImport -= parseFloat(meterValues[meterValues.length - 1].value);
-									}
-									readOneDevice({
-										device: {
-											where: {
-												id: "", //!
-											},
-											include: {
-												PricingPolicy: true,
-											},
-										},
-									}).then((station) => {
-										if (station) {
-											readOneProject({
-												project: {
-													where: {
-														id: station.projectId,
-													},
-													include: {}, //!
-												},
-											}).then(async (project) => {
-												// let chargingFee = 0 //! Correct this formula
-												// 	// ((station.pricingPolicy?.price || 0 + project.sessionTariff?.price || 0) * energyImport) / 1000 +
-												// 	// 	project.serviceFee?.price || 0 + (project?.reservationFee?.price || 0);
-												// css.amount = chargingFee;
-												// css.save((err, saveStatus) => {
-												// 	logger.info("Charging Session Closed for Station: " + tx.chargingStation);
-												// 	resolve({
-												// 		session: css,
-												// 		transactionId: Number(css.createdAt),
-												// 		idTag: { parentIdTag: css.idTag, expiryDate: expDate },
-												// 		message: "ChargeStationSession updated for the StopTransaction Request.",
-												// 		status: 200,
-												// 	});
-												// });
-											});
-										}
+									transactionIds: {
+										has: actionTx.id,
+									},
+								},
+							});
+						}
+						if (!newCss) {
+							newCss = await createOneAction({
+								action: {
+									data: {
+										assetIds: [tx.assetId],
+										transactionIds: [tx.id],
+										metadata: { ...(tx.payload as Record<string, any>) }, //!
+										actionType: "SESSION",
+										status: true,
+									},
+								},
+							});
+						}
+						let expDate = new Date((newCss.metadata as Record<string, any>)?.expiryDate);
+						await mongo.transaction.update({
+							data: {
+								actionId: newCss.id,
+							},
+							where: {
+								id: tx.id,
+							},
+						});
+						if (res)
+							res({
+								session: newCss,
+								transactionId: Number(newCss.createdAt.getTime()),
+								idTag: { parentIdTag: (newCss.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
+								message: "ChargingStationSession for StartTransaction Created.",
+								status: 200,
+							});
+						else
+							resolve({
+								session: newCss,
+								transactionId: Number(newCss.createdAt.getTime()),
+								idTag: { parentIdTag: (newCss.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
+								message: "ChargingStationSession for StartTransaction Created.",
+								status: 200,
+							});
+					} else if (tx.topic === "StopTransaction" && tx.actionId) {
+						let payload = tx.payload as Record<string, any>;
+						mongo.action.findFirst({
+							where: {
+								transactionIds: {
+									has: tx.id,
+								},
+							},
+						});
+						readOneAction({
+							action: {
+								where: {
+									id: tx.actionId,
+								},
+							},
+						})
+							.then((css) => {
+								if (!css) {
+									logger.info(
+										"No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted: " +
+											tx.id
+									);
+									resolve({
+										session: null,
+										transactionId: null,
+										idTag: { parentIdTag: payload.idTag, expiryDate: payload.expiryDate },
+										message:
+											"No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.",
+										status: 201,
 									});
-								});
-							} else {
-								let promises = new Promise((res, rej) => {
+								} else if (css && css.status) {
+									//Check here later
 									let expDate = new Date((css.metadata as Record<string, any>)?.expiryDate);
-									if (!css.status) {
-										res({
-											session: css,
-											transactionId: Number(css.createdAt.getTime()),
-											idTag: { parentIdTag: (css.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
-											message: "ChargeStationSession updated for the StopTransaction Request.",
-										});
-									}
+									let energyImport = 0;
 									updateOneAction({
+										//! This might create an issue due to its asynchronicity. Check later
 										action: {
 											where: {
 												id: css.id,
 											},
 											data: {
+												transactionIds: {
+													push: tx.id,
+												},
 												status: false,
-												transactionIds: [...css.transactionIds, tx.id],
 											},
 										},
-									})
-										.then((updatedAction: Action) => {
-											logger.info({
-												session: updatedAction,
-												transactionId: Number(updatedAction.createdAt.getTime()),
-												idTag: { parentIdTag: (updatedAction.metadata as Record<string, any>).idTag, expiryDate: expDate },
+									}).then(async (updatedAction) => {
+										let meterValues: Array<{ unit: string; context: string; measurand: string; location: string; value: string }> = (
+											await mongo.transaction.findMany({
+												where: {
+													id: {
+														in: updatedAction.transactionIds,
+													},
+												},
+											})
+										)
+											.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+											.map((e) => JSON.parse((e.payload as Record<string, any>)?.meterValue?.sampledValue))
+											.filter((e) => e.measurand === "Energy.Active.Import.Register");
+										if (meterValues.length) {
+											//! Use tx.payload to check if it is meter value or not?
+											energyImport = parseFloat(meterValues[meterValues.length - 1].value);
+											energyImport -= parseFloat(meterValues[meterValues.length - 1].value);
+										}
+										readOneDevice({
+											device: {
+												where: {
+													id: "", //!
+												},
+												include: {
+													PricingPolicy: true,
+												},
+											},
+										}).then((station) => {
+											if (station) {
+												readOneProject({
+													project: {
+														where: {
+															id: station.projectId,
+														},
+														include: {}, //!
+													},
+												}).then(async (project) => {
+													// let chargingFee = 0 //! Correct this formula
+													// 	// ((station.pricingPolicy?.price || 0 + project.sessionTariff?.price || 0) * energyImport) / 1000 +
+													// 	// 	project.serviceFee?.price || 0 + (project?.reservationFee?.price || 0);
+													// css.amount = chargingFee;
+													// css.save((err, saveStatus) => {
+													// 	logger.info("Charging Session Closed for Station: " + tx.chargingStation);
+													// 	resolve({
+													// 		session: css,
+													// 		transactionId: Number(css.createdAt),
+													// 		idTag: { parentIdTag: css.idTag, expiryDate: expDate },
+													// 		message: "ChargeStationSession updated for the StopTransaction Request.",
+													// 		status: 200,
+													// 	});
+													// });
+												});
+											}
+										});
+									});
+								} else {
+									let promises = new Promise((res, rej) => {
+										let expDate = new Date((css.metadata as Record<string, any>)?.expiryDate);
+										if (!css.status) {
+											res({
+												session: css,
+												transactionId: Number(css.createdAt.getTime()),
+												idTag: { parentIdTag: (css.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
 												message: "ChargeStationSession updated for the StopTransaction Request.",
 											});
-											logger.info(
-												"Multiple Charging Stations Sessions detected, Session Closed: " +
-													updatedAction.id +
-													", for Asset:" +
-													tx.assetId
-											);
-											res({
-												session: updatedAction,
-												transactionId: Number(updatedAction.createdAt.getTime()),
-												idTag: { parentIdTag: (updatedAction.metadata as Record<string, any>).idTag, expiryDate: expDate },
-												message: "ChargeStationSession updated for the StopTransaction Request.",
+										}
+										updateOneAction({
+											action: {
+												where: {
+													id: css.id,
+												},
+												data: {
+													status: false,
+													transactionIds: [...css.transactionIds, tx.id],
+												},
+											},
+										})
+											.then((updatedAction: Action) => {
+												logger.info({
+													session: updatedAction,
+													transactionId: Number(updatedAction.createdAt.getTime()),
+													idTag: { parentIdTag: (updatedAction.metadata as Record<string, any>).idTag, expiryDate: expDate },
+													message: "ChargeStationSession updated for the StopTransaction Request.",
+												});
+												logger.info(
+													"Multiple Charging Stations Sessions detected, Session Closed: " +
+														updatedAction.id +
+														", for Asset:" +
+														tx.assetId
+												);
+												res({
+													session: updatedAction,
+													transactionId: Number(updatedAction.createdAt.getTime()),
+													idTag: { parentIdTag: (updatedAction.metadata as Record<string, any>).idTag, expiryDate: expDate },
+													message: "ChargeStationSession updated for the StopTransaction Request.",
+												});
+											})
+											.catch((err) => {
+												logger.error(err);
+												rej(err);
+											});
+									});
+									Promise.all([promises])
+										.then((resp: any) => {
+											resolve({
+												session: resp[0].session as any, //! might not be updated and change any
+												transactionId: Number(css.createdAt.getTime()),
+												idTag: {
+													parentIdTag: (css.metadata as Record<string, any>).idTag,
+													expiryDate: (tx.metadata as Record<string, any>).expiryDate,
+												},
+												message:
+													"Multiple ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.",
+												status: 200,
 											});
 										})
 										.catch((err) => {
 											logger.error(err);
-											rej(err);
 										});
+								}
+							})
+							.catch((err) => {
+								reject({
+									session: null,
+									transactionId: null,
+									idTag: null,
+									message: "Find Operation Error when Looking for ChargingStationSession: " + err,
+									status: 500,
 								});
-								Promise.all([promises])
-									.then((resp: any) => {
-										resolve({
-											session: resp[0].session as any, //! might not be updated and change any
-											transactionId: Number(css.createdAt.getTime()),
-											idTag: {
-												parentIdTag: (css.metadata as Record<string, any>).idTag,
-												expiryDate: (tx.metadata as Record<string, any>).expiryDate,
-											},
-											message:
-												"Multiple ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.",
-											status: 200,
-										});
-									})
-									.catch((err) => {
-										logger.error(err);
-									});
-							}
-						})
-						.catch((err) => {
-							reject({
-								session: null,
-								transactionId: null,
-								idTag: null,
-								message: "Find Operation Error when Looking for ChargingStationSession: " + err,
-								status: 500,
 							});
+					}
+				} catch (err) {
+					if (rej)
+						rej({
+							session: null,
+							transactionId: null,
+							idTag: {
+								parentIdTag: (tx.payload as Record<string, any>)?.idTag,
+								expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
+							},
+							message: "ChargingStationSession for StartTransaction was not created due to an error: " + err,
+							status: 500,
+						});
+					else
+						reject({
+							session: null,
+							transactionId: null,
+							idTag: {
+								parentIdTag: (tx.payload as Record<string, any>)?.idTag,
+								expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
+							},
+							message: "ChargingStationSession for StartTransaction was not created due to an error: " + err,
+							status: 500,
 						});
 				}
 			}
@@ -457,15 +485,16 @@ function requestHandler(
 	message: [number, string, string, any],
 	isServerRequest: boolean,
 	wsUI: any,
-	logger: Record<string, Function>
+	logger: Record<string, Function>,
+	Action?: Action
 ) {
 	_logger = logger;
 	return new Promise((resolve, reject) => {
 		try {
 			if (isServerRequest) {
-				sendServerRequest(ws, message, station, wsUI, resolve, reject);
+				sendServerRequest(ws, message, station, wsUI, resolve, reject, Action);
 			} else {
-				sendConfirmationRequest(ws, message, station, wsUI, resolve, reject);
+				sendConfirmationRequest(ws, message, station, wsUI, resolve, reject, Action);
 			}
 		} catch (err) {
 			reject({ status: 500, message: err });
@@ -502,7 +531,7 @@ async function ConfStatusValidator(action: string, message: [number, string, str
 	}
 }
 
-async function handleConfMessage(action: string, message: [number, string, string, any], station: Device): Promise<string> {
+async function handleConfMessage(action: string, message: [number, string, string, any], station: Device, Action?: Action): Promise<string> {
 	let resp: string;
 	let currentTime: Date = new Date();
 	let authStatus: [string, Record<string, any>] = await ConfStatusValidator(action, message, station);
@@ -525,7 +554,7 @@ async function handleConfMessage(action: string, message: [number, string, strin
 	} else if (action === "BootNotification") {
 		let confStatus = () => {
 			return "Accepted";
-			// if (station.id === message[3].boxSerialNumber) return "Accepted";
+			// if (station.id === message[3].boxSerialNumber) return "Accepted"; //! Later add proper validation!
 			// else return "Accepted"; //'Rejected'
 		};
 		updateOneDevice({
@@ -595,7 +624,7 @@ async function handleConfMessage(action: string, message: [number, string, strin
 											session: null;
 											err: any;
 											status: number | string;
-										} = await createChargingStationTransaction(action, message[3].idTag, station.id, message[3], expiryDate());
+										} = await createChargingStationTransaction(action, message[3].idTag, station.id, message[3], expiryDate(), null, freshAction);
 										//! Use tx.payload to check if it is meter value or not?
 										if (newTransaction) {
 											updateOneAction({
@@ -706,53 +735,81 @@ async function handleConfMessage(action: string, message: [number, string, strin
 			);
 			if (csResp.transaction) {
 				if (authStatus[0] === "Accepted") {
-					// ({ session: newCss, transactionId: Number(newCss.initiationDate), idTag: { parentIdTag: newCss.idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.', status: 200 })
-					let css = await createChargeSession(csResp.transaction);
-					// There is no place to put expiryDate.
-					if (css?.session) {
-						let tid = css.session.createdAt.getTime();
-						let asset = (
-							await mongo.asset.findMany({
-								// Change this to findFirst
-								where: {
-									deviceId: freshStation?.id,
+					let asset = (
+						await mongo.asset.findMany({
+							// Change this to findFirst
+							where: {
+								deviceId: freshStation?.id,
+							},
+						})
+					).find((e) => (e.metadata as Record<string, any>)?.connectorNumber === message[3].connectorId);
+					if (asset) {
+						let recentRemoteStartTransaction = await mongo.transaction.findFirst({
+							orderBy: {
+								createdAt: "desc",
+							},
+							where: {
+								topic: "RemoteStartTransaction",
+								assetId: asset.id,
+							},
+						});
+						let recentStopTransaction = await mongo.transaction.findFirst({
+							where: {
+								topic: {
+									in: ["StopTransaction", "MeterValues"], //! if metervalues are called post session somehow, it might create an issue.
 								},
-							})
-						).find((e) => (e.metadata as Record<string, any>)?.connectorNumber === message[3].connectorId);
-						if (asset) {
-							if (css.status === 200 && css.session) {
-								conf.push(
-									JSON.stringify({
-										idTagInfo: {
-											expiryDate: (csResp.transaction.payload as Record<string, any>)?.expiryDate || now.toISOString(), // No expiry in transaction
-											parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag, // Where to place Id Tag.
-											status: authStatus[0],
-										},
-										transactionId: tid,
-									})
-								);
-							} else {
-								conf.push(
-									JSON.stringify({
-										idTagInfo: {
-											expiryDate: now.toISOString(),
-											parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag,
-											status: "Rejected",
-										},
-									})
-								);
-							}
+								assetId: asset.id,
+								createdAt: {
+									gte: recentRemoteStartTransaction?.createdAt,
+								},
+								...(recentRemoteStartTransaction?.actionId ? { actionId: recentRemoteStartTransaction.actionId } : {}),
+							},
+						});
+						let css;
+						if (recentStopTransaction) {
+							// ({ session: newCss, transactionId: Number(newCss.initiationDate), idTag: { parentIdTag: newCss.idTag, expiryDate: expDate }, message: 'ChargingStationSession for StartTransaction Created.', status: 200 })
+							css = await createChargeSession(csResp.transaction);
+						} else {
+							css = await createChargeSession(csResp.transaction, recentRemoteStartTransaction);
 						}
-					} else {
-						conf.push(
-							JSON.stringify({
-								idTagInfo: {
-									expiryDate: now.toISOString(),
-									parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag,
-									status: "Rejected",
-								},
-							})
-						);
+						// There is no place to put expiryDate.
+						if (css?.session) {
+							let tid = css.session.createdAt.getTime();
+							if (asset) {
+								if (css.status === 200 && css.session) {
+									conf.push(
+										JSON.stringify({
+											idTagInfo: {
+												expiryDate: (csResp.transaction.payload as Record<string, any>)?.expiryDate || now.toISOString(), // No expiry in transaction
+												parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag, // Where to place Id Tag.
+												status: authStatus[0],
+											},
+											transactionId: tid,
+										})
+									);
+								} else {
+									conf.push(
+										JSON.stringify({
+											idTagInfo: {
+												expiryDate: now.toISOString(),
+												parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag,
+												status: "Rejected",
+											},
+										})
+									);
+								}
+							}
+						} else {
+							conf.push(
+								JSON.stringify({
+									idTagInfo: {
+										expiryDate: now.toISOString(),
+										parentIdTag: (csResp.transaction.payload as Record<string, any>)?.idTag,
+										status: "Rejected",
+									},
+								})
+							);
+						}
 					}
 				}
 			}
@@ -908,10 +965,18 @@ async function handleConfMessage(action: string, message: [number, string, strin
 	return resp;
 }
 
-function sendConfirmationRequest(wsOCPPClient: any, message: [number, string, string, any], station: Device, wsUI: any, cbres: Function, cbrej: Function) {
+function sendConfirmationRequest(
+	wsOCPPClient: any,
+	message: [number, string, string, any],
+	station: Device,
+	wsUI: any,
+	cbres: Function,
+	cbrej: Function,
+	Action?: Action
+) {
 	try {
 		let [messageType, messageId, action, payload] = message;
-		handleConfMessage(action, message, station).then((resp) => {
+		handleConfMessage(action, message, station, Action).then((resp) => {
 			//sendUISocketMessage(wsUI, resp)
 			wsOCPPClient.send(resp, (err: any) => {
 				if (err) cbrej({ status: 400, message: err });
@@ -935,7 +1000,8 @@ async function sendSessionRequest(
 	wsUI: any,
 	cbres: Function,
 	cbrej: Function,
-	tx: { transaction: Transaction | null; chargingStation: string | null; session: null; err: any; status: number | string }
+	tx: { transaction: Transaction | null; chargingStation: string | null; session: null; err: any; status: number | string },
+	Action?: Action
 ) {
 	let [messageType, messageId, action, payload] = req;
 	let resp: any;
@@ -990,7 +1056,7 @@ async function sendSessionRequest(
 				},
 			})
 				.then(async (freshStation: Device | null) => {
-					if (freshStation) {
+					if (freshStation) { //! handle else properly.
 						let listener = (raw: any) => {
 							if (ws.isAlive === true) {
 								if (Buffer.isBuffer(raw)) {
@@ -1024,6 +1090,16 @@ async function sendSessionRequest(
 											},
 										},
 									});
+									mongo.action.updateMany({
+										data: {
+											transactionIds: {
+												push: tx.transaction.id,
+											}
+										},
+										where: {
+											createdAt: new Date(payload.transactionId),
+										}
+									})
 									cbrej({ status: 400, message: err, transaction: tx.transaction });
 								}
 							} else {
@@ -1045,16 +1121,16 @@ async function sendSessionRequest(
 	}
 }
 
-async function sendServerRequest(ws: any, req: [number, string, string, any], station: Device, wsUI: any, cbres: Function, cbrej: Function) {
+async function sendServerRequest(ws: any, req: [number, string, string, any], station: Device, wsUI: any, cbres: Function, cbrej: Function, Action?: Action) {
 	try {
 		let [messageType, messageId, action, payload] = req;
 		let [confStatus, idToken] = (await ConfStatusValidator(action, req, station)) as [string, Record<string, any>];
-		createChargingStationTransaction(action, idToken.idTag, station.id.toString(), payload, idToken.expiryDate)
+		createChargingStationTransaction(action, idToken.idTag, station.id.toString(), payload, idToken.expiryDate, null, Action)
 			.then(async (tx) => {
 				if (tx.transaction) {
 					req[1] = tx.transaction.id.toString();
 					if (tx.transaction?.topic === "RemoteStartTransaction" || tx.transaction?.topic === "RemoteStopTransaction") {
-						sendSessionRequest(ws, req, station, wsUI, cbres, cbrej, tx);
+						sendSessionRequest(ws, req, station, wsUI, cbres, cbrej, tx, Action);
 					} else {
 						let resp = await handleServerRequestMessage(req, station);
 						ws.send(resp, (err: any) => {

@@ -38,6 +38,9 @@ export function initiateWEBSOCKETServers() {
 		device: {
 			where: {
 				ConnectionPolicy: {
+					communicationType: {
+						not: "OCPP",
+					},
 					connectionType: "WEBSOCKET", //! Later make it communictionType
 				},
 			},

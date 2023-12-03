@@ -1,3 +1,4 @@
+import { $Enums, Device } from "../../data/prisma/generated/mongoClient";
 import { createManyDevice, createOneDevice, deleteOneDevice, readManyDevice, updateOneDevice } from "../../data/services/srvc-device";
 import {
 	ctrlCreateDevice,
@@ -11,7 +12,6 @@ import {
 } from "../../controllers/api/ctrl-mongo";
 import express, { NextFunction, Request, Response } from "express";
 
-import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { basename } from "path";
 import { cacheMiddleware } from "../../middleware/caching/mw-cache";
 import { mongo } from "../../data/prisma";
@@ -19,9 +19,10 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
-router.post("/OcppGenerator", (req: Request, res: Response, next: NextFunction) => {
+router.post("/OcppGenerator", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		mongo.$transaction(async (mongoTx) => {
+		await mongo.$transaction(async (prismaTx) => {
+			let batchSize = 100
 			let body: {
 				numberOfDevices: number;
 				deviceBaseName: string;
@@ -31,10 +32,25 @@ router.post("/OcppGenerator", (req: Request, res: Response, next: NextFunction) 
 				startIndex?: number;
 				[key: string]: any;
 			} = req.body;
+			serverLogger.info(JSON.stringify(body, null, 2));
 			let devicePromises: Promise<any>[] = [];
-			for (let i = body.startIndex || 1; i <= body.numberOfDevices; ++i) {
+			let item = await prismaTx.item.findFirst({
+				where: {
+					id: body.itemId,
+				},
+				include: {
+					ItemConfiguration: true,
+				}
+			})
+			if(!item){
+				throw new Error("Item not found!");
+			}
+			let devices: Device[] = [];
+			serverLogger.info("Device Creation started!")
+			for (let i = body.startIndex || 1; i < ((body.startIndex || 1) + body.numberOfDevices); ++i) {
+				serverLogger.info(i);
 				devicePromises.push(
-					mongoTx.device.create({
+					prismaTx.device.create({
 						data: {
 							deviceName: body.deviceBaseName + i.toLocaleString(undefined, { minimumIntegerDigits: 3 }).replace(",", ""),
 							projectId: body.projectId,
@@ -43,41 +59,41 @@ router.post("/OcppGenerator", (req: Request, res: Response, next: NextFunction) 
 								connect: {
 									id: body.itemId,
 								},
-							},
-						},
-						include: {
-							Item: {
-								include: {
-									ItemConfiguration: true,
-								},
-							},
+							}, //! Add AccessPolicy here!
 						},
 					})
 				);
+				if(i%batchSize===0){
+					devices = [...devices, ...(await Promise.all(devicePromises))]
+					serverLogger.info("Device Batch #" + (i/batchSize) + " has been created");
+					devicePromises = [];
+				}
 			}
-			serverLogger.info("Device Creation started!")
-			let devices = await Promise.all(devicePromises);
-			serverLogger.info("Devices Successfully created!")
+			if(devicePromises.length){
+				devices = [...devices, ...(await Promise.all(devicePromises))]
+			}
+			serverLogger.info("Devices Successfully created!");
 			let promises: Promise<any>[] = [];
-			for (let device of devices) {
+			serverLogger.info("Connection policy and asset Creation started!")
+			for (let index = 0; index<devices.length; index++) {
 				promises.push(
-					mongoTx.connectionPolicy.create({
+					prismaTx.connectionPolicy.create({
 						data: {
-							connectionString: device.id,
-							deviceId: device.id,
-							communicationPolicyId: device.Item.communicationPolicyId,
+							connectionString: "/ocpp/device/" + devices[index].id,
+							deviceId: devices[index].id,
+							communicationPolicyId: item.communicationPolicyId,
 							communicationType: "OCPP",
 							connectionType: "WEBSOCKET",
 						},
 					})
 				);
-				for (let j = 1; j <= (device.Item.ItemConfiguration.assetCount || 1); ++j) {
+				for (let j = 1; j <= (item.ItemConfiguration.assetCount || 1); ++j) {
 					promises.push(
-						mongoTx.asset.create({
+						prismaTx.asset.create({
 							data: {
-								deviceId: device.id,
+								deviceId: devices[index].id,
 								assetState: "AVAILABLE",
-								itemConfigurationId: device.Item.itemConfigurationId,
+								itemConfigurationId: item.itemConfigurationId,
 								metadata: {
 									connectorNumber: j,
 								},
@@ -85,11 +101,17 @@ router.post("/OcppGenerator", (req: Request, res: Response, next: NextFunction) 
 						})
 					);
 				}
+				if(index%batchSize === 0 && index!==0){
+					await Promise.all(promises);
+					serverLogger.info("Connection policy and asset Batch #" + (index/batchSize) + " has been created");
+					promises = [];
+				}
 			}
-			serverLogger.info("Connection policy and asset Creation started!")
-			await Promise.all(promises);
 			serverLogger.info("All Ocpp devices have been generated");
 			res.status(200).json({ message: "All Ocpp devices have been generated", devices: devices });
+		}, {
+			timeout: 30000000,
+			maxWait: 30000000
 		});
 	} catch (err) {
 		serverLogger.error(err);

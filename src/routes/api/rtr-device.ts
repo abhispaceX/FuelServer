@@ -11,11 +11,90 @@ import {
 } from "../../controllers/api/ctrl-mongo";
 import express, { NextFunction, Request, Response } from "express";
 
+import { $Enums } from "../../data/prisma/generated/mongoClient";
+import { basename } from "path";
 import { cacheMiddleware } from "../../middleware/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
+
+router.post("/OcppGenerator", (req: Request, res: Response, next: NextFunction) => {
+	try {
+		mongo.$transaction(async (mongoTx) => {
+			let body: {
+				numberOfDevices: number;
+				deviceBaseName: string;
+				itemId: string;
+				projectId: string;
+				baseSerialNumber: string;
+				startIndex?: number;
+				[key: string]: any;
+			} = req.body;
+			let devicePromises: Promise<any>[] = [];
+			for (let i = body.startIndex || 1; i <= body.numberOfDevices; ++i) {
+				devicePromises.push(
+					mongoTx.device.create({
+						data: {
+							deviceName: body.deviceBaseName + i.toLocaleString(undefined, { minimumIntegerDigits: 3 }).replace(",", ""),
+							projectId: body.projectId,
+							serialNumber: body.baseSerialNumber + i.toLocaleString(undefined, { minimumIntegerDigits: 3 }).replace(",", ""),
+							Item: {
+								connect: {
+									id: body.itemId,
+								},
+							},
+						},
+						include: {
+							Item: {
+								include: {
+									ItemConfiguration: true,
+								},
+							},
+						},
+					})
+				);
+			}
+			serverLogger.info("Device Creation started!")
+			let devices = await Promise.all(devicePromises);
+			serverLogger.info("Devices Successfully created!")
+			let promises: Promise<any>[] = [];
+			for (let device of devices) {
+				promises.push(
+					mongoTx.connectionPolicy.create({
+						data: {
+							connectionString: device.id,
+							deviceId: device.id,
+							communicationPolicyId: device.Item.communicationPolicyId,
+							communicationType: "OCPP",
+							connectionType: "WEBSOCKET",
+						},
+					})
+				);
+				for (let j = 1; j <= (device.Item.ItemConfiguration.assetCount || 1); ++j) {
+					promises.push(
+						mongoTx.asset.create({
+							data: {
+								deviceId: device.id,
+								assetState: "AVAILABLE",
+								itemConfigurationId: device.Item.itemConfigurationId,
+								metadata: {
+									connectorNumber: j,
+								},
+							},
+						})
+					);
+				}
+			}
+			serverLogger.info("Connection policy and asset Creation started!")
+			await Promise.all(promises);
+			serverLogger.info("All Ocpp devices have been generated");
+			res.status(200).json({ message: "All Ocpp devices have been generated", devices: devices });
+		});
+	} catch (err) {
+		serverLogger.error(err);
+	}
+});
 
 router.post("/create", async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -63,8 +142,8 @@ router.post("/read/one/:deviceId", cacheMiddleware(), async (req: Request, res: 
 		let readInput = {
 			device: {
 				where: { id: req.params.deviceId },
-				...req.body.device
-			}
+				...req.body.device,
+			},
 		};
 		let device = await ctrlReadDevice(readInput);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(device));
@@ -101,8 +180,8 @@ router.post("/delete/one/:deviceId", async (req: Request, res: Response, next: N
 		let deleteInput = {
 			device: {
 				where: { id: req.params.deviceId },
-				...req.body.device
-			}
+				...req.body.device,
+			},
 		};
 		let device = await ctrlDeleteDevice(deleteInput);
 		res.status(200).json({

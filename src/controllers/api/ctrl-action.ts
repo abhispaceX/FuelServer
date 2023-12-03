@@ -1,13 +1,97 @@
 import * as ocppController from "../../controllers/ocpp/messageHandler";
 import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
 
+import { $Enums, Device, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
 import { NextFunction, Request, Response } from "express";
 import { listThingGroups, listThingsInThingGroup } from "../mqtt/ctr-iot-thing";
 
-import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { VALID_ACTIONS } from "../../controllers/ocpp/ocpp";
 import { getOcppClients } from "../../controllers/ocpp/index";
 import { mongo } from "../../data/prisma";
+
+export async function isValidMessage(
+	device: Device,
+	message: { topicName: string; payload: Record<string, any> }
+): Promise<{ messagingPolicy: MessagingPolicy; payload: Record<string, any>; parameters: Parameter[] }> {
+	let freshDevice = await mongo.device.findUnique({
+		where: {
+			id: device.id,
+		},
+		include: {
+			ConnectionPolicy: true,
+		},
+	});
+	let messagingPolicy = await mongo.messagingPolicy.findFirst({
+		where: {
+			OR: [
+				{
+					bootMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
+				},
+				{
+					customMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
+				},
+				{
+					statusValidateMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
+				},
+				{
+					bootMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
+				},
+			],
+			topic: message.topicName,
+		},
+	});
+	if (messagingPolicy) {
+		let keys = Object.keys(message.payload);
+		let parameters = await mongo.parameter.findMany({
+			where: {
+				id: {
+					in: messagingPolicy?.parameterIds,
+				},
+				name: {
+					in: keys,
+				},
+			},
+		});
+		if (parameters.length < keys.length) {
+			throw new Error(
+				"More than expected Parameters have been sent. Check the parameters configured in the messaging policy to remove those invalid parameters"
+			);
+		}
+		for (let parameter of parameters || []) {
+			if (
+				!(
+					(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
+					(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
+					(parameter.type === "FLOAT" && typeof message.payload[parameter.name] === "number" && message.payload[parameter.name] % 1 !== 0) ||
+					(parameter.type === "INTEGER" && typeof message.payload[parameter.name] !== "number" && message.payload[parameter.name] % 1 === 0) ||
+					(parameter.type === "JSON" && typeof message.payload[parameter.name] !== "object") ||
+					(parameter.type === "ENUM" && (parameter.value as Record<string, any>).values.includes(message.payload[parameter.name])) ||
+					(parameter.type === "FLOAT_RANGE" &&
+						typeof message.payload[parameter.name] === "number" &&
+						message.payload[parameter.name] % 1 !== 0 &&
+						(parameter.value as Record<string, any>).minimumValue <= message.payload[parameter.name] &&
+						(parameter.value as Record<string, any>).maximumValue >= message.payload[parameter.name]) ||
+					(parameter.type === "INTEGER_RANGE" &&
+						typeof message.payload[parameter.name] === "number" &&
+						message.payload[parameter.name] % 1 !== 0 &&
+						(parameter.value as Record<string, any>).minimumValue <= message.payload[parameter.name] &&
+						(parameter.value as Record<string, any>).maximumValue >= message.payload[parameter.name]) ||
+					(parameter.type === "STRING_ARRAY" &&
+						Array.isArray(message.payload[parameter.name]) &&
+						message.payload[parameter.name].every((e: any): e is string => typeof e === "string"))
+				)
+			) {
+				throw new Error(
+					`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${parameter.type}.\nParameter Value: ${JSON.stringify(parameter.value, null, 2)}.`
+				);
+			}
+		}
+		return { messagingPolicy: messagingPolicy, payload: message.payload, parameters: parameters };
+	}
+    else {
+        throw new Error(`No messaging policy was found for Topic Name: ${message.topicName} and Device: ${device.id}. Check either your topic name or your device connection policy's communicationPolicy.`)
+    }
+}
 
 export async function retrieveActionContextData(req: Request) {
 	let assets: any, devices: any, connectionPolicies: any;

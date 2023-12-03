@@ -5,6 +5,7 @@
  */
 
 import * as ocpp from "./controllers/ocpp/index";
+import * as websocket from "./controllers/websockets/index";
 
 import express, { Application, NextFunction, Request, Response } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
@@ -86,17 +87,17 @@ export function startServer(): Application {
 	socketServer.on("upgrade", function upgrade(request: Request, socket: any, head: Buffer) {
 		try {
 			let pathname = request.url;
-			let pathnames = Object.keys(ocpp.wssOcppDict);
+			let pathnames = Object.keys(websocket.wssDict);
 			serverLogger.info(pathname + " is trying to connect to the server.");
 			//wsrateLimit(socket) //!Needs to be Reviewed before Production
 			if (pathnames.includes(pathname)) {
-				ocpp.wssOcppDict[pathname].handleUpgrade(request, socket, head, function done(ws: WebSocket) {
-					if (ocpp.wssOcppDict[pathname].clients.size > 2) {
+				websocket.wssDict[pathname].handleUpgrade(request, socket, head, function done(ws: WebSocket) {
+					if (websocket.wssDict[pathname].clients.size > 2) {
 						serverLogger.info(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
 						ws.send(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
 						ws.close();
 					} else {
-						ocpp.wssOcppDict[pathname].emit("connection", ws, request);
+						websocket.wssDict[pathname].emit("connection", ws, request);
 					}
 				});
 			} else {
@@ -112,7 +113,8 @@ export function startServer(): Application {
 	 * Database Initialization
 	 **/
 	if (mongo && postgres) {
-		ocpp.initiateOCPPServers();
+		// ocpp.initiateOCPPServers();
+		websocket.initiateWEBSOCKETServers();
 		serverLogger.info("Database Connectors Instantiated and Connected");
 	} else {
 		serverLogger.error("Database Connectors Could not be Instantiated");

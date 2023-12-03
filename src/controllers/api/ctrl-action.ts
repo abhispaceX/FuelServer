@@ -276,6 +276,7 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 					data: publish,
 				});
 			} else {
+				let publish
 				devices.forEach(async (device: any) => {
 					let communicationType = device.ConnectionPolicy.communicationType;
 					let isPayloadValid: any = {};
@@ -312,7 +313,7 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 							payload.push({ execution: req.body.payload });
 							req.body.assetIds = undefined;
 						}
-						let publish = await shadowController.publishMessage(
+						publish = await shadowController.publishMessage(
 							action,
 							[device],
 							assets,
@@ -324,10 +325,6 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 							req.body.assetIds,
 							assetIds
 						);
-						res.status(200).json({
-							message: `Command for topic: ${req.body.topic} Successfully Published`,
-							data: publish,
-						});
 					}
 					if (communicationType === "OCPP" && req.body.topic) {
 						let ocppAction: string | undefined = SERVER_INIT_ACTIONS.find((e: string) => {
@@ -339,6 +336,10 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 							ocppController.messageHandler(device, message, ocppClients, null, req, res, next, action);
 						} else res.status(400).send("Invalid URL, check Action and Charging Station ID");
 					}
+				});
+				res.status(200).json({
+					message: `Command for topic: ${req.body.topic} Successfully Published`,
+					data: publish,
 				});
 			}
 		}

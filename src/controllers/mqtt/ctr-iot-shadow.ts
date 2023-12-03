@@ -145,9 +145,7 @@ const createMqttTransaction = async (
 	assetObjects?: any,
 ): Promise<any> => {
 	try{
-	let modPayload = await mongo.$transaction(async (tx) => {
-
-		let transactions: string[] = [];
+	let transactions: string[] = [];
 
 		if(groupTopic || !assetObjects){
 			for (let asset of assets) {
@@ -183,7 +181,9 @@ const createMqttTransaction = async (
 				id: actionId,
 			},
 			data: {
-				transactionIds: transactions,
+				transactionIds: {
+					push: transactions
+				},
 			},
 		});
 		
@@ -191,9 +191,7 @@ const createMqttTransaction = async (
 		modPayload.actionId = actionId;
 		modPayload.actionType = action.actionType;
 		modPayload.payload = payload;
-		return modPayload;
-	});
-	return modPayload
+		return {modPayload: modPayload, transactions: transactions};
 }
 catch (err: any) {
 	throw new Error(err)
@@ -228,37 +226,42 @@ export const publishMessage = async (
 	assetObjects?: any,
 	assetIds?: string[],
 ): Promise<void> => {
-	 // Replace 'your-region' with your AWS region
+	const iotDataPlaneClient = new IoTDataPlaneClient({ region: "ap-south-1" }); // Replace 'your-region' with your AWS region
 
 	try {
 		if(groupTopic){
 			let modPayload;
+			let promises: any[] = [];
 			for(let device of devices) {
-				modPayload = await createMqttTransaction(action.id, topic, payload, device.messagingPolicyId, device.Assets, options.qos, groupTopic);
+				promises.push(createMqttTransaction(action.id, topic, payload, device.messagingPolicyId, device.Assets, options.qos, groupTopic));
 			}
-			const iotDataPlaneClient = new IoTDataPlaneClient({ region: "ap-south-1" });
+			modPayload = (await Promise.all(promises))[0]
+
 			const command = new PublishCommand({
 				topic,
-				payload: Buffer.from(JSON.stringify(modPayload)),
+				payload: Buffer.from(JSON.stringify(modPayload.modPayload)),
 				...options,
 			});
+			
 			await iotDataPlaneClient.send(command);
 		}
 
 		else if (devices) {
 			let modPayload: any;
-			let transactionAssets: string[] = []
+			let transactionAssets: any = []
+			let transactions: string[] = []
 			for(let asset of devices[0].Assets){
 				if(assetIds && assetIds.includes(asset.id)) {
-					transactionAssets.push(asset.id)
-					modPayload = await createMqttTransaction(action.id, topic, payload, messagingPolicyId, assets, options.qos, undefined, assetObjects);
-					
+					transactionAssets.push(asset)
+					modPayload = await createMqttTransaction(action.id, topic, payload, messagingPolicyId, transactionAssets, options.qos, undefined, assetObjects);
+					for(let transaction of modPayload.transactions){
+						transactions.push(transaction)
+					}
 				}
 			}
-			const iotDataPlaneClient = new IoTDataPlaneClient({ region: "ap-south-1" });
 			const command = new PublishCommand({
 				topic,
-				payload: Buffer.from(JSON.stringify(modPayload)),
+				payload: Buffer.from(JSON.stringify(modPayload.modPayload)),
 				...options,
 			});
 			await iotDataPlaneClient.send(command);

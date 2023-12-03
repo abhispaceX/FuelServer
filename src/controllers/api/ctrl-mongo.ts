@@ -368,7 +368,7 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 							thingName: thing.thingName,
 							principal: certificate.certificateArn,
 						});
-						let connectionString = `/mqtt/${device.id}`
+						let connectionString = `/mqtt/device/${device.id}`
 						let connectionPolicy = await createOneConnectionPolicy({
 							connectionPolicy: {
 								data: {
@@ -407,7 +407,7 @@ export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 							}
 						}
 						if (!isThingGroupExist) {
-							await createThingGroup({
+							await ({
 								thingGroupName: `Project-${organization?.name}-${device?.projectId}`,
 							});
 						}
@@ -901,7 +901,7 @@ export async function ctrlCreateItemType(data: CreateOneItemType): Promise<Objec
 			attributes: reducedAttr,
 		});
 		let thingGroup = await createThingGroup({
-			thingGroupName: `${organization?.name}-${vendor?.name}-item-type-${itemType.name}`,
+			thingGroupName: `ItemType-${organization?.name}-${vendor?.name}-${itemType.name}`,
 			description: itemType.description || "",
 			tags: [{ Key: "vendor", Value: itemType.vendorId }],
 			attributes: reducedAttr,

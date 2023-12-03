@@ -27,7 +27,7 @@ import { listThingGroups, listThingTypes, listThings, listThingsInThingGroup } f
 
 import AWS from "aws-sdk";
 import { Record } from "aws-sdk/clients/cognitosync";
-import { includes } from "lodash";
+import { forEach, includes } from "lodash";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -134,149 +134,70 @@ export const getRetainedMessage = async (topic: string): Promise<Object | null> 
 	}
 };
 
-const verifyParameter = async (
-	payload: any,
-	device: any,
-	topic: string,
-): Promise<string> => {
-	let result: any  = await getParameters(device.communicationPolicyId, topic);
-
-	let parameters: any = result[0];
-	let messagingPolicyId: string = result[1];
-	let messageJsonPayloads = payload;
-	for (let messageJsonPayload of messageJsonPayloads) {
-		// if (messageJsonPayload.assetId) {
-		// 	assets.push(messageJsonPayload.assetId);
-		// }
-		let messageJsonParameters = Object.keys(messageJsonPayload.execution);
-		for (let messageJsonParameter of messageJsonParameters) {
-			let isParameterExist = false;
-			for (let parameter of parameters) {
-				if (messageJsonParameter === parameter.name) {
-					//parameter.name
-					isParameterExist = true;
-					let values: any = parameter.value;
-					if (parameter.type === "STRING" && typeof messageJsonPayload.execution[messageJsonParameter] == "string") {
-						let variable = messageJsonPayload.execution[messageJsonParameter];
-						if (!values.values.includes(variable)) {
-							throw new Error("Parameter value does not match");
-						}
-					} else if (
-						(parameter.type === "INTEGER" || parameter.type === "FLOAT") &&
-						typeof messageJsonPayload.execution[messageJsonParameter] == "number"
-					) {
-						if (!values.values.includes(messageJsonPayload.execution[messageJsonParameter])) {
-							throw new Error("Parameter value does not match");
-						}
-					} else if (parameter.type === "BOOLEAN" && typeof messageJsonPayload.execution[messageJsonParameter] == "boolean") {
-						if (!values.values.includes(messageJsonPayload.execution[messageJsonParameter])) {
-							throw new Error("Parameter value does not match");
-						}
-					} else if (
-						(parameter.type === "INTEGER_RANGE" || parameter.type === "FLOAT_RANGE") &&
-						typeof messageJsonPayload.execution[messageJsonParameter] == "number"
-					) {
-						if (
-							!(
-								values.min <= messageJsonPayload.execution[messageJsonParameter] &&
-								values.max >= messageJsonPayload.execution[messageJsonParameter]
-							)
-						) {
-							throw new Error("Parameter value does not match");
-						}
-					} else {
-						throw new Error("Parameter type does not match");
-					}
-					break;
-				}
-			}
-			if (!isParameterExist) {
-				throw new Error("No parameter found on provided message");
-			}
-		}
-	}
-	return messagingPolicyId;
-};
-
-const createMQTTAction = async (
+const createMqttTransaction = async (
 	actionId: string,
 	topic: string,
 	payload: any,
 	messagingPolicyId: string,
 	assets: any,
-	qos?: number | undefined
+	qos?: number | undefined,
+	groupTopic?: string,
+	assetObjects?: any,
 ): Promise<any> => {
-	return await mongo.$transaction(async (tx) => {
+	try{
+	let modPayload = await mongo.$transaction(async (tx) => {
 
 		let transactions: string[] = [];
 
-		for (let asset of assets) {
-			let transaction = await createOneTransaction({
-				transaction: {
-					data: {
+		if(groupTopic || !assetObjects){
+			for (let asset of assets) {
+				let transaction = await mongo.transaction.create({data: {
 						topic: topic,
-						payload: payload,
+						payload: payload[0],
 						QOS: qos,
 						messagingPolicyId: messagingPolicyId || "",
 						actionId: actionId,
 						assetId: asset.id,
 					},
-				},
-			});
-			transactions.push(transaction.id);
+				});
+				transactions.push(transaction.id);
+			}
 		}
-		let action = await updateOneAction({
-			action: {
-				where: {
-					id: actionId,
-				},
-				data: {
-					transactionIds: transactions,
-				},
+		else {
+			for (let asset of assets) {
+				let transaction = await mongo.transaction.create({data: {
+						topic: topic,
+						payload: {"execution": assetObjects[0][asset.id]},
+						QOS: qos,
+						messagingPolicyId: messagingPolicyId || "",
+						actionId: actionId,
+						assetId: asset.id,
+					},
+				});
+				transactions.push(transaction.id);
+			}
+		}
+		
+		let action = await mongo.action.update({
+			where: {
+				id: actionId,
+			},
+			data: {
+				transactionIds: transactions,
 			},
 		});
-		let modPayload: any = payload;
+		
+		let modPayload: any = {};
 		modPayload.actionId = actionId;
 		modPayload.actionType = action.actionType;
 		modPayload.payload = payload;
 		return modPayload;
 	});
-};
-
-const getParameters = async (
-	communicationPolicyId: string,
-	topic: string
-): Promise<[Object[], string | undefined] | null> => {
-
-	let messagingPolicy = await mongo.messagingPolicy.findFirst({
-		where: {
-			OR: [
-				{ customMessageId: communicationPolicyId, },
-				{ terminateMessageId: communicationPolicyId, },
-				{ statusValidateMessageId: communicationPolicyId, },
-				{ bootMessageId: communicationPolicyId, },
-			],
-			topic: topic
-		},
-		select: {
-			id: true,
-		},
-	});
-	let parameters = await readManyParameter({
-		parameter: {
-			where: {
-				messagingPolicyIds: {
-					has: messagingPolicy?.id,
-				},
-			},
-			select: {
-				name: true,
-				type: true,
-				value: true,
-			},
-		},
-	});
-	return [parameters, messagingPolicy?.id];
+	return modPayload
+}
+catch (err: any) {
+	throw new Error(err)
+}
 };
 
 /**
@@ -289,9 +210,11 @@ const getParameters = async (
  */
 export const publishMessage = async (
 	action: any,
-	device: any,
+	devices: any,
+	assets: any,
 	topic: string,
 	payload: any,
+	messagingPolicyId: string,
 	options: {
 		qos?: number;
 		retain?: boolean;
@@ -301,26 +224,51 @@ export const publishMessage = async (
 		correlationData?: string;
 		messageExpiry?: number;
 	} = {},
+	groupTopic?: string,
+	assetObjects?: any,
+	assetIds?: string[],
 ): Promise<void> => {
-	const iotDataPlaneClient = new IoTDataPlaneClient({ region: "ap-south-1" }); // Replace 'your-region' with your AWS region
+	 // Replace 'your-region' with your AWS region
 
 	try {
-		if (topic.includes("MQTT/")) {
-
-				let result: string = await verifyParameter(payload, device, topic); // verifies whether the parameter mentioned in message exist or not
-				let messagingPolicyId = result;
-
-				
-				let modPayload = await createMQTTAction(action, topic, payload, messagingPolicyId, device.Assets, options.qos);
-				const command = new PublishCommand({
-					topic,
-					payload: Buffer.from(JSON.stringify(modPayload)),
-					...options,
-				});
-				await iotDataPlaneClient.send(command);
+		if(groupTopic){
+			let modPayload;
+			for(let device of devices) {
+				modPayload = await createMqttTransaction(action.id, topic, payload, device.messagingPolicyId, device.Assets, options.qos, groupTopic);
 			}
+			const iotDataPlaneClient = new IoTDataPlaneClient({ region: "ap-south-1" });
+			const command = new PublishCommand({
+				topic,
+				payload: Buffer.from(JSON.stringify(modPayload)),
+				...options,
+			});
+			await iotDataPlaneClient.send(command);
+		}
+
+		else if (devices) {
+			let modPayload: any;
+			let transactionAssets: string[] = []
+			for(let asset of devices[0].Assets){
+				if(assetIds && assetIds.includes(asset.id)) {
+					transactionAssets.push(asset.id)
+					modPayload = await createMqttTransaction(action.id, topic, payload, messagingPolicyId, assets, options.qos, undefined, assetObjects);
+					
+				}
+			}
+			const iotDataPlaneClient = new IoTDataPlaneClient({ region: "ap-south-1" });
+			const command = new PublishCommand({
+				topic,
+				payload: Buffer.from(JSON.stringify(modPayload)),
+				...options,
+			});
+			await iotDataPlaneClient.send(command);
 			serverLogger.info(`Successfully published message to topic: ${topic}`);
-		} catch (error) {
+		}
+		else {
+			throw new Error("Topic must be in the format of MQTT/deviceId");
+		}
+	} 
+	catch (error) {
 		serverLogger.error(`Error publishing message to topic '${topic}'`);
 		throw error;
 	}
@@ -344,7 +292,7 @@ export const publishToThingsInGroup = async (action: any, groupName: string, top
 			return;
 		}
 		for (let thingName in things) {
-			publishMessage(action, thingName, `${topic}/${things[thingName]}`, payload, { qos: 1, retain: true });
+			//publishMessage(action, thingName, `${topic}/${things[thingName]}`, payload, { qos: 1, retain: true });
 		}
 	} catch (error) {
 		console.error(`An error occurred: ${error}`);

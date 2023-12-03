@@ -1,11 +1,11 @@
 import * as ocppController from "../../controllers/ocpp/messageHandler";
 import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
 
-import { $Enums, Device, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
+import { $Enums, Action, Device, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
 import { NextFunction, Request, Response } from "express";
 import { listThingGroups, listThingsInThingGroup } from "../mqtt/ctr-iot-thing";
 
-import { VALID_ACTIONS } from "../../controllers/ocpp/ocpp";
+import { SERVER_INIT_ACTIONS } from "../../controllers/ocpp/ocpp";
 import { getOcppClients } from "../../controllers/ocpp/index";
 import { mongo } from "../../data/prisma";
 
@@ -13,95 +13,94 @@ export async function isValidMessage(
 	device: Device,
 	message: { topicName: string; payload: Record<string, any> }
 ): Promise<{ messagingPolicy: MessagingPolicy; payload: Record<string, any>; parameters: Parameter[] }> {
-	try{
-	let freshDevice = await mongo.device.findUnique({
-		where: {
-			id: device.id,
-		},
-		include: {
-			ConnectionPolicy: true,
-		},
-	});
-	let messagingPolicy = await mongo.messagingPolicy.findFirst({
-		where: {
-			OR: [
-				{
-					bootMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
-				},
-				{
-					customMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
-				},
-				{
-					statusValidateMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
-				},
-				{
-					bootMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
-				},
-			],
-			topic: message.topicName,
-		},
-	});
-	if (messagingPolicy) {
-		let keys = Object.keys(message.payload);
-		let parameters = await mongo.parameter.findMany({
+	try {
+		let freshDevice = await mongo.device.findUnique({
 			where: {
-				id: {
-					in: messagingPolicy?.parameterIds,
-				},
-				name: {
-					in: keys,
-				},
+				id: device.id,
+			},
+			include: {
+				ConnectionPolicy: true,
 			},
 		});
-		if (parameters.length < keys.length) {
+		let messagingPolicy = await mongo.messagingPolicy.findFirst({
+			where: {
+				OR: [
+					{
+						bootMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
+					},
+					{
+						customMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
+					},
+					{
+						statusValidateMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
+					},
+					{
+						bootMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
+					},
+				],
+				topic: message.topicName,
+			},
+		});
+		if (messagingPolicy) {
+			let keys = Object.keys(message.payload);
+			let parameters = await mongo.parameter.findMany({
+				where: {
+					id: {
+						in: messagingPolicy?.parameterIds,
+					},
+					name: {
+						in: keys,
+					},
+				},
+			});
+			for (let parameter of parameters || []) {
+				if (
+					!(
+						(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
+						(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
+						(parameter.type === "FLOAT" && typeof message.payload[parameter.name] === "number" && message.payload[parameter.name] % 1 !== 0) ||
+						(parameter.type === "INTEGER" && typeof message.payload[parameter.name] !== "number" && message.payload[parameter.name] % 1 === 0) ||
+						(parameter.type === "JSON" && typeof message.payload[parameter.name] !== "object") ||
+						(parameter.type === "ENUM" && (parameter.value as Record<string, any>).values.includes(message.payload[parameter.name])) ||
+						(parameter.type === "FLOAT_RANGE" &&
+							typeof message.payload[parameter.name] === "number" &&
+							message.payload[parameter.name] % 1 !== 0 &&
+							(parameter.value as Record<string, any>).minimumValue <= message.payload[parameter.name] &&
+							(parameter.value as Record<string, any>).maximumValue >= message.payload[parameter.name]) ||
+						(parameter.type === "INTEGER_RANGE" &&
+							typeof message.payload[parameter.name] === "number" &&
+							message.payload[parameter.name] % 1 !== 0 &&
+							(parameter.value as Record<string, any>).minimumValue <= message.payload[parameter.name] &&
+							(parameter.value as Record<string, any>).maximumValue >= message.payload[parameter.name]) ||
+						(parameter.type === "STRING_ARRAY" &&
+							Array.isArray(message.payload[parameter.name]) &&
+							message.payload[parameter.name].every((e: any): e is string => typeof e === "string"))
+					)
+				) {
+					throw new Error(
+						`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${
+							parameter.type
+						}.\nParameter Value: ${JSON.stringify(parameter.value, null, 2)}.`
+					);
+				}
+			}
+			return { messagingPolicy: messagingPolicy, payload: message.payload, parameters: parameters };
+		} else {
 			throw new Error(
-				"More than expected Parameters have been sent. Check the parameters configured in the messaging policy to remove those invalid parameters"
+				`No messaging policy was found for Topic Name: ${message.topicName} and Device: ${device.id}. Check either your topic name or your device connection policy's communicationPolicy.`
 			);
 		}
-		for (let parameter of parameters || []) {
-			if (
-				!(
-					(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
-					(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
-					(parameter.type === "FLOAT" && typeof message.payload[parameter.name] === "number" && message.payload[parameter.name] % 1 !== 0) ||
-					(parameter.type === "INTEGER" && typeof message.payload[parameter.name] !== "number" && message.payload[parameter.name] % 1 === 0) ||
-					(parameter.type === "JSON" && typeof message.payload[parameter.name] !== "object") ||
-					(parameter.type === "ENUM" && (parameter.value as Record<string, any>).values.includes(message.payload[parameter.name])) ||
-					(parameter.type === "FLOAT_RANGE" &&
-						typeof message.payload[parameter.name] === "number" &&
-						message.payload[parameter.name] % 1 !== 0 &&
-						(parameter.value as Record<string, any>).minimumValue <= message.payload[parameter.name] &&
-						(parameter.value as Record<string, any>).maximumValue >= message.payload[parameter.name]) ||
-					(parameter.type === "INTEGER_RANGE" &&
-						typeof message.payload[parameter.name] === "number" &&
-						message.payload[parameter.name] % 1 !== 0 &&
-						(parameter.value as Record<string, any>).minimumValue <= message.payload[parameter.name] &&
-						(parameter.value as Record<string, any>).maximumValue >= message.payload[parameter.name]) ||
-					(parameter.type === "STRING_ARRAY" &&
-						Array.isArray(message.payload[parameter.name]) &&
-						message.payload[parameter.name].every((e: any): e is string => typeof e === "string"))
-				)
-			) {
-				throw new Error(
-					`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${parameter.type}.\nParameter Value: ${JSON.stringify(parameter.value, null, 2)}.`
-				);
-			}
-		}
-		return { messagingPolicy: messagingPolicy, payload: message.payload, parameters: parameters };
-	}
-    else {
-        throw new Error(`No messaging policy was found for Topic Name: ${message.topicName} and Device: ${device.id}. Check either your topic name or your device connection policy's communicationPolicy.`)
-    }} catch(err:any) {
-		throw new Error(err)
+	} catch (err: any) {
+		throw new Error(err);
 	}
 }
 
 export async function retrieveActionContextData(req: Request) {
 	let assets: any, devices: any, connectionPolicies: any;
 	if (req.body.deviceIds.length > 0) {
-		let deviceIds = req.body.deviceIds
-		if(typeof req.body.deviceIds[0] == "object"){
-			deviceIds = Object.keys(req.body.deviceIds[0])
+		let deviceIds = req.body.deviceIds;
+		if (typeof req.body.deviceIds[0] == "object") {
+			deviceIds = Object.keys(req.body.deviceIds[0]);
 		}
 		devices = await mongo.device.findMany({
 			where: { id: { in: deviceIds } },
@@ -110,20 +109,20 @@ export async function retrieveActionContextData(req: Request) {
 				ConnectionPolicy: true,
 			},
 		});
-		assets = []
-		for(let device of devices){
-			for(let asset of device.Assets){
-				assets.push(asset)
+		assets = [];
+		for (let device of devices) {
+			for (let asset of device.Assets) {
+				assets.push(asset);
 			}
 		}
-		connectionPolicies = devices.map((e:any) => {
+		connectionPolicies = devices.map((e: any) => {
 			return e.ConnectionPolicy;
 		});
 		return { assets, connectionPolicies, devices };
 	} else if (req.body.assetIds.length > 0) {
-		let assetIds = req.body.assetIds
-		if(typeof req.body.assetIds[0] == "object"){
-			assetIds = Object.keys(req.body.assetIds[0])
+		let assetIds = req.body.assetIds;
+		if (typeof req.body.assetIds[0] == "object") {
+			assetIds = Object.keys(req.body.assetIds[0]);
 		}
 		assets = await mongo.asset.findMany({
 			where: { id: { in: assetIds } },
@@ -136,18 +135,18 @@ export async function retrieveActionContextData(req: Request) {
 				},
 			},
 		});
-		devices = assets.map((e:any) => {
+		devices = assets.map((e: any) => {
 			return e.Device;
 		});
-		connectionPolicies = assets.map((e:any) => {
+		connectionPolicies = assets.map((e: any) => {
 			return e.Device.ConnectionPolicy;
 		});
 		return { assets, connectionPolicies, devices };
 	} else if (req.body.groupTopic) {
-		let { thingGroups } = await listThingGroups({maxResults: 250});
+		let { thingGroups } = await listThingGroups({ maxResults: 250 });
 		if (thingGroups) {
 			let assets: string[] = [];
-			let thingGroup = thingGroups.find((e:any) => {
+			let thingGroup = thingGroups.find((e: any) => {
 				return e.groupName === req.body.groupTopic;
 			});
 			if (thingGroup) {
@@ -160,13 +159,13 @@ export async function retrieveActionContextData(req: Request) {
 							ConnectionPolicy: true,
 						},
 					});
-					assets = []
-					for(let device of devices){
-						for(let asset of device.Assets){
-							assets.push(asset)
+					assets = [];
+					for (let device of devices) {
+						for (let asset of device.Assets) {
+							assets.push(asset);
 						}
 					}
-					connectionPolicies = devices.map((e:any) => {
+					connectionPolicies = devices.map((e: any) => {
 						return e.ConnectionPolicy;
 					});
 				}
@@ -225,92 +224,125 @@ type CreateManyActionsRequest = {
 };
 
 export async function handleActionRouting(req: Request, res: Response, next: NextFunction) {
-	try{
-	let { assets, connectionPolicies, devices } = await retrieveActionContextData(req);
-	if (assets && devices && connectionPolicies && req.body.payload && (req.body.isUserGenerated || req.body.isAutomated)) {
-		let assetIds: string[] = []
-			assets.forEach((asset: any) => {assetIds.push(asset.id) })
-		let action = await mongo.action.create({
-			data: {
-				assetIds: assetIds,
-				isValid: false,
-				isAutomated: req.body.isAutomated || null,
-				isUserGenerated: req.body.isUserGenerated || null,
-				status: true,
-				actionType: req.body.actionType || "COMMAND",
-			}
-		});
-		if(req.body.groupTopic){
-			req.body.topic = `mqtt/group/${req.body.groupTopic}`
-			let payload: {assetId?: string, execution: Record<string,any>}[] = [];
-			let isPayloadValid: any = {}
-			for(let i=0; i<devices.length; i++){
-				isPayloadValid = await isValidMessage(devices[i], {topicName: "mqtt/group/{groupName}", payload: req.body.payload});
-				devices[i].messagingPolicyId = isPayloadValid.messagingPolicy.id
-			}
-			payload[0] = {execution: req.body.payload}
-			let publish = await shadowController.publishMessage(action, devices, assets, req.body.topic, payload, isPayloadValid.messagingPolicy.id, req.body.options, req.body.groupTopic, req.body.assetIds, assetIds);
-			res.status(200).json({
-				message: `Command for topic: ${req.body.topic} Successfully Published`,
-				data: publish,
+	try {
+		let { assets, connectionPolicies, devices } = await retrieveActionContextData(req);
+		if (assets && devices && connectionPolicies && req.body.payload && (req.body.isUserGenerated || req.body.isAutomated)) {
+			let assetIds: string[] = [];
+			assets.forEach((asset: any) => {
+				assetIds.push(asset.id);
 			});
-		}
-		else{
-			devices.forEach(async (device:any) => {
-				let communicationType = device.ConnectionPolicy.communicationType;
-				let isPayloadValid: any = {}
-				if (communicationType === "MQTT") {
-					let payload: {assetId?: string, execution: Record<string,any>}[] = [];
-					if(typeof req.body.deviceIds[0] == "object"){
-						isPayloadValid = await isValidMessage(device, {topicName: "mqtt/device/{deviceId}", payload: req.body.deviceIds[0][device.id]})
-						req.body.topic = `mqtt/device/${device.id}`
-						payload[0] = {execution: req.body.deviceIds[0][device.id]}
-						req.body.assetIds = undefined
+			let action: Action | null;
+			if(req.body.topic !== "RemoteStopTransaction"){
+				action = await mongo.action.create({
+					data: {
+						assetIds: assetIds,
+						isValid: false,
+						isAutomated: req.body.isAutomated || null,
+						isUserGenerated: req.body.isUserGenerated || null,
+						status: true,
+						actionType: req.body.actionType || "COMMAND",
+					},
+				});
+			} else {
+				action = await mongo.action.findFirst({
+					where: {
+						createdAt: new Date(req.body.payload.transactionId)
 					}
-					else if (typeof req.body.assetIds[0] == "object"){
-						for(let asset of device.Assets){
-							if(assetIds.includes(asset.id)) {
-								isPayloadValid = await isValidMessage(device, {topicName: "mqtt/device/{deviceId}/{assetId}", payload: req.body.assetIds[0][asset.id]})
-								req.body.topic = `mqtt/device/${device.id}/${asset.id}`
-								payload.push({assetId: asset.id, execution: req.body.assetIds[0][asset.id]})
-							}
-						}
-					}
-					else if (typeof req.body.assetIds[0] == "string") {
-						for(let asset of device.Assets){
-							if(assetIds.includes(asset.id)) {
-								isPayloadValid = await isValidMessage(device, {topicName: "mqtt/device/{deviceId}/{assetId}", payload: req.body.payload})
-								req.body.topic = `mqtt/device/${device.id}/${asset.id}`
-								payload.push({assetId: asset.id, execution: req.body.payload})
-								req.body.assetIds = undefined
-							}
-						}
-					}
-					else if (typeof req.body.deviceIds[0] == "string"){
-						req.body.topic = `mqtt/device/${device.id}`
-						isPayloadValid = await isValidMessage(device, {topicName: "mqtt/device/{deviceId}", payload: req.body.payload})
-						payload.push({execution: req.body.payload})
-						req.body.assetIds = undefined
-					}
-					let publish = await shadowController.publishMessage(action, [device], assets, req.body.topic, payload, isPayloadValid.messagingPolicy.id, req.body.options, undefined, req.body.assetIds, assetIds);
-					res.status(200).json({
-						message: `Command for topic: ${req.body.topic} Successfully Published`,
-						data: publish,
-					});
+				})
+			}
+			if (req.body.groupTopic && req.body.topic !== "RemoteStopTransaction") {
+				req.body.topic = `mqtt/group/${req.body.groupTopic}`;
+				let payload: { assetId?: string; execution: Record<string, any> }[] = [];
+				let isPayloadValid: any = {};
+				for (let i = 0; i < devices.length; i++) {
+					isPayloadValid = await isValidMessage(devices[i], { topicName: "mqtt/group/{groupName}", payload: req.body.payload });
+					devices[i].messagingPolicyId = isPayloadValid.messagingPolicy.id;
 				}
-				if (communicationType === "OCPP" && req.body.topic) {
-					let ocppAction: string | undefined = VALID_ACTIONS.find((e: string) => {
-						return req.body.topic.toUpperCase() === e.toUpperCase();
-					});
-					if (ocppAction && device) {
-						let message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, req.body.payload];
-						let ocppClients = getOcppClients();
-						ocppController.messageHandler(device, req.body.payload, ocppClients, null, req, res, next);
-					} else res.status(400).send("Invalid URL, check Action and Charging Station ID");
-				}
-			});
+				payload[0] = { execution: req.body.payload };
+				let publish = await shadowController.publishMessage(
+					action,
+					devices,
+					assets,
+					req.body.topic,
+					payload,
+					isPayloadValid.messagingPolicy.id,
+					req.body.options,
+					req.body.groupTopic,
+					req.body.assetIds,
+					assetIds
+				);
+				res.status(200).json({
+					message: `Command for topic: ${req.body.topic} Successfully Published`,
+					data: publish,
+				});
+			} else {
+				devices.forEach(async (device: any) => {
+					let communicationType = device.ConnectionPolicy.communicationType;
+					let isPayloadValid: any = {};
+					if (communicationType === "MQTT" && req.body.topic !== "RemoteStopTransaction") {
+						let payload: { assetId?: string; execution: Record<string, any> }[] = [];
+						if (typeof req.body.deviceIds[0] == "object") {
+							isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}", payload: req.body.deviceIds[0][device.id] });
+							req.body.topic = `mqtt/device/${device.id}`;
+							payload[0] = { execution: req.body.deviceIds[0][device.id] };
+							req.body.assetIds = undefined;
+						} else if (typeof req.body.assetIds[0] == "object") {
+							for (let asset of device.Assets) {
+								if (assetIds.includes(asset.id)) {
+									isPayloadValid = await isValidMessage(device, {
+										topicName: "mqtt/device/{deviceId}/{assetId}",
+										payload: req.body.assetIds[0][asset.id],
+									});
+									req.body.topic = `mqtt/device/${device.id}/${asset.id}`;
+									payload.push({ assetId: asset.id, execution: req.body.assetIds[0][asset.id] });
+								}
+							}
+						} else if (typeof req.body.assetIds[0] == "string") {
+							for (let asset of device.Assets) {
+								if (assetIds.includes(asset.id)) {
+									isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}/{assetId}", payload: req.body.payload });
+									req.body.topic = `mqtt/device/${device.id}/${asset.id}`;
+									payload.push({ assetId: asset.id, execution: req.body.payload });
+									req.body.assetIds = undefined;
+								}
+							}
+						} else if (typeof req.body.deviceIds[0] == "string") {
+							req.body.topic = `mqtt/device/${device.id}`;
+							isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}", payload: req.body.payload });
+							payload.push({ execution: req.body.payload });
+							req.body.assetIds = undefined;
+						}
+						let publish = await shadowController.publishMessage(
+							action,
+							[device],
+							assets,
+							req.body.topic,
+							payload,
+							isPayloadValid.messagingPolicy.id,
+							req.body.options,
+							undefined,
+							req.body.assetIds,
+							assetIds
+						);
+						res.status(200).json({
+							message: `Command for topic: ${req.body.topic} Successfully Published`,
+							data: publish,
+						});
+					}
+					if (communicationType === "OCPP" && req.body.topic) {
+						let ocppAction: string | undefined = SERVER_INIT_ACTIONS.find((e: string) => {
+							return req.body.topic.toUpperCase() === e.toUpperCase();
+						});
+						if (ocppAction && device && action) {
+							let message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, req.body.payload];
+							let ocppClients = getOcppClients();
+							ocppController.messageHandler(device, message, ocppClients, null, req, res, next, action);
+						} else res.status(400).send("Invalid URL, check Action and Charging Station ID");
+					}
+				});
+			}
 		}
-	}}catch(err: any) {
-		throw new Error(err)
+	} catch (err: any) {
+		throw new Error(err);
 	}
 }

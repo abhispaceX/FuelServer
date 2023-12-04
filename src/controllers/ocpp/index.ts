@@ -55,12 +55,12 @@ export function initiateOCPPServers() {
 			for (let device of devices) {
 				if (device.ConnectionPolicy?.connectionString) {
 					let wss = spawnClient(
-						"/ocpp/device" + device.ConnectionPolicy?.connectionString, //! Remove /ocpp/device after db cleanup
+						device.ConnectionPolicy?.connectionString, //! Remove /ocpp/device after db cleanup
 						device as Device & { ConnectionPolicy: ConnectionPolicy },
 						pushOcppClient,
 						popOcppClient
 					); //!
-					let name = "/ocpp/device" + device.ConnectionPolicy?.connectionString;
+					let name = device.ConnectionPolicy?.connectionString;
 					global.wssOcppDict[name] = wss;
 					serverLogger.info("Available Socket Connections: " + name);
 					device.deviceStatus = "INACTIVE";

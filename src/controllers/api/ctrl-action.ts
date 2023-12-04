@@ -1,7 +1,7 @@
 import * as ocppController from "../../controllers/ocpp/messageHandler";
 import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
 
-import { $Enums, Action, Device, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
+import { $Enums, Action, Asset, Device, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
 import { NextFunction, Request, Response } from "express";
 import { listThingGroups, listThingsInThingGroup } from "../mqtt/ctr-iot-thing";
 
@@ -135,11 +135,11 @@ export async function retrieveActionContextData(req: Request) {
 				},
 			},
 		});
-		let deviceIds: string[] = []
-		let devices: any = []
-		for(let asset of assets){
-			if(!deviceIds.includes(asset.Device.id)){
-				deviceIds.push(asset.Device.id)
+		let deviceIds: string[] = [];
+		let devices: any = [];
+		for (let asset of assets) {
+			if (!deviceIds.includes(asset.Device.id)) {
+				deviceIds.push(asset.Device.id);
 				devices.push(asset.Device);
 			}
 		}
@@ -236,8 +236,8 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 			assets.forEach((asset: any) => {
 				assetIds.push(asset.id);
 			});
-			let action: Action | null;
-			if(req.body.topic !== "RemoteStopTransaction"){
+			let action: Action | null | undefined;
+			if (req.body.topic !== "RemoteStopTransaction") {
 				action = await mongo.action.create({
 					data: {
 						assetIds: assetIds,
@@ -248,12 +248,6 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 						actionType: req.body.actionType || "COMMAND",
 					},
 				});
-			} else {
-				action = await mongo.action.findFirst({
-					where: {
-						createdAt: new Date(req.body.payload.transactionId)
-					}
-				})
 			}
 			if (req.body.groupTopic && req.body.topic !== "RemoteStopTransaction") {
 				req.body.topic = `mqtt/group/${req.body.groupTopic}`;
@@ -274,27 +268,29 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 					req.body.assetIds,
 					assetIds,
 					devices,
-					assets,
+					assets
 				);
 				res.status(200).json({
 					message: `Command for topic: ${req.body.topic} Successfully Published`,
 					data: publish,
 				});
 			} else {
-				let publish
-				for(let device of devices) {
+				let publish;
+				for (let device of devices) {
 					let communicationType = device.ConnectionPolicy.communicationType;
 					let isPayloadValid: any = {};
 					if (communicationType === "MQTT" && req.body.topic !== "RemoteStopTransaction") {
-						let payload: { assetId?: string; execution: Record<string, any> } = {execution: {}};
-						if (req.body.deviceIds.length > 0){
-							if(typeof req.body.deviceIds[0] == "object") {
-								isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}", payload: req.body.deviceIds[0][device.id] });
+						let payload: { assetId?: string; execution: Record<string, any> } = { execution: {} };
+						if (req.body.deviceIds.length > 0) {
+							if (typeof req.body.deviceIds[0] == "object") {
+								isPayloadValid = await isValidMessage(device, {
+									topicName: "mqtt/device/{deviceId}",
+									payload: req.body.deviceIds[0][device.id],
+								});
 								req.body.topic = `mqtt/device/${device.id}`;
 								payload = { execution: req.body.deviceIds[0][device.id] };
 								req.body.assetIds = [];
-							}
-							else if (typeof req.body.deviceIds[0] == "string") {
+							} else if (typeof req.body.deviceIds[0] == "string") {
 								req.body.topic = `mqtt/device/${device.id}`;
 								isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}", payload: req.body.payload });
 								payload = { execution: req.body.payload };
@@ -310,10 +306,10 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 								req.body.assetIds,
 								assetIds,
 								[device],
-								assets,
+								assets
 							);
 						}
-						if (req.body.assetIds.length > 0){
+						if (req.body.assetIds.length > 0) {
 							if (req.body.assetIds && typeof req.body.assetIds[0] == "object") {
 								for (let asset of device.Assets) {
 									if (assetIds.includes(asset.id)) {
@@ -333,14 +329,17 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 											req.body.assetIds,
 											assetIds,
 											undefined,
-											assets,
+											assets
 										);
 									}
 								}
 							} else if (req.body.assetIds && typeof req.body.assetIds[0] == "string") {
 								for (let asset of device.Assets) {
 									if (assetIds.includes(asset.id)) {
-										isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}/{assetId}", payload: req.body.payload });
+										isPayloadValid = await isValidMessage(device, {
+											topicName: "mqtt/device/{deviceId}/{assetId}",
+											payload: req.body.payload,
+										});
 										req.body.topic = `mqtt/device/${device.id}/${asset.id}`;
 										payload = { assetId: asset.id, execution: req.body.payload };
 										publish = await shadowController.publishMessage(
@@ -353,32 +352,70 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 											req.body.assetIds,
 											assetIds,
 											undefined,
-											assets,
+											assets
 										);
 									}
 								}
 							}
 						}
-						
 					}
-					if (communicationType === "OCPP" && req.body.topic) {
+					if (communicationType === "OCPP") {
 						let ocppAction: string | undefined = SERVER_INIT_ACTIONS.find((e: string) => {
-							return req.body.topic.toUpperCase() === e.toUpperCase();
+							return (req.body.topic ? req.body.topic : req.body.deviceIds[0][device.id].topicName).toUpperCase() === e.toUpperCase();
 						});
-						if (ocppAction && device && action) {
-							let message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, req.body.payload];
-							let ocppClients = getOcppClients();
-							ocppController.messageHandler(device, message, ocppClients, null, req, res, next, action);
-						} else res.status(400).send("Invalid URL, check Action and Charging Station ID");
+						if (ocppAction && device) {
+							let payload;
+							if (req.body.deviceIds.length > 0) {
+								if (!req.body.topic) {
+									payload = req.body.deviceIds[0][device.id].payload;
+								} else if (typeof req.body.deviceIds[0] == "object") {
+									payload = req.body.deviceIds[0][device.id];
+								} else {
+									payload = req.body.payload;
+								}
+								if (ocppAction === "RemoteStopTransaction") {
+									action = await mongo.action.findFirst({
+										where: {
+											createdAt: new Date(payload.transactionId),
+										},
+									});
+								}
+								let message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, payload];
+								let ocppClients = getOcppClients();
+								if (action) {
+									ocppController.messageHandler(device, message, ocppClients, null, true, true, undefined, action);
+								}
+							} else {
+								for (let asset of device.Assets as Asset[]) {
+									if (assetIds.includes(asset.id)) {
+										if (typeof req.body.assetIds[0] == "object") {
+											payload = {
+												...req.body.assetIds[0][asset.id],
+												connectorId: (asset.metadata as Record<string, any>).connectorNumber,
+											};
+										} else {
+											payload = { ...req.body.payload, connectorId: (asset.metadata as Record<string, any>).connectorNumber };
+										}
+										let message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, req.body.payload];
+										let ocppClients = getOcppClients();
+										if (action) {
+											ocppController.messageHandler(device, message, ocppClients, null, true, true, undefined, action);
+										}
+									}
+								}
+							}
+						} else {
+							throw new Error(ocppAction ? "Ocpp Action sent is invalid" : "Device sent is invalid!");
+						}
 					}
 				}
 				res.status(200).json({
-					message: `Command for topic: ${req.body.topic} Successfully Published`,
+					message: `Command for topic: ${req.body.topic} Successfully Published`, //! Change when topic is not sent scenario
 					data: publish,
 				});
 			}
 		}
 	} catch (err: any) {
-		throw new Error(err);
+		res.status(400).json({ error: err, data: false });
 	}
 }

@@ -346,29 +346,29 @@ async function createChargeSession(
 											},
 										}).then((station) => {
 											if (station) {
-												readOneProject({
-													project: {
-														where: {
-															id: station.projectId,
-														},
-														include: {}, //!
-													},
-												}).then(async (project) => {
-													// let chargingFee = 0 //! Correct this formula
-													// 	// ((station.pricingPolicy?.price || 0 + project.sessionTariff?.price || 0) * energyImport) / 1000 +
-													// 	// 	project.serviceFee?.price || 0 + (project?.reservationFee?.price || 0);
-													// css.amount = chargingFee;
-													// css.save((err, saveStatus) => {
-													// 	logger.info("Charging Session Closed for Station: " + tx.chargingStation);
-													// 	resolve({
-													// 		session: css,
-													// 		transactionId: Number(css.createdAt),
-													// 		idTag: { parentIdTag: css.idTag, expiryDate: expDate },
-													// 		message: "ChargeStationSession updated for the StopTransaction Request.",
-													// 		status: 200,
-													// 	});
-													// });
-												});
+												// readOneProject({
+												// 	project: {
+												// 		where: {
+												// 			id: station.projectId,
+												// 		},
+												// 		include: {}, //!
+												// 	},
+												// }).then(async (project) => {
+												// 	// let chargingFee = 0 //! Correct this formula
+												// 	// 	// ((station.pricingPolicy?.price || 0 + project.sessionTariff?.price || 0) * energyImport) / 1000 +
+												// 	// 	// 	project.serviceFee?.price || 0 + (project?.reservationFee?.price || 0);
+												// 	// css.amount = chargingFee;
+												// 	// css.save((err, saveStatus) => {
+												// 	// 	logger.info("Charging Session Closed for Station: " + tx.chargingStation);
+												// 	// 	resolve({
+												// 	// 		session: css,
+												// 	// 		transactionId: Number(css.createdAt),
+												// 	// 		idTag: { parentIdTag: css.idTag, expiryDate: expDate },
+												// 	// 		message: "ChargeStationSession updated for the StopTransaction Request.",
+												// 	// 		status: 200,
+												// 	// 	});
+												// 	// });
+												// });
 											}
 										});
 									});
@@ -494,7 +494,7 @@ function requestHandler(
 			if (isServerRequest) {
 				sendServerRequest(ws, message, station, wsUI, resolve, reject, Action);
 			} else {
-				sendConfirmationRequest(ws, message, station, wsUI, resolve, reject, Action);
+				sendConfirmationRequest(ws, message, station, wsUI, resolve, reject);
 			}
 		} catch (err) {
 			reject({ status: 500, message: err });
@@ -531,7 +531,7 @@ async function ConfStatusValidator(action: string, message: [number, string, str
 	}
 }
 
-async function handleConfMessage(action: string, message: [number, string, string, any], station: Device, Action?: Action): Promise<string> {
+async function handleConfMessage(action: string, message: [number, string, string, any], station: Device): Promise<string> {
 	let resp: string;
 	let currentTime: Date = new Date();
 	let authStatus: [string, Record<string, any>] = await ConfStatusValidator(action, message, station);
@@ -972,11 +972,10 @@ function sendConfirmationRequest(
 	wsUI: any,
 	cbres: Function,
 	cbrej: Function,
-	Action?: Action
 ) {
 	try {
 		let [messageType, messageId, action, payload] = message;
-		handleConfMessage(action, message, station, Action).then((resp) => {
+		handleConfMessage(action, message, station).then((resp) => {
 			//sendUISocketMessage(wsUI, resp)
 			wsOCPPClient.send(resp, (err: any) => {
 				if (err) cbrej({ status: 400, message: err });

@@ -19,8 +19,8 @@ export function messageHandler(
 	message: [number, string | null, string, Record<string, any>],
 	ocppClients: any[],
 	wsUI: any,
-	req?: Request,
-	res?: Response,
+	req?: Request | boolean,
+	res?: Response | boolean,
 	next?: NextFunction,
 	Action?: Action,
 ) {
@@ -49,27 +49,27 @@ export function messageHandler(
 						// handle requests from the server, e.g. SetChargingProfile
 						requestHandler(ocppClient.ws, device, message, isServerRequest, wsUI, _logger, Action)
 							.then((resp: Record<string, any>) => {
-								if (res) res.status(resp.status).json({ resp });
+								if (res && typeof res !== "boolean") res.status(resp.status).json({ resp });
 							})
 							.catch((err: any) => {
 								_logger.error(err);
-								if (res) res.status(500).json({ err });
+								if (res && typeof res !== "boolean") res.status(500).json({ err });
 							});
 					} else {
 						sendUISocketMessage(wsUI, "Invalid Request, check the Request Logs");
 						_logger.error("Invalid Request, check the Request Logs");
-						if (res) res.status(503).json({ status: 503, message: "Invalid Request, check the Request Logs" });
+						if (res && typeof res !== "boolean") res.status(503).json({ status: 503, message: "Invalid Request, check the Request Logs" });
 					}
 					break;
 				case "CALLRESULT":
 					// handle responses from the server, e.g. StartTransaction
 					responseHandler(ocppClient.ws, device, message, wsUI, _logger)
 						.then((resp: Record<string, any>) => {
-							if (res) res.status(resp.status).json({ resp });
+							if (res && typeof res !== "boolean") res.status(resp.status).json({ resp });
 						})
 						.catch((err: any) => {
 							_logger.error(err);
-							if (res) res.status(500).json({ err });
+							if (res && typeof res !== "boolean") res.status(500).json({ err });
 						});
 					break;
 				case "CALLERROR":
@@ -79,7 +79,7 @@ export function messageHandler(
 				default:
 					sendUISocketMessage(wsUI, "Unknown Message Type");
 					_logger.warn("Unknown Message Type");
-					if (res) res.status(503).json({ status: 503, message: "Unknown Message Type" });
+					if (res && typeof res !== "boolean") res.status(503).json({ status: 503, message: "Unknown Message Type" });
 					break;
 			}
 		} else {
@@ -124,11 +124,11 @@ export function messageHandler(
 			// }
 			sendUISocketMessage(wsUI, "OCPP Client is offline, and is not connected to the Network.");
 			_logger.info("OCPP Client is offline, and is not connected to the Network.");
-			if (res) res.status(503).json({ status: 503, message: "OCPP Client is offline, and is not connected to the Network." });
+			if (res && typeof res !== "boolean") res.status(503).json({ status: 503, message: "OCPP Client is offline, and is not connected to the Network." });
 		}
 	} catch (err) {
 		serverLogger.error({ status: 500, message: err });
-		if (res) res.status(500).json({ status: 500, message: err });
+		if (res && typeof res !== "boolean") res.status(500).json({ status: 500, message: err });
 	}
 }
 

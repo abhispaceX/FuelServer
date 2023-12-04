@@ -18,8 +18,57 @@ import {mongo} from "../../data/prisma"
 
 export const handleShadowUpdate = async ( body: {state: any}, thingId: string): Promise<void> => {
 
-    let actionId = body["state"]["reported"]["actionId"]
-    let assetKeys = Object.keys(body["state"]["reported"]["assets"])
+    if(body["state"]["reported"]["actionType"]=="true"||body["state"]["reported"]["actionType"]=="false"){
+        let actionId = body["state"]["reported"]["actionId"]
+        let assetId = body["state"]["reported"]["assetId"]
+
+        let device = await readOneDevice({
+            device: {
+                where: {
+                    id: thingId
+                },
+                select: {
+                    communicationPolicyId: true,
+                }
+            }
+        })
+
+        let messagingPolicy = await mongo.messagingPolicy.findFirst({
+            where: {
+                customMessageId: device?.communicationPolicyId
+            },
+            select: {
+                id: true
+            }
+        })
+
+        let confTransaction = await mongo.transaction.create({
+                data: {
+                    topic: thingId,
+                    payload:{"state": {"reported":{"payload":{"execution":body["state"]["reported"]["actionType"]}}}},
+                    messagingPolicyId: messagingPolicy?.id || "",
+                    actionId: actionId,
+                    assetId: assetId
+                }
+        })
+
+        let action = await updateOneAction({
+            action: {
+                where: {
+                    id: actionId || undefined
+                },
+                data: {
+                    confTransactionIds: {
+                        push: confTransaction.id
+                    }
+                }
+            }
+        })
+    }
+
+    else{
+        let actionId = body["state"]["reported"]["actionId"]
+    let assetId = body["state"]["reported"]["payload"]["assetId"]
 
     let device = await readOneDevice({
         device: {
@@ -41,22 +90,20 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
         }
     })
 
-    let confTransaction = await createOneTransaction({
-        transaction: {
+    let confTransaction = await mongo.transaction.create({
             data: {
                 topic: thingId,
-                payload: body,
+                payload: body["state"]["reported"]["payload"]["execution"],
                 messagingPolicyId: messagingPolicy?.id || "",
-                actionId: body["state"]["reported"]["actionId"],
-                assetId: assetKeys[0]
+                actionId: actionId,
+                assetId: assetId
             }
-        }
     })
 
     let action = await updateOneAction({
         action: {
             where: {
-                id: body["state"]["reported"]["actionId"] || undefined
+                id: actionId || undefined
             },
             data: {
                 confTransactionIds: {
@@ -65,6 +112,8 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
             }
         }
     })
+    }
+    
 }
 
 export async function confirmShadowHook(data: {arn: string, confirmationToken:string}) {

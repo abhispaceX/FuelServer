@@ -135,9 +135,14 @@ export async function retrieveActionContextData(req: Request) {
 				},
 			},
 		});
-		devices = assets.map((e: any) => {
-			return e.Device;
-		});
+		let deviceIds: string[] = []
+		let devices: any = []
+		for(let asset of assets){
+			if(!deviceIds.includes(asset.Device.id)){
+				deviceIds.push(asset.Device.id)
+				devices.push(asset.Device);
+			}
+		}
 		connectionPolicies = assets.map((e: any) => {
 			return e.Device.ConnectionPolicy;
 		});
@@ -261,15 +266,15 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 				payload[0] = { execution: req.body.payload };
 				let publish = await shadowController.publishMessage(
 					action,
-					devices,
-					assets,
 					req.body.topic,
 					payload,
 					isPayloadValid.messagingPolicy.id,
 					req.body.options,
 					req.body.groupTopic,
 					req.body.assetIds,
-					assetIds
+					assetIds,
+					devices,
+					assets,
 				);
 				res.status(200).json({
 					message: `Command for topic: ${req.body.topic} Successfully Published`,
@@ -277,54 +282,72 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 				});
 			} else {
 				let publish
-				devices.forEach(async (device: any) => {
+				for(let device of devices) {
 					let communicationType = device.ConnectionPolicy.communicationType;
 					let isPayloadValid: any = {};
 					if (communicationType === "MQTT" && req.body.topic !== "RemoteStopTransaction") {
 						let payload: { assetId?: string; execution: Record<string, any> }[] = [];
-						if (typeof req.body.deviceIds[0] == "object") {
-							isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}", payload: req.body.deviceIds[0][device.id] });
-							req.body.topic = `mqtt/device/${device.id}`;
-							payload[0] = { execution: req.body.deviceIds[0][device.id] };
-							req.body.assetIds = undefined;
-						} else if (typeof req.body.assetIds[0] == "object") {
-							for (let asset of device.Assets) {
-								if (assetIds.includes(asset.id)) {
-									isPayloadValid = await isValidMessage(device, {
-										topicName: "mqtt/device/{deviceId}/{assetId}",
-										payload: req.body.assetIds[0][asset.id],
-									});
-									req.body.topic = `mqtt/device/${device.id}/${asset.id}`;
-									payload.push({ assetId: asset.id, execution: req.body.assetIds[0][asset.id] });
-								}
+						if (req.body.deviceIds.length > 0){
+							if(typeof req.body.deviceIds[0] == "object") {
+								isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}", payload: req.body.deviceIds[0][device.id] });
+								req.body.topic = `mqtt/device/${device.id}`;
+								payload[0] = { execution: req.body.deviceIds[0][device.id] };
+								req.body.assetIds = undefined;
 							}
-						} else if (typeof req.body.assetIds[0] == "string") {
-							for (let asset of device.Assets) {
-								if (assetIds.includes(asset.id)) {
-									isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}/{assetId}", payload: req.body.payload });
-									req.body.topic = `mqtt/device/${device.id}/${asset.id}`;
-									payload.push({ assetId: asset.id, execution: req.body.payload });
-									req.body.assetIds = undefined;
-								}
+							else if (typeof req.body.deviceIds[0] == "string") {
+								req.body.topic = `mqtt/device/${device.id}`;
+								isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}", payload: req.body.payload });
+								payload.push({ execution: req.body.payload });
+								req.body.assetIds = undefined;
 							}
-						} else if (typeof req.body.deviceIds[0] == "string") {
-							req.body.topic = `mqtt/device/${device.id}`;
-							isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}", payload: req.body.payload });
-							payload.push({ execution: req.body.payload });
-							req.body.assetIds = undefined;
+							publish = await shadowController.publishMessage(
+								action,
+								req.body.topic,
+								payload,
+								isPayloadValid.messagingPolicy.id,
+								req.body.options,
+								undefined,
+								req.body.assetIds,
+								assetIds,
+								[device],
+								assets,
+							);
 						}
-						publish = await shadowController.publishMessage(
-							action,
-							[device],
-							assets,
-							req.body.topic,
-							payload,
-							isPayloadValid.messagingPolicy.id,
-							req.body.options,
-							undefined,
-							req.body.assetIds,
-							assetIds
-						);
+						if (req.body.assetIds.length > 0){
+							if (req.body.assetIds && typeof req.body.assetIds[0] == "object") {
+								for (let asset of device.Assets) {
+									if (assetIds.includes(asset.id)) {
+										isPayloadValid = await isValidMessage(device, {
+											topicName: "mqtt/device/{deviceId}/{assetId}",
+											payload: req.body.assetIds[0][asset.id],
+										});
+										req.body.topic = `mqtt/device/${device.id}/${asset.id}`;
+										payload.push({ assetId: asset.id, execution: req.body.assetIds[0][asset.id] });
+									}
+								}
+							} else if (req.body.assetIds && typeof req.body.assetIds[0] == "string") {
+								for (let asset of device.Assets) {
+									if (assetIds.includes(asset.id)) {
+										isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}/{assetId}", payload: req.body.payload });
+										req.body.topic = `mqtt/device/${device.id}/${asset.id}`;
+										payload.push({ assetId: asset.id, execution: req.body.payload });
+									}
+								}
+							}
+							publish = await shadowController.publishMessage(
+								action,
+								req.body.topic,
+								payload,
+								isPayloadValid.messagingPolicy.id,
+								req.body.options,
+								undefined,
+								req.body.assetIds,
+								assetIds,
+								undefined,
+								assets,
+							);
+						}
+						
 					}
 					if (communicationType === "OCPP" && req.body.topic) {
 						let ocppAction: string | undefined = SERVER_INIT_ACTIONS.find((e: string) => {
@@ -336,7 +359,7 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 							ocppController.messageHandler(device, message, ocppClients, null, req, res, next, action);
 						} else res.status(400).send("Invalid URL, check Action and Charging Station ID");
 					}
-				});
+				}
 				res.status(200).json({
 					message: `Command for topic: ${req.body.topic} Successfully Published`,
 					data: publish,

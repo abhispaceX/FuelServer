@@ -191,7 +191,7 @@ const createMqttTransaction = async (
 		modPayload.actionId = actionId;
 		modPayload.actionType = action.actionType;
 		modPayload.payload = payload;
-		return {modPayload: modPayload, transactions: transactions};
+		return modPayload;
 }
 catch (err: any) {
 	throw new Error(err)
@@ -208,8 +208,6 @@ catch (err: any) {
  */
 export const publishMessage = async (
 	action: any,
-	devices: any,
-	assets: any,
 	topic: string,
 	payload: any,
 	messagingPolicyId: string,
@@ -225,6 +223,8 @@ export const publishMessage = async (
 	groupTopic?: string,
 	assetObjects?: any,
 	assetIds?: string[],
+	devices?: any,
+	assets?: any,
 ): Promise<void> => {
 	const iotDataPlaneClient = new IoTDataPlaneClient({ region: "ap-south-1" }); // Replace 'your-region' with your AWS region
 
@@ -239,7 +239,7 @@ export const publishMessage = async (
 
 			const command = new PublishCommand({
 				topic,
-				payload: Buffer.from(JSON.stringify(modPayload.modPayload)),
+				payload: Buffer.from(JSON.stringify(modPayload)),
 				...options,
 			});
 			
@@ -249,24 +249,32 @@ export const publishMessage = async (
 		else if (devices) {
 			let modPayload: any;
 			let transactionAssets: any = []
-			let transactions: string[] = []
 			for(let asset of devices[0].Assets){
 				if(assetIds && assetIds.includes(asset.id)) {
 					transactionAssets.push(asset)
-					modPayload = await createMqttTransaction(action.id, topic, payload, messagingPolicyId, transactionAssets, options.qos, undefined, assetObjects);
-					for(let transaction of modPayload.transactions){
-						transactions.push(transaction)
-					}
 				}
 			}
+			modPayload = await createMqttTransaction(action.id, topic, payload, messagingPolicyId, transactionAssets, options.qos);
 			const command = new PublishCommand({
 				topic,
-				payload: Buffer.from(JSON.stringify(modPayload.modPayload)),
+				payload: Buffer.from(JSON.stringify(modPayload)),
 				...options,
 			});
 			await iotDataPlaneClient.send(command);
 			serverLogger.info(`Successfully published message to topic: ${topic}`);
 		}
+
+		else if(assets) {
+			let modPayload = await createMqttTransaction(action.id, topic, payload, messagingPolicyId, assets, options.qos, undefined, assetObjects);
+			const command = new PublishCommand({
+				topic,
+				payload: Buffer.from(JSON.stringify(modPayload)),
+				...options,
+			});
+			await iotDataPlaneClient.send(command);
+			serverLogger.info(`Successfully published message to topic: ${topic}`);
+		}
+
 		else {
 			throw new Error("Topic must be in the format of MQTT/deviceId");
 		}

@@ -51,10 +51,10 @@ export const generateInoFile = async (req: Request) => {
         const int assetLength = {{ASSET_COUNT}};
         const char* assets[assetLength] = {{ OPEN_CURLY_BRACE }}{{#each ASSET_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
         const int   pins[assetLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}{{this}}{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
-        const String thingGroupTopic = "thing/group/" + String(thingGroup);
-        const String thingTypeTopic = "thing/type/" + String(thingType);
-        const String thingProjectTopic = "thing/group/" + String(projectGroup);
-        const String thingNameTopic = "thing/id/" + String(thingId);
+        const String thingGroupTopic = "mqtt/group/" + String(thingGroup);
+        const String thingTypeTopic = "mqtt/group/" + String(thingType);
+        const String thingProjectTopic = "mqtt/group/" + String(projectGroup);
+        const String thingNameTopic = "mqtt/device/" + String(thingId);
         std::vector<std::string> subscribeTopics;
         
         // Root CA, Client Certificate, and Client Private Key
@@ -103,7 +103,7 @@ export const generateInoFile = async (req: Request) => {
             subscribeTopics.push_back(thingNameTopic.c_str());
 
             for(int i=0; i<assetLength; i++){
-                const String assetNameTopic = "thing/id/" + String(thingId) + "/" + String(assets[i]);
+                const String assetNameTopic = "mqtt/device/" + String(thingId) + "/" + String(assets[i]);
                 client.subscribe(assetNameTopic.c_str());
                 subscribeTopics.push_back(assetNameTopic.c_str());
             }

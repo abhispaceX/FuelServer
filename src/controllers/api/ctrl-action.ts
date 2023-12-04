@@ -257,13 +257,13 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 			}
 			if (req.body.groupTopic && req.body.topic !== "RemoteStopTransaction") {
 				req.body.topic = `mqtt/group/${req.body.groupTopic}`;
-				let payload: { assetId?: string; execution: Record<string, any> }[] = [];
+				let payload: { assetId?: string; execution: Record<string, any> };
 				let isPayloadValid: any = {};
 				for (let i = 0; i < devices.length; i++) {
 					isPayloadValid = await isValidMessage(devices[i], { topicName: "mqtt/group/{groupName}", payload: req.body.payload });
 					devices[i].messagingPolicyId = isPayloadValid.messagingPolicy.id;
 				}
-				payload[0] = { execution: req.body.payload };
+				payload = { execution: req.body.payload };
 				let publish = await shadowController.publishMessage(
 					action,
 					req.body.topic,
@@ -286,19 +286,19 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 					let communicationType = device.ConnectionPolicy.communicationType;
 					let isPayloadValid: any = {};
 					if (communicationType === "MQTT" && req.body.topic !== "RemoteStopTransaction") {
-						let payload: { assetId?: string; execution: Record<string, any> }[] = [];
+						let payload: { assetId?: string; execution: Record<string, any> } = {execution: {}};
 						if (req.body.deviceIds.length > 0){
 							if(typeof req.body.deviceIds[0] == "object") {
 								isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}", payload: req.body.deviceIds[0][device.id] });
 								req.body.topic = `mqtt/device/${device.id}`;
-								payload[0] = { execution: req.body.deviceIds[0][device.id] };
-								req.body.assetIds = undefined;
+								payload = { execution: req.body.deviceIds[0][device.id] };
+								req.body.assetIds = [];
 							}
 							else if (typeof req.body.deviceIds[0] == "string") {
 								req.body.topic = `mqtt/device/${device.id}`;
 								isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}", payload: req.body.payload });
-								payload.push({ execution: req.body.payload });
-								req.body.assetIds = undefined;
+								payload = { execution: req.body.payload };
+								req.body.assetIds = [];
 							}
 							publish = await shadowController.publishMessage(
 								action,
@@ -322,7 +322,19 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 											payload: req.body.assetIds[0][asset.id],
 										});
 										req.body.topic = `mqtt/device/${device.id}/${asset.id}`;
-										payload.push({ assetId: asset.id, execution: req.body.assetIds[0][asset.id] });
+										payload = { assetId: asset.id, execution: req.body.assetIds[0][asset.id] };
+										publish = await shadowController.publishMessage(
+											action,
+											req.body.topic,
+											payload,
+											isPayloadValid.messagingPolicy.id,
+											req.body.options,
+											undefined,
+											req.body.assetIds,
+											assetIds,
+											undefined,
+											assets,
+										);
 									}
 								}
 							} else if (req.body.assetIds && typeof req.body.assetIds[0] == "string") {
@@ -330,22 +342,22 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 									if (assetIds.includes(asset.id)) {
 										isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}/{assetId}", payload: req.body.payload });
 										req.body.topic = `mqtt/device/${device.id}/${asset.id}`;
-										payload.push({ assetId: asset.id, execution: req.body.payload });
+										payload = { assetId: asset.id, execution: req.body.payload };
+										publish = await shadowController.publishMessage(
+											action,
+											req.body.topic,
+											payload,
+											isPayloadValid.messagingPolicy.id,
+											req.body.options,
+											undefined,
+											req.body.assetIds,
+											assetIds,
+											undefined,
+											assets,
+										);
 									}
 								}
 							}
-							publish = await shadowController.publishMessage(
-								action,
-								req.body.topic,
-								payload,
-								isPayloadValid.messagingPolicy.id,
-								req.body.options,
-								undefined,
-								req.body.assetIds,
-								assetIds,
-								undefined,
-								assets,
-							);
 						}
 						
 					}

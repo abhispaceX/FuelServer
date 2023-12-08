@@ -11,7 +11,7 @@ interface ICacheData {
 }
 
 class RedisCache {
-	private client: any;
+	public client: any;
 
 	/**
 	 * Creates a RedisCache instance.
@@ -20,9 +20,12 @@ class RedisCache {
 	 * @throws Will throw an error if Redis client fails to create.
 	 */
 
-	constructor(options: RedisClientOptions) {
+	constructor(options: RedisClientOptions, client?: redis.RedisClientType<any>) {
 		try {
-			this.client = redis.createClient(options);
+			if(client) this.client = client;
+			else {
+				this.client = redis.createClient(options);
+			}
 		} catch (err) {
 			serverLogger.error(`Failed to create Redis client: ${err}`);
 			throw err;
@@ -33,22 +36,22 @@ class RedisCache {
 		});
 
 		this.client.on("connect", () => {
-			serverLogger.info("Successfully connected to Redis");
+			serverLogger.info("Successfully connected to Redis.");
 		});
 
 		this.client.on("reconnecting", () => {
-			serverLogger.info("Reconnecting to Redis");
+			serverLogger.info("Reconnecting to Redis...");
 		});
 
 		this.client.on("end", () => {
-			serverLogger.info("Disconnected from Redis");
+			serverLogger.info("Disconnected from Redis.");
 		});
 
 		this.client.on("warning", (warning: any) => {
 			serverLogger.warn(`Redis warning: ${warning}`);
 		});
 	}
-
+	
 	/**
 	 * Adds data to the cache.
 	 *

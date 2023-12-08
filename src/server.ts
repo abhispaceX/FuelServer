@@ -7,11 +7,12 @@
 import * as ocpp from "./controllers/ocpp/index";
 import * as websocket from "./controllers/websockets/index";
 
+import { drainRedisPool, redisPool } from "./middleware/caching/redisConnectionHandler";
 import express, { Application, NextFunction, Request, Response } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
-import { mongo, postgres } from "./data/prisma";
+import { initiateDeviceConnections, initiateWebsocketServer } from "./controllers/event/ctr-connection";
+import { initiatePrismaConnectors, mongo, postgres } from "./data/prisma";
 
-import { WebSocket } from "ws";
 import bodyParser from "body-parser";
 import compression from "compression";
 import cookieParser from "cookie-parser";
@@ -35,8 +36,7 @@ dotenv.config();
  */
 export function startServer(): Application {
 	const port = process.env.PORT || 3001;
-	const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
-
+	
 	/**
 	 * Rate Limiter Configuration
 	 */
@@ -78,58 +78,20 @@ export function startServer(): Application {
 	setRoutes(server);
 
 	/**
-	 * OCPP Server Initialization
-	 **/
-	let socketServer = server.listen(ocppPort | 3080, () => {
-		serverLogger.info(`Socket Server started on port ${ocppPort}`);
-	});
-
-	socketServer.on("upgrade", function upgrade(request: Request, socket: any, head: Buffer) {
-		try {
-			let pathname = request.url.replace(/\/$/, '');
-			serverLogger.info(pathname + " is trying to connect to the server.");
-			//wsrateLimit(socket) //!Needs to be Reviewed before Production
-			if (Object.keys(websocket.wssDict).includes(pathname)) {
-				websocket.wssDict[pathname].handleUpgrade(request, socket, head, function done(ws: WebSocket) {
-					if (websocket.wssDict[pathname].clients.size > 2) {
-						serverLogger.info(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
-						ws.send(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
-						ws.close();
-					} else {
-						websocket.wssDict[pathname].emit("connection", ws, request);
-					}
-				});
-			} else if (Object.keys(ocpp.wssOcppDict).includes(pathname)){
-				ocpp.wssOcppDict[pathname].handleUpgrade(request, socket, head, function done(ws: WebSocket) {
-					if (ocpp.wssOcppDict[pathname].clients.size > 2) {
-						serverLogger.info(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
-						ws.send(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
-						ws.close();
-					} else {
-						ocpp.wssOcppDict[pathname].emit("connection", ws, request);
-					}
-				});
-			}
-			else {
-				socket.destroy();
-				serverLogger.info(pathname + " connection is not valid or unauthorized, socket connection destroyed.");
-			}
-		} catch (err) {
-			serverLogger.error(err);
-		}
-	});
-
-	/**
 	 * Database Initialization
 	 **/
-	if (mongo && postgres) {
-		// ocpp.initiateOCPPServers();
-		websocket.initiateWEBSOCKETServers();
-		ocpp.initiateOCPPServers();
-		serverLogger.info("Database Connectors Instantiated and Connected");
-	} else {
-		serverLogger.error("Database Connectors Could not be Instantiated");
-	}
+	initiatePrismaConnectors().then(({ mongo, postgres }) => {
+		if (mongo && postgres) {
+			initiateWebsocketServer(server);
+			initiateDeviceConnections();
+
+			serverLogger.info("Database Connectors Instantiated and Connected");
+		} else {
+			serverLogger.error("Database Connectors Unable to Instantiate");
+		}
+	}).catch(err => {
+		serverLogger.error(err);
+	});
 
 	/**
 	 * Server Monitoring
@@ -140,7 +102,14 @@ export function startServer(): Application {
 	/**
 	 * Exit Handlers
 	 */
+
+	process.on("beforeExit", async (signal) => {
+		serverLogger.error(`Worked PID: ${process.pid}, before exited on signal: ${signal}`);
+	});
 	process.on("exit", (signal) => {
+		drainRedisPool();
+		mongo.$disconnect();
+		postgres.$disconnect();
 		serverLogger.error(`Worked PID: ${process.pid}, exited on signal: ${signal}`);
 		// Cleanup logic can be placed here
 	});

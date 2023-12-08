@@ -9,7 +9,7 @@ import { readOneDevice, updateOneDevice } from "../../data/services/srvc-device"
 
 import { serverLogger as logger } from "../../middleware/logger/serverLogger";
 import { readOneProject } from "../../data/services/srvc-project";
-import { sendUISocketMessage } from "./socketCommunication";
+import { sendUISocketMessage } from "../websockets";
 
 /*
  * Handle requests sent to or intiated by the OCPP server

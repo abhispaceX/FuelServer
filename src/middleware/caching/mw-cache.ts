@@ -1,11 +1,11 @@
 import express, { NextFunction, Request, Response } from "express";
 
 import RedisCache from "./redisCacheHandler"; // Assume RedisCache class is in the same directory
+import { redisPool } from "./redisConnectionHandler";
 import { serverLogger } from "../logger/serverLogger";
 
 type FetchFunction = () => Promise<any>;
 type WriteFunction = (data: any) => Promise<any>;
-
 /**
  * Middleware function for various caching strategies.
  * @param {string} strategy [strategy='CacheAside'] - Caching strategy to use (default is 'CacheAside')
@@ -23,8 +23,8 @@ export function cacheMiddleware(
 			const options = {
 				url: process.env.REDIS_URL || "redis://localhost:6379",
 			};
-			const redisModule = new RedisCache(options);
-			redisModule.connect();
+			let redisClient = await redisPool.acquire();
+			let redisModule = new RedisCache(options, redisClient);
 			const key = JSON.stringify({url: req.originalUrl || req.url, body: req.body})
 			const score = Date.now();
 			// Cache-Aside:

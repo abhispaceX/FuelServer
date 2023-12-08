@@ -6,7 +6,7 @@ import { NextFunction, Request, Response } from "express";
 import { listThingGroups, listThingsInThingGroup } from "../mqtt/ctr-iot-thing";
 
 import { SERVER_INIT_ACTIONS } from "../../controllers/ocpp/ocpp";
-import { getOcppClients } from "../../controllers/ocpp/index";
+import { getWebsocketClients } from "../websockets";
 import { mongo } from "../../data/prisma";
 
 export async function isValidMessage(
@@ -381,7 +381,7 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 									});
 								}
 								let message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, payload];
-								let ocppClients = getOcppClients();
+								let ocppClients = getWebsocketClients();
 								if (action) {
 									ocppController.messageHandler(device, message, ocppClients, null, true, true, undefined, action);
 								}
@@ -397,7 +397,7 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 											payload = { ...req.body.payload, connectorId: (asset.metadata as Record<string, any>).connectorNumber };
 										}
 										let message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, req.body.payload];
-										let ocppClients = getOcppClients();
+										let ocppClients = getWebsocketClients();
 										if (action) {
 											ocppController.messageHandler(device, message, ocppClients, null, true, true, undefined, action);
 										}

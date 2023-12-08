@@ -127,10 +127,10 @@ import { createIoTRuleWithHttpAction, createRuleDestination } from "../mqtt/ctr-
 import { createOneConnectionPolicy, updateOneConnectionPolicy } from "../../data/services/srvc-connectionPolicy";
 import express, { NextFunction, Request, Response } from "express";
 import { getThingShadow, updateThingShadow } from "../mqtt/ctr-iot-shadow";
+import { mongo, postgres } from "../../data/prisma";
 
 import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
-import { mongo } from "../../data/prisma";
 import { readOneProject } from "../../data/services/srvc-project";
 import { readOneVendor } from "../../data/services/srvc-vendor";
 import { serverLogger } from "../../middleware/logger/serverLogger";
@@ -323,20 +323,17 @@ export async function ctrlUpdateManyCommunicationPolicy(data: UpdateManyCommunic
 export async function ctrlCreateDevice(data: CreateOneDevice): Promise<Object> {
 	try {
 		let device = await createOneDevice(data);
-		let project = await readOneProject({
-			project: {
+		let project = await postgres.project.findUnique({
 				where: { id: device.projectId },
-				select: { organizationId: true },
-			},
+				include: { Organization: {
+					select: {name: true}
+				} },
 		});
-		let organization;
-		if (project?.organizationId) {
-			organization = await readOneOrganization({
-				where: { id: project?.organizationId },
-				select: { name: true },
-			});
+		let organization: any = null;
+		if (project?.Organization) {
+			organization = project.Organization
 		}
-		let item = await mongo.item.findFirst({
+		let item = await mongo.item.findUnique({
 			where: { id: device.itemId },
 			include: { ItemType: true, CommunicationPolicy: true },
 		});

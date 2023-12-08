@@ -20,149 +20,46 @@ import { isValidMessage } from "../api/ctrl-action";
 
 declare global {
 	var wssDict: Record<string, any>;
-	var websocketClients: any[];
+	var webSocketClients: any[];
 }
 
 global.wssDict = {};
-global.websocketClients = []; // for cleanup only
+global.webSocketClients = []; // for cleanup only
 
 import { logger } from "wavefuel-utils";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { sendUISocketMessage } from "./socketCommunication";
 import { mongo } from "../../data/prisma";
+import path from "path";
 export { sendUISocketMessage };
 const kill = require("kill-port");
 
-export function initiateWEBSOCKETServers() {
-	readManyDevice({
-		device: {
-			where: {
-				ConnectionPolicy: {
-					communicationType: {
-						not: "OCPP",
-					},
-					connectionType: "WEBSOCKET", //! Later make it communictionType
-				},
-			},
-			include: {
-				ConnectionPolicy: {
-					include: {
-						CommunicationPolicy: true,
-					},
-				},
-			},
-		},
-	})
-		.then((devices: (Device & { ConnectionPolicy?: ConnectionPolicy })[]) => {
-			serverLogger.info("Available WebSocket Devices: ");
-			for (let device of devices) {
-				if (device.ConnectionPolicy?.connectionString) {
-					let wss = spawnClient(
-						device.ConnectionPolicy?.connectionString,
-						device as Device & { ConnectionPolicy: ConnectionPolicy },
-						pushWebsocketClient,
-						popWebsocketClient
-					); //!
-					let name = device.ConnectionPolicy?.connectionString;
-					global.wssDict[name] = wss;
-					serverLogger.info("Available Socket Connections: " + name);
-					device.deviceStatus = "INACTIVE";
-					updateOneDevice({
-						device: {
-							data: {
-								deviceStatus: "INACTIVE",
-							},
-							where: {
-								id: device.id,
-							},
-						},
-					});
-				} else {
-					serverLogger.error(device.deviceName + " has no Provider, therefore cannot create a Websocket Link.");
-				}
-			}
-		})
-		.catch((err) => {
-			serverLogger.error(err);
-		});
-	// ChargingStation.watch().on("change", (change) => { //! To have a watch we need to use apollo-server of graphql.
-	// 	if (change.operationType === "insert") {
-	// 		Device.findById(change.fullDocument.deviceId)
-	// 			.populate("assetId")
-	// 			.then((device) => {
-	// 				let wss = spawnClient(
-	// 					"/websocket/v1.6J/" + device.providerName + "/" + change.fullDocument.boxSerialNumber,
-	// 					device.assetId,
-	// 					device,
-	// 					pushWebsocketClient,
-	// 					popWebsocketClient
-	// 				);
-	// 				let name = "/websocket/v1.6J/" + device.providerName + "/" + change.fullDocument.boxSerialNumber;
-	// 				global.wssDict[name] = wss;
-	// 				serverLogger.info("Available Socket Connections: " + name);
-	// 			})
-	// 			.catch((err) => {
-	// 				serverLogger.error(err);
-	// 			});
-	// 	} else if (change.operationType === "update") {
-	// 		serverLogger.info("ChargingStation " + change.documentKey._id.toString() + " was updated: " + JSON.stringify(change.updateDescription));
-	// 	} else {
-	// 		return;
-	// 		// serverLogger.info('Reinitiating websocket servers...');
-	// 		// let wssKeys = Object.keys(wsDict);
-	// 		// cleanup().then(() => {
-	// 		//     wssKeys.forEach((key, index) => {
-	// 		//         wsDict[key].clients.forEach((socket) => {
-	// 		//             socket.close();
-	// 		//         });
-	// 		//         setTimeout(() => {
-	// 		//             // Second sweep, hard close
-	// 		//             // for everyone who's left
-	// 		//             wsDict[key].clients.forEach((socket) => {
-	// 		//                 if ([socket.OPEN, socket.CLOSING].includes(socket.readyState)) {
-	// 		//                     socket.terminate();
-	// 		//                 }
-	// 		//             });
-	// 		//         }, 10000);
-	// 		//     });
-	// 		//     reInitiateWEBSOCKETServers();
-	// 		// })
-	// 	}
-	// });
+
+export function pushWebsocketClient(websocketClient: any) {
+	//! Add type for this
+	global.webSocketClients.push(websocketClient);
 }
 
-export function reInitiateWEBSOCKETServers() {
+export function popWebsocketClient(websocketClient: any) {
 	//! Add type for this
-	global.wssDict = {};
-	global.websocketClients = []; // for cleanup only
-	initiateWEBSOCKETServers();
-}
-
-function pushWebsocketClient(websocketClient: any) {
-	//! Add type for this
-	global.websocketClients.push(websocketClient);
-}
-
-function popWebsocketClient(websocketClient: any) {
-	//! Add type for this
-	global.websocketClients = global.websocketClients.filter((ele) => {
+	global.webSocketClients = global.webSocketClients.filter((ele) => {
 		return ele.id.toString() !== websocketClient.id.toString() || ele.isAlive === true;
 	});
 }
 
 export function getWebsocketClients() {
-	return global.websocketClients;
+	return global.webSocketClients;
 }
 
-function findWebsocketClient(station: Device) {
-	return global.websocketClients.find((e) => {
+export function findWebsocketClient(station: Device) {
+	return global.webSocketClients.find((e) => {
 		return e.id.toString() === station?.id.toString();
 	});
 }
 
-function setWebsocketClientState(station: Device, state: boolean) {
+export function setWebsocketClientState(station: Device, state: boolean) {
 	let client;
-	global.websocketClients.forEach((e) => {
+	global.webSocketClients.forEach((e) => {
 		if (e.id.toString() === station?.id.toString()) {
 			e.isAlive = state;
 			client = e;
@@ -171,9 +68,10 @@ function setWebsocketClientState(station: Device, state: boolean) {
 	return client;
 }
 
-function spawnClient(endpoint: string, device: Device & { ConnectionPolicy: ConnectionPolicy }, pushWebsocketClient: Function, popWebsocketClient: Function) {
+export function spawnWebsocketClient(endpoint: string, device: Device & { ConnectionPolicy: ConnectionPolicy }, pushWebsocketClient: Function, popWebsocketClient: Function) {
 	const wss = new WebSocket.Server({ noServer: true });
-	const _logger = logger.initiateLogger(device.ConnectionPolicy.connectionString);
+	const deviceRoot = path.join(__dirname, '../../../logs/' + device.ConnectionPolicy.connectionString)
+	const _logger = logger.initiateLogger(deviceRoot);
 	wss.on("connection", (ws: any, req: any) => {
 		//! Add datatype here
 		try {

@@ -1,178 +1,30 @@
 "use strict";
 
 export {};
-import WebSocket from "ws";
 
-import { Asset, CommunicationPolicy, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
+import { Asset, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
+import { findWebsocketClient, sendUISocketMessage, setWebsocketClientState } from "../websockets";
 import {
-	readManyAction,
 	readManyAsset,
-	readManyDevice,
-	readOneAction,
 	readOneDevice,
-	updateManyAsset,
 	updateManyDevice,
 	updateOneAsset,
 	updateOneDevice,
 } from "../../data/services";
 
-declare global {
-	var wssOcppDict: Record<string, any>;
-	var ocppClients: any[];
-}
-
-global.wssOcppDict = {};
-global.ocppClients = []; // for cleanup only
-
-const ocppController = require("./messageHandler.ts");
+import WebSocket from "ws";
+import kill from "kill-port";
 import { logger } from "wavefuel-utils";
+import {messageHandler} from "./messageHandler";
+import path from "path";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { sendUISocketMessage } from "./socketCommunication";
-import { mongo } from "../../data/prisma";
-export { sendUISocketMessage };
-const kill = require("kill-port");
 
-export function initiateOCPPServers() {
-	readManyDevice({
-		device: {
-			where: {
-				ConnectionPolicy: {
-					communicationType: "OCPP",
-					connectionType: "WEBSOCKET", //! Later make it communictionType
-				},
-			},
-			include: {
-				ConnectionPolicy: {
-					include: {
-						CommunicationPolicy: true,
-					},
-				},
-			},
-		},
-	})
-		.then((devices: (Device & { ConnectionPolicy?: ConnectionPolicy })[]) => {
-			serverLogger.info("Available ChargingStation: ");
-			for (let device of devices) {
-				if (device.ConnectionPolicy?.connectionString) {
-					let wss = spawnClient(
-						device.ConnectionPolicy?.connectionString, //! Remove /ocpp/device after db cleanup
-						device as Device & { ConnectionPolicy: ConnectionPolicy },
-						pushOcppClient,
-						popOcppClient
-					); //!
-					let name = device.ConnectionPolicy?.connectionString;
-					global.wssOcppDict[name] = wss;
-					serverLogger.info("Available Socket Connections: " + name);
-					device.deviceStatus = "INACTIVE";
-					updateOneDevice({
-						device: {
-							data: {
-								deviceStatus: "INACTIVE",
-							},
-							where: {
-								id: device.id,
-							},
-						},
-					});
-				} else {
-					serverLogger.error(device.deviceName + " has no Provider, therefore cannot create a Websocket Link.");
-				}
-			}
-		})
-		.catch((err) => {
-			serverLogger.error(err);
-		});
-	// ChargingStation.watch().on("change", (change) => { //! To have a watch we need to use apollo-server of graphql.
-	// 	if (change.operationType === "insert") {
-	// 		Device.findById(change.fullDocument.deviceId)
-	// 			.populate("assetId")
-	// 			.then((device) => {
-	// 				let wss = spawnClient(
-	// 					"/ocpp/v1.6J/" + device.providerName + "/" + change.fullDocument.boxSerialNumber,
-	// 					device.assetId,
-	// 					device,
-	// 					pushOcppClient,
-	// 					popOcppClient
-	// 				);
-	// 				let name = "/ocpp/v1.6J/" + device.providerName + "/" + change.fullDocument.boxSerialNumber;
-	// 				global.wssOcppDict[name] = wss;
-	// 				serverLogger.info("Available Socket Connections: " + name);
-	// 			})
-	// 			.catch((err) => {
-	// 				serverLogger.error(err);
-	// 			});
-	// 	} else if (change.operationType === "update") {
-	// 		serverLogger.info("ChargingStation " + change.documentKey._id.toString() + " was updated: " + JSON.stringify(change.updateDescription));
-	// 	} else {
-	// 		return;
-	// 		// serverLogger.info('Reinitiating ocpp servers...');
-	// 		// let wssKeys = Object.keys(wsDict);
-	// 		// cleanup().then(() => {
-	// 		//     wssKeys.forEach((key, index) => {
-	// 		//         wsDict[key].clients.forEach((socket) => {
-	// 		//             socket.close();
-	// 		//         });
-	// 		//         setTimeout(() => {
-	// 		//             // Second sweep, hard close
-	// 		//             // for everyone who's left
-	// 		//             wsDict[key].clients.forEach((socket) => {
-	// 		//                 if ([socket.OPEN, socket.CLOSING].includes(socket.readyState)) {
-	// 		//                     socket.terminate();
-	// 		//                 }
-	// 		//             });
-	// 		//         }, 10000);
-	// 		//     });
-	// 		//     reInitiateOCPPServers();
-	// 		// })
-	// 	}
-	// });
-}
-
-export function reInitiateOCPPServers() {
-	//! Add type for this
-	global.wssOcppDict = {};
-	global.ocppClients = []; // for cleanup only
-	initiateOCPPServers();
-}
-
-function pushOcppClient(ocppClient: any) {
-	//! Add type for this
-	global.ocppClients.push(ocppClient);
-}
-
-function popOcppClient(ocppClient: any) {
-	//! Add type for this
-	global.ocppClients = global.ocppClients.filter((ele) => {
-		return ele.id.toString() !== ocppClient.id.toString() || ele.isAlive === true;
-	});
-}
-
-export function getOcppClients() {
-	return global.ocppClients;
-}
-
-function findOcppClient(station: Device) {
-	return global.ocppClients.find((e) => {
-		return e.id.toString() === station?.id.toString();
-	});
-}
-
-function setOcppClientState(station: Device, state: boolean) {
-	let client;
-	global.ocppClients.forEach((e) => {
-		if (e.id.toString() === station?.id.toString()) {
-			e.isAlive = state;
-			client = e;
-		}
-	});
-	return client;
-}
-
-function spawnClient(endpoint: string, device: Device & { ConnectionPolicy: ConnectionPolicy }, pushOcppClient: Function, popOcppClient: Function) {
+export function spawnOcppClient(endpoint: string, device: Device & { ConnectionPolicy: ConnectionPolicy }, pushOcppClient: Function, popOcppClient: Function) {
 	const wss = new WebSocket.Server({ noServer: true });
-	const _logger = logger.initiateLogger(device.ConnectionPolicy.connectionString);
+    const deviceRoot = path.join(__dirname, '../../../logs/' + device.ConnectionPolicy.connectionString)
+	const _logger = logger.initiateLogger(deviceRoot);
 	wss.on("connection", (ws: any, req: any) => {
-		//! Add datatype here
+		//! Add data type here
 		try {
 			let wsUI;
 			const ip = req.socket.remoteAddress;
@@ -205,11 +57,11 @@ function spawnClient(endpoint: string, device: Device & { ConnectionPolicy: Conn
 				serverLogger.info("OCPP Socket Server Connected to Client " + req.url);
 				_logger.info("OCPP Socket Server Connected to Client " + req.url);
 				let bootMsg = '[2,"000BOOTTRIG","TriggerMessage",{"requestedMessage":"BootNotification"}]';
-				ocppController.messageHandler(device, JSON.parse(bootMsg), global.ocppClients, wsUI);
+				messageHandler(device, JSON.parse(bootMsg), global.webSocketClients, wsUI);
 				ws.on("pong", () => {
 					if (!ws.isAlive) {
 						ws.isAlive = true;
-						let ocppClient = setOcppClientState(device, true);
+						let ocppClient = setWebsocketClientState(device, true);
 						if (ocppClient) {
 							serverLogger.info("Websocket: " + req.url + " responded with a pong");
 							wss.clients.forEach((e: any) => {
@@ -235,7 +87,7 @@ function spawnClient(endpoint: string, device: Device & { ConnectionPolicy: Conn
 											'[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":"' +
 											metadata.connectorNumber +
 											'"}]';
-										ocppController.messageHandler(device, JSON.parse(msg), global.ocppClients, wsUI);
+										messageHandler(device, JSON.parse(msg), global.webSocketClients, wsUI);
 										// let css = ( //! Offline stop transaction handler.
 										// 	await mongo.action.findMany({
 										// 		where: {
@@ -257,7 +109,7 @@ function spawnClient(endpoint: string, device: Device & { ConnectionPolicy: Conn
 										// 		{ transactionId: css?.transactionIds[css?.transactionIds.length - 1], connectorId: 1 }, //! Gotta change this later
 										// 	];
 										// 	//Stop transaction request to the charger.
-										// 	ocppController.messageHandler(device, remoteStopMessage, global.ocppClients, wsUI);
+										// 	messageHandler(device, remoteStopMessage, global.ocppClients, wsUI);
 										// }
 									}
 								})
@@ -330,7 +182,7 @@ function spawnClient(endpoint: string, device: Device & { ConnectionPolicy: Conn
 							sendUISocketMessage(wsUI, uiMsg);
 							serverLogger.info("OCPP Client " + req.url + " closed");
 							_logger.info("OCPP Client " + req.url + " closed");
-							setOcppClientState(device, false);
+							setWebsocketClientState(device, false);
 							popOcppClient(ocppClient);
 							ws.terminate();
 						})
@@ -366,10 +218,10 @@ function spawnClient(endpoint: string, device: Device & { ConnectionPolicy: Conn
 						uiMsg = "Message Received to Server by " + device.id + ": " + msg;
 						sendUISocketMessage(wsUI, uiMsg);
 						_logger.info("Message Received to Server by " + device.id + ": " + msg);
-						ocppController.messageHandler(device, JSON.parse(msg), global.ocppClients, wsUI);
+						messageHandler(device, JSON.parse(msg), global.webSocketClients, wsUI);
 					} else {
 						ws.isAlive = true;
-						let ocppClient = setOcppClientState(device, true);
+						let ocppClient = setWebsocketClientState(device, true);
 						if (ocppClient) {
 							serverLogger.info("Websocket: " + req.url + " responded with a pong");
 							wss.clients.forEach((e: any) => {
@@ -390,7 +242,7 @@ function spawnClient(endpoint: string, device: Device & { ConnectionPolicy: Conn
 										'[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":' +
 										(i.metadata as Record<string, any>).connectorNumber +
 										"}]";
-									ocppController.messageHandler(device, JSON.parse(msg), global.ocppClients, wsUI);
+									messageHandler(device, JSON.parse(msg), global.webSocketClients, wsUI);
 								}
 							});
 						} else {
@@ -410,13 +262,13 @@ function spawnClient(endpoint: string, device: Device & { ConnectionPolicy: Conn
 	});
 	const interval = setInterval(function ping() {
 		wss.clients.forEach(function each(ws: any) {
-			let ocppClient = findOcppClient(device);
+			let ocppClient = findWebsocketClient(device);
 			if (ocppClient) {
 				if (ocppClient.isAlive === false) return ws.close();
 			}
 			if (ws.isAlive === false) return ws.close();
 			ws.isAlive = false;
-			setOcppClientState(device, false);
+			setWebsocketClientState(device, false);
 			ws.ping();
 		});
 	}, 300000);
@@ -428,9 +280,9 @@ function spawnClient(endpoint: string, device: Device & { ConnectionPolicy: Conn
 
 export function cleanup() {
 	serverLogger.info("Cleaning up before exit...");
-	let wssKeys = Object.keys(global.wssOcppDict);
+	let wssKeys = Object.keys(global.wssDict);
 	wssKeys.forEach((wss) => {
-		global.wssOcppDict[wss].clients.forEach((socket: any) => {
+		global.wssDict[wss].clients.forEach((socket: any) => {
 			serverLogger.info("Socket Closing:" + socket.name); //w.station + ' Connection Closed Securely with the following payload: ' + JSON.stringify(pendingReq));
 			socket.close();
 		});
@@ -444,10 +296,10 @@ export function cleanup() {
 			},
 		})
 			.then((res: { count: number }) => {
-				kill(process.env.OCPPPORT, "tcp").catch((err: any) => serverLogger.error(err));
+                const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
+				kill(ocppPort, "tcp").catch((err: any) => serverLogger.error(err));
 				resolve(res);
 			})
 			.catch((err) => reject(err));
 	});
 }
-export let wssOcppDict = global.wssOcppDict;

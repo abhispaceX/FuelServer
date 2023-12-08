@@ -36,10 +36,12 @@ export const extendResponseJSON = (
 		// Create a timestamp in UTC
 		const timestamp = new Date().toUTCString();
 		const message = () => {
-			if(response.error) return response.error.stack
-			else if(response.message) return response.message
-			else return null
-		}
+			if (response.message) return response.message;
+			else if (response.error) return response.error.stack;
+			else if (statusCode === 409 && !response.message) return "DB Duplication Error";
+			else if (statusCode === 422 && !response.message) return "Invalid Request Format";
+			else return null;
+		};
 		// Combine all data into a single payload
 		const payload = {
 			...response,

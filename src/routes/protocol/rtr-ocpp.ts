@@ -1,3 +1,7 @@
+/**
+ * This file contains routes related to OCPP protocol router
+ */
+
 import * as ocppController from "../../controllers/ocpp/messageHandler"
 
 import { NextFunction, Request, Response } from "express";
@@ -5,13 +9,24 @@ import { NextFunction, Request, Response } from "express";
 import { Device } from "../../data/prisma/generated/mongoClient";
 import { serverLogger as logger } from "../../middleware/logger/serverLogger";
 import { mongo } from "../../data/prisma";
-import { readOneDevice } from "../../data/services";
 
 export {};
 const router = require("express").Router();
 const { VALID_ACTIONS } = require("../../controllers/ocpp/ocpp");
 const { getOcppClients } = require("../../controllers/ocpp/index");
 
+/**
+ * This is a router which is used to send a message to ocpp device which contains an ocpp action it can perform
+ *
+ * @function
+ * @name ocppActionHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 router.post("/device/:ocppAction/:deviceId", (req: Request & { ocppAction: string; device: Device | null }, res: Response, next: NextFunction) => {
 	try {
 		if (req.ocppAction && req.device) {
@@ -24,6 +39,18 @@ router.post("/device/:ocppAction/:deviceId", (req: Request & { ocppAction: strin
 	}
 });
 
+/**
+ * It contains a function which checks if an action is valid or not. This function runs whenever someone sends ocppAction parameter in the URL.
+ *
+ * @function
+ * @name ocppActionvalidator
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 router.param("ocppAction", (req: Request & { ocppAction: string }, res: Response, next: NextFunction, action: string) => {
 	try {
 		let ocppAction: string | null = VALID_ACTIONS.find((e: string) => {
@@ -42,6 +69,18 @@ router.param("ocppAction", (req: Request & { ocppAction: string }, res: Response
 	}
 });
 
+/**
+ * It contains a function which gets the required device. This function runs whenever someone sends deviceId parameter in the URL.
+ *
+ * @function
+ * @name fetchDeviceHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 router.param("deviceId", (req: Request & { device?: Device | undefined }, res: Response, next: NextFunction, deviceId: string) => {
 	try {
 		mongo.device

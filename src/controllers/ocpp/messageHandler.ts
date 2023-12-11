@@ -11,6 +11,23 @@ const requestHandler = require("./requestHandler");
 const responseHandler = require("./responseHandler");
 const { VALID_ACTIONS, SERVER_INIT_ACTIONS, MESSAGE_TYPE } = require("./ocpp");
 
+
+/**
+ * This is a function which handles messages recieved based on OCPP 1.6 protocol
+ *
+ * @function
+ * @exports
+ * @param {Device & { Assets?: Asset[] } & { ConnectionPolicy?: ConnectionPolicy | null }} device - Device for which websocket is to be created
+ * @param {[number, string | null, string, Record<string, any>]} message - Contains message that is either sent to the device or device sent it to the server.
+ * @param {any[]} ocppClients - Contains an array of OCPP clients connected to the server.
+ * @param {any} wsUI - Contains the websocket connected through an app.
+ * @param {Request | boolean} req - (Optional) Express Request object containing client request information.
+ * @param {Response | boolean} res - (Optional) Express Response object for sending the server response.
+ * @param {NextFunction} next - (Optional) Express NextFunction to pass control to the next middleware.
+ * @param {Action} Action - (Optional) Action which has the OCPP action.
+ * @throws {Error}
+ *
+ */
 export function messageHandler(
 	device: Device & { Assets?: Asset[] } & { ConnectionPolicy?: ConnectionPolicy | null },
 	message: [number, string | null, string, Record<string, any>],

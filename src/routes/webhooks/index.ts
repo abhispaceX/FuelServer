@@ -1,6 +1,9 @@
-import express, { NextFunction, Request, Response } from 'express';
+/**
+ * This file contains routes related to webhook router
+ */
 
 import awsRulesRouter from './rtr-awsRules'
+import express from 'express';
 
 const router = express.Router();
 

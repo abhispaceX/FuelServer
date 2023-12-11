@@ -1,3 +1,7 @@
+/**
+ * This file contains routes related to API router
+ */
+
 import express, { NextFunction, Request, Response } from 'express';
 
 import firmwareRouter from './rtr-firmware';

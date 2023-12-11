@@ -9,13 +9,22 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 import { spawnOcppClient } from "../ocpp";
 import { updateOneDevice } from "../../data/services";
 
+/**
+ * It initiates websocket server based on the port specified in the environment variable OCPPPORT. Else, it is defaulted to port 3080.
+ *
+ * @function
+ * @exports
+ * @param {Application} server - Express Server Application.
+ *
+ * @throws {Error} If there is an error while initiating websockets, it will throw an error.
+ */
 export function initiateWebsocketServer(server: Application) {
 	/**
 	 * Websocket Server Initialization
 	 **/
 	const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
 
-	let socketServer = server.listen((ocppPort | 3080), () => {
+	let socketServer: Server = server.listen(ocppPort | 3080, () => {
 		serverLogger.info(`Socket Server started on port ${ocppPort}`);
 	});
 

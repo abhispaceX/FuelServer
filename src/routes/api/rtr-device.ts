@@ -1,3 +1,7 @@
+/**
+ * This file contains routes related to Device API router
+ */
+
 import * as controller from "../../controllers/mqtt/ctr-iot-firmware";
 
 import express, { NextFunction, Request, Response } from "express";
@@ -9,6 +13,19 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
+/**
+ * This is a router which is used to perform a create one operation on Device and return it in response.
+ *
+ * @function
+ * @name createOneCommunicationPolicyAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 router.post("/action/create", async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let action = await handleActionRouting(req, res, next);

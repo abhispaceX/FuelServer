@@ -1,3 +1,7 @@
+/**
+ * This file contains Protected routes related to API router
+ */
+
 import express, { NextFunction, Request, Response } from 'express';
 
 import dataRouter from './rtr-data'

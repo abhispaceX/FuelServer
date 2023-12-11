@@ -1,10 +1,10 @@
 "use strict";
 
-import { Action, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient/index";
+import { Action, Asset, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient/index";
 import { NextFunction, Request, Response } from "express";
 
 import { logger } from "wavefuel-utils";
-import { sendUISocketMessage } from "../websockets";
+import { sendUISocketMessage } from "../websockets/ctr-socketCommunication";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const requestHandler = require("./requestHandler");
@@ -12,7 +12,7 @@ const responseHandler = require("./responseHandler");
 const { VALID_ACTIONS, SERVER_INIT_ACTIONS, MESSAGE_TYPE } = require("./ocpp");
 
 export function messageHandler(
-	device: Device & { ConnectionPolicy: ConnectionPolicy },
+	device: Device & { Assets?: Asset[] } & { ConnectionPolicy?: ConnectionPolicy | null },
 	message: [number, string | null, string, Record<string, any>],
 	ocppClients: any[],
 	wsUI: any,
@@ -22,6 +22,7 @@ export function messageHandler(
 	Action?: Action
 ) {
 	try {
+if(device?.ConnectionPolicy?.connectionString){
 		const _logger: Record<string, Function> = logger.initiateLogger(device.ConnectionPolicy.connectionString);
 		const ocppClient: Record<string, any> = ocppClients.find((e) => {
 			return e.id.toString() === device.id.toString();
@@ -87,6 +88,7 @@ export function messageHandler(
 			if (res && typeof res !== "boolean")
 				res.status(503).json({ status: 503, message: "OCPP Client is offline, and is not connected to the Network." });
 		}
+}
 	} catch (err) {
 		serverLogger.error({ status: 500, message: err });
 		if (res && typeof res !== "boolean") res.status(500).json({ status: 500, message: err });

@@ -7,20 +7,21 @@ import {
 	IoTClient,
 	SetDefaultPolicyVersionCommand,
 } from "@aws-sdk/client-iot";
-import { CreateThingGroupResponse, CreateThingResponse, CreateThingTypeResponse } from "aws-sdk/clients/iot";
 
-import { UpdatePolicyResponse } from "aws-sdk/clients/organizations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-const iotClient = new IoTClient({region: "ap-south-1"});
-
 /**
- * Create a new IoT Policy.
+ * Asynchronously creates an IoT policy with the provided parameters.
  *
- * @param {string} policyName - The name of the IoT Policy.
- * @param {string} policyDocument - The JSON string that describes the policy.
+ * @function
+ * @async
+ * @name createPolicy
+ * @param {Object} params - The parameters for creating an IoT policy.
+ * @param {string} params.policyName - The name of the IoT policy to be created.
+ * @param {string} params.policyDocument - The JSON policy document defining the policy's permissions.
  * @returns {Promise<CreatePolicyResponse>} Returns a promise that resolves to an object containing the name and ARN of the newly created policy.
- * @throws {Error} Throws an error if policy creation fails.
+ * @throws {Error} Throws an error if there's an issue creating the policy.
+ *
  */
 export async function createPolicy(params: { policyName: string; policyDocument: string }): Promise<CreatePolicyResponse> {
 	// Initialize the IoT Client
@@ -40,11 +41,15 @@ export async function createPolicy(params: { policyName: string; policyDocument:
 }
 
 /**
- * Delete an existing IoT Policy.
+ * Deletes an existing AWS IoT policy with the specified name.
  *
- * @param {string} policyName - The name of the IoT Policy to delete.
- * @returns {Promise<void>} Returns a promise that resolves if the operation is successful, or throws an error otherwise.
- * @throws {Error} Throws an error if policy deletion fails.
+ * @async
+ * @function
+ * @name deletePolicy
+ * @param {string} policyName - The name of the IoT policy to be deleted.
+ * @returns {Promise<void>} - Returns a promise that resolves if the operation is successful, or throws an error otherwise.
+ * @throws {Error} Throws an error if there's an issue deleting the policy.
+ *   Example: `Error: An error occurred while deleting the policy.`
  */
 export async function deletePolicy(policyName: string): Promise<void> {
 	// Initialize the IoT Client
@@ -66,13 +71,16 @@ export async function deletePolicy(policyName: string): Promise<void> {
 }
 
 /**
- * Update an existing IoT Policy by creating a new version.
+ * Updates an existing AWS IoT policy with a new policy document version.
  *
- * @param {string} policyName - The name of the IoT Policy to update.
- * @param {string} newPolicyDocument - The new JSON string that describes the policy.
- * @param {boolean} setAsDefault - Whether to set the new version as the default version.
- * @returns {Promise<UpdatePolicyResponse>} Returns a promise that resolves to an object containing the name and version ID of the updated policy.
- * @throws {Error} Throws an error if policy updating fails.
+ * @async
+ * @function
+ * @name updatePolicy
+ * @param {string} policyName - The name of the IoT policy to be updated.
+ * @param {string} newPolicyDocument - The new JSON string of policy document that describes the policy.
+ * @returns {Promise<Object>} - Returns a promise that resolves to an object containing the name and version ID of the updated policy.
+ * @throws {Error} Throws an error if there's an issue updating the policy.
+ *   Example: `Error: An error occurred while updating the policy.`
  */
 export async function updatePolicy(params: { policyName: string; newPolicyDocument: string }): Promise<Object> {
 	// Initialize the IoT Client
@@ -107,11 +115,15 @@ export async function updatePolicy(params: { policyName: string; newPolicyDocume
 }
 
 /**
- * Attach a policy to a device in AWS IoT
+ * Attaches an AWS IoT policy to a device in AWS IoT.
  *
- * @param {string} policyName - The name of the policy to attach.
- * @param {string} target - The target to which the policy is attached. For devices, this is usually the ARN of the IoT Thing certificate.
- * @throws {Error} Throws an error if attaching the policy fails.
+ * @async
+ * @function
+ * @name attachPolicyToDevice
+ * @param {string} policyName - The name of the policy to be attached.
+ * @param {string} target - The target (e.g., device) to which the policy should be attached. For devices, this is usually the ARN of the IoT Thing certificate.
+ * @throws {Error} Throws an error if there's an issue attaching the policy.
+ *   Example: `Error: An error occurred while attaching the policy.`
  */
 export const attachPolicyToDevice = async (policyName: string, target: string): Promise<void> => {
 	const iotClient = new IoTClient({region: "ap-south-1"}); // Replace with your desired region

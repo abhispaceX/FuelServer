@@ -1,8 +1,9 @@
 import { ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
+import { WebSocket, Server as WsServer } from "ws";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
 
 import { Application } from "express";
-import { WebSocket } from "ws";
+import { Server } from "http";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { spawnOcppClient } from "../ocpp";
@@ -19,8 +20,18 @@ export function initiateWebsocketServer(server: Application) {
 	});
 
 	socketServer.on("upgrade", function upgrade(request: Request, socket: any, head: Buffer) {
+		/**
+		 * Whenever a websocket connects to server, this function will verify if the connection is valid or not. If valid, it will connect the websocket to its respective server.
+		 *
+		 * @function
+		 * @param {Request} request - Express Request object containing client request information.
+		 * @param {any} socket - Express Request object containing client request information.
+		 * @param {Application} server - Express Request object containing client request information.
+		 *
+		 * @throws {Error} If there is an error while initiating websockets, it will throw an error.
+		 */
 		try {
-			let pathname = request.url.replace(/\/$/, "");
+			let pathname: string = request.url.replace(/\/$/, "");
 			serverLogger.info(pathname + " is trying to connect to the server.");
 			//wsrateLimit(socket) //!Needs to be Reviewed before Production
 			if (Object.keys(global.wssDict).includes(pathname)) {
@@ -43,6 +54,51 @@ export function initiateWebsocketServer(server: Application) {
 	});
 }
 
+/**
+ * It spawns various types of connection means through which devices can connect to the server. 
+ * Example: Websockets
+ *
+ * @function
+ * @exports
+ *
+ * @throws {Error} If there is an error while initiating websockets, it will throw an error.
+ */
+export function generateDeviceSyncLink(device: Device & { ConnectionPolicy: ConnectionPolicy }) {
+	if (device.ConnectionPolicy?.connectionString) {
+		let name: string = device.ConnectionPolicy?.connectionString;
+		if (device.ConnectionPolicy.communicationType === "OCPP" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
+			let wss: WsServer = spawnOcppClient(
+				device.ConnectionPolicy?.connectionString,
+				device as Device & { ConnectionPolicy: ConnectionPolicy },
+				pushWebsocketClient,
+				popWebsocketClient
+			);
+			global.wssDict[name] = wss;
+		} else if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
+			let wss: WsServer = spawnWebsocketClient(
+				device.ConnectionPolicy?.connectionString,
+				device as Device & { ConnectionPolicy: ConnectionPolicy },
+				pushWebsocketClient,
+				popWebsocketClient
+			);
+			global.wssDict[name] = wss;
+		}
+		serverLogger.info(`Available ${device.ConnectionPolicy.communicationType} Connection: ${name}`);
+		updateOneDevice({
+			device: {
+				data: {
+					deviceStatus: "AVAILABLE",
+				},
+				where: {
+					id: device.id,
+				},
+			},
+		});
+	} else {
+		serverLogger.error(device.deviceName + " has no appropriate Connection String, cannot create a Sync Event.");
+	}
+}
+
 export function initiateDeviceConnections() {
 	mongo.device
 		.findMany({
@@ -53,118 +109,10 @@ export function initiateDeviceConnections() {
 		})
 		.then((devices) => {
 			for (let device of devices) {
-				if (device.ConnectionPolicy?.connectionString) {
-					let name = device.ConnectionPolicy?.connectionString;
-					if (device.ConnectionPolicy.communicationType === "OCPP" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-						let wss = spawnOcppClient(
-							device.ConnectionPolicy?.connectionString,
-							device as Device & { ConnectionPolicy: ConnectionPolicy },
-							pushWebsocketClient,
-							popWebsocketClient
-						);
-						global.wssDict[name] = wss;
-					} else if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-						let wss = spawnWebsocketClient(
-							device.ConnectionPolicy?.connectionString,
-							device as Device & { ConnectionPolicy: ConnectionPolicy },
-							pushWebsocketClient,
-							popWebsocketClient
-						);
-						global.wssDict[name] = wss;
-					}
-					serverLogger.info(`Available ${device.ConnectionPolicy.communicationType} Connection: ${name}`);
-					updateOneDevice({
-						device: {
-							data: {
-								deviceStatus: "AVAILABLE",
-							},
-							where: {
-								id: device.id,
-							},
-						},
-					});
-				} else {
-					serverLogger.error(device.deviceName + " has no appropriate Connection String, cannot create a Sync Event.");
-				}
+				generateDeviceSyncLink(device as Device & { ConnectionPolicy: ConnectionPolicy })
 			}
 		})
 		.catch((err) => {
 			serverLogger.error(err);
 		});
 }
-
-// export function initiateOCPPServers() {
-// 	readManyDevice({
-// 		device: {
-// 			where: {
-// 				ConnectionPolicy: {
-// 					communicationType: "OCPP",
-// 					connectionType: "WEBSOCKET", //! Later make it communictionType
-// 				},
-// 			},
-// 			include: {
-// 				ConnectionPolicy: {
-// 					include: {
-// 						CommunicationPolicy: true,
-// 					},
-// 				},
-// 			},
-// 		},
-// 	})
-// 		.then((devices: (Device & { ConnectionPolicy?: ConnectionPolicy })[]) => {
-// 			for (let device of devices) {
-// 				if (device.ConnectionPolicy?.connectionString) {
-
-// 				} else {
-// 					serverLogger.error(device.deviceName + " has no Provider, therefore cannot create a Websocket Link.");
-// 				}
-// 			}
-// 		})
-// 		.catch((err) => {
-// 			serverLogger.error(err);
-// 		});
-// 	// ChargingStation.watch().on("change", (change) => { //! To have a watch we need to use apollo-server of graphql.
-// 	// 	if (change.operationType === "insert") {
-// 	// 		Device.findById(change.fullDocument.deviceId)
-// 	// 			.populate("assetId")
-// 	// 			.then((device) => {
-// 	// 				let wss = spawnClient(
-// 	// 					"/ocpp/v1.6J/" + device.providerName + "/" + change.fullDocument.boxSerialNumber,
-// 	// 					device.assetId,
-// 	// 					device,
-// 	// 					pushOcppClient,
-// 	// 					popOcppClient
-// 	// 				);
-// 	// 				let name = "/ocpp/v1.6J/" + device.providerName + "/" + change.fullDocument.boxSerialNumber;
-// 	// 				global.wssOcppDict[name] = wss;
-// 	// 				serverLogger.info("Available Socket Connections: " + name);
-// 	// 			})
-// 	// 			.catch((err) => {
-// 	// 				serverLogger.error(err);
-// 	// 			});
-// 	// 	} else if (change.operationType === "update") {
-// 	// 		serverLogger.info("ChargingStation " + change.documentKey._id.toString() + " was updated: " + JSON.stringify(change.updateDescription));
-// 	// 	} else {
-// 	// 		return;
-// 	// 		// serverLogger.info('Reinitiating ocpp servers...');
-// 	// 		// let wssKeys = Object.keys(wsDict);
-// 	// 		// cleanup().then(() => {
-// 	// 		//     wssKeys.forEach((key, index) => {
-// 	// 		//         wsDict[key].clients.forEach((socket) => {
-// 	// 		//             socket.close();
-// 	// 		//         });
-// 	// 		//         setTimeout(() => {
-// 	// 		//             // Second sweep, hard close
-// 	// 		//             // for everyone who's left
-// 	// 		//             wsDict[key].clients.forEach((socket) => {
-// 	// 		//                 if ([socket.OPEN, socket.CLOSING].includes(socket.readyState)) {
-// 	// 		//                     socket.terminate();
-// 	// 		//                 }
-// 	// 		//             });
-// 	// 		//         }, 10000);
-// 	// 		//     });
-// 	// 		//     reInitiateOCPPServers();
-// 	// 		// })
-// 	// 	}
-// 	// });
-// }

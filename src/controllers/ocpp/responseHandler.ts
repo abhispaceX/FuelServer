@@ -3,7 +3,7 @@
 import { Action, Asset, Device, MessagingPolicy, Transaction } from "../../data/prisma/generated/mongoClient";
 import { readOneTransaction, updateOneAsset, updateOneDevice, updateOneTransaction } from "../../data/services";
 
-import { sendUISocketMessage } from "../websockets";
+import { sendUISocketMessage } from "../websockets/ctr-socketCommunication";
 
 /*
  * Handle requests sent to or intiated by the OCPP server
@@ -11,7 +11,15 @@ import { sendUISocketMessage } from "../websockets";
 
 export {};
 
-
+/**
+ * Handles a response from the WebSocket.
+ *
+ * @param {any} ws - The WebSocket object.
+ * @param {Device} station - The device for which request is being handled.
+ * @param {any} message - The response message from the WebSocket.
+ * @param {any} wsUI - The WebSocket object for the user interface.
+ * @param {Record<string, Function>} _logger - A logger function which logs the response or errors
+ */
 function responseHandler(ws: any, station: Device, message: any, wsUI: any, _logger: Record<string, Function>) {
 	return new Promise((resolve, reject) => {
 		let [messageType, mid, confPayload]: [number, string, Record<string, any>] = message;

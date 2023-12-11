@@ -14,13 +14,22 @@ import {
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 /**
- * Create a new IoT rule in AWS IoT that triggers an HTTP endpoint
+ * Creates a new AWS IoT rule with specified actions based on the provided parameters that triggers an HTTP endpoint.
  *
- * @param {string} ruleName - The name of the rule.
+ * @async
+ * @function
+ * @name createIoTRuleWithHttpAction
+ * @param {string} ruleType - The type of the rule ("url" or other).
+ * @param {string} ruleName - The name of the IoT rule to be created.
  * @param {string} sql - The SQL statement used to query the message topic.
- * @param {string} url - The custom URL to call when the rule is triggered.
- * @param {string} description - The description of the rule to be triggered.
- * @throws {Error} Throws an error if rule creation fails.
+ * @param {string} [url] - The custom URL to be used to call when the rule is triggered if the rule type is "url".
+ * @param {string} [confirmationUrl] - The confirmation URL for HTTP actions.
+ * @param {string} [description] - The description for the IoT rule.
+ * @param {string} [targetTopic] - The target topic for republish action.
+ * @param {string} roleArn - The Amazon Resource Name (ARN) of the role.
+ * @returns {Promise<void>} - A promise that resolves when the IoT rule is successfully created.
+ * @throws {Error} Throws an error if there's an issue creating the rule.
+ *   Example: `Error: An error occurred while creating the rule.`
  */
 export const createIoTRuleWithHttpAction = async (params: {
 	ruleType: string;
@@ -51,13 +60,7 @@ export const createIoTRuleWithHttpAction = async (params: {
 				http: {
 					confirmationUrl: params.confirmationUrl,
 					url: params.url,
-					// auth: {
-					//   sigv4: {
-					//     roleName: "yourIAMRoleName",
-					//     service: "iotdata"
-					//   }
-					// }
-					headers: [
+										headers: [
 						{
 							key: "Content-Type", // required
 							value: "application/json", // required
@@ -90,10 +93,15 @@ export const createIoTRuleWithHttpAction = async (params: {
 /**
  * Create an IoT rule to make an HTTP request when the shadow of a specified Thing is updated.
  *
- * @param {string} ruleName - The name of the rule.
- * @param {string} thingName - The name of the Thing.
- * @param {string} httpEndpoint - The HTTP endpoint to call.
- * @returns {Promise<void>} - A Promise that resolves when the rule is successfully created.
+ * @async
+ * @function
+ * @name shadowUpdateIoTRule
+ * @param {string} ruleName - The name of the IoT rule to be updated.
+ * @param {string} thingName - The name of the IoT thing for which the shadow is updated.
+ * @param {string} httpEndpoint - The HTTP endpoint to be triggered on shadow update.
+ * @returns {Promise<void>} - A promise that resolves when the IoT rule is successfully updated.
+ * @throws {Error} Throws an error if there's an issue updating the rule.
+ *   Example: `Error: An error occurred while creating the IoT rule: ${error}`
  */
 export const shadowUpdateIoTRule = async (ruleName: string, thingName: string, httpEndpoint: string): Promise<void> => {
 	const iotClient = new IoTClient({ region: "ap-south-1" }); // Replace with your region
@@ -122,12 +130,17 @@ export const shadowUpdateIoTRule = async (ruleName: string, thingName: string, h
 };
 
 /**
- * Update an AWS IoT rule
+ * Updates an existing AWS IoT rule with the specified parameters.
  *
- * @param {string} ruleName - Name of the IoT rule to update
- * @param {string} newSql - New SQL query for the rule
- * @param {Action[]} newActions - Array of new actions to take when the rule triggers
- * @returns {Promise<void>}
+ * @async
+ * @function
+ * @name updateIoTRule
+ * @param {string} ruleName - The name of the IoT rule to be updated.
+ * @param {string} newSql - The new SQL query for the IoT rule.
+ * @param {Action[]} newActions - Array of new actions to take when the rule triggers.
+ * @returns {Promise<void>} - A promise that resolves when the IoT rule is successfully updated.
+ * @throws {Error} Throws an error if there's an issue updating the rule.
+ *   Example: `Error updating IoT rule '${ruleName}'`
  */
 export const updateIoTRule = async (ruleName: string, newSql: string, newActions: Action[]): Promise<void> => {
 	const iotClient = new IoTClient({ region: "ap-south-1" }); // replace 'your-region' with your AWS region
@@ -153,10 +166,16 @@ export const updateIoTRule = async (ruleName: string, newSql: string, newActions
 };
 
 /**
- * Fetch an existing AWS IoT rule
+ * Retrieves information about an AWS IoT rule with the specified name.
  *
- * @param {string} ruleName - Name of the IoT rule to fetch
- * @returns {Promise<TopicRule>}
+ * @async
+ * @function
+ * @name getIoTRule
+ * @param {string} ruleName - The name of the IoT rule to retrieve information about.
+ * @returns {Promise<TopicRule | null>} - A promise that resolves with the retrieved IoT rule information.
+ *   Returns `null` if the rule is not found or undefined.
+ * @throws {Error} Throws an error if there's an issue fetching the rule.
+ *   Example: `Error fetching IoT rule '${ruleName}'`
  */
 export const getIoTRule = async (ruleName: string): Promise<TopicRule | null> => {
 	const iotClient = new IoTClient({ region: "ap-south-1" }); // replace 'your-region' with your AWS region
@@ -179,10 +198,15 @@ export const getIoTRule = async (ruleName: string): Promise<TopicRule | null> =>
 };
 
 /**
- * Delete an existing AWS IoT rule
+ * Deletes an AWS IoT rule with the specified name.
  *
- * @param {string} ruleName - Name of the IoT rule to delete
- * @returns {Promise<void>}
+ * @async
+ * @function
+ * @name deleteIoTRule
+ * @param {string} ruleName - The name of the IoT rule to delete.
+ * @returns {Promise<void>} - A promise that resolves when the rule is deleted successfully.
+ * @throws {Error} Throws an error if there's an issue deleting the rule.
+ *   Example: `Error deleting IoT rule '${ruleName}'`
  */
 export const deleteIoTRule = async (ruleName: string): Promise<void> => {
 	const iotClient = new IoTClient({ region: "ap-south-1" }); // replace 'your-region' with your AWS region
@@ -216,6 +240,18 @@ export const createRuleDestination = async (confirmationUrl: string) => {
 	}
 };
 
+/**
+ * Updates the status of an AWS IoT rule destination with the specified ARN.
+ *
+ * @async
+ * @function
+ * @name updateRuleDestination
+ * @param {string} arn - The ARN (Amazon Resource Name) of the rule destination. (required)
+ * @param {"ENABLED" | "IN_PROGRESS" | "DISABLED" | "ERROR" | "DELETING"} status - The status to set for the rule destination. (required)
+ * @returns {Promise<void>} - A promise that resolves when the rule destination is updated successfully.
+ * @throws {Error} Throws an error if there's an issue updating the rule destination.
+ *   Example: `Error updating IoT rule to ${status}`
+ */
 export const updateRuleDestination = async (arn: string, status: "ENABLED" | "IN_PROGRESS" | "DISABLED" | "ERROR" | "DELETING") => {
 	const iotClient = new IoTClient({ region: "ap-south-1" });
 	const input = {

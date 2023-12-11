@@ -1,3 +1,7 @@
+/**
+ * Sets up routes for the provided Express application
+ */
+
 import { Application } from "express";
 import apiRouter from './api';
 import protocolRouter from './protocol';

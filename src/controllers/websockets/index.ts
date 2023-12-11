@@ -28,10 +28,9 @@ global.webSocketClients = []; // for cleanup only
 
 import { logger } from "wavefuel-utils";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { sendUISocketMessage } from "./socketCommunication";
 import { mongo } from "../../data/prisma";
 import path from "path";
-export { sendUISocketMessage };
+import { sendUISocketMessage } from "./ctr-socketCommunication";
 const kill = require("kill-port");
 
 
@@ -95,10 +94,7 @@ export function spawnWebsocketClient(endpoint: string, device: Device & { Connec
 				let wsUI: any, doc: any;
 				wss.clients.forEach((e: any) => {
 					if (e.protocol === "logger") wsUI = e;
-					else {
-						return;
-					}
-				});
+									});
 				const websocketClient = { id: device.id, doc: device, ws: ws, url: req.url, ip: ip, wsUI: null, isAlive: true };
 				pushWebsocketClient(websocketClient);
 				let uiMsg = "WEBSOCKET Socket Server Connected to " + req.url;

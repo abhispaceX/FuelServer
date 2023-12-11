@@ -4,6 +4,12 @@ import * as WebSocket from "ws"
 
 import { serverLogger as logger } from "../../middleware/logger/serverLogger";
 
+/**
+ * Sends a message to the user interface WebSocket.
+ *
+ * @param {any} wss - The WebSocket server object.
+ * @param {any} message - The message to be sent to the user interface WebSocket.
+ */
 export const sendUISocketMessage = function(wss: any, message: any) {
     try {
         let wsUIArray: any[] = [];

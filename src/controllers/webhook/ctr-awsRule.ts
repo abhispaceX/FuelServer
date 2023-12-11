@@ -1,21 +1,23 @@
 import {
-	Action,
-	ConfirmTopicRuleDestinationCommand,
-	CreateTopicRuleCommand,
-	CreateTopicRuleCommandInput,
-	DeleteTopicRuleCommand,
-	GetTopicRuleCommand,
-	IoTClient,
-	ReplaceTopicRuleCommand,
-	TopicRule,
+		ConfirmTopicRuleDestinationCommand,
+		IoTClient,
 } from "@aws-sdk/client-iot";
-
-import { createOneTransaction, readOneAsset, readOneDevice, updateOneAction } from "../../data/services";
-import { serverLogger } from "../../middleware/logger/serverLogger";
-import { updateRuleDestination } from "../mqtt/ctr-iot-rule";
+import { readOneDevice, updateOneAction } from "../../data/services";
 
 import {mongo} from "../../data/prisma"
+import { updateRuleDestination } from "../mqtt/ctr-iot-rule";
 
+/**
+ * Handles shadow updates, processes the reported state, and creates confirmation transactions for actions.
+ *
+ * @function
+ * @name handleShadowUpdate
+ * @param {object} body - The body of the shadow update containing the state and other information.
+ * @param {any} body.state - The reported state from the shadow update.
+ * @param {string} thingId - The ID of the thing associated with the shadow update.
+ * @returns {Promise<void>} A Promise that resolves once the shadow update is processed and transactions are created.
+ * @throws {Error} Throws an error if there is an issue while handling the shadow update or creating transactions.
+ */
 export const handleShadowUpdate = async ( body: {state: any}, thingId: string): Promise<void> => {
 
     if(body["state"]["reported"]["actionType"]=="true"||body["state"]["reported"]["actionType"]=="false"){
@@ -52,7 +54,7 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
                 }
         })
 
-        let action = await updateOneAction({
+        await updateOneAction({
             action: {
                 where: {
                     id: actionId || undefined
@@ -100,7 +102,7 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
             }
     })
 
-    let action = await updateOneAction({
+    await updateOneAction({
         action: {
             where: {
                 id: actionId || undefined
@@ -116,6 +118,17 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
     
 }
 
+/**
+ * Confirms a shadow hook by using the provided confirmation token.
+ *
+ * @function
+ * @name confirmShadowHook
+ * @param {object} data - The data needed to confirm the shadow hook.
+ * @param {string} data.arn - The Amazon Resource Name (ARN) of the shadow hook.
+ * @param {string} data.confirmationToken - The confirmation token for confirming the shadow hook.
+ * @returns {Promise<any>} A Promise that resolves with the confirmation response.
+ * @throws {Error} Throws an error if there is an issue while confirming the shadow hook or updating the rule destination.
+ */
 export async function confirmShadowHook(data: {arn: string, confirmationToken:string}) {
     try {
         const iotClient = new IoTClient({ region: "ap-south-1" });

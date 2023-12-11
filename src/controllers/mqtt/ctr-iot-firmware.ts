@@ -1,7 +1,8 @@
+import { mongo, postgres } from "../../data/prisma";
+
 import Handlebars from "handlebars";
 import { Request } from "express";
 import { promises as fs } from "fs"; // Use promises interface
-import { mongo, postgres } from "../../data/prisma";
 
 const caCertificate = 
 `-----BEGIN CERTIFICATE-----
@@ -30,11 +31,23 @@ Handlebars.registerHelper('raw', function(value: string) {
     return new Handlebars.SafeString(value);
   });
 
+/**
+ * Generates an Arduino IoT sketch code based on the provided request data.
+ *
+ * @async
+ * @function
+ * @name generateInoFile
+ * @param {Request} req - The Express request object containing information to generate the Arduino code.
+ * @returns {Promise<string>} - Creates a file with Arduino IoT sketch code saves it and returns the file name.
+ * @throws {Error} Throws an error if there's an issue generating the code.
+ *   Example: `Error: Unable to generate Arduino code.`
+ */
 export const generateInoFile = async (req: Request) => {
 	try {
 		const template = `#include <WiFiClientSecure.h>
         #include <PubSubClient.h>
         #include <ArduinoJson.h>
+        #include <ArduinoOTA.h>
         #include <pgmspace.h>
         #include <vector>
         #include "WiFi.h"
@@ -124,6 +137,32 @@ export const generateInoFile = async (req: Request) => {
             client.publish(updateTopic.c_str(), payload.c_str());
             Serial.print("Shadow Updated");
         }
+
+        void otaSetup() {
+            ArduinoOTA.setHostname(thingId);
+            ArduinoOTA.onStart([]() {
+                Serial.println("OTA Start");
+              });
+            ArduinoOTA.onEnd([]() {
+                Serial.println("\nOTA End");
+              });
+            ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
+                Serial.printf("OTA Progress: %u%%\r", (progress / (total / 100)));
+              });
+            ArduinoOTA.onError([](ota_error_t error) {
+                Serial.printf("OTA Error[%u]: ", error);
+                if (error == OTA_AUTH_ERROR) Serial.println("Auth Failed");
+                else if (error == OTA_BEGIN_ERROR) Serial.println("Begin Failed");
+                else if (error == OTA_CONNECT_ERROR) Serial.println("Connect Failed");
+                else if (error == OTA_RECEIVE_ERROR) Serial.println("Receive Failed");
+                else if (error == OTA_END_ERROR) Serial.println("End Failed");
+              });
+            ArduinoOTA.begin();
+        }
+
+        void otaConnectionHandler() {
+            ArduinoOTA.handle();
+        }
         
         void setup_certificate() {
             net.setCACert(rootCACertificate);
@@ -135,28 +174,17 @@ export const generateInoFile = async (req: Request) => {
 		const compiledTemplate = Handlebars.compile(template);
 
 		if (req.body.deviceId) {
-			let device = await mongo.device.findFirstOrThrow({
+			let device = await mongo.device.findUnique({
                 where:{
                     id: req.body.id,
-                }
-            })
-
-            let connectionPolicy = await mongo.connectionPolicy.findFirstOrThrow({
-                where:{
-                    deviceId: req.body.deviceId,
-                }
-            })
-
-            let certificate = await mongo.certificate.findFirstOrThrow({
-                where:{
-                    connectionPolicyId: connectionPolicy.id,
-                }
-            })
-
-            let item = await mongo.item.findFirstOrThrow({
-                where:{
-                    id: device.itemId,
                 },
+                include: {
+                    ConnectionPolicy: {
+                        include: {
+                            Certificate: true,
+                        }
+            },
+                    Item: {
                 include:{
                     ItemType: true,
                     ItemConfiguration: {
@@ -165,58 +193,56 @@ export const generateInoFile = async (req: Request) => {
                             AssetConfigurations: true
                         }
                     },
+}
+                    },
+                    Assets: true,
                 }
             })
 
-            let vendor = await postgres.vendor.findFirstOrThrow({
+            let vendor = await postgres.vendor.findUnique({
                 where:{
-                    id: item.vendorId,
+                    id: device?.Item?.vendorId,
                 },
                 include:{
                     Organization: true,
                 }
             })
 
-            let assets = await mongo.asset.findMany({
-                where: {
-                    deviceId: device.id
-                },
-                select: {
-                    id: true,
-                }
-            })
-
-            let assetArray: any = []
-            for(let asset of assets){
+            let assetArray: string[] = []
+            if(device?.Assets){
+                for(let asset of device.Assets){
                 assetArray.push(asset?.id)
+}
             }
 
-            let pinArray: any = []
-            for(let assetConfiguration of item.ItemConfiguration.AssetConfigurations){
+            let pinArray: number[] = []
+            if(device?.Item?.ItemConfiguration.AssetConfigurations){
+            for(let assetConfiguration of device?.Item?.ItemConfiguration.AssetConfigurations){
                 pinArray.push(assetConfiguration.pin)
+}
             }
 
-            if(!item.ItemType){
-                throw new Error("Item doesn't have Item type for item: " + item.id)
+            if(!device?.Item?.ItemType){
+                throw new Error("Item doesn't have Item type for item: " + device?.Item?.id)
             }
 
             generatedCode = compiledTemplate({
-				THING_PRIVATE_KEY: certificate.privateKey,
-                THING_PUBLIC_KEY: certificate.publicKey,
-				THING_CLIENT_CERT: certificate.certificateId,
+				THING_PRIVATE_KEY: device?.ConnectionPolicy?.Certificate?.privateKey,
+                THING_PUBLIC_KEY: device?.ConnectionPolicy?.Certificate?.publicKey,
+				THING_CLIENT_CERT: device?.ConnectionPolicy?.Certificate?.certificateId,
 				THING_ROOT_CA_CERT: caCertificate,
-				THING_CERTIFICATE_PEM: certificate.certificatePEM,
-                THING_CERTIFICATE_ARN: certificate.certificateARN,
+				THING_CERTIFICATE_PEM: device?.ConnectionPolicy?.Certificate?.certificatePEM,
+                THING_CERTIFICATE_ARN: device?.ConnectionPolicy?.Certificate?.certificateARN,
 				AWS_ENDPOINT: "a23rx5u5pkz1pd-ats.iot.ap-south-1.amazonaws.com",
 				WIFI_PASSWORD: req.body.wifiPassword || "Demo_Password",
 				WIFI_SSID: req.body.ssid || "Demo_Wifi_SSID",
-				THING_ITEM_GROUP_NAME:  `Item-${vendor.Organization?.name}-${vendor?.name}-${item.name}`,
-				THING_TYPE_NAME: item.ItemType.name,
-                THING_ITEMTYPE_GROUP_NAME:  `ItemType-${vendor.Organization?.name}-${vendor?.name}-${item.ItemType.name}`,
-                THING_PROJECT_GROUP_NAME:  `Project-${vendor.Organization?.name}-${device?.projectId}`,
+				THING_ITEM_GROUP_NAME:  `Item-${vendor?.Organization?.name}-${vendor?.name}-${device.Item.name}`,
+				THING_TYPE_NAME: device.Item.ItemType.name,
+                THING_ITEMTYPE_GROUP_NAME:  `ItemType-${vendor?.Organization?.name}-${vendor?.name}-${device.Item.ItemType.name}`,
+                THING_PROJECT_GROUP_NAME:  `Project-${vendor?.Organization?.name}-${device?.projectId}`,
 				THING_ID: device.id,
                 THING_NAME: device.deviceName,
-                ASSET_COUNT: item.ItemConfiguration.assetCount,
+                ASSET_COUNT: device.Item.ItemConfiguration.assetCount,
                 ASSET_ARRAY: assetArray,
                 PIN_ARRAY: pinArray,
                 OPEN_CURLY_BRACE: "{",

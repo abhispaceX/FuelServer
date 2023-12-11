@@ -2,14 +2,13 @@
 
 import { AccessPolicy, Action, Asset, CommunicationPolicy, Device, MessagingPolicy, Transaction } from "../../data/prisma/generated/mongoClient";
 import { createOneAction, readOneAction, updateOneAction } from "../../data/services/srvc-action";
-import { createOneTransaction, readManyTransaction, readOneTransaction, updateOneTransaction } from "../../data/services/srvc-transaction";
-import { mongo, postgres } from "../../data/prisma";
-import { readOneAsset, readOneCommunicationPolicy, updateOneAsset } from "../../data/services";
+import { createOneTransaction, updateOneTransaction } from "../../data/services/srvc-transaction";
+import { readOneCommunicationPolicy, updateOneAsset } from "../../data/services";
 import { readOneDevice, updateOneDevice } from "../../data/services/srvc-device";
 
 import { serverLogger as logger } from "../../middleware/logger/serverLogger";
-import { readOneProject } from "../../data/services/srvc-project";
-import { sendUISocketMessage } from "../websockets";
+import { mongo } from "../../data/prisma";
+import { sendUISocketMessage } from "../websockets/ctr-socketCommunication";
 
 /*
  * Handle requests sent to or intiated by the OCPP server
@@ -17,6 +16,20 @@ import { sendUISocketMessage } from "../websockets";
 
 let _logger: any;
 
+/**
+ * This is a function which handles messages recieved based on OCPP 1.6 protocol
+ *
+ * @function
+ * @exports
+ * @param {(Device & { AccessPolicy?: AccessPolicy | null; Assets?: Asset[] | [] | null }) | null} device - Device for which the ID Tag is being validated for.
+ * @param {string} action - Contains action being performed on the device.
+ * @param {[number, string, string, any]} payload - Contains payload being sent to the device.
+ * @param {string | number | null} idTag - Contains the ID Tag that is performing the action.
+ * @param {Function} resolve - Function to run when the isAuth function ran without any errors.
+ * @param {reject} reject - Function to run when the isAuth function ran into errors.
+ * @throws {Error}
+ *
+ */
 const isAuth = function (
 	device: (Device & { AccessPolicy?: AccessPolicy | null; Assets?: Asset[] | [] | null }) | null,
 	action: string,
@@ -99,6 +112,23 @@ const isAuth = function (
 	}
 };
 
+/**
+ * This is a function which handles messages recieved based on OCPP 1.6 protocol
+ *
+ * @function
+ * @exports
+ * @param {string} action - OCPP Action for which the transaction is being created
+ * @param {string} idTag - Contains the ID Tag that is performing the action.
+ * @param {string} chargingStationId - Id of the Charging Station on which the action is being performed
+ * @param {Record<string, any>} payload - Contains payload being sent to the device or recieved from the device.
+ * @param {Date} expirationTime - It is the date before which the transaction should be performed.
+ * @param {number | null} [initiationDate=null] - Initiation Date of the action.
+ * @param {Action} Action - (Optional) Action which has the OCPP action.
+ *
+ * @returns {Promise<{ transaction: Transaction | null; chargingStation: string | null; session: null; err: any; status: number | string }>} Returns a transaction which
+ * @throws {Error}
+ *
+ */
 async function createChargingStationTransaction(
 	action: string,
 	idTag: string,
@@ -166,6 +196,34 @@ async function createChargingStationTransaction(
 	});
 }
 
+/**
+ * Asynchronously creates a charge action or fetches existing action.
+ *
+ * @param {Transaction | null} tx - The primary transaction object.
+ * @param {Transaction | null} [actionTx] - (Optional) The transaction of an action from which action can be fetched to which the new transaction will be binded.
+ * @param {((props: {
+ *    session: Action | null;
+ *    transactionId: number | null;
+ *    idTag: { parentIdTag: string; expiryDate: Date };
+ *    message: string;
+ *    status: number;
+ * }) => { session: Action; transactionId: number; idTag: { parentIdTag: string; expiryDate: Date }; message: string; status: number } | void) | undefined} [res] - A success callback function.
+ * @param {((props: {
+ *    session: Action | null;
+ *    transactionId: number | null;
+ *    idTag: { parentIdTag: string; expiryDate: Date };
+ *    message: string;
+ *    status: number;
+ * }) => { session: Action; transactionId: number; idTag: { parentIdTag: string; expiryDate: Date }; message: string; status: number } | void) | undefined} [rej] - A rejection callback function.
+ *
+ * @returns {Promise<{
+ *    session: Action | null;
+ *    transactionId: number | null;
+ *    idTag: { parentIdTag: string; expiryDate: Date };
+ *    message: string;
+ *    status: number;
+ * } | void>} A Promise that resolves to an object representing the charge session or void if there's an error.
+ */
 async function createChargeSession(
 	tx: Transaction | null,
 	actionTx?: Transaction | null,
@@ -479,6 +537,17 @@ async function createChargeSession(
 	}
 }
 
+/**
+ * Handles an OCPP request.
+ *
+ * @param {any} ws - The WebSocket object.
+ * @param {Device} station - The device for which request is being handled.
+ * @param {[number, string, string, any]} message - The message being sent to the server or being recieved to server.
+ * @param {boolean} isServerRequest - A boolean indicating whether the request is initiated by the server.
+ * @param {any} wsUI - The WebSocket object for the user interface.
+ * @param {Record<string, Function>} logger - A logger object with which we can log outputs of the action.
+ * @param {Action} [Action] - An optional parameter representing an Action.
+ */
 function requestHandler(
 	ws: any,
 	station: Device,
@@ -502,11 +571,29 @@ function requestHandler(
 	});
 }
 
+/**
+ * Handles a server request message.
+ *
+ * @param {[number, string, string, any]} message - The message being sent to the server or being recieved to server.
+ * @param {Device} station - The device for which request is being handled.
+ * @returns {Promise<void>} A Promise that resolves when the server request message is handled.
+ */
 async function handleServerRequestMessage([messageType, messageId, action, payload]: [number, string, string, any], station: Device) {
 	let modreq = [messageType, `"` + messageId + `"`, `"` + action + `"`, JSON.stringify(payload)];
 	return "[" + modreq.toString() + "]";
 }
 
+/**
+ * Asynchronously validates a confirmation status.
+ *
+ * @param {string} action - OCPP Action
+ * @param {[number, string, string, any]} message - The message being sent to the server or being recieved to server.
+ * @param {Device} station - The device for which request is being handled.
+ * @returns {Promise<[string, Record<string, any>]>} A Promise that resolves to an array containing a string and a Record.
+ *   - The first element of the array is a string representing the validation status.
+ *   - The second element is a Record containing additional information.
+ * @throws {Error} If the validation fails, an Error is thrown.
+ */
 async function ConfStatusValidator(action: string, message: [number, string, string, any], station: Device): Promise<[string, Record<string, any>]> {
 	if (message[3].idTag) {
 		return new Promise((resolve, reject) => {
@@ -531,6 +618,15 @@ async function ConfStatusValidator(action: string, message: [number, string, str
 	}
 }
 
+/**
+ * Asynchronously handles a confirmation message.
+ *
+ * @param {string} action - The action associated with the confirmation message.
+ * @param {[number, string, string, any]} message - The message being sent to the server or being recieved to server
+ * @param {Device} station - The device for which request is being handled.
+ * @returns {Promise<string>} A Promise that resolves to a string representing the response message for confirmtion status.
+ * @throws {Error} If an error occurs during the handling process, an Error is thrown.
+ */
 async function handleConfMessage(action: string, message: [number, string, string, any], station: Device): Promise<string> {
 	let resp: string;
 	let currentTime: Date = new Date();
@@ -624,7 +720,15 @@ async function handleConfMessage(action: string, message: [number, string, strin
 											session: null;
 											err: any;
 											status: number | string;
-										} = await createChargingStationTransaction(action, message[3].idTag, station.id, message[3], expiryDate(), null, freshAction);
+										} = await createChargingStationTransaction(
+											action,
+											message[3].idTag,
+											station.id,
+											message[3],
+											expiryDate(),
+											null,
+											freshAction
+										);
 										//! Use tx.payload to check if it is meter value or not?
 										if (newTransaction) {
 											updateOneAction({
@@ -965,14 +1069,17 @@ async function handleConfMessage(action: string, message: [number, string, strin
 	return resp;
 }
 
-function sendConfirmationRequest(
-	wsOCPPClient: any,
-	message: [number, string, string, any],
-	station: Device,
-	wsUI: any,
-	cbres: Function,
-	cbrej: Function,
-) {
+/**
+ * Handles the Confirmation message and sends a confirmation response using the OCPP client WebSocket.
+ *
+ * @param {any} wsOCPPClient - The OCPP client WebSocket object.
+ * @param {[number, string, string, any]} message - The message being sent to the server or being recieved to server
+ * @param {Device} station - The device for which request is being handled.
+ * @param {any} wsUI - The WebSocket object for the user interface.
+ * @param {Function} cbres - The callback function to be executed on successful confirmation.
+ * @param {Function} cbrej - The callback function to be executed on rejected confirmation.
+ */
+function sendConfirmationRequest(wsOCPPClient: any, message: [number, string, string, any], station: Device, wsUI: any, cbres: Function, cbrej: Function) {
 	try {
 		let [messageType, messageId, action, payload] = message;
 		handleConfMessage(action, message, station).then((resp) => {
@@ -992,6 +1099,26 @@ function sendConfirmationRequest(
 	}
 }
 
+/**
+ * Asynchronously sends a session request using the WebSocket.
+ *
+ * @param {any} ws - The WebSocket object.
+ * @param {[number, string, string, any]} req - The message being sent to the server or being recieved to server
+ * @param {Device} station - The device for which request is being handled.
+ * @param {any} wsUI - The WebSocket object for the user interface.
+ * @param {Function} cbres - The callback function to be executed on successful session request.
+ * @param {Function} cbrej - The callback function to be executed on rejected session request.
+ * @param {{
+*   transaction: Transaction | null;
+*   chargingStation: string | null;
+*   session: null;
+*   err: any;
+*   status: number | string;
+* }} tx - The transaction object.
+* @param {Action} [Action] - An optional parameter representing an Action.
+* @throws {Error} If an error occurs during the asynchronous process.
+* @returns {Promise<void>} A Promise that resolves when the session request is sent.
+*/
 async function sendSessionRequest(
 	ws: any,
 	req: [number, string, string, any],
@@ -1055,7 +1182,8 @@ async function sendSessionRequest(
 				},
 			})
 				.then(async (freshStation: Device | null) => {
-					if (freshStation) { //! handle else properly.
+					if (freshStation) {
+						//! handle else properly.
 						let listener = (raw: any) => {
 							if (ws.isAlive === true) {
 								if (Buffer.isBuffer(raw)) {
@@ -1093,12 +1221,12 @@ async function sendSessionRequest(
 										data: {
 											transactionIds: {
 												push: tx.transaction.id,
-											}
+											},
 										},
 										where: {
 											createdAt: new Date(payload.transactionId),
-										}
-									})
+										},
+									});
 									cbrej({ status: 400, message: err, transaction: tx.transaction });
 								}
 							} else {
@@ -1120,6 +1248,19 @@ async function sendSessionRequest(
 	}
 }
 
+/**
+ * Asynchronously sends a server request using the WebSocket.
+ *
+ * @param {any} ws - The WebSocket object.
+ * @param {[number, string, string, any]} req - The message being sent to the server or being recieved to server
+ * @param {Device} station - The device for which request is being handled.
+ * @param {any} wsUI - The WebSocket object for the user interface.
+ * @param {Function} cbres - The callback function to be executed on successful server request.
+ * @param {Function} cbrej - The callback function to be executed on rejected server request.
+ * @param {Action} [Action] - An optional parameter representing an Action.
+ * @throws {Error} If an error occurs during the asynchronous process.
+ * @returns {Promise<void>} A Promise that resolves when the server request is sent.
+ */
 async function sendServerRequest(ws: any, req: [number, string, string, any], station: Device, wsUI: any, cbres: Function, cbrej: Function, Action?: Action) {
 	try {
 		let [messageType, messageId, action, payload] = req;

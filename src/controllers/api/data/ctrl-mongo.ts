@@ -13,7 +13,7 @@ import {
 	readOneAction,
 	updateManyAction,
 	updateOneAction,
-} from "../../data/services/srvc-action";
+} from "../../../data/services/srvc-action";
 import {
 	CreateOneCommunicationPolicy,
 	DeleteOneCommunicationPolicy,
@@ -29,7 +29,7 @@ import {
 	readOneCommunicationPolicy,
 	updateManyCommunicationPolicy,
 	updateOneCommunicationPolicy,
-} from "../../data/services/srvc-communicationPolicy";
+} from "../../../data/services/srvc-communicationPolicy";
 import {
 	CreateOneDevice,
 	DeleteOneDevice,
@@ -45,7 +45,7 @@ import {
 	readOneDevice,
 	updateManyDevice,
 	updateOneDevice,
-} from "../../data/services/srvc-device";
+} from "../../../data/services/srvc-device";
 import {
 	CreateOneItem,
 	DeleteOneItem,
@@ -61,7 +61,7 @@ import {
 	readOneItem,
 	updateManyItem,
 	updateOneItem,
-} from "../../data/services/srvc-item";
+} from "../../../data/services/srvc-item";
 import {
 	CreateOneItemType,
 	DeleteOneItemType,
@@ -77,7 +77,7 @@ import {
 	readOneItemType,
 	updateManyItemType,
 	updateOneItemType,
-} from "../../data/services/srvc-itemType";
+} from "../../../data/services/srvc-itemType";
 import {
 	CreateOneMessagingPolicy,
 	DeleteOneMessagingPolicy,
@@ -93,7 +93,7 @@ import {
 	readOneMessagingPolicy,
 	updateManyMessagingPolicy,
 	updateOneMessagingPolicy,
-} from "../../data/services/srvc-messagingPolicy";
+} from "../../../data/services/srvc-messagingPolicy";
 import {
 	CreateOneTransaction,
 	DeleteOneTransaction,
@@ -109,7 +109,7 @@ import {
 	readOneTransaction,
 	updateManyTransaction,
 	updateOneTransaction,
-} from "../../data/services/srvc-transaction";
+} from "../../../data/services/srvc-transaction";
 import {
 	addThingToThingGroup,
 	attachThingPrincipal,
@@ -120,16 +120,16 @@ import {
 	listThingGroups,
 	updateThing,
 	updateThingGroup,
-} from "../mqtt/ctr-iot-thing";
-import { createIoTRuleWithHttpAction, createRuleDestination } from "../mqtt/ctr-iot-rule";
-import { mongo, postgres } from "../../data/prisma";
+} from "../../mqtt/ctr-iot-thing";
+import { createIoTRuleWithHttpAction, createRuleDestination } from "../../mqtt/ctr-iot-rule";
+import { mongo, postgres } from "../../../data/prisma";
 
-import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
-import { createOneConnectionPolicy } from "../../data/services/srvc-connectionPolicy";
-import { readOneOrganization } from "../../data/services/srvc-organization";
-import { readOneVendor } from "../../data/services/srvc-vendor";
-import { serverLogger } from "../../middleware/logger/serverLogger";
-import { updateThingShadow } from "../mqtt/ctr-iot-shadow";
+import { attachPolicyToDevice } from "../../mqtt/ctr-iot-policy";
+import { createOneConnectionPolicy } from "../../../data/services/srvc-connectionPolicy";
+import { readOneOrganization } from "../../../data/services/srvc-organization";
+import { readOneVendor } from "../../../data/services/srvc-vendor";
+import { serverLogger } from "../../../middleware/logger/serverLogger";
+import { updateThingShadow } from "../../mqtt/ctr-iot-shadow";
 
 /**
  * Creates an action using the provided data.

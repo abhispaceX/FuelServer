@@ -55,22 +55,17 @@ import {
 	ctrlUpdateManyTransaction,
 	ctrlUpdateMessagingPolicy,
 	ctrlUpdateTransaction,
-} from "../../../controllers/api/ctrl-mongo";
+} from "../../../controllers/api/data/ctrl-mongo";
 import express, { NextFunction, Request, Response } from "express";
 
-import { $Enums } from "../../../data/prisma/generated/mongoClient";
 import { cacheMiddleware } from "../../../middleware/caching/mw-cache";
-import { createOneAction } from "../../../data/services";
-import {
-	handleActionRouting,
-} from "../../../controllers/api/ctrl-action";
 import { serverLogger } from "../../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
 router.post("/action/create", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await createOneAction(req.body);
+		let action = await ctrlCreateAction(req.body);
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });

@@ -2,7 +2,8 @@ import { mongo, postgres } from "../../data/prisma";
 
 import Handlebars from "handlebars";
 import { Request } from "express";
-import { promises as fs } from "fs"; // Use promises interface
+import * as fs from 'fs'; // Use promises interface
+var archiver = require('archiver');
 
 const caCertificate = 
 `-----BEGIN CERTIFICATE-----
@@ -44,134 +45,218 @@ Handlebars.registerHelper('raw', function(value: string) {
  */
 export const generateInoFile = async (req: Request) => {
 	try {
-		const template = `#include <WiFiClientSecure.h>
-        #include <PubSubClient.h>
-        #include <ArduinoJson.h>
-        #include <ArduinoOTA.h>
-        #include <pgmspace.h>
-        #include <vector>
-        #include "WiFi.h"
-        #include "HardwareSerial.h"
+        
+        const mainTemplate = `#include "secrets.h"
+#include <WiFiClientSecure.h>
+#include <PubSubClient.h>
+#include <ArduinoJson.h>
+#include "WiFi.h"
 
-        #define thingId  "{{THING_ID}}"
-        
-        const char* ssid = "{{WIFI_SSID}}";
-        const char* password = "{{WIFI_PASSWORD}}";
-        const char* mqtt_server = "{{AWS_ENDPOINT}}";
-        const char* thingGroup = "{{THING_ITEM_GROUP_NAME}}";
-        const char* projectGroup = "{{THING_PROJECT_GROUP_NAME}}";
-        const char* thingType = "{{THING_ITEMTYPE_GROUP_NAME}}";
-        const int assetLength = {{ASSET_COUNT}};
-        const char* assets[assetLength] = {{ OPEN_CURLY_BRACE }}{{#each ASSET_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
-        const int   pins[assetLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}{{this}}{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
-        const String thingGroupTopic = "mqtt/group/" + String(thingGroup);
-        const String thingTypeTopic = "mqtt/group/" + String(thingType);
-        const String thingProjectTopic = "mqtt/group/" + String(projectGroup);
-        const String thingNameTopic = "mqtt/device/" + String(thingId);
-        std::vector<std::string> subscribeTopics;
-        
-        // Root CA, Client Certificate, and Client Private Key
-        const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};
-        const char* clientCertificate = {{raw RKEY}}{{raw THING_CERTIFICATE_PEM}}{{raw KEY}};
-        const char* clientPrivateKey = {{raw RKEY}}{{raw THING_PRIVATE_KEY}}{{raw KEY}};
+void action(boolean status, int index) {
+    Serial.print("status: ");
+    Serial.println(status); 
+    if (status) {
+    digitalWrite(pins[index], HIGH);
+    Serial.println("Lamp is ON");
+    } else {
+    digitalWrite(pins[index], LOW);
+    Serial.println("Lamp is OFF");
+    }
+
+}
+
+void messageHandler(char* topic, byte* payload, unsigned int length) {
+    Serial.println("incoming: ");
+    Serial.println(topic);
+    auto subscribedTopic = std::find(subscribeTopics.begin(), subscribeTopics.end(), topic);
+
+    if (subscribedTopic != subscribeTopics.end()) {
+
+        StaticJsonDocument<200> doc;
+        deserializeJson(doc, payload);
+
+        String actionId = doc["actionId"];
+        String actionType = doc["actionType"];
+
+        if(doc["payload"]["assetId"]){
+            for(int index=0; index<assetLength; index++){
+                String assetId = doc["payload"]["assetId"];
+                if(assetId && strstr(assetId.c_str(), assets[index])){
+                    if(doc["payload"]["execution"]["on"]==true || doc["payload"]["execution"]["on"]==false){
+                        String key = "on";
+                        bool executionOn = doc["payload"]["execution"]["on"];
+                        action(executionOn, index);
+                        updateShadow(actionId, actionType, assetId, key, executionOn);
+                    }
+                }
+            }
+        }
+
+        else {
+            if (doc["payload"]["execution"]["on"].is<bool>()) {
+                String key = "on";
+                bool executionOn = doc["payload"]["execution"]["on"];
+                JsonObject state = doc.to<JsonObject>(); // Convert doc to JsonObject
+                for (int index = 0; index < assetLength; index++) {
+                    action(executionOn, index);
+                    String assetId = assets[index];
+                    updateShadow(actionId, actionType, assetId, key, executionOn);
+                }
+            }
+        }
+    } else {
+    Serial.println("Topic doesnot Subscribed");
+    }
+    Serial.println();
+}
+
+
+void setup() {
+    initialize();
+    client.setCallback(messageHandler);
+}
+
+
+void loop() {
+    client.loop();
+    delay(1000);
+}`
+
+		const configTemplate = `#include <WiFiClientSecure.h>
+#include <PubSubClient.h>
+#include <ArduinoJson.h>
+#include <ArduinoOTA.h>
+#include <pgmspace.h>
+#include <vector>
+#include "WiFi.h"
+#include "HardwareSerial.h"
+
+#define thingId  "{{THING_ID}}"
+
+const char* ssid = "{{WIFI_SSID}}";
+const char* password = "{{WIFI_PASSWORD}}";
+const char* mqtt_server = "{{AWS_ENDPOINT}}";
+const char* thingGroup = "{{THING_ITEM_GROUP_NAME}}";
+const char* projectGroup = "{{THING_PROJECT_GROUP_NAME}}";
+const char* thingType = "{{THING_ITEMTYPE_GROUP_NAME}}";
+const int assetLength = {{ASSET_COUNT}};
+const char* assets[assetLength] = {{ OPEN_CURLY_BRACE }}{{#each ASSET_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
+const int   pins[assetLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}{{this}}{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
+const String thingGroupTopic = "mqtt/group/" + String(thingGroup);
+const String thingTypeTopic = "mqtt/group/" + String(thingType);
+const String thingProjectTopic = "mqtt/group/" + String(projectGroup);
+const String thingNameTopic = "mqtt/device/" + String(thingId);
+std::vector<std::string> subscribeTopics;
+
+// Root CA, Client Certificate, and Client Private Key
+const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};
+const char* clientCertificate = {{raw RKEY}}{{raw THING_CERTIFICATE_PEM}}{{raw KEY}};
+const char* clientPrivateKey = {{raw RKEY}}{{raw THING_PRIVATE_KEY}}{{raw KEY}};
+
+
+WiFiClientSecure net;
+PubSubClient client(net);
+
+void initialize() {
+  //need to mention in form/db
+  Serial.begin(115200);
+
+  for(int i=0; i<assetLength; i++){
+    pinMode(pins[i], OUTPUT);
+  }
+
+  
+  delay(10);
+  WiFi.mode(WIFI_STA);
+  // Connect to Wi-Fi
+  WiFi.begin(ssid, password);
+  Serial.println("Connecting to Wi-Fi");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  net.setCACert(rootCACertificate);
+  net.setCertificate(clientCertificate);
+  net.setPrivateKey(clientPrivateKey);
+  client.setServer(mqtt_server, 8883); // AWS IoT Core MQTT broker port is 8883
+
+  // Loop until we're reconnected
+  Serial.println("Connecting to AWS IOT");
+  while (!client.connect(thingId)) {
+    Serial.print(".");
+    delay(100);
+  }
+  if (!client.connected()) {
+    Serial.println("AWS IoT Timeout!");
+    return;
+  }
+
+  client.subscribe(thingGroupTopic.c_str());
+  subscribeTopics.push_back(thingGroupTopic.c_str());
+  client.subscribe(thingTypeTopic.c_str());
+  subscribeTopics.push_back(thingTypeTopic.c_str());
+  client.subscribe(thingProjectTopic.c_str());
+  subscribeTopics.push_back(thingProjectTopic.c_str());
+  client.subscribe(thingNameTopic.c_str());
+  subscribeTopics.push_back(thingNameTopic.c_str());
+
+  for(int i=0; i<assetLength; i++){
+    const String assetNameTopic = "mqtt/device/" + String(thingId) + "/" + String(assets[i]);
+    client.subscribe(assetNameTopic.c_str());
+    subscribeTopics.push_back(assetNameTopic.c_str());
+  }
+
+  Serial.println("AWS IoT Connected!");
+
+}
+
+void updateShadow(String actionId, String actionType, String assetId, String key, bool executionOn) {
+    // Construct shadow update payload
+    DynamicJsonDocument doc(128);
+    doc["state"]["reported"]["actionId"] = actionId;
+    doc["state"]["reported"]["actionType"] = actionType;
+    doc["state"]["reported"]["payload"]["assetId"] = assetId;
+    doc["state"]["reported"]["payload"]["execution"][key] = executionOn;
+  
+    String payload;
+    serializeJson(doc, payload);
     
-        
-        WiFiClientSecure net;
-        PubSubClient client(net);
-        
-        void setup_wifi() {
-            delay(10);
-            WiFi.mode(WIFI_STA);
-            // Connect to Wi-Fi
-            WiFi.begin(ssid, password);
-            Serial.println("Connecting to Wi-Fi");
-            while (WiFi.status() != WL_CONNECTED) {
-                delay(500);
-                Serial.print(".");
-            }
-        }
-        
-        void reconnect() {
-            // Loop until we're reconnected
-            Serial.println("Connecting to AWS IOT");
-            while (!client.connect(thingId)) {
-                Serial.print(".");
-                delay(100);
-            }
-            if (!client.connected()) {
-                Serial.println("AWS IoT Timeout!");
-                return;
-            }
-        }
-        
-        void subscribeToTopics() {
-            
-            client.subscribe(thingGroupTopic.c_str());
-            subscribeTopics.push_back(thingGroupTopic.c_str());
-            client.subscribe(thingTypeTopic.c_str());
-            subscribeTopics.push_back(thingTypeTopic.c_str());
-            client.subscribe(thingProjectTopic.c_str());
-            subscribeTopics.push_back(thingProjectTopic.c_str());
-            client.subscribe(thingNameTopic.c_str());
-            subscribeTopics.push_back(thingNameTopic.c_str());
+    // Publish to shadow update topic
+    String updateTopic = "$aws/things/" + String(thingId) + "/shadow/update";
+    client.publish(updateTopic.c_str(), payload.c_str());
+    Serial.println(payload.c_str());
+    Serial.println("Shadow Updated");
+  }
 
-            for(int i=0; i<assetLength; i++){
-                const String assetNameTopic = "mqtt/device/" + String(thingId) + "/" + String(assets[i]);
-                client.subscribe(assetNameTopic.c_str());
-                subscribeTopics.push_back(assetNameTopic.c_str());
-            }
+void otaSetup() {
+  ArduinoOTA.setHostname(thingId);
+  ArduinoOTA.onStart([]() {
+    Serial.println("OTA Start");
+  });
+  ArduinoOTA.onEnd([]() {
+    Serial.println("OTA End");
+  });
+  ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
+    Serial.printf("OTA Progress: %u%%", (progress / (total / 100)));
+  });
+  ArduinoOTA.onError([](ota_error_t error) {
+    Serial.printf("OTA Error[%u]: ", error);
+    if (error == OTA_AUTH_ERROR) Serial.println("Auth Failed");
+    else if (error == OTA_BEGIN_ERROR) Serial.println("Begin Failed");
+    else if (error == OTA_CONNECT_ERROR) Serial.println("Connect Failed");
+    else if (error == OTA_RECEIVE_ERROR) Serial.println("Receive Failed");
+    else if (error == OTA_END_ERROR) Serial.println("End Failed");
+  });
+  ArduinoOTA.begin();
+}
 
-            Serial.println("AWS IoT Connected!");
-        }
-        
-        void updateShadow(JsonObject& state) {
-            // Construct shadow update payload
-            DynamicJsonDocument doc(128);
-            doc["state"]["reported"] = state;
-            
-            String payload;
-            serializeJson(doc, payload);
-            
-            // Publish to shadow update topic
-            String updateTopic = "$aws/things/" + String(thingId) + "/shadow/update";
-            client.publish(updateTopic.c_str(), payload.c_str());
-            Serial.print("Shadow Updated");
-        }
-
-        void otaSetup() {
-            ArduinoOTA.setHostname(thingId);
-            ArduinoOTA.onStart([]() {
-                Serial.println("OTA Start");
-              });
-            ArduinoOTA.onEnd([]() {
-                Serial.println("\nOTA End");
-              });
-            ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
-                Serial.printf("OTA Progress: %u%%\r", (progress / (total / 100)));
-              });
-            ArduinoOTA.onError([](ota_error_t error) {
-                Serial.printf("OTA Error[%u]: ", error);
-                if (error == OTA_AUTH_ERROR) Serial.println("Auth Failed");
-                else if (error == OTA_BEGIN_ERROR) Serial.println("Begin Failed");
-                else if (error == OTA_CONNECT_ERROR) Serial.println("Connect Failed");
-                else if (error == OTA_RECEIVE_ERROR) Serial.println("Receive Failed");
-                else if (error == OTA_END_ERROR) Serial.println("End Failed");
-              });
-            ArduinoOTA.begin();
-        }
-
-        void otaConnectionHandler() {
-            ArduinoOTA.handle();
-        }
-        
-        void setup_certificate() {
-            net.setCACert(rootCACertificate);
-            net.setCertificate(clientCertificate);
-            net.setPrivateKey(clientPrivateKey);
-            client.setServer(mqtt_server, 8883); // AWS IoT Core MQTT broker port is 8883
-        }`;
-		let generatedCode;
-		const compiledTemplate = Handlebars.compile(template);
+void otaConnectionHandler() {
+  ArduinoOTA.handle();
+}`;
+		let generatedConfigCode, generatedMainCode;
+		const configCompiledTemplate = Handlebars.compile(configTemplate);
+        const mainCompiledTemplate = Handlebars.compile(mainTemplate);
 
 		if (req.body.deviceId) {
 			let device = await mongo.device.findUnique({
@@ -226,7 +311,7 @@ export const generateInoFile = async (req: Request) => {
                 throw new Error("Item doesn't have Item type for item: " + device?.Item?.id)
             }
 
-            generatedCode = compiledTemplate({
+            generatedConfigCode = configCompiledTemplate({
 				THING_PRIVATE_KEY: device?.ConnectionPolicy?.Certificate?.privateKey,
                 THING_PUBLIC_KEY: device?.ConnectionPolicy?.Certificate?.publicKey,
 				THING_CLIENT_CERT: device?.ConnectionPolicy?.Certificate?.certificateId,
@@ -252,8 +337,10 @@ export const generateInoFile = async (req: Request) => {
                 RKEY: 'R"KEY(',
                 KEY: ')KEY"'
 			});
+
+            generatedMainCode = mainCompiledTemplate({})
 		} else {
-			generatedCode = compiledTemplate({
+			generatedConfigCode = configCompiledTemplate({
 				THING_PRIVATE_KEY: req.body.privateKey,
 				THING_CERTIFICATE_PEM: req.body.certification,
 				THING_ROOT_CA_CERT: req.body.caCertificate,
@@ -264,10 +351,33 @@ export const generateInoFile = async (req: Request) => {
 				THING_TYPE_NAME: req.body.thingTypeName,
 				THING_ID: req.body.thingId,
 			});
+            generatedMainCode = mainCompiledTemplate({})
 		}
-		const fileName = "./generatedCode.ino";
-		await fs.writeFile(fileName, generatedCode);
-		return fileName;
+        await fs.promises.mkdir("./firmwareCode", { recursive: true });
+		const configFileName = "./firmwareCode/config.h";
+        const mainFileName = "./firmwareCode/main.ino";
+		await fs.promises.writeFile(configFileName, generatedConfigCode);
+        await fs.promises.writeFile(mainFileName, generatedMainCode);
+
+        // Create a zip archive
+        const archive = archiver('zip');
+
+        const output = fs.createWriteStream(`./firmwareFiles.zip`);
+
+        archive.pipe(output);
+
+        // Add files to the zip archive
+        archive.file(configFileName, { name: 'config.h' });
+        archive.file(mainFileName, { name: 'main.ino' });
+
+        // Finalize the archive and close the output stream
+        await archive.finalize();
+        output.end();
+
+        console.log('Files saved and zip created successfully.');
+
+
+		return {"configFileName": configFileName, "mainFileName": mainFileName};
 	} catch (error) {
 		console.error("An error occurred:", error);
 		throw error;

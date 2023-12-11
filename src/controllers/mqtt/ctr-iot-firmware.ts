@@ -78,32 +78,44 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
         String actionId = doc["actionId"];
         String actionType = doc["actionType"];
 
-        if(doc["payload"]["assetId"]){
-            for(int index=0; index<assetLength; index++){
-                String assetId = doc["payload"]["assetId"];
-                if(assetId && strstr(assetId.c_str(), assets[index])){
-                    if(doc["payload"]["execution"]["on"]==true || doc["payload"]["execution"]["on"]==false){
-                        String key = "on";
-                        bool executionOn = doc["payload"]["execution"]["on"];
-                        action(executionOn, index);
-                        updateShadow(actionId, actionType, assetId, key, executionOn);
-                    }
-                }
-            }
-        }
-
-        else {
-            if (doc["payload"]["execution"]["on"].is<bool>()) {
-                String key = "on";
-                bool executionOn = doc["payload"]["execution"]["on"];
-                JsonObject state = doc.to<JsonObject>(); // Convert doc to JsonObject
-                for (int index = 0; index < assetLength; index++) {
+        for(int index=0; index<assetLength; index++){
+            //payload = {
+            //   assetId: "String",
+            //   execution: {
+            //     parameterName: value,
+            //   }
+            // }
+            if(doc.containsKey("payload") && doc["payload"].containsKey("assetId")){
+              String assetId = doc["payload"]["assetId"];
+              if(assetId && strstr(assetId.c_str(), assets[index]) && doc["payload"].containsKey("execution")){
+                //for parameter name "on" we execute below condition, if parameter name is different we write seperate condition for it.
+                  if(doc["payload"]["execution"].containsKey("on") && doc["payload"]["execution"]["on"].is<bool>()){
+                    String key = "on";
+                    bool executionOn = doc["payload"]["execution"]["on"].as<bool>();
                     action(executionOn, index);
-                    String assetId = assets[index];
                     updateShadow(actionId, actionType, assetId, key, executionOn);
+                  }
                 }
+              }
             }
-        }
+            //payload = {
+            //   execution: {
+            //     parameterName: value,
+            //   }
+            // }
+            else {
+              if(doc["payload"].containsKey("execution")){
+                //for parameter name "on" we execute below condition, if parameter name is different we write seperate condition for it.
+                if(doc["payload"]["execution"].containsKey("on") && doc["payload"]["execution"]["on"].is<bool>()){
+                  String assetId = assets[index];
+                  String key = "on";
+                  bool executionOn = doc["payload"]["execution"]["on"].as<bool>();
+                  action(executionOn, index);
+                  updateShadow(actionId, actionType, assetId, key, executionOn);
+                }
+              }
+            }
+          }
     } else {
     Serial.println("Topic doesnot Subscribed");
     }

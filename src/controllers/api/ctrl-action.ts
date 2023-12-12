@@ -1,7 +1,7 @@
 import * as ocppController from "../../controllers/ocpp/messageHandler";
 import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
 
-import { $Enums, Action, Asset, ConnectionPolicy, Device, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
+import { $Enums, Action, Asset, ConnectionPolicy, Device, MessagingPolicy, Parameter, MessagingParameter } from "../../data/prisma/generated/mongoClient";
 import { NextFunction, Request, Response } from "express";
 import { listThingGroups, listThingsInThingGroup } from "../mqtt/ctr-iot-thing";
 
@@ -27,7 +27,7 @@ import { mongo } from "../../data/prisma";
 export async function isValidMessage(
 	device: Device,
 	message: { topicName: string; payload: Record<string, any> }
-): Promise<{ messagingPolicy: MessagingPolicy & { Parameters?: Parameter[] }; payload: Record<string, any>; parameters: Parameter[] }> {
+): Promise<{ messagingPolicy: MessagingPolicy & { Parameters?: Parameter[] }; payload: Record<string, any>; messagingParameters: MessagingParameter[] }> {
 	try {
 		let freshDevice = await mongo.device.findUnique({
 			where: {
@@ -56,47 +56,51 @@ export async function isValidMessage(
 				topic: message.topicName,
 			},
 			include: {
-				Parameters: true,
+				MessagingParameters: {
+					include: {
+						Parameter: true,
+					}
+				},
 			},
 		});
 		if (messagingPolicy) {
-			let parameters = messagingPolicy?.Parameters;
-			for (let parameter of parameters || []) {
+			let messagingParameters = messagingPolicy?.MessagingParameters;
+			for (let messagingParameter of messagingParameters || []) {
 				if (
 					!(
-						(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
-						(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
-						(parameter.type === "FLOAT" &&
-							typeof message.payload[parameter.name] === "number" &&
-							message.payload[parameter.name] % 1 !== 0) ||
-						(parameter.type === "INTEGER" &&
-							typeof message.payload[parameter.name] !== "number" &&
-							message.payload[parameter.name] % 1 === 0) ||
-						(parameter.type === "JSON" && typeof message.payload[parameter.name] !== "object") ||
-						(parameter.type === "ENUM" && (parameter.value as Record<string, any>).values.includes(message.payload[parameter.name])) ||
-						(parameter.type === "FLOAT_RANGE" &&
-							typeof message.payload[parameter.name] === "number" &&
-							message.payload[parameter.name] % 1 !== 0 &&
-							(parameter.value as Record<string, any>).minimumValue <= message.payload[parameter.name] &&
-							(parameter.value as Record<string, any>).maximumValue >= message.payload[parameter.name]) ||
-						(parameter.type === "INTEGER_RANGE" &&
-							typeof message.payload[parameter.name] === "number" &&
-							message.payload[parameter.name] % 1 !== 0 &&
-							(parameter.value as Record<string, any>).minimumValue <= message.payload[parameter.name] &&
-							(parameter.value as Record<string, any>).maximumValue >= message.payload[parameter.name]) ||
-						(parameter.type === "STRING_ARRAY" &&
-							Array.isArray(message.payload[parameter.name]) &&
-							message.payload[parameter.name].every((e: any): e is string => typeof e === "string"))
+						(messagingParameter.Parameter.type === "STRING" && typeof message.payload[messagingParameter.Parameter.name] === "string") ||
+						(messagingParameter.Parameter.type === "BOOLEAN" && typeof message.payload[messagingParameter.Parameter.name] === "boolean") ||
+						(messagingParameter.Parameter.type === "FLOAT" &&
+							typeof message.payload[messagingParameter.Parameter.name] === "number" &&
+							message.payload[messagingParameter.Parameter.name] % 1 !== 0) ||
+						(messagingParameter.Parameter.type === "INTEGER" &&
+							typeof message.payload[messagingParameter.Parameter.name] !== "number" &&
+							message.payload[messagingParameter.Parameter.name] % 1 === 0) ||
+						(messagingParameter.Parameter.type === "JSON" && typeof message.payload[messagingParameter.Parameter.name] !== "object") ||
+						(messagingParameter.Parameter.type === "ENUM" && (messagingParameter.Parameter.value as Record<string, any>).values.includes(message.payload[messagingParameter.Parameter.name])) ||
+						(messagingParameter.Parameter.type === "FLOAT_RANGE" &&
+							typeof message.payload[messagingParameter.Parameter.name] === "number" &&
+							message.payload[messagingParameter.Parameter.name] % 1 !== 0 &&
+							(messagingParameter.Parameter.value as Record<string, any>).minimumValue <= message.payload[messagingParameter.Parameter.name] &&
+							(messagingParameter.Parameter.value as Record<string, any>).maximumValue >= message.payload[messagingParameter.Parameter.name]) ||
+						(messagingParameter.Parameter.type === "INTEGER_RANGE" &&
+							typeof message.payload[messagingParameter.Parameter.name] === "number" &&
+							message.payload[messagingParameter.Parameter.name] % 1 !== 0 &&
+							(messagingParameter.Parameter.value as Record<string, any>).minimumValue <= message.payload[messagingParameter.Parameter.name] &&
+							(messagingParameter.Parameter.value as Record<string, any>).maximumValue >= message.payload[messagingParameter.Parameter.name]) ||
+						(messagingParameter.Parameter.type === "STRING_ARRAY" &&
+							Array.isArray(message.payload[messagingParameter.Parameter.name]) &&
+							message.payload[messagingParameter.Parameter.name].every((e: any): e is string => typeof e === "string"))
 					)
 				) {
 					throw new Error(
-						`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${
-							parameter.type
-						}.\nParameter Value: ${JSON.stringify(parameter.value, null, 2)}.`
+						`Invalid Parameter Value sent! Parameter Name:${messagingParameter.Parameter.name}. Expected parameter rules:\nParameter Type: ${
+							messagingParameter.Parameter.type
+						}.\nParameter Value: ${JSON.stringify(messagingParameter.Parameter.value, null, 2)}.`
 					);
 				}
 			}
-			return { messagingPolicy: messagingPolicy, payload: message.payload, parameters: parameters };
+			return { messagingPolicy: messagingPolicy, payload: message.payload, messagingParameters: messagingParameters };
 		} else {
 			throw new Error(
 				`No messaging policy was found for Topic Name: ${message.topicName} and Device: ${device.id}. Check either your topic name or your device connection policy's communicationPolicy.`
@@ -288,7 +292,7 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 				let isPayloadValid: {
 					messagingPolicy: MessagingPolicy & { Parameters?: Parameter[] };
 					payload: Record<string, any>;
-					parameters: Parameter[];
+					messagingParameters: MessagingParameter[];
 				};
 				let groupDevices: (Device & { Assets?: Asset[] } & { ConnectionPolicy?: ConnectionPolicy | null } & {
 					messagingPolicyId?: string;
@@ -322,7 +326,7 @@ export async function handleActionRouting(req: Request, res: Response, next: Nex
 					let isPayloadValid: {
 						messagingPolicy: MessagingPolicy & { Parameters?: Parameter[] };
 						payload: Record<string, any>;
-						parameters: Parameter[];
+						messagingParameters: MessagingParameter[];
 					};
 					if (communicationType === "MQTT" && req.body.topic !== "RemoteStopTransaction") {
 						let payload: { assetId?: string; execution: Record<string, any> } = { execution: {} };

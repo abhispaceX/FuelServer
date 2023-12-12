@@ -46,39 +46,28 @@ Handlebars.registerHelper('raw', function(value: string) {
 export const generateInoFile = async (req: Request) => {
 	try {
         
-        const mainTemplate = `#include "secrets.h"
+        const mainTemplate = `#include "config.h"
+        #include "utils.h"
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include "WiFi.h"
 
-void action(boolean status, int index) {
-    Serial.print("status: ");
-    Serial.println(status); 
-    if (status) {
-    digitalWrite(pins[index], HIGH);
-    Serial.println("Lamp is ON");
-    } else {
-    digitalWrite(pins[index], LOW);
-    Serial.println("Lamp is OFF");
-    }
-
-}
+{{{ FUNCTIONS }}}
 
 void messageHandler(char* topic, byte* payload, unsigned int length) {
     Serial.println("incoming: ");
     Serial.println(topic);
+    String payloadString(reinterpret_cast<char*>(payload), length);
     auto subscribedTopic = std::find(subscribeTopics.begin(), subscribeTopics.end(), topic);
 
+    StaticJsonDocument<256> doc;
     if (subscribedTopic != subscribeTopics.end()) {
 
-        StaticJsonDocument<200> doc;
-        deserializeJson(doc, payload);
-
-        String actionId = doc["actionId"];
-        String actionType = doc["actionType"];
-
         for(int index=0; index<assetLength; index++){
+            doc.clear();
+            deserializeJson(doc, payload);
+
             //payload = {
             //   assetId: "String",
             //   execution: {
@@ -86,17 +75,11 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             //   }
             // }
             if(doc.containsKey("payload") && doc["payload"].containsKey("assetId")){
-              String assetId = doc["payload"]["assetId"];
-              if(assetId && strstr(assetId.c_str(), assets[index]) && doc["payload"].containsKey("execution")){
-                //for parameter name "on" we execute below condition, if parameter name is different we write seperate condition for it.
-                  if(doc["payload"]["execution"].containsKey("on") && doc["payload"]["execution"]["on"].is<bool>()){
-                    String key = "on";
-                    bool executionOn = doc["payload"]["execution"]["on"].as<bool>();
-                    action(executionOn, index);
-                    updateShadow(actionId, actionType, assetId, key, executionOn);
-                  }
+                String assetId = doc["payload"]["assetId"];
+                if(assetId && strstr(assetId.c_str(), assets[index]) && doc["payload"].containsKey("execution")){
+                    //for parameter name "on" we execute below condition, if parameter name is different we write seperate condition for it.
+                    {{{ CONDITION }}}
                 }
-              }
             }
             //payload = {
             //   execution: {
@@ -104,18 +87,14 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             //   }
             // }
             else {
-              if(doc["payload"].containsKey("execution")){
-                //for parameter name "on" we execute below condition, if parameter name is different we write seperate condition for it.
-                if(doc["payload"]["execution"].containsKey("on") && doc["payload"]["execution"]["on"].is<bool>()){
-                  String assetId = assets[index];
-                  String key = "on";
-                  bool executionOn = doc["payload"]["execution"]["on"].as<bool>();
-                  action(executionOn, index);
-                  updateShadow(actionId, actionType, assetId, key, executionOn);
+                if(doc["payload"].containsKey("execution")){
+                    String assetId = assets[index];
+                    //for parameter name "on" we execute below condition, if parameter name is different we write seperate condition for it.
+                    {{{ CONDITION }}}
                 }
-              }
             }
-          }
+        }
+        doc.clear();
     } else {
     Serial.println("Topic doesnot Subscribed");
     }
@@ -134,13 +113,8 @@ void loop() {
     delay(1000);
 }`
 
-		const configTemplate = `#include <WiFiClientSecure.h>
-#include <PubSubClient.h>
-#include <ArduinoJson.h>
-#include <ArduinoOTA.h>
-#include <pgmspace.h>
+		const configTemplate = `#include <pgmspace.h>
 #include <vector>
-#include "WiFi.h"
 #include "HardwareSerial.h"
 
 #define thingId  "{{THING_ID}}"
@@ -164,7 +138,17 @@ std::vector<std::string> subscribeTopics;
 const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};
 const char* clientCertificate = {{raw RKEY}}{{raw THING_CERTIFICATE_PEM}}{{raw KEY}};
 const char* clientPrivateKey = {{raw RKEY}}{{raw THING_PRIVATE_KEY}}{{raw KEY}};
-
+`;
+const utilsTemplate = `
+#include <WiFiClientSecure.h>
+#include <PubSubClient.h>
+#include <ArduinoJson.h>
+#include <ArduinoOTA.h>
+#include <pgmspace.h>
+#include <vector>
+#include "WiFi.h"
+#include "HardwareSerial.h"
+#include "config.h"
 
 WiFiClientSecure net;
 PubSubClient client(net);
@@ -223,13 +207,11 @@ void initialize() {
 
 }
 
-void updateShadow(String actionId, String actionType, String assetId, String key, bool executionOn) {
+void updateShadow(JsonObject& state, String assetId) {
     // Construct shadow update payload
-    DynamicJsonDocument doc(128);
-    doc["state"]["reported"]["actionId"] = actionId;
-    doc["state"]["reported"]["actionType"] = actionType;
+    StaticJsonDocument<256> doc;
+    doc["state"]["reported"] = state;
     doc["state"]["reported"]["payload"]["assetId"] = assetId;
-    doc["state"]["reported"]["payload"]["execution"][key] = executionOn;
   
     String payload;
     serializeJson(doc, payload);
@@ -265,10 +247,115 @@ void otaSetup() {
 
 void otaConnectionHandler() {
   ArduinoOTA.handle();
-}`;
-		let generatedConfigCode, generatedMainCode;
+}`
+
+function onDigitalFunction(name: string, pin: string){
+    return `\nvoid ${name}(bool status){
+        if (status) {
+            digitalWrite(${pin}, HIGH);
+            Serial.println("Lamp is ON");
+            } else {
+            digitalWrite(${pin}, LOW);
+            Serial.println("Lamp is OFF");
+        }
+    }\n`
+}
+
+function brightnessDigitalFunction(name: string, pin: string[]){
+    return `\nvoid ${name}(bool status){
+        if (status) {
+            digitalWrite(${pin[1]}, HIGH);
+            digitalWrite(${pin[0]}, LOW);
+            Serial.println("Volume High");
+            } else {
+            digitalWrite(${pin[0]}, HIGH);
+            digitalWrite(${pin[1]}, LOW);
+            Serial.println("Volume Low");
+        }
+    }\n`
+}
+
+function colorDigitalFunction(name: string, pin: string[]){
+    return `\nvoid ${name}(JsonObject& status){
+        if(status["red"]){
+            digitalWrite(${pin[0]}, HIGH);
+        }
+        else {
+            digitalWrite(${pin[0]}, LOW);
+        }
+        if(status["green"]){
+            digitalWrite(${pin[1]}, HIGH);
+        }
+        else {
+            digitalWrite(${pin[1]}, LOW);
+        }
+        if(status["blue"]){
+            digitalWrite(${pin[2]}, HIGH);
+        }
+        else {
+            digitalWrite(${pin[2]}, LOW);
+        }
+    }\n`
+}
+
+function speedDigitalFunction(name: string, pin: string[]){
+    return `\nvoid ${name}(int status){
+        if(status==0){
+            digitalWrite(${pin[0]}, HIGH);
+            digitalWrite(${pin[1]}, LOW);
+            digitalWrite(${pin[2]}, LOW);
+            digitalWrite(${pin[3]}, LOW);
+        }
+        if(status==1){
+            digitalWrite(${pin[1]}, HIGH);
+            digitalWrite(${pin[0]}, LOW);
+            digitalWrite(${pin[2]}, LOW);
+            digitalWrite(${pin[3]}, LOW);
+        }
+        if(status==2){
+            digitalWrite(${pin[2]}, HIGH);
+            digitalWrite(${pin[1]}, LOW);
+            digitalWrite(${pin[0]}, LOW);
+            digitalWrite(${pin[3]}, LOW);
+        }
+        if(status==3){
+            digitalWrite(${pin[3]}, HIGH);
+            digitalWrite(${pin[1]}, LOW);
+            digitalWrite(${pin[2]}, LOW);
+            digitalWrite(${pin[0]}, LOW);
+        }
+    }\n`
+}
+
+function brightnessAnalogFunction(name: string, pin: string){
+    return `\nvoid ${name}(int status){
+        analogWrite(${pin}, status);
+    }\n`
+}
+
+function colorAnalogFunction(name: string, pin: string[]){
+    return `\nvoid ${name}(JsonObject& status){
+        if(status["red"]>=0 && status["red"]<=255){
+            analogWrite(${pin[0]}, status["red"]);
+        }
+        if(status["green"]>=0 && status["green"]<=255){
+            digitalWrite(${pin[1]}, status["green"]);
+        }
+        if(status["blue"]>=0 && status["blue"]<=255){
+            digitalWrite(${pin[2]}, status["blue"]);
+        }
+    }\n`
+}
+function speedAnalogFunction(name: string, pin: string){
+    return `\nvoid ${name}(int status){
+        analogWrite(${pin}, status);
+    }\n`
+}
+
+		let generatedConfigCode, generatedMainCode, generateUtilsCode;
 		const configCompiledTemplate = Handlebars.compile(configTemplate);
         const mainCompiledTemplate = Handlebars.compile(mainTemplate);
+        const utilsCompiledTemplate = Handlebars.compile(utilsTemplate);
 
 		if (req.body.deviceId) {
 			let device = await mongo.device.findUnique({
@@ -280,21 +367,110 @@ void otaConnectionHandler() {
                         include: {
                             Certificate: true,
                         }
-            },
-                    Item: {
-                include:{
-                    ItemType: true,
-                    ItemConfiguration: {
-                        select: {
-                            assetCount: true,
-                            AssetConfigurations: true
-                        }
                     },
-}
+                    Item: {
+                        include:{
+                            ItemType: true,
+                            ItemConfiguration: {
+                                select: {
+                                    assetCount: true,
+                                    AssetConfigurations: true
+                                }
+                            }
+                        }
                     },
                     Assets: true,
                 }
             })
+
+            let messagingPolicy = await mongo.messagingPolicy.findFirst({
+                where: {
+                    OR: [
+                        {
+                            bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
+                        },
+                        {
+                            customMessageId: device?.ConnectionPolicy?.communicationPolicyId,
+                        },
+                        {
+                            statusValidateMessageId: device?.ConnectionPolicy?.communicationPolicyId,
+                        },
+                        {
+                            bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
+                        },
+                    ],
+                    topic: "mqtt/device/{deviceId}",
+                },
+                include: {
+                    MessagingParameters: {
+                        include: {
+                            Parameter: true,
+                        }
+                    },
+                },
+            });
+
+            let condition = ``
+            let functions = ``
+
+            for(let messagingParameter of messagingPolicy?.MessagingParameters||[]){
+                let parameterType = ""
+                if(messagingParameter.Parameter.type=="BOOLEAN"){
+                    parameterType = "bool"
+                }
+                else if(messagingParameter.Parameter.type=="INTEGER" || messagingParameter.Parameter.type=="INTEGER_RANGE"){
+                    parameterType = "int"
+                }
+                else if(messagingParameter.Parameter.type=="FLOAT" || messagingParameter.Parameter.type=="FLOAT_RANGE"){
+                    parameterType = "float"
+                }
+                else if(messagingParameter.Parameter.type=="STRING" || messagingParameter.Parameter.type=="STRING_ARRAY"){
+                    parameterType = "string"
+                }
+                else if(messagingParameter.Parameter.type=="JSON"){
+                    parameterType = "json"
+                }
+                if(parameterType==="json"){
+                    condition += `\nif(doc["payload"]["execution"].containsKey("${messagingParameter.Parameter.name}")){
+                        String key = "${messagingParameter.Parameter.name}";
+                        StaticJsonDocument<256> actionDoc;
+                        actionDoc = doc["payload"]["execution"]["${messagingParameter.Parameter.name}"]
+                        JsonObject actionObject = actionDoc.as<JsonObject>();
+                        ${messagingParameter.Parameter.name}(actionObject, index);
+                        updateShadow(docObject, assetId);
+                    }\n`
+                }
+                else{
+                    condition += `\nif(doc["payload"]["execution"].containsKey("${messagingParameter.Parameter.name}") && doc["payload"]["execution"]["${messagingParameter.Parameter.name}"].is<${parameterType}>()){
+                        String key = "${messagingParameter.Parameter.name}";
+                        ${parameterType} executionOn = doc["payload"]["execution"]["${messagingParameter.Parameter.name}"].as<${parameterType}>();
+                        ${messagingParameter.Parameter.name}(executionOn, index);
+                        updateShadow(docObject, assetId);
+                    }\n`
+                }
+
+                if(messagingParameter.Parameter.name=="on" && messagingParameter.Parameter.pinCount==1 && messagingParameter.messageType == "digital"){
+                    functions += onDigitalFunction(messagingParameter.Parameter.name, messagingParameter.pins[0])
+                }
+                else if(messagingParameter.Parameter.name=="brightness" && messagingParameter.Parameter.pinCount==2 && messagingParameter.messageType == "digital"){
+                    functions += brightnessDigitalFunction(messagingParameter.Parameter.name, messagingParameter.pins)
+                }
+                else if(messagingParameter.Parameter.name=="color" && messagingParameter.Parameter.pinCount==3 && messagingParameter.messageType == "digital"){
+                    functions += colorDigitalFunction(messagingParameter.Parameter.name, messagingParameter.pins)
+                }
+                else if(messagingParameter.Parameter.name=="speed" && messagingParameter.Parameter.pinCount==2 && messagingParameter.messageType == "digital"){
+                    functions += speedDigitalFunction(messagingParameter.Parameter.name, messagingParameter.pins)
+                }
+                else if(messagingParameter.Parameter.name=="brightness" && messagingParameter.Parameter.pinCount==1 && messagingParameter.messageType == "analog"){
+                    functions += brightnessAnalogFunction(messagingParameter.Parameter.name, messagingParameter.pins[0])
+                }
+                else if(messagingParameter.Parameter.name=="color" && messagingParameter.Parameter.pinCount==3 && messagingParameter.messageType == "analog"){
+                    functions += colorAnalogFunction(messagingParameter.Parameter.name, messagingParameter.pins)
+                }
+                else if(messagingParameter.Parameter.name=="speed" && messagingParameter.Parameter.pinCount==1 && messagingParameter.messageType == "analog"){
+                    functions += speedAnalogFunction(messagingParameter.Parameter.name, messagingParameter.pins[0])
+                }
+            }
 
             let vendor = await postgres.vendor.findUnique({
                 where:{
@@ -350,7 +526,12 @@ void otaConnectionHandler() {
                 KEY: ')KEY"'
 			});
 
-            generatedMainCode = mainCompiledTemplate({})
+            generatedMainCode = mainCompiledTemplate({
+                CONDITION: condition,
+                FUNCTIONS: functions
+            });
+
+            generateUtilsCode = utilsCompiledTemplate({});
 		} else {
 			generatedConfigCode = configCompiledTemplate({
 				THING_PRIVATE_KEY: req.body.privateKey,
@@ -363,13 +544,16 @@ void otaConnectionHandler() {
 				THING_TYPE_NAME: req.body.thingTypeName,
 				THING_ID: req.body.thingId,
 			});
-            generatedMainCode = mainCompiledTemplate({})
+            generatedMainCode = mainCompiledTemplate({});
+            generateUtilsCode = utilsCompiledTemplate({});
 		}
         await fs.promises.mkdir("./firmwareCode", { recursive: true });
 		const configFileName = "./firmwareCode/config.h";
         const mainFileName = "./firmwareCode/main.ino";
+        const utilsFileName = "./firmwareCode/utils.h";
 		await fs.promises.writeFile(configFileName, generatedConfigCode);
         await fs.promises.writeFile(mainFileName, generatedMainCode);
+        await fs.promises.writeFile(utilsFileName, generateUtilsCode);
 
         // Create a zip archive
         const archive = archiver('zip');
@@ -381,6 +565,7 @@ void otaConnectionHandler() {
         // Add files to the zip archive
         archive.file(configFileName, { name: 'config.h' });
         archive.file(mainFileName, { name: 'main.ino' });
+        archive.file(utilsFileName, { name: 'utils.h' });
 
         // Finalize the archive and close the output stream
         await archive.finalize();

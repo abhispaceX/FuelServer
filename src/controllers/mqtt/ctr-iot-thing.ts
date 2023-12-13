@@ -18,6 +18,8 @@ import {
 	ListCertificatesResponse,
 	ListThingGroupsCommand,
 	ListThingGroupsCommandOutput,
+	ListThingGroupsForThingCommand,
+	ListThingGroupsForThingCommandOutput,
 	ListThingTypesCommand,
 	ListThingTypesResponse,
 	ListThingsCommand,
@@ -756,6 +758,23 @@ export async function attachThingPrincipal(params: { thingName: string; principa
 		serverLogger.info(`Successfully attached principal ${params.principal} to thing ${params.thingName}`);
 	} catch (error) {
 		serverLogger.error(`An error occurred while attaching the principal to the thing`);
+		throw error;
+	}
+}
+
+export async function listThingGroupsForThing(thingName: string, nextToken?: string, maxResults?: number): Promise<ListThingGroupsForThingCommandOutput> {
+	const iotClient = new IoTClient({region: "ap-south-1"}); // Provide options as necessary
+
+	const command = new ListThingGroupsForThingCommand({
+		thingName, nextToken, maxResults
+	})
+
+	try {
+		const result = await iotClient.send(command);
+		return result;
+	} catch (error) {
+		// Log the error and re-throw it for higher-level handling
+		serverLogger.error(`An error occurred while listing thing groups in thing ${thingName}:`);
 		throw error;
 	}
 }

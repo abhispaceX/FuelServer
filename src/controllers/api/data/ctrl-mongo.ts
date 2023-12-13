@@ -932,7 +932,11 @@ export async function ctrlCreateItem(data: CreateOneItem): Promise<Object> {
 		let item = await createOneItem(data);
 		let configuration = await mongo.itemConfiguration.findFirst({
 			where: { id: item.itemConfigurationId },
-			include: { Parameters: true },
+			include: { ItemConfigParameter: {
+				include: {
+					Parameter: true,
+				}
+			} },
 		});
 		let vendor = await readOneVendor({
 			vendor: {
@@ -947,18 +951,18 @@ export async function ctrlCreateItem(data: CreateOneItem): Promise<Object> {
 				select: { name: true },
 			});
 		}
-		configuration?.Parameters.map((e: Record<string, any>) => {
-			if (e.type) {
-				if (e.type !== "STRING") {
-					if (e.type === "JSON" || e.type === "STRING_ARRAY") {
-						attributes[e.name] = JSON.stringify(e.value ? [e.type] : Object);
+		configuration?.ItemConfigParameter.map((e: Record<string, any>) => {
+			if (e.Parameter.type) {
+				if (e.Parameter.type !== "STRING") {
+					if (e.Parameter.type === "JSON" || e.Parameter.type === "STRING_ARRAY") {
+						attributes[e.Parameter.name] = JSON.stringify(e.Parameter.value ? [e.Parameter.type] : Object);
 						return;
 					} else {
-						attributes[e.name] = String(e.value);
+						attributes[e.Parameter.name] = String(e.Parameter.value);
 						return;
 					}
 				}
-				attributes[e.name] = e.value[e.type];
+				attributes[e.Parameter.name] = e.Parameter.value[e.Parameter.type];
 				return;
 			} else return;
 		});

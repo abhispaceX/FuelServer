@@ -27,12 +27,15 @@ const { getOcppClients } = require("../../controllers/ocpp/index");
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.post("/device/:ocppAction/:deviceId", (req: Request & { ocppAction: string; device: Device | null }, res: Response, next: NextFunction) => {
+router.post("/device/:ocppAction/:deviceId", async (req: Request & { ocppAction: string; device: Device | null }, res: Response, next: NextFunction) => {
 	try {
 		if (req.ocppAction && req.device) {
 			let message: [number, string | null, string, Record<string, any>] = [2, null, req.ocppAction, req.body];
 			let ocppClients = getOcppClients();
-			ocppController.messageHandler(req.device, message, ocppClients, null, req, res as Response, next);
+			let data = await new Promise((resolve, reject) => {
+				ocppController.messageHandler(req.device as Device, message, ocppClients, null, {resolve, reject});
+			})
+			res.status(200).json({data, message: 'OCPP Action Request Sent Successfully.'})
 		} else res.status(400).send("Invalid URL, check Action and Charging Station ID");
 	} catch (err) {
 		res.status(500).send(err);

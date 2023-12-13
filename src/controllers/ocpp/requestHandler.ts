@@ -1,9 +1,9 @@
 "use strict";
 
-import { AccessPolicy, Action, Asset, CommunicationPolicy, Device, MessagingPolicy, Transaction } from "../../data/prisma/generated/mongoClient";
+import { AccessPolicy, Action, CommunicationPolicy, Component, Device, MessagingPolicy, Transaction } from "../../data/prisma/generated/mongoClient";
 import { createOneAction, readOneAction, updateOneAction } from "../../data/services/srvc-action";
 import { createOneTransaction, updateOneTransaction } from "../../data/services/srvc-transaction";
-import { readOneCommunicationPolicy, updateOneAsset } from "../../data/services";
+import { readOneCommunicationPolicy, updateOneComponent } from "../../data/services";
 import { readOneDevice, updateOneDevice } from "../../data/services/srvc-device";
 
 import { serverLogger as logger } from "../../middleware/logger/serverLogger";
@@ -21,7 +21,7 @@ let _logger: any;
  *
  * @function
  * @exports
- * @param {(Device & { AccessPolicy?: AccessPolicy | null; Assets?: Asset[] | [] | null }) | null} device - Device for which the ID Tag is being validated for.
+ * @param {(Device & { AccessPolicy?: AccessPolicy | null; Components?: Component[] | [] | null }) | null} device - Device for which the ID Tag is being validated for.
  * @param {string} action - Contains action being performed on the device.
  * @param {[number, string, string, any]} payload - Contains payload being sent to the device.
  * @param {string | number | null} idTag - Contains the ID Tag that is performing the action.
@@ -31,7 +31,7 @@ let _logger: any;
  *
  */
 const isAuth = function (
-	device: (Device & { AccessPolicy?: AccessPolicy | null; Assets?: Asset[] | [] | null }) | null,
+	device: (Device & { AccessPolicy?: AccessPolicy | null; Components?: Component[] | [] | null }) | null,
 	action: string,
 	payload: [number, string, string, any],
 	idTag: string | number | null,
@@ -57,12 +57,12 @@ const isAuth = function (
 					resolve(["Expired", authListIdTag]);
 					return true;
 				} else {
-					let activeAsset = device.Assets?.find((e) => (e.metadata as Record<string, any>)?.connectorNumber === payload); //! Send payload to this function and use connectorId number to find asset.
-					// if (activeAsset?.activeActionId) { //! Concurrent transactions must be implemented later.
+					let activeComponent = device.Components?.find((e) => (e.metadata as Record<string, any>)?.connectorNumber === payload); //! Send payload to this function and use connectorId number to find component.
+					// if (activeComponent?.activeActionId) { //! Concurrent transactions must be implemented later.
 					// 	readOneAction({
 					// 		action: {
 					// 			where: {
-					// 				id: activeAsset.activeActionId,
+					// 				id: activeComponent.activeActionId,
 					// 			},
 					// 		},
 					// 	}).then((freshAction) => {
@@ -139,13 +139,13 @@ async function createChargingStationTransaction(
 	Action?: Action
 ): Promise<{ transaction: Transaction | null; chargingStation: string | null; session: null; err: any; status: number | string }> {
 	return new Promise(async (resolve, reject) => {
-		let freshStation: (Device & { Assets?: Asset[] }) | null = await readOneDevice({
+		let freshStation: (Device & { Components?: Component[] }) | null = await readOneDevice({
 			device: {
 				where: {
 					id: chargingStationId,
 				},
 				include: {
-					Assets: true,
+					Components: true,
 				},
 			},
 		});
@@ -164,12 +164,12 @@ async function createChargingStationTransaction(
 			},
 		});
 		if (!communicationPolicy?.CustomMessages?.length) {
-			//! Add a proper
+			//! Add a proper code response later!
 			logger.error("No custom messaging policy found for topic: '" + action + "'. DeviceID: " + chargingStationId);
 			return;
 		}
 		let messagingPolicy = communicationPolicy?.CustomMessages.find((e) => e.topic === action);
-		let asset = freshStation?.Assets?.find((e) => (e.metadata as Record<string, any>).connectorNumber === payload.connectorId);
+		let component = freshStation?.Components?.find((e) => (e.metadata as Record<string, any>).connectorNumber === payload.connectorId);
 		if (!messagingPolicy) {
 			//! Add a proper code response later!
 			logger.error("No custom messaging policy was found for topic: '" + action + "'. DeviceID: " + chargingStationId);
@@ -182,7 +182,7 @@ async function createChargingStationTransaction(
 					topic: action,
 					payload: { ...payload, expiryDate: expirationTime },
 					messagingPolicyId: messagingPolicy.id,
-					...(asset ? { assetId: asset.id } : {}),
+					...(component ? { componentId: component.id } : {}),
 					...(Action ? { actionId: Action.id } : {}),
 				},
 			},
@@ -253,7 +253,7 @@ async function createChargeSession(
 				try {
 					if (tx.topic === "StartTransaction") {
 						let newCss: Action | null | undefined;
-						if (!tx.assetId) {
+						if (!tx.componentId) {
 							if (rej)
 								rej({
 									session: null,
@@ -262,7 +262,7 @@ async function createChargeSession(
 										parentIdTag: (tx.payload as Record<string, any>)?.idTag,
 										expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
 									},
-									message: "Didn't find any assetId for StartTransaction: " + tx.id,
+									message: "Didn't find any componentId for StartTransaction: " + tx.id,
 									status: 500,
 								});
 							else
@@ -273,7 +273,7 @@ async function createChargeSession(
 										parentIdTag: (tx.payload as Record<string, any>)?.idTag,
 										expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
 									},
-									message: "Didn't find any assetId for StartTransaction: " + tx.id,
+									message: "Didn't find any componentId for StartTransaction: " + tx.id,
 									status: 500,
 								});
 							return;
@@ -281,8 +281,8 @@ async function createChargeSession(
 						if (actionTx) {
 							newCss = await mongo.action.findFirst({
 								where: {
-									assetIds: {
-										has: actionTx.assetId,
+									componentIds: {
+										has: actionTx.componentId,
 									},
 									transactionIds: {
 										has: actionTx.id,
@@ -294,7 +294,7 @@ async function createChargeSession(
 							newCss = await createOneAction({
 								action: {
 									data: {
-										assetIds: [tx.assetId],
+										componentIds: [tx.componentId],
 										transactionIds: [tx.id],
 										metadata: { ...(tx.payload as Record<string, any>) }, //!
 										actionType: "SESSION",
@@ -462,8 +462,8 @@ async function createChargeSession(
 												logger.info(
 													"Multiple Charging Stations Sessions detected, Session Closed: " +
 														updatedAction.id +
-														", for Asset:" +
-														tx.assetId
+														", for Component:" +
+														tx.componentId
 												);
 												res({
 													session: updatedAction,
@@ -604,10 +604,10 @@ async function ConfStatusValidator(action: string, message: [number, string, str
 					},
 					include: {
 						AccessPolicy: true,
-						Assets: true,
+						Components: true,
 					},
 				},
-			}).then((updatedDevice: (Device & { AccessPolicy?: AccessPolicy | null; Assets?: Asset[] | [] | null }) | null) => {
+			}).then((updatedDevice: (Device & { AccessPolicy?: AccessPolicy | null; Components?: Component[] | [] | null }) | null) => {
 				isAuth(updatedDevice, action, message, message[3].idTag, resolve, reject);
 			});
 		});
@@ -679,20 +679,20 @@ async function handleConfMessage(action: string, message: [number, string, strin
 							id: station.id,
 						},
 						include: {
-							Assets: true,
+							Components: true,
 						},
 					},
 				})
-					.then((freshStation: (Device & { Assets?: Asset[] }) | null) => {
-						if (freshStation?.Assets) {
+					.then((freshStation: (Device & { Components?: Component[] }) | null) => {
+						if (freshStation?.Components) {
 							//! Handle the else condition properly
 							let station = freshStation;
 							mongo.action
 								.findFirst({
 									where: {
 										createdAt: new Date(message[3].transactionId),
-										assetIds: {
-											hasSome: station.Assets?.map((e) => e.id),
+										componentIds: {
+											hasSome: station.Components?.map((e) => e.id),
 										},
 									},
 								})
@@ -839,22 +839,22 @@ async function handleConfMessage(action: string, message: [number, string, strin
 			);
 			if (csResp.transaction) {
 				if (authStatus[0] === "Accepted") {
-					let asset = (
-						await mongo.asset.findMany({
+					let component = (
+						await mongo.component.findMany({
 							// Change this to findFirst
 							where: {
 								deviceId: freshStation?.id,
 							},
 						})
 					).find((e) => (e.metadata as Record<string, any>)?.connectorNumber === message[3].connectorId);
-					if (asset) {
+					if (component) {
 						let recentRemoteStartTransaction = await mongo.transaction.findFirst({
 							orderBy: {
 								createdAt: "desc",
 							},
 							where: {
 								topic: "RemoteStartTransaction",
-								assetId: asset.id,
+								componentId: component.id,
 							},
 						});
 						let recentStopTransaction = await mongo.transaction.findFirst({
@@ -862,7 +862,7 @@ async function handleConfMessage(action: string, message: [number, string, strin
 								topic: {
 									in: ["StopTransaction", "MeterValues"], //! if metervalues are called post session somehow, it might create an issue.
 								},
-								assetId: asset.id,
+								componentId: component.id,
 								createdAt: {
 									gte: recentRemoteStartTransaction?.createdAt,
 								},
@@ -879,7 +879,7 @@ async function handleConfMessage(action: string, message: [number, string, strin
 						// There is no place to put expiryDate.
 						if (css?.session) {
 							let tid = css.session.createdAt.getTime();
-							if (asset) {
+							if (component) {
 								if (css.status === 200 && css.session) {
 									conf.push(
 										JSON.stringify({
@@ -958,60 +958,60 @@ async function handleConfMessage(action: string, message: [number, string, strin
 							},
 						});
 					} else {
-						let asset = (
-							await mongo.asset.findMany({
+						let component = (
+							await mongo.component.findMany({
 								// Change this to findFirst
 								where: {
 									deviceId: doc?.id,
 								},
 							})
 						).find((e) => (e.metadata as Record<string, any>)?.connectorNumber === message[3].connectorId);
-						if (asset) {
-							updateOneAsset({
-								asset: {
+						if (component) {
+							updateOneComponent({
+								component: {
 									where: {
-										id: asset.id,
+										id: component.id,
 									},
 									data: {
-										assetState: message[3].status.toUpperCase(), //! Where to place charging status of asset
+										componentState: message[3].status.toUpperCase(), //! Where to place charging status of component
 									},
 									include: {
 										Device: {
 											include: {
-												Assets: true,
+												Components: true,
 											},
 										},
 									},
 								},
-							}).then((updatedAsset: Asset & { Device?: Device & { Assets?: Asset[] } }) => {
-								if (!updatedAsset || !updatedAsset.Device || !updatedAsset.Device.Assets) {
-									_logger.error("No asset was updated!");
+							}).then((updatedComponent: Component & { Device?: Device & { Components?: Component[] } }) => {
+								if (!updatedComponent || !updatedComponent.Device || !updatedComponent.Device.Components) {
+									_logger.error("No component was updated!");
 								} else {
-									let availableConnectors = updatedAsset.Device?.Assets.filter((e) => {
-										return e.assetState === "AVAILABLE";
+									let availableConnectors = updatedComponent.Device?.Components.filter((e) => {
+										return e.componentState === "AVAILABLE";
 									});
-									let usedConnectors = updatedAsset.Device?.Assets.filter((e) => {
-										return e.assetState !== "UNAVAILABLE";
+									let usedConnectors = updatedComponent.Device?.Components.filter((e) => {
+										return e.componentState !== "UNAVAILABLE";
 									});
 									if (message[3].status === "FAULTED") {
 										_logger.info(
 											"Charging Station " + station.id + "'s Connector " + message[3].connectorId + " status updated to Faulted"
 										);
 									}
-									let newAssetState: "CHARGING" | "UNAVAILABLE" | "AVAILABLE" | "" = "";
+									let newComponentState: "CHARGING" | "UNAVAILABLE" | "AVAILABLE" | "" = "";
 									if (availableConnectors.length === 0) {
-										if (usedConnectors.length !== 0) newAssetState = "CHARGING";
-										else newAssetState = "UNAVAILABLE";
+										if (usedConnectors.length !== 0) newComponentState = "CHARGING";
+										else newComponentState = "UNAVAILABLE";
 									} else {
-										newAssetState = "AVAILABLE";
+										newComponentState = "AVAILABLE";
 									}
-									updateOneAsset({
-										asset: {
+									updateOneComponent({
+										component: {
 											data: {
-												assetState: newAssetState,
+												componentState: newComponentState,
 											},
 											where: {
-												id: updatedAsset.id,
+												id: updatedComponent.id,
 											},
 										},
 									});

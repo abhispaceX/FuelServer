@@ -2,10 +2,10 @@
 
 export {};
 
-import { Asset, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
+import { Component, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
 import WebSocket, { ErrorEvent, Server, WebSocket as wsType } from "ws";
 import { findWebsocketClient, setWebsocketClientState } from "../websockets";
-import { readManyAsset, readOneDevice, updateManyDevice, updateOneAsset, updateOneDevice } from "../../data/services";
+import { readManyComponent, readOneDevice, updateManyDevice, updateOneComponent, updateOneDevice } from "../../data/services";
 
 import { boolean } from "webidl-conversions";
 import kill from "kill-port";
@@ -28,9 +28,14 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
  * @throws {Error}
  *
  */
-export function spawnOcppClient(endpoint: string, device: Device & { ConnectionPolicy: ConnectionPolicy }, pushOcppClient: Function, popOcppClient: Function) {
+export function spawnOcppClient(
+	endpoint: string,
+	device: Device & { ConnectionPolicy: ConnectionPolicy },
+	pushOcppClient: Function,
+	popOcppClient: Function
+) {
 	const wss: Server = new WebSocket.Server({ noServer: true });
-    const deviceRoot: string = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
+	const deviceRoot: string = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
 	const _logger = logger.initiateLogger(deviceRoot);
 	wss.on("connection", (ws: any, req: any) => {
 		//! Add data type here
@@ -85,21 +90,21 @@ export function spawnOcppClient(endpoint: string, device: Device & { ConnectionP
 										id: device.id,
 									},
 									include: {
-										Assets: true,
+										Components: true,
 									},
 								},
 							})
-								.then(async (freshDevice: (Device & { Assets?: Asset[] | null }) | null) => {
-let metadata: Record<string, any>;
+								.then(async (freshDevice: (Device & { Components?: Component[] | null }) | null) => {
+									let metadata: Record<string, any>;
 									let msg: string;
-									for (let i of freshDevice?.Assets || []) {
+									for (let i of freshDevice?.Components || []) {
 										metadata = i.metadata as Record<string, any>;
 										msg =
 											'[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":"' +
 											metadata.connectorNumber +
 											'"}]';
 										messageHandler(device, JSON.parse(msg), global.webSocketClients, wsUI);
-										}
+									}
 								})
 								.catch((err: any) => {
 									throw err;
@@ -119,28 +124,28 @@ let metadata: Record<string, any>;
 				ws.on("close", () => {
 					wss.clients.forEach((e: any) => {
 						if (e.protocol === "logger") wsUI = e;
-											});
-					readManyAsset({
-						asset: {
+					});
+					readManyComponent({
+						component: {
 							where: {
 								deviceId: device.id,
 							},
 						},
 					})
-						.then(async (assets: Asset[]) => {
-							let promises: Promise<Asset | null>[] = [];
-							for (let asset of assets) {
+						.then(async (components: Component[]) => {
+							let promises: Promise<Component | null>[] = [];
+							for (let component of components) {
 								promises.push(
-									updateOneAsset({
-										asset: {
+									updateOneComponent({
+										component: {
 											data: {
 												metadata: {
-													...(asset.metadata as Record<string, any>),
+													...(component.metadata as Record<string, any>),
 													status: "DISCONNECTED",
 												},
 											},
 											where: {
-												id: asset.id,
+												id: component.id,
 											},
 										},
 									})
@@ -215,15 +220,15 @@ let metadata: Record<string, any>;
 									return;
 								}
 							});
-							readManyAsset({
-								asset: {
+							readManyComponent({
+								component: {
 									where: {
 										deviceId: device.id,
 									},
 								},
-							}).then((assets) => {
-let msg: string;
-								for (let i of assets) {
+							}).then((components) => {
+								let msg: string;
+								for (let i of components) {
 									msg =
 										'[2,"000STATUSTRIG","TriggerMessage",{"requestedMessage":"StatusNotification","connectorId":' +
 										(i.metadata as Record<string, any>).connectorNumber +
@@ -247,7 +252,6 @@ let msg: string;
 		}
 	});
 
-
 	const interval = setInterval(function ping() {
 		wss.clients.forEach(function each(ws: any) {
 			let ocppClient: any = findWebsocketClient(device);
@@ -266,14 +270,13 @@ let msg: string;
 	return wss;
 }
 
-
 /**
  * Cleanup function to cleanup the websockets.
  *
  * @function
  * @name spawnOcppClient
  * @exports
- * 
+ *
  * @throws {Error}
  *
  */
@@ -295,7 +298,7 @@ export function cleanup() {
 			},
 		})
 			.then((res: { count: number }) => {
-                const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
+				const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
 				kill(ocppPort, "tcp").catch((err: any) => serverLogger.error(err));
 				resolve(res);
 			})

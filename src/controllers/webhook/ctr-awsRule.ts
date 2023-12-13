@@ -22,7 +22,7 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
 
     if(body["state"]["reported"]["actionType"]=="true"||body["state"]["reported"]["actionType"]=="false"){
         let actionId = body["state"]["reported"]["actionId"]
-        let assetId = body["state"]["reported"]["assetId"]
+        let componentId = body["state"]["reported"]["componentId"]
 
         let device = await readOneDevice({
             device: {
@@ -50,7 +50,7 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
                     payload:{"state": {"reported":{"payload":{"execution":body["state"]["reported"]["actionType"]}}}},
                     messagingPolicyId: messagingPolicy?.id || "",
                     actionId: actionId,
-                    assetId: assetId
+                    componentId: componentId
                 }
         })
 
@@ -70,7 +70,7 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
 
     else{
         let actionId = body["state"]["reported"]["actionId"]
-    let assetId = body["state"]["reported"]["payload"]["assetId"]
+    let componentId = body["state"]["reported"]["payload"]["componentId"]
 
     let device = await readOneDevice({
         device: {
@@ -98,7 +98,7 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
                 payload: body["state"]["reported"]["payload"]["execution"],
                 messagingPolicyId: messagingPolicy?.id || "",
                 actionId: actionId,
-                assetId: assetId
+                componentId: componentId
             }
     })
 

@@ -3,16 +3,16 @@
 export {};
 import WebSocket from "ws";
 
-import { Asset, CommunicationPolicy, ConnectionPolicy, Device, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
+import { Component, CommunicationPolicy, ConnectionPolicy, Device, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
 import {
 	readManyAction,
-	readManyAsset,
+	readManyComponent,
 	readManyDevice,
 	readOneAction,
 	readOneDevice,
-	updateManyAsset,
+	updateManyComponent,
 	updateManyDevice,
-	updateOneAsset,
+	updateOneComponent,
 	updateOneDevice,
 } from "../../data/services";
 
@@ -32,7 +32,6 @@ import { mongo } from "../../data/prisma";
 import path from "path";
 import { sendUISocketMessage } from "./ctr-socketCommunication";
 const kill = require("kill-port");
-
 
 export function pushWebsocketClient(websocketClient: any) {
 	//! Add type for this
@@ -67,9 +66,14 @@ export function setWebsocketClientState(station: Device, state: boolean) {
 	return client;
 }
 
-export function spawnWebsocketClient(endpoint: string, device: Device & { ConnectionPolicy: ConnectionPolicy }, pushWebsocketClient: Function, popWebsocketClient: Function) {
+export function spawnWebsocketClient(
+	endpoint: string,
+	device: Device & { ConnectionPolicy: ConnectionPolicy },
+	pushWebsocketClient: Function,
+	popWebsocketClient: Function
+) {
 	const wss = new WebSocket.Server({ noServer: true });
-	const deviceRoot = path.join(__dirname, '../../../logs/' + device.ConnectionPolicy.connectionString)
+	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
 	const _logger = logger.initiateLogger(deviceRoot);
 	wss.on("connection", (ws: any, req: any) => {
 		//! Add datatype here
@@ -94,7 +98,7 @@ export function spawnWebsocketClient(endpoint: string, device: Device & { Connec
 				let wsUI: any, doc: any;
 				wss.clients.forEach((e: any) => {
 					if (e.protocol === "logger") wsUI = e;
-									});
+				});
 				const websocketClient = { id: device.id, doc: device, ws: ws, url: req.url, ip: ip, wsUI: null, isAlive: true };
 				pushWebsocketClient(websocketClient);
 				let uiMsg = "WEBSOCKET Socket Server Connected to " + req.url;
@@ -223,6 +227,7 @@ export function spawnWebsocketClient(endpoint: string, device: Device & { Connec
 			serverLogger.error(err);
 		}
 	});
+
 	const interval = setInterval(function ping() {
 		wss.clients.forEach(function each(ws: any) {
 			let websocketClient = findWebsocketClient(device);
@@ -239,6 +244,25 @@ export function spawnWebsocketClient(endpoint: string, device: Device & { Connec
 		clearInterval(interval);
 	});
 	return wss;
+}
+
+export async function sendWEBSOCKETMessage(ws: any, payload: any, station: Device, wsUI?: any) {
+	return new Promise((resolve, reject) => {
+		try {
+			ws.send(payload, (err: any) => {
+				if (err) {
+					throw err;
+				} else {
+					if(wsUI) sendUISocketMessage(wsUI, "Request sent to " + station.id + " with the following payload: " + payload);
+					serverLogger.info("Request sent to " + station.id + " with the following payload: " + payload);
+					resolve({payload, status: true});
+				}
+			});
+		} catch (err) {
+			serverLogger.error("Websocket Error: " + err);
+			reject(err);
+		}
+	})
 }
 
 export function cleanupWebsocket() {

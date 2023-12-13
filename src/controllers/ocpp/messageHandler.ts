@@ -1,6 +1,6 @@
 "use strict";
 
-import { Action, Asset, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient/index";
+import { Action, Component, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient/index";
 import { NextFunction, Request, Response } from "express";
 
 import { logger } from "wavefuel-utils";
@@ -11,13 +11,12 @@ const requestHandler = require("./requestHandler");
 const responseHandler = require("./responseHandler");
 const { VALID_ACTIONS, SERVER_INIT_ACTIONS, MESSAGE_TYPE } = require("./ocpp");
 
-
 /**
  * This is a function which handles messages recieved based on OCPP 1.6 protocol
  *
  * @function
  * @exports
- * @param {Device & { Assets?: Asset[] } & { ConnectionPolicy?: ConnectionPolicy | null }} device - Device for which websocket is to be created
+ * @param {Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null }} device - Device for which websocket is to be created
  * @param {[number, string | null, string, Record<string, any>]} message - Contains message that is either sent to the device or device sent it to the server.
  * @param {any[]} ocppClients - Contains an array of OCPP clients connected to the server.
  * @param {any} wsUI - Contains the websocket connected through an app.
@@ -29,86 +28,82 @@ const { VALID_ACTIONS, SERVER_INIT_ACTIONS, MESSAGE_TYPE } = require("./ocpp");
  *
  */
 export function messageHandler(
-	device: Device & { Assets?: Asset[] } & { ConnectionPolicy?: ConnectionPolicy | null },
+	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
 	message: [number, string | null, string, Record<string, any>],
 	ocppClients: any[],
 	wsUI: any,
-	req?: Request | boolean,
-	res?: Response | boolean,
-	next?: NextFunction,
+	callback?: { resolve: (value?: any | PromiseLike<any>) => void; reject: (value?: any | PromiseLike<any>) => void },
 	Action?: Action
 ) {
 	try {
-if(device?.ConnectionPolicy?.connectionString){
-		const _logger: Record<string, Function> = logger.initiateLogger(device.ConnectionPolicy.connectionString);
-		const ocppClient: Record<string, any> = ocppClients.find((e) => {
-			return e.id.toString() === device.id.toString();
-		});
-		if (ocppClient) {
-			let [messageType, messageId, action, payload]: [number, string | null, string, any] = message; // client to server
-			//if(messageId === null)
-			let isValidAction: boolean = VALID_ACTIONS.includes(action);
-			let isServerAction: boolean = SERVER_INIT_ACTIONS.includes(action);
-			// let payload = getPayload(station, action, request, { transactionId, meter });
-			let isServerRequest: boolean = (messageType === 2 &&
-				isValidAction &&
-				isServerAction &&
-				((req && res) || messageId === "000STATUSTRIG" || messageId === "000BOOTTRIG" || messageId === "000REMOTETRIG")) as boolean;
-			let messageTypeText: string | undefined = MESSAGE_TYPE[`${messageType}`] || undefined;
-			let isValidPayload: boolean = true; //validatePayload(payload, action, messageTypeText); // TODO: add validator
-			let isValidRequest: boolean = isValidAction && isValidPayload;
-			// handle incoming messages
-			switch (messageTypeText) {
-				case "CALL":
-					if (isValidRequest) {
-						// handle requests from the server, e.g. SetChargingProfile
-						requestHandler(ocppClient.ws, device, message, isServerRequest, wsUI, _logger, Action)
+		if (device?.ConnectionPolicy?.connectionString) {
+			const _logger: Record<string, Function> = logger.initiateLogger(device.ConnectionPolicy.connectionString);
+			const ocppClient: Record<string, any> = ocppClients.find((e) => {
+				return e.id.toString() === device.id.toString();
+			});
+			if (ocppClient) {
+				let [messageType, messageId, action, payload]: [number, string | null, string, any] = message; // client to server
+				//if(messageId === null)
+				let isValidAction: boolean = VALID_ACTIONS.includes(action);
+				let isServerAction: boolean = SERVER_INIT_ACTIONS.includes(action);
+				// let payload = getPayload(station, action, request, { transactionId, meter });
+				let isServerRequest: boolean = (messageType === 2 &&
+					isValidAction &&
+					isServerAction &&
+					(callback || messageId === "000STATUSTRIG" || messageId === "000BOOTTRIG" || messageId === "000REMOTETRIG")) as boolean;
+				let messageTypeText: string | undefined = MESSAGE_TYPE[`${messageType}`] || undefined;
+				let isValidPayload: boolean = true; //validatePayload(payload, action, messageTypeText); // TODO: add validator
+				let isValidRequest: boolean = isValidAction && isValidPayload;
+				// handle incoming messages
+				switch (messageTypeText) {
+					case "CALL":
+						if (isValidRequest) {
+							// handle requests from the server, e.g. SetChargingProfile
+							requestHandler(ocppClient.ws, device, message, isServerRequest, wsUI, _logger, Action)
+								.then((resp: Record<string, any>) => {
+									if (callback?.resolve) callback.resolve({ resp });
+								})
+								.catch((err: any) => {
+									_logger.error(err);
+									if (callback?.reject) callback.reject({ status: 500, error: err });
+								});
+						} else {
+							sendUISocketMessage(wsUI, "Invalid Request, check the Request Logs");
+							_logger.error("Invalid Request, check the Request Logs");
+							if (callback?.reject) callback.reject({ status: 503, message: "Invalid Request, check the Request Logs" });
+						}
+						break;
+					case "CALLRESULT":
+						// handle responses from the server, e.g. StartTransaction
+						responseHandler(ocppClient.ws, device, message, wsUI, _logger)
 							.then((resp: Record<string, any>) => {
-								if (res && typeof res !== "boolean") res.status(resp.status).json({ resp });
+								if (callback?.resolve) callback.resolve({ resp });
 							})
 							.catch((err: any) => {
 								_logger.error(err);
-								if (res && typeof res !== "boolean") res.status(500).json({ err });
+								if (callback?.reject) callback.reject({ status: 500, error: err });
 							});
-					} else {
-						sendUISocketMessage(wsUI, "Invalid Request, check the Request Logs");
-						_logger.error("Invalid Request, check the Request Logs");
-						if (res && typeof res !== "boolean")
-							res.status(503).json({ status: 503, message: "Invalid Request, check the Request Logs" });
-					}
-					break;
-				case "CALLRESULT":
-					// handle responses from the server, e.g. StartTransaction
-					responseHandler(ocppClient.ws, device, message, wsUI, _logger)
-						.then((resp: Record<string, any>) => {
-							if (res && typeof res !== "boolean") res.status(resp.status).json({ resp });
-						})
-						.catch((err: any) => {
-							_logger.error(err);
-							if (res && typeof res !== "boolean") res.status(500).json({ err });
-						});
-					break;
-				case "CALLERROR":
-					_logger.error("Error: " + message);
-					break;
-				//errorHandler(ws, station, message,req, res, next)
-				default:
-					sendUISocketMessage(wsUI, "Unknown Message Type");
-					_logger.warn("Unknown Message Type");
-					if (res && typeof res !== "boolean") res.status(503).json({ status: 503, message: "Unknown Message Type" });
-					break;
+						break;
+					case "CALLERROR":
+						_logger.error("Error: " + message);
+						break;
+					//errorHandler(ws, station, message,req, res, next)
+					default:
+						sendUISocketMessage(wsUI, "Unknown Message Type");
+						_logger.warn("Unknown Message Type");
+						if (callback?.reject) callback.reject({ status: 503, message: "Invalid Request, check the Request Logs" });
+						break;
+				}
+			} else {
+				//! Device Offline Stop Transaction Logic Was Removed, needs to be tested. [Spotlight Logic]
+				sendUISocketMessage(wsUI, "OCPP Client is offline, and is not connected to the Network.");
+				_logger.info("OCPP Client is offline, and is not connected to the Network.");
+				if (callback?.reject) callback.reject({ status: 503, message: "Invalid Request, check the Request Logs" });
 			}
-		} else {
-			//! Device Offline Stop Transaction Logic Was Removed, needs to be tested. [Spotlight Logic]
-			sendUISocketMessage(wsUI, "OCPP Client is offline, and is not connected to the Network.");
-			_logger.info("OCPP Client is offline, and is not connected to the Network.");
-			if (res && typeof res !== "boolean")
-				res.status(503).json({ status: 503, message: "OCPP Client is offline, and is not connected to the Network." });
 		}
-}
 	} catch (err) {
 		serverLogger.error({ status: 500, message: err });
-		if (res && typeof res !== "boolean") res.status(500).json({ status: 500, message: err });
+		if (callback?.reject) callback.reject({ status: 500, error: err });
 	}
 }
 

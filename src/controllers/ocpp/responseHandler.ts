@@ -1,7 +1,7 @@
 "use strict";
 
-import { Action, Asset, Device, MessagingPolicy, Transaction } from "../../data/prisma/generated/mongoClient";
-import { readOneTransaction, updateOneAsset, updateOneDevice, updateOneTransaction } from "../../data/services";
+import { Action, Component, Device, MessagingPolicy, Transaction } from "../../data/prisma/generated/mongoClient";
+import { readOneTransaction, updateOneComponent, updateOneDevice, updateOneTransaction } from "../../data/services";
 
 import { sendUISocketMessage } from "../websockets/ctr-socketCommunication";
 
@@ -29,13 +29,13 @@ function responseHandler(ws: any, station: Device, message: any, wsUI: any, _log
 					id: mid,
 				},
 				include: {
-					Asset: true,
+					Component: true,
 				},
 			},
 		})
-			.then((cptx: (Transaction & { Asset?: Asset | null }) | null) => {
-				if (cptx?.Asset) {
-					if (cptx.Asset.deviceId.toString() !== station.id.toString()) {
+			.then((cptx: (Transaction & { Component?: Component | null }) | null) => {
+				if (cptx?.Component) {
+					if (cptx.Component.deviceId.toString() !== station.id.toString()) {
 						let uiMsg = "This message does not correlate to the specific Chargepoint: " + JSON.stringify(message);
 						sendUISocketMessage(wsUI, uiMsg);
 						_logger.error("This message does not correlate to the specific Chargepoint: " + JSON.stringify(message));
@@ -54,15 +54,15 @@ function responseHandler(ws: any, station: Device, message: any, wsUI: any, _log
 							},
                             include: {
                                 MessagingPolicy: true,
-                                Asset: {
+                                Component: {
                                     include: {
                                         Device: true
                                     }
                                 }
                             }
 						},
-					}).then((updatedCptx: Transaction & {MessagingPolicy?: MessagingPolicy | null,  Asset?: Asset & {Device?: Device | null} | null} | null) => {
-                            if(updatedCptx?.MessagingPolicy && updatedCptx?.Asset?.Device){
+					}).then((updatedCptx: Transaction & {MessagingPolicy?: MessagingPolicy | null,  Component?: Component & {Device?: Device | null} | null} | null) => {
+                            if(updatedCptx?.MessagingPolicy && updatedCptx?.Component?.Device){
                                 let uiMsg = "Transaction Confirmation updated and saved: " + JSON.stringify(updatedCptx);
                             sendUISocketMessage(wsUI, uiMsg);
                             _logger.info("Transaction Confirmation updated and saved: " + JSON.stringify(updatedCptx));
@@ -74,10 +74,10 @@ function responseHandler(ws: any, station: Device, message: any, wsUI: any, _log
                                 status: 200,
                                 message: "Transaction Confirmation updated and saved.",
                             });
-                            // updateOneAsset({
-                            //     asset: {
+                            // updateOneComponent({
+                            //     component: {
                             //         where: {
-                            //             id: updatedCptx.Asset.id,
+                            //             id: updatedCptx.Component.id,
                             //         },
                             //         data: {
                             //             ...((cptx?.payload as Record<string, any>)?.connectorId> 0? {}:{})

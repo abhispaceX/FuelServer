@@ -1,13 +1,77 @@
 import * as ocppController from "../../controllers/ocpp/messageHandler";
 import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
 
-import { $Enums, Action, Asset, ConnectionPolicy, Device, MessagingPolicy, Parameter, MessagingParameter } from "../../data/prisma/generated/mongoClient";
+import {
+	$Enums,
+	Action,
+	CommunicationPolicy,
+	Component,
+	ConnectionPolicy,
+	Device,
+	MessagingPolicy,
+	Parameter,
+	Prisma,
+	Transaction,
+} from "../../data/prisma/generated/mongoClient";
 import { NextFunction, Request, Response } from "express";
+import { findWebsocketClient, getWebsocketClients, sendWEBSOCKETMessage } from "../websockets";
 import { listThingGroups, listThingsInThingGroup } from "../mqtt/ctr-iot-thing";
 
+import { Account } from "../../data/prisma/generated/postgresClient";
 import { SERVER_INIT_ACTIONS } from "../../controllers/ocpp/ocpp";
-import { getWebsocketClients } from "../websockets";
 import { mongo } from "../../data/prisma";
+import { serverLogger } from "../../middleware/logger/serverLogger";
+
+type CreateActionRequest = {
+	action: {
+		topic: string;
+		payload: Record<string, any>;
+		componentId?: string;
+		options?: {
+			qos?: number;
+			retain?: boolean;
+			userProperties?: string;
+			contentType?: string;
+			responseTopic?: string;
+			correlationData?: string;
+			messageExpiry?: number;
+		};
+	}[];
+	isUserGenerated: Boolean;
+	isAutomated: Boolean;
+	accountId?: string;
+	actionType?: $Enums.ActionType;
+};
+
+type ActionSpec = {
+	id: number;
+	topic: string;
+	topicTemplate: string;
+	protocol: string;
+	topicType: string;
+	topicId: string;
+	topicName: string;
+	payload: Record<string, any>;
+	componentId?: string;
+	action?: string;
+	actionType?: $Enums.ActionType;
+	options?: {
+		qos?: number;
+		retain?: boolean;
+		userProperties?: string;
+		contentType?: string;
+		responseTopic?: string;
+		correlationData?: string;
+		messageExpiry?: number;
+	};
+};
+
+type PayloadValidation = {
+	messagingPolicy: MessagingPolicy & { Parameters?: Parameter[] };
+	payload: Record<string, any>;
+	parameters: Parameter[];
+	status: boolean;
+};
 
 /**
  * Checks whether the payload format matches its respective Device's messaging policy parameters.
@@ -25,89 +89,74 @@ import { mongo } from "../../data/prisma";
  */
 
 export async function isValidMessage(
-	device: Device,
-	message: { topicName: string; payload: Record<string, any> }
-): Promise<{ messagingPolicy: MessagingPolicy & { Parameters?: Parameter[] }; payload: Record<string, any>; messagingParameters: MessagingParameter[] }> {
+	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
+	message: { topic: string; payload: Record<string, any> }
+): Promise<PayloadValidation> {
 	try {
-		let freshDevice = await mongo.device.findUnique({
-			where: {
-				id: device.id,
-			},
-			include: {
-				ConnectionPolicy: true,
-			},
-		});
 		let messagingPolicy = await mongo.messagingPolicy.findFirst({
 			where: {
 				OR: [
 					{
-						bootMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
+						bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
 					},
 					{
-						customMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
+						customMessageId: device?.ConnectionPolicy?.communicationPolicyId,
 					},
 					{
-						statusValidateMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
+						statusValidateMessageId: device?.ConnectionPolicy?.communicationPolicyId,
 					},
 					{
-						bootMessageId: freshDevice?.ConnectionPolicy?.communicationPolicyId,
+						bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
 					},
 				],
-				topic: message.topicName,
+				topic: message.topic,
 			},
 			include: {
-				MessagingParameters: {
-					include: {
-						Parameter: true,
-					}
-				},
+				Parameters: true,
 			},
 		});
 		if (messagingPolicy) {
-			let messagingParameters = messagingPolicy?.MessagingParameters;
-			for (let messagingParameter of messagingParameters || []) {
+			let parameters = messagingPolicy?.Parameters
+			for (let parameter of parameters || []) {
 				if (
 					!(
-						(messagingParameter.Parameter.type === "STRING" && typeof message.payload[messagingParameter.Parameter.name] === "string") ||
-						(messagingParameter.Parameter.type === "BOOLEAN" && typeof message.payload[messagingParameter.Parameter.name] === "boolean") ||
-						(messagingParameter.Parameter.type === "FLOAT" &&
-							typeof message.payload[messagingParameter.Parameter.name] === "number" &&
-							message.payload[messagingParameter.Parameter.name] % 1 !== 0) ||
-						(messagingParameter.Parameter.type === "INTEGER" &&
-							typeof message.payload[messagingParameter.Parameter.name] !== "number" &&
-							message.payload[messagingParameter.Parameter.name] % 1 === 0) ||
-						(messagingParameter.Parameter.type === "JSON" && typeof message.payload[messagingParameter.Parameter.name] !== "object") ||
-						(messagingParameter.Parameter.type === "ENUM" && (messagingParameter.Parameter.value as Record<string, any>).values.includes(message.payload[messagingParameter.Parameter.name])) ||
-						(messagingParameter.Parameter.type === "FLOAT_RANGE" &&
-							typeof message.payload[messagingParameter.Parameter.name] === "number" &&
-							message.payload[messagingParameter.Parameter.name] % 1 !== 0 &&
-							(messagingParameter.Parameter.value as Record<string, any>).minimumValue <= message.payload[messagingParameter.Parameter.name] &&
-							(messagingParameter.Parameter.value as Record<string, any>).maximumValue >= message.payload[messagingParameter.Parameter.name]) ||
-						(messagingParameter.Parameter.type === "INTEGER_RANGE" &&
-							typeof message.payload[messagingParameter.Parameter.name] === "number" &&
-							message.payload[messagingParameter.Parameter.name] % 1 !== 0 &&
-							(messagingParameter.Parameter.value as Record<string, any>).minimumValue <= message.payload[messagingParameter.Parameter.name] &&
-							(messagingParameter.Parameter.value as Record<string, any>).maximumValue >= message.payload[messagingParameter.Parameter.name]) ||
-						(messagingParameter.Parameter.type === "STRING_ARRAY" &&
-							Array.isArray(message.payload[messagingParameter.Parameter.name]) &&
-							message.payload[messagingParameter.Parameter.name].every((e: any): e is string => typeof e === "string"))
+						(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
+						(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
+						(parameter.type === "FLOAT" && typeof message.payload[parameter.name] === "number" && message.payload[parameter.name] % 1 !== 0) ||
+						(parameter.type === "INTEGER" && typeof message.payload[parameter.name] !== "number" && message.payload[parameter.name] % 1 === 0) ||
+						(parameter.type === "JSON" && typeof message.payload[parameter.name] !== "object") ||
+						(parameter.type === "ENUM" && (parameter.value as Record<string, any>).values.includes(message.payload[parameter.name])) ||
+						(parameter.type === "FLOAT_RANGE" &&
+							typeof message.payload[parameter.name] === "number" &&
+							message.payload[parameter.name] % 1 !== 0 &&
+							(parameter.value as Record<string, any>).minimumValue <= message.payload[parameter.name] &&
+							(parameter.value as Record<string, any>).maximumValue >= message.payload[parameter.name]) ||
+						(parameter.type === "INTEGER_RANGE" &&
+							typeof message.payload[parameter.name] === "number" &&
+							message.payload[parameter.name] % 1 !== 0 &&
+							(parameter.value as Record<string, any>).minimumValue <= message.payload[parameter.name] &&
+							(parameter.value as Record<string, any>).maximumValue >= message.payload[parameter.name]) ||
+						(parameter.type === "STRING_ARRAY" &&
+							Array.isArray(message.payload[parameter.name]) &&
+							message.payload[parameter.name].every((e: any): e is string => typeof e === "string"))
 					)
 				) {
 					throw new Error(
-						`Invalid Parameter Value sent! Parameter Name:${messagingParameter.Parameter.name}. Expected parameter rules:\nParameter Type: ${
-							messagingParameter.Parameter.type
-						}.\nParameter Value: ${JSON.stringify(messagingParameter.Parameter.value, null, 2)}.`
+						`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${
+							parameter.type
+						}.\nParameter Value: ${JSON.stringify(parameter.value, null, 2)}.`
 					);
 				}
 			}
-			return { messagingPolicy: messagingPolicy, payload: message.payload, messagingParameters: messagingParameters };
+			return { messagingPolicy: messagingPolicy, payload: message.payload, parameters: parameters, status: true };
 		} else {
 			throw new Error(
-				`No messaging policy was found for Topic Name: ${message.topicName} and Device: ${device.id}. Check either your topic name or your device connection policy's communicationPolicy.`
+				`No messaging policy was found for Topic Name: ${message.topic} and Device: ${device.id}. Check either your topic name or your device connection policy's communicationPolicy.`
 			);
 		}
-	} catch (err: any) {
-		throw new Error(err);
+	} catch (err) {
+		serverLogger.error(`Error occured When Validating Payload, check your Request. Error: ${err}`);
+		throw err;
 	}
 }
 
@@ -117,128 +166,95 @@ export async function isValidMessage(
  * @async
  * @function
  * @name retrieveActionContextData
- * @param {Request} req - The request object containing information about the devices, assets, or group topic.
- * @returns {Promise<{ assets: (Asset & { Device?: Device })[]; connectionPolicies: ConnectionPolicy[]; devices: (Device & { Assets?: Asset[] } & { ConnectionPolicy?: ConnectionPolicy | null })[] }>} - A promise that resolves to an object containing assets, connection policies, and devices relevant to the action.
+ * @param {Request} req - The request object containing information about the devices, components, or group topic.
+ * @returns {Promise<{ components: (Component & { Device?: Device })[]; connectionPolicies: ConnectionPolicy[]; devices: (Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null })[] }>} - A promise that resolves to an object containing components, connection policies, and devices relevant to the action.
  * @throws {Error} Throws an error with a descriptive message in case of invalid request structures or unavailable data.
- *   Example: `Error: Request Body Invalid Structure, please add Asset or Device Ids, to create an Action.`
+ *   Example: `Error: Request Body Invalid Structure, please add Component or Device Ids, to create an Action.`
  *   Example: `Error: Thing Groups Not Available.`
  *   Example: `Error: Thing Group Name is Invalid.`
  */
-export async function retrieveActionContextData(req: Request) {
-	let assets: (Asset & { Device?: Device & { Assets?: Asset[] } & { ConnectionPolicy?: ConnectionPolicy | null } })[] = [],
-		devices: (Device & { Assets?: Asset[] } & { ConnectionPolicy?: ConnectionPolicy | null })[] = [],
-		connectionPolicies: (ConnectionPolicy | null | undefined)[] = [];
-	if (req.body.deviceIds && req.body.deviceIds.length > 0) {
-		let deviceIds = req.body.deviceIds;
-		if (typeof req.body.deviceIds[0] == "object") {
-			deviceIds = Object.keys(req.body.deviceIds[0]);
+export async function retrieveActionContextData(data: CreateActionRequest) {
+	try {
+		function removeDuplicatesFromStringArray(arr: string[]): string[] {
+			return [...new Set(arr)];
 		}
+		function removeDuplicatesFromObjectArray(arr: Array<any>, key: string) {
+			const seen = new Set();
+			return arr.filter((obj: Record<string, any>) => {
+				const value = obj[key];
+				if (!seen.has(value)) {
+					seen.add(value);
+					return true;
+				}
+				return false;
+			});
+		}
+		let components: (Component & { Device?: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null } })[] = [],
+			devices: (Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null })[] = [],
+			connectionPolicies: (ConnectionPolicy | null | undefined)[] = [];
+		let actionContext = data.action.map((e, i) => {
+			let id = i;
+			let payload = e.payload;
+			let options = e.options;
+			let componentId = e.componentId;
+			let actionType = data.actionType;
+			let splitTopic = e.topic.split("/");
+			splitTopic[3] = splitTopic.slice(3).join(",");
+			let [protocol, topicType, topicId, topicName] = splitTopic.slice(0, 4);
+			let topicTemplate = topicType === "device" ? e.topic.replace(topicId, "{deviceId}") : e.topic.replace(topicId, "{groupId}");
+			return { id, topicTemplate, topic: e.topic, protocol, topicType, topicId, topicName, payload, componentId, actionType, options };
+		});
+		let retrieveDeviceIds = await Promise.all(
+			actionContext.map(async (e) => {
+				if (e.topicType === "device") {
+					return e.topicId;
+				} else if (e.topicType === "group") {
+					let topic = [e.protocol, e.topicType, e.topicId, e.topicName].join("/");
+					let { things } = await listThingsInThingGroup(topic);
+					if (things) {
+						return things;
+					}
+					return "";
+				}
+				return "";
+			})
+		);
+		let deviceIds: string[] = removeDuplicatesFromStringArray(
+			retrieveDeviceIds.flat().filter((element) => element !== undefined || element !== "")
+		);
 		devices = await mongo.device.findMany({
 			where: { id: { in: deviceIds } },
 			include: {
-				Assets: true,
+				Components: true,
 				ConnectionPolicy: true,
 			},
 		});
-		for (let device of devices) {
-			if (device.Assets) {
-				for (let asset of device.Assets) {
-					assets.push(asset);
-				}
+		devices.forEach((device) => {
+			if (device.ConnectionPolicy) {
+				connectionPolicies.push(device.ConnectionPolicy);
 			}
-		}
-		connectionPolicies = devices.map((e) => {
-			return e.ConnectionPolicy;
-		});
-		return { assets, connectionPolicies, devices };
-	} else if (req.body.assetIds && req.body.assetIds.length > 0) {
-		let assetIds = req.body.assetIds;
-		if (typeof req.body.assetIds[0] == "object") {
-			assetIds = Object.keys(req.body.assetIds[0]);
-		}
-		assets = await mongo.asset.findMany({
-			where: { id: { in: assetIds } },
-			include: {
-				Device: {
-					include: {
-						Assets: true,
-						ConnectionPolicy: true,
-					},
-				},
-			},
-		});
-		let deviceIds: string[] = [];
-		devices = [];
-		for (let asset of assets) {
-			if (asset?.Device?.id && !deviceIds.includes(asset?.Device?.id)) {
-				deviceIds.push(asset?.Device?.id);
-				devices.push(asset?.Device);
-			}
-		}
-		connectionPolicies = assets.map((e) => {
-			if (e.Device?.ConnectionPolicy) {
-				return e.Device.ConnectionPolicy;
-			}
-		});
-		return { assets, connectionPolicies, devices };
-	} else if (req.body.groupTopic) {
-		let { thingGroups } = await listThingGroups({ maxResults: 250 });
-		if (thingGroups) {
-			let thingGroup = thingGroups.find((e) => {
-				return e.groupName === req.body.groupTopic;
-			});
-			if (thingGroup) {
-				let { things } = await listThingsInThingGroup(req.body.groupTopic, 250);
-				if (things) {
-					devices = await mongo.device.findMany({
-						where: { id: { in: things } },
-						include: {
-							Assets: true,
-							ConnectionPolicy: true,
-						},
-					});
-					for (let device of devices) {
-						if (device.Assets) {
-							for (let asset of device.Assets) {
-								assets.push(asset);
-							}
+			let actionSpecs = actionContext.filter((e) => e.topicId === device.id);
+			actionSpecs.map((e) => {
+				if (device.Components && device.Components.length > 0) {
+					for (let component of device.Components) {
+						if (!e?.componentId) {
+							components.push(component);
+						}
+						if (e?.componentId && component.id === e?.componentId) {
+							components.push(component);
 						}
 					}
-					connectionPolicies = devices.map((e) => {
-						return e.ConnectionPolicy;
-					});
 				}
-			} else {
-				throw new Error("Thing Group Name is Invalid");
-			}
-			return { assets, connectionPolicies, devices };
-		} else {
-			throw new Error("Thing Groups Not Available.");
-		}
-	} else {
-		throw new Error("Request Body Invalid Structure, please add Asset or Device Ids, to create an Action.");
+			});
+		});
+		let modComponents = removeDuplicatesFromObjectArray(components, "id");
+		let modConnectionPolicies = removeDuplicatesFromObjectArray(connectionPolicies, "id");
+		return { components: modComponents, connectionPolicies: modConnectionPolicies, devices, actionContext };
+	} catch (err) {
+		serverLogger.error(`An error when Retrieving Action Context, check your request. Error: ${err}`);
+		throw err;
 	}
 }
-
-type CreateActionRequest = {
-	deviceIds?: string[];
-	assetIds?: string[];
-	topic?: string;
-	groupTopic?: string;
-	payload: Record<string, any>;
-	actionType?: $Enums.ActionType;
-	options?: {
-		qos?: number;
-		retain?: boolean;
-		userProperties?: string;
-		contentType?: string;
-		responseTopic?: string;
-		correlationData?: string;
-		messageExpiry?: number;
-	};
-	isUserGenerated?: Boolean;
-	isAutomated?: Boolean;
-};
 
 /**
  * Creates action and handles routing and processing according to its communication policy.
@@ -246,227 +262,298 @@ type CreateActionRequest = {
  * @async
  * @function
  * @name handleActionRouting
- * @param {Request} req - The request object containing information about the devices, assets, or group topic.
+ * @param {Request} req - The request object containing information about the devices, components, or group topic.
  * @param {Response} res - The response object to send back to the client.
  * @param {NextFunction} next - The next middleware function in the request-response cycle.
  * @returns {Promise<void>} - A promise that resolves once the action routing and processing are completed.
  * @throws {Error} Throws an error with a descriptive message in case of failures during action routing or processing.
- *   Example: `Error: Request Body Invalid Structure, please add Asset or Device Ids, to create an Action.`
+ *   Example: `Error: Request Body Invalid Structure, please add Component or Device Ids, to create an Action.`
  *   Example: `Error: Thing Groups Not Available.`
  *   Example: `Error: ThingGroupName is Invalid.`
  *   Example: `Error: Ocpp Action sent is invalid`
  *   Example: `Error: Device sent is invalid!`
  */
-export async function handleActionRouting(req: Request, res: Response, next: NextFunction) {
+export async function handleActionRouting(data: CreateActionRequest) {
 	try {
-		let { assets, connectionPolicies, devices } = await retrieveActionContextData(req);
-		if (
-			assets &&
-			devices &&
-			connectionPolicies &&
-			(req.body.payload ||
-				(req.body.deviceIds && typeof req.body.deviceIds[0] == "object") ||
-				(req.body.assetIds && typeof req.body.assetIds[0] == "object")) &&
-			(req.body.isUserGenerated || req.body.isAutomated)
-		) {
-			let assetIds: string[] = [];
-			assets.forEach((asset: Asset & { Device?: Device }) => {
-				assetIds.push(asset.id);
-			});
-			let action: Action | null | undefined;
-			if (req.body.topic !== "RemoteStopTransaction") {
-				action = await mongo.action.create({
+		if (data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
+			let { components, connectionPolicies, devices, actionContext } = await retrieveActionContextData(data);
+			if (components && components.length > 0 && devices && devices.length > 0 && connectionPolicies && connectionPolicies.length > 0) {
+				let componentIds: string[] = components.map((component: Component & { Device?: Device }) => {
+					return component.id;
+				});
+				let action = await mongo.action.create({
 					data: {
-						assetIds: assetIds,
-						isValid: false,
-						isAutomated: req.body.isAutomated || null,
-						isUserGenerated: req.body.isUserGenerated || null,
+						componentIds: componentIds,
 						status: true,
-						actionType: req.body.actionType || "COMMAND",
+						actionType: data.actionType || "COMMAND",
+						isAutomated: (data.isAutomated as boolean) || false,
+						isUserGenerated: (data.isUserGenerated as boolean) || false,
+						account: data.accountId || null,
+						isValid: false,
+						metadata: {
+							components: components,
+							devices: devices,
+							actionContext: actionContext,
+							connectionPolicies: connectionPolicies as Prisma.JsonValue,
+						},
+					},
+				});
+				let publishedMessages = devices.map(async (device) => {
+					let communicationType = device?.ConnectionPolicy?.communicationType;
+					let actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.topicId === device.id);
+					if (actionSpecs.length > 0) {
+						let protocolHandler = actionSpecs.map(async (e, i) => {
+							let publishedMessage;
+							if (communicationType === "MQTT" && e) {
+								publishedMessage = await handleMQTTAction(device, e, action);
+							}
+							if (communicationType === "OCPP" && e) {
+								publishedMessage = await handleOCPPAction(device, e, action);
+							}
+							if (communicationType === "WEBSOCKET" && e) {
+								publishedMessage = await handleWEBSOCKTAction(device, e, action);
+							}
+							if (communicationType === "HTTP" && e) {
+								publishedMessage = await handleHTTPAction(device, e, action);
+							}
+							return publishedMessage;
+						});
+						return await Promise.allSettled(protocolHandler);
+					}
+				});
+				return await Promise.allSettled(publishedMessages);
+			}
+		}
+	} catch (err) {
+		serverLogger.error(`An error when Routing Action to Each Device, check your request.  Error: ${err}`);
+		throw err;
+	}
+}
+
+let handleMQTTAction = async (
+	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
+	actionSpec: ActionSpec,
+	action: Action
+) => {
+	try {
+		let isPayloadValid: PayloadValidation = await isValidMessage(device, {
+			topic: actionSpec.topicTemplate,
+			payload: actionSpec.payload,
+		});
+		if (isPayloadValid.status) {
+			let modPayload = actionSpec.componentId
+				? { actionId: action.id, actionType: actionSpec.actionType, componentId: actionSpec?.componentId, execution: actionSpec.payload }
+				: { actionId: action.id, actionType: actionSpec.actionType, execution: actionSpec.payload };
+			let componentList: string[] = [];
+			if (actionSpec.componentId && typeof actionSpec.componentId === "string") {
+				componentList = [actionSpec.componentId];
+			} else if (device.Components && device.Components.length > 0) {
+				componentList = device?.Components?.map((e) => {
+					return e.id;
+				});
+			}
+			let transactions = await createMqttTransaction(
+				action.id,
+				actionSpec.topic,
+				modPayload,
+				isPayloadValid.messagingPolicy.id,
+				componentList,
+				actionSpec.options?.qos || 1
+			);
+			let publishedMessage = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
+			return { transactions, publishedMessage, actionSpec };
+		} else {
+			serverLogger.error("Invalid Payload, check the request body.");
+		}
+	} catch (err) {
+		throw err;
+	}
+};
+
+/**
+ * Creates MQTT transactions for the specified action and components.
+ *
+ * @async
+ * @function
+ * @name createMqttTransaction
+ * @param {string} actionId - The ID of the action for which transactions are created. (required)
+ * @param {string} topic - The MQTT topic for the transactions. (required)
+ * @param {Object} payload - The payload for the transactions, including componentId (optional) and execution data. (required)
+ * @param {Record<string, any>} payload.execution - The execution data for the transaction. (required)
+ * @param {string} messagingPolicyId - The ID of the messaging policy associated with the transactions. (required)
+ * @param {Component[]} componentIds - An array of components for which transactions are created. (required)
+ * @param {number} [qos] - The Quality of Service (QoS) level for the transactions. (optional)
+ * @returns {Promise<any>} - A promise that returns the modified payload which contains actionId, actionType and payload with componentId and execution command.
+ * @throws {Error} Throws an error if there's an issue creating transactions.
+ *   Example: `Error creating MQTT transactions for action '${actionId}'`
+ */
+const createMqttTransaction = async (
+	actionId: string,
+	topic: string,
+	payload: { execution: Record<string, any> },
+	messagingPolicyId: string,
+	componentIds: string[],
+	qos?: number | undefined
+): Promise<any> => {
+	try {
+		let transactions: string[] = await Promise.all(
+			componentIds.map(async (e) => {
+				let transaction = await mongo.transaction.create({
+					data: {
+						topic: topic,
+						payload: payload.execution,
+						QOS: qos,
+						messagingPolicyId: messagingPolicyId,
+						actionId: actionId,
+						componentId: e,
+					},
+				});
+				return transaction.id;
+			})
+		);
+		let action = await mongo.action.update({
+			where: {
+				id: actionId,
+			},
+			data: {
+				transactionIds: {
+					push: transactions,
+				},
+				isValid: true,
+			},
+		});
+		return { transactions, action };
+	} catch (err) {
+		throw err;
+	}
+};
+
+const createWEBSOCKETTransaction = async (
+	actionId: string,
+	topic: string,
+	payload: Record<string, any>,
+	messagingPolicyId: string,
+	componentIds: string[],
+	qos?: number | undefined
+): Promise<any> => {
+	try {
+		let transactions: string[] = await Promise.all(
+			componentIds.map(async (e) => {
+				let transaction = await mongo.transaction.create({
+					data: {
+						topic: topic,
+						payload: payload,
+						QOS: qos,
+						messagingPolicyId: messagingPolicyId,
+						actionId: actionId,
+						componentId: e,
+					},
+				});
+				return transaction.id;
+			})
+		);
+		let action = await mongo.action.update({
+			where: {
+				id: actionId,
+			},
+			data: {
+				transactionIds: {
+					push: transactions,
+				},
+				isValid: true,
+			},
+		});
+		return { transactions, action };
+	} catch (err) {
+		throw err;
+	}
+};
+
+let handleOCPPAction = async (
+	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
+	actionSpec: ActionSpec,
+	action: Action
+) => {
+	if (actionSpec.topicName) {
+		let ocppAction: string | undefined = SERVER_INIT_ACTIONS.find((e: string) => {
+			return actionSpec.topicName.toUpperCase() === e.toUpperCase();
+		});
+		if (ocppAction && device) {
+			let sessionAction: Action;
+			let componentIdFilter = {};
+			if (actionSpec.componentId) {
+				componentIdFilter = { has: actionSpec.componentId };
+			} else if (device.Components && device.Components.length > 0) {
+				componentIdFilter = { hasSome: device.Components?.map((e) => e.id) };
+			}
+			if (ocppAction === "RemoteStopTransaction") {
+				sessionAction = await mongo.action.findFirstOrThrow({
+					where: {
+						actionType: "SESSION",
+						componentIds: componentIdFilter,
+						createdAt: new Date(actionSpec.payload.transactionId),
 					},
 				});
 			}
-			if (req.body.groupTopic && req.body.topic !== "RemoteStopTransaction") {
-				req.body.topic = `mqtt/group/${req.body.groupTopic}`;
-				let payload: { assetId?: string; execution: Record<string, any> };
-				let isPayloadValid: {
-					messagingPolicy: MessagingPolicy & { Parameters?: Parameter[] };
-					payload: Record<string, any>;
-					messagingParameters: MessagingParameter[];
-				};
-				let groupDevices: (Device & { Assets?: Asset[] } & { ConnectionPolicy?: ConnectionPolicy | null } & {
-					messagingPolicyId?: string;
-				})[] = [];
-				for (let i = 0; i < devices.length; i++) {
-					isPayloadValid = await isValidMessage(devices[i], { topicName: "mqtt/group/{groupName}", payload: req.body.payload });
-					groupDevices.push(devices[i]);
-					groupDevices[i].messagingPolicyId = isPayloadValid.messagingPolicy.id;
+			let message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, actionSpec.payload];
+			let ocppClients = getWebsocketClients();
+			let publishedMessage = await new Promise((resolve, reject) => {
+				if (sessionAction) ocppController.messageHandler(device, message, ocppClients, null, { resolve, reject }, sessionAction);
+				else {
+					ocppController.messageHandler(device, message, ocppClients, null, { resolve, reject }, action);
 				}
-				payload = { execution: req.body.payload };
-				let publish = await shadowController.publishMessage(
-					action,
-					req.body.topic,
-					payload,
-					undefined,
-					req.body.options,
-					req.body.groupTopic,
-					req.body.assetIds,
-					assetIds,
-					groupDevices,
-					assets
-				);
-				res.status(200).json({
-					message: `Command for topic: ${req.body.topic} Successfully Published`,
-					data: publish,
-				});
-			} else {
-				let publish;
-				for (let device of devices) {
-					let communicationType = device?.ConnectionPolicy?.communicationType;
-					let isPayloadValid: {
-						messagingPolicy: MessagingPolicy & { Parameters?: Parameter[] };
-						payload: Record<string, any>;
-						messagingParameters: MessagingParameter[];
-					};
-					if (communicationType === "MQTT" && req.body.topic !== "RemoteStopTransaction") {
-						let payload: { assetId?: string; execution: Record<string, any> } = { execution: {} };
-						if (req.body.deviceIds && req.body.deviceIds.length > 0) {
-							if (typeof req.body.deviceIds[0] == "object") {
-								isPayloadValid = await isValidMessage(device, {
-									topicName: "mqtt/device/{deviceId}",
-									payload: req.body.deviceIds[0][device.id],
-								});
-								req.body.topic = `mqtt/device/${device.id}`;
-								payload = { execution: req.body.deviceIds[0][device.id] };
-								req.body.assetIds = [];
-							} else if (typeof req.body.deviceIds[0] == "string") {
-								req.body.topic = `mqtt/device/${device.id}`;
-								isPayloadValid = await isValidMessage(device, { topicName: "mqtt/device/{deviceId}", payload: req.body.payload });
-								payload = { execution: req.body.payload };
-								req.body.assetIds = [];
-							} else {
-								throw new Error("Invalid format of device field");
-							}
-							publish = await shadowController.publishMessage(
-								action,
-								req.body.topic,
-								payload,
-								isPayloadValid.messagingPolicy.id,
-								req.body.options,
-								undefined,
-								req.body.assetIds,
-								assetIds,
-								[device],
-								assets
-							);
-						}
-						if (req.body.assetIds && req.body.assetIds.length > 0) {
-							if (req.body.assetIds && typeof req.body.assetIds[0] == "object" && device.Assets) {
-								for (let asset of device.Assets) {
-									if (assetIds.includes(asset.id)) {
-										isPayloadValid = await isValidMessage(device, {
-											topicName: "mqtt/device/{deviceId}/{assetId}",
-											payload: req.body.assetIds[0][asset.id],
-										});
-										req.body.topic = `mqtt/device/${device.id}/${asset.id}`;
-										payload = { assetId: asset.id, execution: req.body.assetIds[0][asset.id] };
-										publish = await shadowController.publishMessage(
-											action,
-											req.body.topic,
-											payload,
-											isPayloadValid.messagingPolicy.id,
-											req.body.options,
-											undefined,
-											req.body.assetIds,
-											assetIds,
-											undefined,
-											assets
-										);
-									}
-								}
-							} else if (req.body.assetIds && typeof req.body.assetIds[0] == "string" && device.Assets) {
-								for (let asset of device.Assets) {
-									if (assetIds.includes(asset.id)) {
-										isPayloadValid = await isValidMessage(device, {
-											topicName: "mqtt/device/{deviceId}/{assetId}",
-											payload: req.body.payload,
-										});
-										req.body.topic = `mqtt/device/${device.id}/${asset.id}`;
-										payload = { assetId: asset.id, execution: req.body.payload };
-										publish = await shadowController.publishMessage(
-											action,
-											req.body.topic,
-											payload,
-											isPayloadValid.messagingPolicy.id,
-											req.body.options,
-											undefined,
-											req.body.assetIds,
-											assetIds,
-											undefined,
-											assets
-										);
-									}
-								}
-							}
-						}
-					}
-					if (communicationType === "OCPP") {
-						let ocppAction: string | undefined = SERVER_INIT_ACTIONS.find((e: string) => {
-							return (req.body.topic ? req.body.topic : req.body.deviceIds[0][device.id].topicName).toUpperCase() === e.toUpperCase();
-						});
-						if (ocppAction && device) {
-							let payload;
-							if (req.body.deviceIds && req.body.deviceIds.length > 0) {
-								if (!req.body.topic) {
-									payload = req.body.deviceIds[0][device.id].payload;
-								} else if (typeof req.body.deviceIds[0] == "object") {
-									payload = req.body.deviceIds[0][device.id];
-								} else {
-									payload = req.body.payload;
-								}
-								if (ocppAction === "RemoteStopTransaction") {
-									action = await mongo.action.findFirst({
-										where: {
-											createdAt: new Date(payload.transactionId),
-										},
-									});
-								}
-								let message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, payload];
-								let ocppClients = getWebsocketClients();
-								if (action) {
-									ocppController.messageHandler(device, message, ocppClients, null, true, true, undefined, action);
-								}
-							} else {
-								for (let asset of device.Assets as Asset[]) {
-									if (assetIds.includes(asset.id)) {
-										if (typeof req.body.assetIds[0] == "object") {
-											payload = {
-												...req.body.assetIds[0][asset.id],
-												connectorId: (asset.metadata as Record<string, any>).connectorNumber,
-											};
-										} else {
-											payload = { ...req.body.payload, connectorId: (asset.metadata as Record<string, any>).connectorNumber };
-										}
-										let message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, req.body.payload];
-										let ocppClients = getWebsocketClients();
-										if (action) {
-											ocppController.messageHandler(device, message, ocppClients, null, true, true, undefined, action);
-										}
-									}
-								}
-							}
-						} else {
-							throw new Error(ocppAction ? "Ocpp Action sent is invalid" : "Device sent is invalid!");
-						}
-					}
-				}
-				res.status(200).json({
-					message: `Command for topic: ${req.body.topic} Successfully Published`, //! Change when topic is not sent scenario
-					data: publish,
+			});
+			return { publishedMessage, actionSpec };
+		} else {
+			throw new Error(ocppAction ? "OCPP Action sent is invalid" : "Device sent is invalid!");
+		}
+	} else {
+		throw new Error('Payload does not include an "action" parameter. Please include an action parameter in your request.');
+	}
+};
+
+let handleWEBSOCKTAction = async (
+	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
+	actionSpec: ActionSpec,
+	action: Action
+) => {
+	try {
+		let isPayloadValid: PayloadValidation = await isValidMessage(device, {
+			topic: actionSpec.topicTemplate,
+			payload: actionSpec.payload,
+		});
+		if (isPayloadValid.status) {
+			let componentList: string[] = [];
+			if (actionSpec.componentId && typeof actionSpec.componentId === "string") {
+				componentList = [actionSpec.componentId];
+			} else if (device.Components && device.Components.length > 0) {
+				componentList = device?.Components?.map((e) => {
+					return e.id;
 				});
 			}
+			let transactions = await createWEBSOCKETTransaction(
+				action.id,
+				actionSpec.topic,
+				actionSpec.payload,
+				isPayloadValid.messagingPolicy.id,
+				componentList,
+				actionSpec.options?.qos || 1
+			);
+			let wsClient = findWebsocketClient(device);
+			let publishedMessage = await sendWEBSOCKETMessage(wsClient, actionSpec.payload, device);
+			return { transactions, publishedMessage, actionSpec };
+		} else {
+			serverLogger.error("Invalid Payload, check the request body.");
 		}
-	} catch (err: any) {
-		res.status(400).json({ error: err, data: false });
+	} catch (err) {
+		throw err;
 	}
-}
+};
+
+let handleHTTPAction = async (
+	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
+	actionSpec: ActionSpec,
+	action: Action
+) => {
+	return null;
+};

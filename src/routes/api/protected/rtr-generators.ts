@@ -60,7 +60,7 @@ router.post("/OcppGenerator", async (req: Request, res: Response, next: NextFunc
 			}
 			serverLogger.info("Devices Successfully created!");
 			let promises: Promise<any>[] = [];
-			serverLogger.info("Connection policy and asset Creation started!")
+			serverLogger.info("Connection policy and component Creation started!")
 			for (let index = 0; index<devices.length; index++) {
 				promises.push(
 					prismaTx.connectionPolicy.create({
@@ -73,12 +73,12 @@ router.post("/OcppGenerator", async (req: Request, res: Response, next: NextFunc
 						},
 					})
 				);
-				for (let j = 1; j <= (item.ItemConfiguration.assetCount || 1); ++j) {
+				for (let j = 1; j <= (item.ItemConfiguration.componentCount || 1); ++j) {
 					promises.push(
-						prismaTx.asset.create({
+						prismaTx.component.create({
 							data: {
 								deviceId: devices[index].id,
-								assetState: "AVAILABLE",
+								componentState: "AVAILABLE",
 								itemConfigurationId: item.itemConfigurationId,
 								metadata: {
 									connectorNumber: j,
@@ -89,7 +89,7 @@ router.post("/OcppGenerator", async (req: Request, res: Response, next: NextFunc
 				}
 				if(index%batchSize === 0 && index!==0){
 					await Promise.all(promises);
-					serverLogger.info("Connection policy and asset Batch #" + (index/batchSize) + " has been created");
+					serverLogger.info("Connection policy and component Batch #" + (index/batchSize) + " has been created");
 					promises = [];
 				}
 			}
@@ -162,7 +162,7 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 			}
 			serverLogger.info("Devices Successfully created!");
 			let promises: Promise<any>[] = [];
-			serverLogger.info("Connection policy and asset Creation started!")
+			serverLogger.info("Connection policy and component Creation started!")
 			for (let index = 0; index<devices.length; index++) {
 				promises.push(
 					prismaTx.connectionPolicy.create({
@@ -175,12 +175,12 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 						},
 					})
 				);
-				for (let j = 1; j <= (item.ItemConfiguration.assetCount || 1); ++j) {
+				for (let j = 1; j <= (item.ItemConfiguration.componentCount || 1); ++j) {
 					promises.push(
-						prismaTx.asset.create({
+						prismaTx.component.create({
 							data: {
 								deviceId: devices[index].id,
-								assetState: "AVAILABLE",
+								componentState: "AVAILABLE",
 								itemConfigurationId: item.itemConfigurationId,
 								metadata: {
 									connectorNumber: j,
@@ -191,7 +191,7 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 				}
 				if(index%batchSize === 0 && index!==0){
 					await Promise.all(promises);
-					serverLogger.info("Connection policy and asset Batch #" + (index/batchSize) + " has been created");
+					serverLogger.info("Connection policy and component Batch #" + (index/batchSize) + " has been created");
 					promises = [];
 				}
 			}

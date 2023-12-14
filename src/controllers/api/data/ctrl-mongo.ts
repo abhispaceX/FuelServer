@@ -932,7 +932,7 @@ export async function ctrlCreateItem(data: CreateOneItem): Promise<Object> {
 		let item = await createOneItem(data);
 		let configuration = await mongo.itemConfiguration.findFirst({
 			where: { id: item.itemConfigurationId },
-			include: { ItemConfigParameter: {
+			include: { ItemConfigParameters: {
 				include: {
 					Parameter: true,
 				}
@@ -951,7 +951,7 @@ export async function ctrlCreateItem(data: CreateOneItem): Promise<Object> {
 				select: { name: true },
 			});
 		}
-		configuration?.ItemConfigParameter.map((e: Record<string, any>) => {
+		configuration?.ItemConfigParameters.map((e: Record<string, any>) => {
 			if (e.Parameter.type) {
 				if (e.Parameter.type !== "STRING") {
 					if (e.Parameter.type === "JSON" || e.Parameter.type === "STRING_ARRAY") {
@@ -1171,6 +1171,21 @@ export async function ctrlUpdateManyItem(data: UpdateManyItem) {
  */
 export async function ctrlCreateItemType(data: CreateOneItemType): Promise<Object> {
 	try {
+		let parameterIds: string[] = []
+		if(data.parameters){
+			for(let i=0; i<data.parameters.length; i++){
+				let parameters = await mongo.parameter.create({
+					data: {
+						...data.parameters[i].data
+					}
+				})
+				parameterIds.push(parameters?.id);
+			}
+		}
+
+		if(parameterIds.length>0){
+			data.itemType.data.attributeIds = parameterIds;
+		}
 		
 		let itemType = await mongo.itemType.create({
 			data: {

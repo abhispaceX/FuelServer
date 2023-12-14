@@ -280,7 +280,7 @@ void otaConnectionHandler() {
                                     componentCount: true,
                                     ComponentConfigurations: {
                                         include: {
-                                            ComponentConfigParameter: {
+                                            ComponentConfigParameters: {
                                                 include: {
                                                     Parameter: true,
                                                 }
@@ -386,7 +386,8 @@ void otaConnectionHandler() {
                 device?.Item?.ItemConfiguration.ComponentConfigurations.forEach((componentConfiguration) => {
                     index += 1
                     let componentId = componentArray[index];
-                    componentConfiguration.ComponentConfigParameter.forEach((componentConfigPrameter) => {
+                    pinObject[componentId] = {}
+                    componentConfiguration.ComponentConfigParameters.forEach((componentConfigPrameter) => {
                         pinObject[componentId][componentConfigPrameter.Parameter.name] = componentConfigPrameter.pin
                         componentConfigPrameter.pin.forEach((pin) => {
                             pinArray.push(pin);

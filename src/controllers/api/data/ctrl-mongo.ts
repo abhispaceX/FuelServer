@@ -1171,22 +1171,6 @@ export async function ctrlUpdateManyItem(data: UpdateManyItem) {
  */
 export async function ctrlCreateItemType(data: CreateOneItemType): Promise<Object> {
 	try {
-		let parameterIds: string[] = []
-		if(data.parameters){
-			for(let i=0; i<data.parameters.length; i++){
-				let parameters = await mongo.parameter.create({
-					data: {
-						...data.parameters[i].data
-					}
-				})
-				parameterIds.push(parameters?.id);
-			}
-		}
-
-		if(parameterIds.length>0){
-			data.itemType.data.attributeIds = parameterIds;
-		}
-		
 		let itemType = await mongo.itemType.create({
 			data: {
 				...data.itemType.data,

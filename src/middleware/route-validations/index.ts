@@ -1,6 +1,18 @@
 import { NextFunction, Request, Response } from "express";
 import { ValidationChain, validationResult } from "express-validator";
 
+export const objectFieldCheck = (object: any, validFields: any) => {
+	let keys = Object.keys(object);
+	let validatorArray = keys.map((e) => {
+		if (validFields.includes(e)) return true;
+		else {
+			return false;
+		}
+	});
+	if (validatorArray.includes(false)) return false;
+	return true;
+};
+
 export const sanitizeAndValidate = (validations: ValidationChain[]) => {
 	return async (req: Request, res: Response, next: NextFunction) => {
 		for (let validation of validations) {

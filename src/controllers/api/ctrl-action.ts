@@ -53,6 +53,7 @@ type ActionSpec = {
 	topicName: string;
 	payload: Record<string, any>;
 	componentId?: string;
+	deviceIds: string[];
 	action?: string;
 	actionType?: $Enums.ActionType;
 	options?: {
@@ -116,14 +117,18 @@ export async function isValidMessage(
 			},
 		});
 		if (messagingPolicy) {
-			let parameters = messagingPolicy?.Parameters
+			let parameters = messagingPolicy?.Parameters;
 			for (let parameter of parameters || []) {
 				if (
 					!(
 						(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
 						(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
-						(parameter.type === "FLOAT" && typeof message.payload[parameter.name] === "number" && message.payload[parameter.name] % 1 !== 0) ||
-						(parameter.type === "INTEGER" && typeof message.payload[parameter.name] !== "number" && message.payload[parameter.name] % 1 === 0) ||
+						(parameter.type === "FLOAT" &&
+							typeof message.payload[parameter.name] === "number" &&
+							message.payload[parameter.name] % 1 !== 0) ||
+						(parameter.type === "INTEGER" &&
+							typeof message.payload[parameter.name] !== "number" &&
+							message.payload[parameter.name] % 1 === 0) ||
 						(parameter.type === "JSON" && typeof message.payload[parameter.name] !== "object") ||
 						(parameter.type === "ENUM" && (parameter.value as Record<string, any>).values.includes(message.payload[parameter.name])) ||
 						(parameter.type === "FLOAT_RANGE" &&
@@ -198,20 +203,36 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			let options = e.options;
 			let componentId = e.componentId;
 			let actionType = data.actionType;
+			let deviceIds: string[] = [];
 			let splitTopic = e.topic.split("/");
 			splitTopic[3] = splitTopic.slice(3).join(",");
 			let [protocol, topicType, topicId, topicName] = splitTopic.slice(0, 4);
 			let topicTemplate = topicType === "device" ? e.topic.replace(topicId, "{deviceId}") : e.topic.replace(topicId, "{groupId}");
-			return { id, topicTemplate, topic: e.topic, protocol, topicType, topicId, topicName, payload, componentId, actionType, options };
+			return {
+				id,
+				topicTemplate,
+				topic: e.topic,
+				protocol,
+				topicType,
+				topicId,
+				topicName,
+				payload,
+				componentId,
+				actionType,
+				options,
+				deviceIds,
+			};
 		});
 		let retrieveDeviceIds = await Promise.all(
-			actionContext.map(async (e) => {
+			actionContext.map(async (e, i) => {
 				if (e.topicType === "device") {
+					actionContext[i].deviceIds = [e.topicId];
 					return e.topicId;
 				} else if (e.topicType === "group") {
 					let topic = [e.protocol, e.topicType, e.topicId, e.topicName].join("/");
 					let { things } = await listThingsInThingGroup(topic);
 					if (things) {
+						actionContext[i].deviceIds = things;
 						return things;
 					}
 					return "";
@@ -300,7 +321,7 @@ export async function handleActionRouting(data: CreateActionRequest) {
 				});
 				let publishedMessages = devices.map(async (device) => {
 					let communicationType = device?.ConnectionPolicy?.communicationType;
-					let actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.topicId === device.id);
+					let actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device.id));
 					if (actionSpecs.length > 0) {
 						let protocolHandler = actionSpecs.map(async (e, i) => {
 							let publishedMessage;

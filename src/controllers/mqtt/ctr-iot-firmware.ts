@@ -1,11 +1,12 @@
-import { mongo, postgres } from "../../data/prisma";
+import * as fs from 'fs'; // Use promises interface
 
 import { actionTemplate, conditionTemplate } from "./ctr-iot-template"
+import { mongo, postgres } from "../../data/prisma";
 
 import Handlebars from "handlebars";
 import { Request } from "express";
-import * as fs from 'fs'; // Use promises interface
 import { listThingGroupsForThing } from "./ctr-iot-thing";
+
 var archiver = require('archiver');
 
 const caCertificate = 
@@ -49,7 +50,7 @@ Handlebars.registerHelper('raw', function(value: string) {
 export const generateInoFile = async (req: Request) => {
 	try {
         
-        const mainTemplate = `#include "config.h"   // Include file containing sensitive information (e.g., Wi-Fi credentials)
+        const mainTemplate = `
 #include "utils.h"
 #include <WiFiClientSecure.h>   // Library for secure Wi-Fi client
 #include <PubSubClient.h>   // MQTT client library
@@ -75,10 +76,10 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
 
     // Check if the subscribed topic is found
     if (subscribedTopic != subscribeTopics.end()) {
-        // Iterate through assets
+        // Iterate through components
         for(int index=0; index<componentLength; index++){
             // Deserialize incoming MQTT message JSON
-            deserializeJson(doc, payload);
+            deserializeJson(doc, payloadString);
 
             //payload = {
             //   componentId: "String",
@@ -86,12 +87,12 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             //     parameterName: value,
             //   }
             // }
-            // Check for assetId and execution in the payload
-            if(doc.containsKey("payload") && doc["payload"].containsKey("componentId")){
-                String componentId = doc["payload"]["componentId"];
+            // Check for componentId and execution in the payload
+            if(doc.containsKey("componentId")){
+                String componentId = doc["componentId"];
 
-                // Check if assetId is in the pin configuration
-                if(componentId && strstr(componentId.c_str(), components[index]) && doc["payload"].containsKey("execution")){
+                // Check if componentId is in the pin configuration
+                if(componentId && strstr(componentId.c_str(), components[index]) && doc.containsKey("execution")){
                     {{{ CONDITION }}}
                 }
             }
@@ -102,14 +103,13 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             // }
             // Check for execution in the payload
             else {
-                if(doc["payload"].containsKey("execution")){
+                if(doc.containsKey("execution")){
                     String componentId = components[index];
                     //for parameter name "on" we execute below condition, if parameter name is different we write seperate condition for it.
                     {{{ CONDITION }}}
                 }
             }
         }
-        doc.clear();
     } else {
     Serial.println("Topic doesnot Subscribed");
     }
@@ -148,7 +148,7 @@ const int topicLength = {{TOPIC_COUNT}};
 const char* topics[topicLength] = {{ OPEN_CURLY_BRACE }}{{#each TOPIC_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
 const int pinLength = {{PIN_COUNT}};
 const int   pins[pinLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}{{this}}{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
-const String pinString = "{{PIN_STRING}}";
+const String pinString = "{{{PIN_STRING}}}";
 std::vector<std::string> subscribeTopics;
 
 // Root CA, Client Certificate, and Client Private Key
@@ -206,8 +206,8 @@ void initialize() {
   }
 
   for(int i=0; i<topicLength; i++){
-    cclient.subscribe(topics[i].c_str());
-    subscribeTopics.push_back(topics[i].c_str());
+    client.subscribe(topics[i]);
+    subscribeTopics.push_back(topics[i]);
   }
 
   Serial.println("AWS IoT Connected!");
@@ -218,7 +218,7 @@ void updateShadow(JsonObject& state, String componentId) {
     // Construct shadow update payload
     StaticJsonDocument<256> doc;
     doc["state"]["reported"] = state;
-    doc["state"]["reported"]["payload"]["componentId"] = componentId;
+    doc["state"]["reported"]["componentId"] = componentId;
   
     String payload;
     serializeJson(doc, payload);
@@ -416,13 +416,13 @@ void otaConnectionHandler() {
                 THING_PROJECT_GROUP_NAME:  `Project-${vendor?.Organization?.name}-${device?.projectId}`,
 				THING_ID: device.id,
                 THING_NAME: device.deviceName,
-                ASSET_COUNT: device.Item.ItemConfiguration.componentCount,
-                ASSET_ARRAY: componentArray,
+                COMPONENT_COUNT: device.Item.ItemConfiguration.componentCount,
+                COMPONENT_ARRAY: componentArray,
                 TOPIC_COUNT: topicArray.length,
                 TOPIC_ARRAY: topicArray,
                 PIN_COUNT: pinArray.length,
                 PIN_ARRAY: pinArray,
-                PIN_STRING: JSON.stringify(pinObject),
+                PIN_STRING: JSON.stringify(pinObject).replace(/"/g, '\\"'),
                 OPEN_CURLY_BRACE: "{",
                 CLOSE_CURLY_BRACE: "}",
                 REOF: 'R"EOF(',

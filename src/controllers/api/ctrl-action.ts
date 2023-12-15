@@ -230,7 +230,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 					return e.topicId;
 				} else if (e.topicType === "group") {
 					let topic = [e.protocol, e.topicType, e.topicId, e.topicName].join("/");
-					let { things } = await listThingsInThingGroup(topic);
+					let { things } = await listThingsInThingGroup(e.topicId);
 					if (things) {
 						actionContext[i].deviceIds = things;
 						return things;
@@ -254,7 +254,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			if (device.ConnectionPolicy) {
 				connectionPolicies.push(device.ConnectionPolicy);
 			}
-			let actionSpecs = actionContext.filter((e) => e.topicId === device.id);
+			let actionSpecs = actionContext.filter((e) => (e.topicId === device.id || e.topicType === "group"));
 			actionSpecs.map((e) => {
 				if (device.Components && device.Components.length > 0) {
 					for (let component of device.Components) {
@@ -381,6 +381,12 @@ let handleMQTTAction = async (
 				componentList,
 				actionSpec.options?.qos || 1
 			);
+			let desiredPayload = {
+				"state": {
+					"desired": modPayload,
+				}
+			}
+			await shadowController.updateThingShadow(device.id, desiredPayload);
 			let publishedMessage = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
 			return { transactions, publishedMessage, actionSpec };
 		} else {

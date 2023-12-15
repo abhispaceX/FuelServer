@@ -57,6 +57,17 @@ export const generateInoFile = async (req: Request) => {
 #include <ArduinoJson.h>    // Library for JSON parsing
 #include "WiFi.h"   // Wi-Fi library for ESP32
 
+void wifi(bool status) {
+    if(status) {
+      connectToWiFi();  // Reconnect to WiFi
+      Serial.println("Turned on WiFi");
+    }
+    else {
+      WiFi.disconnect(true);  // Disconnect and turn off WiFi
+      Serial.println("Turned off WiFi");
+    }
+  }
+
 {{{ FUNCTIONS }}}
 
 // Callback function to handle incoming MQTT messages
@@ -76,10 +87,14 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
 
     // Check if the subscribed topic is found
     if (subscribedTopic != subscribeTopics.end()) {
+        // Deserialize incoming MQTT message JSON
+        deserializeJson(doc, payloadString);
+        if(doc.containsKey("execution") && doc["execution"].containsKey("wifi") && doc["execution"]["wifi"].is<bool>()){
+          bool executionWifi = doc["execution"]["wifi"].as<bool>();
+          wifi(executionWifi);
+        } 
         // Iterate through components
         for(int index=0; index<componentLength; index++){
-            // Deserialize incoming MQTT message JSON
-            deserializeJson(doc, payloadString);
 
             //payload = {
             //   componentId: "String",
@@ -286,6 +301,11 @@ void otaConnectionHandler() {
                                                 }
                                             },
                                         }
+                                    },
+                                    ItemConfigParameters: {
+                                        include: {
+                                            Parameter: true,
+                                        }
                                     }
                                 }
                             }
@@ -312,8 +332,8 @@ void otaConnectionHandler() {
                         },
                     ],
                 },
-                include: {
-                    Parameters: true,
+                select: {
+                    topic: true,
                 },
             });
 
@@ -341,27 +361,27 @@ void otaConnectionHandler() {
                 }
             }
 
-            for(let parameter of messagingPolicies[0]?.Parameters||[]){
-                let parameterType = ""
-                if(parameter.type=="BOOLEAN"){
-                    parameterType = "bool"
-                }
-                else if(parameter.type=="INTEGER" || parameter.type=="INTEGER_RANGE"){
-                    parameterType = "int"
-                }
-                else if(parameter.type=="FLOAT" || parameter.type=="FLOAT_RANGE"){
-                    parameterType = "float"
-                }
-                else if(parameter.type=="STRING" || parameter.type=="STRING_ARRAY"){
-                    parameterType = "string"
-                }
-                else if(parameter.type=="JSON"){
-                    parameterType = "json"
-                }
-                condition += conditionTemplate(parameter, parameterType);
+            // for(let parameter of messagingPolicies[0]?.Parameters||[]){
+            //     let parameterType = ""
+            //     if(parameter.type=="BOOLEAN"){
+            //         parameterType = "bool"
+            //     }
+            //     else if(parameter.type=="INTEGER" || parameter.type=="INTEGER_RANGE"){
+            //         parameterType = "int"
+            //     }
+            //     else if(parameter.type=="FLOAT" || parameter.type=="FLOAT_RANGE"){
+            //         parameterType = "float"
+            //     }
+            //     else if(parameter.type=="STRING" || parameter.type=="STRING_ARRAY"){
+            //         parameterType = "string"
+            //     }
+            //     else if(parameter.type=="JSON"){
+            //         parameterType = "json"
+            //     }
+            //     condition += conditionTemplate(parameter, parameterType);
 
-                functions += actionTemplate(parameter);
-            }
+            //     functions += actionTemplate(parameter);
+            // }
 
             let vendor = await postgres.vendor.findUnique({
                 where:{
@@ -381,6 +401,7 @@ void otaConnectionHandler() {
 
             let pinArray: string[] = []    
             let pinObject: any = {}
+            let parameter: string[] = []
             if(device?.Item?.ItemConfiguration.ComponentConfigurations){
                 let index = -1
                 device?.Item?.ItemConfiguration.ComponentConfigurations.forEach((componentConfiguration) => {
@@ -388,12 +409,34 @@ void otaConnectionHandler() {
                     let componentId = componentArray[index];
                     pinObject[componentId] = {}
                     componentConfiguration.ComponentConfigParameters.forEach((componentConfigPrameter) => {
+                        if(!parameter.includes(componentConfigPrameter.Parameter.name)){
+                            let parameterType = ""
+                            if(componentConfigPrameter.Parameter.type=="BOOLEAN"){
+                                parameterType = "bool"
+                            }
+                            else if(componentConfigPrameter.Parameter.type=="INTEGER" || componentConfigPrameter.Parameter.type=="INTEGER_RANGE"){
+                                parameterType = "int"
+                            }
+                            else if(componentConfigPrameter.Parameter.type=="FLOAT" || componentConfigPrameter.Parameter.type=="FLOAT_RANGE"){
+                                parameterType = "float"
+                            }
+                            else if(componentConfigPrameter.Parameter.type=="STRING" || componentConfigPrameter.Parameter.type=="STRING_ARRAY"){
+                                parameterType = "string"
+                            }
+                            else if(componentConfigPrameter.Parameter.type=="JSON"){
+                                parameterType = "json"
+                            }
+                            condition += conditionTemplate(componentConfigPrameter.Parameter, parameterType);
+            
+                            functions += actionTemplate(componentConfigPrameter.Parameter);
+                            parameter.push(componentConfigPrameter.Parameter.name)
+                        }
                         pinObject[componentId][componentConfigPrameter.Parameter.name] = componentConfigPrameter.pin
                         componentConfigPrameter.pin.forEach((pin) => {
                             pinArray.push(pin);
                         });
                     });
-                });
+                });              
             }
 
             if(!device?.Item?.ItemType){

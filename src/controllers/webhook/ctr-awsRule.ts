@@ -6,6 +6,7 @@ import { readOneDevice, updateOneAction } from "../../data/services";
 
 import {mongo} from "../../data/prisma"
 import { updateRuleDestination } from "../mqtt/ctr-iot-rule";
+import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
 
 /**
  * Handles shadow updates, processes the reported state, and creates confirmation transactions for actions.
@@ -20,34 +21,57 @@ import { updateRuleDestination } from "../mqtt/ctr-iot-rule";
  */
 export const handleShadowUpdate = async ( body: {state: any}, thingId: string): Promise<void> => {
 
-    if(body["state"]["reported"]["actionType"]=="true"||body["state"]["reported"]["actionType"]=="false"){
+    let shadow: any = await shadowController.getThingShadow(thingId);
+
+    if(JSON.stringify(shadow["state"]["desired"]["execution"]) === JSON.stringify(body["state"]["reported"]["execution"])){
         let actionId = body["state"]["reported"]["actionId"]
         let componentId = body["state"]["reported"]["componentId"]
 
-        let device = await readOneDevice({
-            device: {
-                where: {
-                    id: thingId
-                },
-                select: {
-                    communicationPolicyId: true,
-                }
+        let device = await mongo.device.findUnique({
+            where: {
+                id: thingId
+            },
+            include: {
+                ConnectionPolicy: true,
+            }
+        })
+
+        let transaction = await mongo.transaction.findFirst({
+            where: {
+                actionId: actionId,
+            },
+            select: {
+                topic: true,
             }
         })
 
         let messagingPolicy = await mongo.messagingPolicy.findFirst({
-            where: {
-                customMessageId: device?.communicationPolicyId
-            },
-            select: {
-                id: true
-            }
-        })
+			where: {
+				OR: [
+					{
+						bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
+					},
+					{
+						customMessageId: device?.ConnectionPolicy?.communicationPolicyId,
+					},
+					{
+						statusValidateMessageId: device?.ConnectionPolicy?.communicationPolicyId,
+					},
+					{
+						bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
+					},
+				],
+				topic: transaction?.topic,
+			},
+			select: {
+				id: true,
+			},
+		});
 
         let confTransaction = await mongo.transaction.create({
                 data: {
-                    topic: thingId,
-                    payload:{"state": {"reported":{"payload":{"execution":body["state"]["reported"]["actionType"]}}}},
+                    topic: transaction?.topic||"",
+                    payload: body,
                     messagingPolicyId: messagingPolicy?.id || "",
                     actionId: actionId,
                     componentId: componentId
@@ -67,55 +91,18 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
             }
         })
     }
-
-    else{
-        let actionId = body["state"]["reported"]["actionId"]
-    let componentId = body["state"]["reported"]["payload"]["componentId"]
-
-    let device = await readOneDevice({
-        device: {
+    else {
+        let actionId = shadow["state"]["desired"]["actionId"]
+        let transaction = await mongo.transaction.findFirst({
             where: {
-                id: thingId
+                actionId: actionId,
             },
             select: {
-                communicationPolicyId: true,
+                topic: true,
             }
-        }
-    })
-
-    let messagingPolicy = await mongo.messagingPolicy.findFirst({
-        where: {
-            customMessageId: device?.communicationPolicyId
-        },
-        select: {
-            id: true
-        }
-    })
-
-    let confTransaction = await mongo.transaction.create({
-            data: {
-                topic: thingId,
-                payload: body["state"]["reported"]["payload"]["execution"],
-                messagingPolicyId: messagingPolicy?.id || "",
-                actionId: actionId,
-                componentId: componentId
-            }
-    })
-
-    await updateOneAction({
-        action: {
-            where: {
-                id: actionId || undefined
-            },
-            data: {
-                confTransactionIds: {
-                    push: confTransaction.id
-                }
-            }
-        }
-    })
+        })
+        shadowController.publishMessage(transaction?.topic || "", shadow["state"]["desired"])
     }
-    
 }
 
 /**

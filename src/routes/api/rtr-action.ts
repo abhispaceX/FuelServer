@@ -5,7 +5,16 @@
 import * as controller from "../../controllers/mqtt/ctr-iot-firmware";
 
 import express, { NextFunction, Request, Response } from "express";
-import { validateCreateAction, validateCreateManyActions, validateReadAction, validateReadManyActions, } from "../../middleware/route-validations/rvs-action";
+import {
+	validateCreateAction,
+	validateCreateManyActions,
+	validateDeleteAction,
+	validateDeleteManyActions,
+	validateReadAction,
+	validateReadManyActions,
+	validateUpdateAction,
+	validateUpdateManyActions,
+} from "../../middleware/route-validations/rvs-action";
 
 import { cacheMiddleware } from "../../middleware/caching/mw-cache";
 import { handleActionRouting } from "../../controllers/api/ctrl-action";
@@ -52,8 +61,9 @@ router.post("/createMany", [sanitizeAndValidate(validateCreateManyActions())], a
 	}
 });
 
-router.get("/read/:actionId", [sanitizeAndValidate(validateReadAction())], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/:actionId", [sanitizeAndValidate(validateReadAction()), cacheMiddleware()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(req.action));
 		res.status(200).json({ data: req.action, message: "Action Retrieved Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -61,7 +71,7 @@ router.get("/read/:actionId", [sanitizeAndValidate(validateReadAction())], async
 	}
 });
 
-router.post("/readMany", [sanitizeAndValidate(validateReadManyActions())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/readMany", [sanitizeAndValidate(validateReadManyActions()), cacheMiddleware()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let actions = await mongo.action.findMany({
 			where: req.body.where,
@@ -70,6 +80,7 @@ router.post("/readMany", [sanitizeAndValidate(validateReadManyActions())], async
 			skip: req.body.skip,
 			take: req.body.take,
 		});
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions));
 		res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -77,36 +88,40 @@ router.post("/readMany", [sanitizeAndValidate(validateReadManyActions())], async
 	}
 });
 
-router.post("/update/:actionId", async (req: Request, res: Response, next: NextFunction) => {
+router.post("/update/:actionId", [sanitizeAndValidate(validateUpdateAction()), cacheMiddleware()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await handleActionRouting(req.body);
+		let action = await mongo.action.update({ where: { id: req.action?.id }, data: { ...req.body.data }, select: { ...req.body.select } });
+		res.status(200).json({ data: action, message: "Actions Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
 	}
 });
 
-router.post("/updateMany", async (req: Request, res: Response, next: NextFunction) => {
+router.post("/updateMany", [sanitizeAndValidate(validateUpdateManyActions())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await handleActionRouting(req.body);
+		let action = await mongo.action.updateMany({ where: { ...req.body.where }, data: { ...req.body.data } });
+		res.status(200).json({ data: action, message: "Actions Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
 	}
 });
 
-router.post("/delete/:actionId", async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/delete/:actionId", [sanitizeAndValidate(validateDeleteAction())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await handleActionRouting(req.body);
+		let action = await mongo.action.delete({ where: { id: req.action?.id }, select: { ...req.body.select } });
+		res.status(200).json({ data: action, message: "Actions Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
 	}
 });
 
-router.post("/deleteMany", async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/deleteMany", [sanitizeAndValidate(validateDeleteManyActions())],async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await handleActionRouting(req.body);
+		let action = await mongo.action.deleteMany({ where: { ...req.body.where } });
+		res.status(200).json({ data: action, message: "Actions Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });

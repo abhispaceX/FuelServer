@@ -55,7 +55,7 @@ export const validateReadAction = () => {
 };
 
 export const validateReadManyActions = () => {
-	let actionFields = mongoClient.action.fields;
+	let actionFields = mongo.action.fields;
 	let validFields = Object.keys(actionFields);
 	return [
 		body("where")
@@ -86,5 +86,93 @@ export const validateReadManyActions = () => {
 			.withMessage("Invalid Fields in Select clause, please review schema."),
 		body("skip").optional().isNumeric().notEmpty().withMessage("Skip must be a Number"),
 		body("take").optional().isNumeric().notEmpty().withMessage("Take must be a Number"),
+	];
+};
+
+export const validateUpdateAction = () => {
+	let actionFields = mongo.action.fields;
+	let validFields = Object.keys(actionFields);
+	return [
+		body("data")
+			.isObject()
+			.notEmpty()
+			.withMessage("Where needs to be an object and cannot be empty")
+			.custom((object) => {
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Where clause, please review schema."),
+		body("select")
+			.optional()
+			.isObject()
+			.notEmpty()
+			.withMessage("Select needs to be an object and cannot be empty")
+			.custom((object) => {
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Select clause, please review schema."),
+	];
+};
+
+export const validateUpdateManyActions = () => {
+	let actionFields = mongo.action.fields;
+	let validFields = Object.keys(actionFields);
+	return [
+        body("where")
+			.isObject()
+			.notEmpty()
+			.withMessage("Where needs to be an object and cannot be empty")
+			.custom((object) => {
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Where clause, please review schema."),
+		body("data")
+			.isObject()
+			.notEmpty()
+			.withMessage("Where needs to be an object and cannot be empty")
+			.custom((object) => {
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Where clause, please review schema."),
+		body("select")
+			.optional()
+			.isObject()
+			.notEmpty()
+			.withMessage("Select needs to be an object and cannot be empty")
+			.custom((object) => {
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Select clause, please review schema."),
+	];
+};
+
+
+export const validateDeleteAction = () => {
+	let actionFields = mongo.action.fields;
+	let validFields = Object.keys(actionFields);
+	return [
+		body("select")
+			.optional()
+			.isObject()
+			.notEmpty()
+			.withMessage("Select needs to be an object and cannot be empty")
+			.custom((object) => {
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Select clause, please review schema."),
+	];
+};
+
+export const validateDeleteManyActions = () => {
+	let actionFields = mongo.action.fields;
+	let validFields = Object.keys(actionFields);
+	return [
+        body("where")
+			.isObject()
+			.notEmpty()
+			.withMessage("Where needs to be an object and cannot be empty")
+			.custom((object) => {
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Where clause, please review schema."),
 	];
 };

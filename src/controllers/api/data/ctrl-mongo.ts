@@ -591,7 +591,7 @@ let project = await postgres.project.findUnique({
 			}
 		}
 		else if(item?.CommunicationPolicy.protocol === 'OCPP') {
-			let connectionString = `/ocpp/${device.id}`
+			let connectionString = `/ocpp/device/${device.id}`
 			await createOneConnectionPolicy({
 				connectionPolicy: {
 					data: {
@@ -618,7 +618,7 @@ let project = await postgres.project.findUnique({
 			});
 		}
 		else if(item?.CommunicationPolicy.protocol === 'WEBSOCKET') { 
-			let connectionString = `/ws/${device.id}`
+			let connectionString = `/ws/device/${device.id}`
 			await createOneConnectionPolicy({
 				connectionPolicy: {
 					data: {
@@ -645,7 +645,7 @@ let project = await postgres.project.findUnique({
 			});
 		}
 		else if(item?.CommunicationPolicy.protocol === 'HTTP') { 
-			let connectionString = `http/${device.id}`
+			let connectionString = `http/device/${device.id}`
 			await createOneConnectionPolicy({
 				connectionPolicy: {
 					data: {

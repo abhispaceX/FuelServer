@@ -8,10 +8,10 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
-router.post("/shadow/:thingId/reported", async (req, res, next) => {
+router.post("/shadow/:deviceId/reported", async (req, res, next) => {
 	try {
-		if (req.body.state && req.params.thingId) {
-			let confTransaction = await handleShadowUpdate(req.body, req.params.thingId);
+		if (req.body.state && req.params.deviceId) {
+			let confTransaction = await handleShadowUpdate(req.body, req.params.deviceId);
 			res.status(200).json({
 				message: `${confTransaction} Successfully Created`,
 				data: confTransaction,
@@ -25,7 +25,7 @@ router.post("/shadow/:thingId/reported", async (req, res, next) => {
 	}
 });
 
-router.post("/shadow/:thingId/", async (req, res, next) => {
+router.post("/shadow/:deviceId/", async (req, res, next) => {
 	try {
 		if (req.body.confirmationToken) {
 			let resp = await confirmShadowHook(req.body);
@@ -42,10 +42,10 @@ router.post("/shadow/:thingId/", async (req, res, next) => {
 	}
 });
 
-router.param("thingId", async (req: Request, res: Response, next: NextFunction) => {
+router.param("deviceId", async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let device = await mongo.device.findFirstOrThrow({
-			where: { id: req.params.thingId },
+			where: { id: req.params.deviceId },
 			include: { Components: true, ConnectionPolicy: true, Item: { include: { CommunicationPolicy: true } } },
 	});
 	req.device = device;

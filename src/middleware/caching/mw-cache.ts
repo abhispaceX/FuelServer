@@ -15,6 +15,7 @@ type WriteFunction = (data: any) => Promise<any>;
  */
 export function cacheMiddleware(
 	strategy?: string,
+	url?: string,
 	fetchFn?: FetchFunction,
 	writeFn?: WriteFunction
 ) {
@@ -25,7 +26,8 @@ export function cacheMiddleware(
 			};
 			let redisClient = await redisPool.acquire();
 			let redisModule = new RedisCache(options, redisClient);
-			const key = JSON.stringify({url: req.originalUrl || req.url, body: req.body})
+			let _url = url ? url : (req.originalUrl || req.url)
+			const key = JSON.stringify({url: _url, body: req.body})
 			const score = Date.now();
 			// Cache-Aside:
 			// Checks the cache first, and if the data is not there, it fetches from the data store.
@@ -33,7 +35,6 @@ export function cacheMiddleware(
 			if (strategy === "CacheAside" || !strategy) {
 				const cachedData = await redisModule.getFromCache(key, 0, -1);
 				if (cachedData.length > 0) {
-					redisModule.disconnect();
 					res.json({data: JSON.parse(cachedData[0]), cache: true});
 				} else {
 					res.locals.cacheModule = redisModule;
@@ -47,7 +48,6 @@ export function cacheMiddleware(
 				const data = req.body;
 				const cachedData = await writeFn(data);
 				await redisModule.addToCache(key, score, JSON.stringify(cachedData));
-				redisModule.disconnect();
 				res.json({data: JSON.parse(cachedData[0]), cache: true});
 			}
 			// Read-Through:
@@ -55,7 +55,6 @@ export function cacheMiddleware(
 			else if (strategy === "ReadThrough" && fetchFn) {
 				const cachedData = await redisModule.getFromCache(key, 0, -1);
 				if (cachedData) {
-					redisModule.disconnect();
 					res.json({data: JSON.parse(cachedData[0]), cache: true});
 				} 
 				else {

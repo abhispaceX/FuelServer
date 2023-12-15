@@ -49,7 +49,7 @@ router.post("/create", [sanitizeAndValidate(validateCreateAction())], async (req
 router.post("/createMany", [sanitizeAndValidate(validateCreateManyActions())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let actions = await Promise.allSettled(
-			req.body.map(async (e: any) => {
+			req.body.actions.map(async (e: any) => {
 				let action = await handleActionRouting(e);
 				return action;
 			})

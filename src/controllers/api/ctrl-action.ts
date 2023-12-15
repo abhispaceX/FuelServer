@@ -118,8 +118,9 @@ export async function isValidMessage(
 		});
 		if (messagingPolicy) {
 			let parameters = messagingPolicy?.Parameters;
+			let parameterNames: string[] = Object.keys(message.payload)
 			for (let parameter of parameters || []) {
-				if (
+				if ( parameterNames.includes(parameter.name) &&
 					!(
 						(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
 						(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
@@ -373,7 +374,7 @@ let handleMQTTAction = async (
 					return e.id;
 				});
 			}
-			let transactions = await createMqttTransaction(
+			let transactions = await createMQTTTransaction(
 				action.id,
 				actionSpec.topic,
 				modPayload,
@@ -402,7 +403,7 @@ let handleMQTTAction = async (
  *
  * @async
  * @function
- * @name createMqttTransaction
+ * @name createMQTTTransaction
  * @param {string} actionId - The ID of the action for which transactions are created. (required)
  * @param {string} topic - The MQTT topic for the transactions. (required)
  * @param {Object} payload - The payload for the transactions, including componentId (optional) and execution data. (required)
@@ -414,7 +415,7 @@ let handleMQTTAction = async (
  * @throws {Error} Throws an error if there's an issue creating transactions.
  *   Example: `Error creating MQTT transactions for action '${actionId}'`
  */
-const createMqttTransaction = async (
+const createMQTTTransaction = async (
 	actionId: string,
 	topic: string,
 	payload: { execution: Record<string, any> },

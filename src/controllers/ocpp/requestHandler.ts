@@ -157,7 +157,7 @@ async function createChargingStationTransaction(
 				include: {
 					CustomMessages: {
 						where: {
-							topic: action,
+							topic: `ocpp/device/{deviceId}/${action}`,
 						},
 					},
 				},
@@ -168,7 +168,7 @@ async function createChargingStationTransaction(
 			logger.error("No custom messaging policy found for topic: '" + action + "'. DeviceID: " + chargingStationId);
 			return;
 		}
-		let messagingPolicy = communicationPolicy?.CustomMessages.find((e) => e.topic === action);
+		let messagingPolicy = communicationPolicy?.CustomMessages.find((e) => e.topic === `ocpp/device/{deviceId}/${action}`);
 		let component = freshStation?.Components?.find((e) => (e.metadata as Record<string, any>).connectorNumber === payload.connectorId);
 		if (!messagingPolicy) {
 			//! Add a proper code response later!

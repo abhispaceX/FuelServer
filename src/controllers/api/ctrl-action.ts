@@ -382,11 +382,27 @@ let handleMQTTAction = async (
 				componentList,
 				actionSpec.options?.qos || 1
 			);
-			let desiredPayload = {
+			let desiredPayload: any = {
 				"state": {
-					"desired": modPayload,
+					"desired": {
+						...modPayload
+					},
 				}
 			}
+			let shadow: any = await shadowController.getThingShadow(device.id);
+			let executionKeys = Object.keys(shadow.state.desired.execution)
+			let desiredKeys = Object.keys(shadow.state.desired)
+			for(let desiredKey of desiredKeys){
+				if(desiredPayload.state.desired[desiredKey]===undefined){
+					desiredPayload.state.desired[desiredKey] = null
+				}
+			}
+			for(let executionKey of executionKeys){
+				if(desiredPayload.state.desired.execution[executionKey]===undefined){
+					desiredPayload.state.desired.execution[executionKey] = null
+				}
+			}
+			desiredPayload["state"]["desired"]["shadowMismatchCount"] = 0
 			await shadowController.updateThingShadow(device.id, desiredPayload);
 			let publishedMessage = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
 			return { transactions, publishedMessage, actionSpec };

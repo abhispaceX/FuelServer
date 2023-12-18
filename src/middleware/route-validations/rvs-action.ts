@@ -9,7 +9,7 @@ export const validateCreateAction = () => {
 		body("action").isArray().notEmpty().withMessage("Action array must not be empty"),
 		body("action.*.topic").isString().notEmpty().withMessage("Topic must be a non-empty string"),
 		body("action.*.payload").isObject().notEmpty().withMessage("Payload must be a non-empty object"),
-		body("action.*.options").optional().isString().notEmpty().withMessage("Topic must be a non-empty string"),
+		body("action.*.options").optional().isObject().notEmpty().withMessage("Topic must be a non-empty string"),
 		body("action.*.options.qos").optional().isIn([0, 1, 2, 3]).withMessage("QOS Value needs to be a number and is in the range of 0-3"),
 		body("action.*.options.retain").optional().isBoolean().withMessage("Retain Value needs to be a Boolean"),
 		body("action.*.options.messageExpiry")

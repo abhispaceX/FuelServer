@@ -5,11 +5,12 @@ export function conditionTemplate(parameter: Parameter, parameterType: string){
         if(parameterType==="json"){
             return `\n// Check if "${parameter.name}" parameter is present of type ${parameterType}
             if(doc["execution"].containsKey("${parameter.name}")){
+                bool iskeyexists = true;
                 // Get the pin from the pin configuration
                 int pins[${parameter.pinCount}];
                 if (pinDoc.containsKey(componentId) && pinDoc[componentId].containsKey("${parameter.name}")) {
                     const JsonArray ${parameter.name}Array = pinDoc[componentId]["${parameter.name}"].as<JsonArray>();
-                    if (!${parameter.name}Array.isNull() && ${parameter.name}Array.size() >= ${parameter.pinCount}) {
+                    if (!${parameter.name}Array.isNull() && ${parameter.name}Array.size() >= 1) {
                         for (int i = 0; i < ${parameter.pinCount}; i++) {
                             pins[i] = ${parameter.name}Array[i].as<int>();
                         }
@@ -19,19 +20,20 @@ export function conditionTemplate(parameter: Parameter, parameterType: string){
                 actionDoc = doc["execution"]["${parameter.name}"];
                 JsonObject actionObject = actionDoc.as<JsonObject>();
                 ${parameter.name}(actionObject, pins);
-                // Update the device shadow with the new status
-                JsonObject docObject = doc.as<JsonObject>();
-                updateShadow(docObject, componentId);
+            }
+            else{
+                doc["execution"]["${parameter.name}"] = nullptr;
             }\n`
         }
         else{
             return `\n// Check if "${parameter.name}" parameter is present and is type ${parameterType}
             if(doc["execution"].containsKey("${parameter.name}") && doc["execution"]["${parameter.name}"].is<${parameterType}>()){
+                bool iskeyexists = true;
                 // Get the pin from the pin configuration
                 int pins[${parameter.pinCount}];
                 if (pinDoc.containsKey(componentId) && pinDoc[componentId].containsKey("${parameter.name}")) {
                     const JsonArray ${parameter.name}Array = pinDoc[componentId]["${parameter.name}"].as<JsonArray>();
-                    if (!${parameter.name}Array.isNull() && ${parameter.name}Array.size() >= ${parameter.pinCount}) {
+                    if (!${parameter.name}Array.isNull() && ${parameter.name}Array.size() >= 1) {
                         for (int i = 0; i < ${parameter.pinCount}; i++) {
                             pins[i] = ${parameter.name}Array[i].as<int>();
                         }
@@ -39,9 +41,9 @@ export function conditionTemplate(parameter: Parameter, parameterType: string){
                 }
                 ${parameterType} executionOn = doc["execution"]["${parameter.name}"].as<${parameterType}>();
                 ${parameter.name}(executionOn, pins);
-                // Update the device shadow with the new status
-                JsonObject docObject = doc.as<JsonObject>();
-                updateShadow(docObject, componentId);
+            }
+            else{
+                doc["execution"]["${parameter.name}"] = nullptr;
             }\n`
         }
     }
@@ -49,11 +51,12 @@ export function conditionTemplate(parameter: Parameter, parameterType: string){
         if(parameterType==="json"){
             return `\n// Check if "${parameter.name}" parameter is present of type ${parameterType}
             if(doc["execution"].containsKey("${parameter.name}")){
+                bool iskeyexists = true;
                 // Get the pin from the pin configuration
                 int pins[${parameter.pinCount}];
                 if (pinDoc.containsKey(componentId) && pinDoc[componentId].containsKey("${parameter.name}")) {
                     const JsonArray ${parameter.name}Array = pinDoc[componentId]["${parameter.name}"].as<JsonArray>();
-                    if (!${parameter.name}Array.isNull() && ${parameter.name}Array.size() >= ${parameter.pinCount}) {
+                    if (!${parameter.name}Array.isNull() && ${parameter.name}Array.size() >= 1) {
                         for (int i = 0; i < ${parameter.pinCount}; i++) {
                             pins[i] = ${parameter.name}Array[i].as<int>();
                         }
@@ -63,19 +66,20 @@ export function conditionTemplate(parameter: Parameter, parameterType: string){
                 actionDoc = doc["execution"]["${parameter.name}"];
                 JsonObject actionObject = actionDoc.as<JsonObject>();
                 ${parameter.name}(actionObject, pins);
-                // Update the device shadow with the new status
-                JsonObject docObject = doc.as<JsonObject>();
-                updateShadow(docObject, componentId);
+            }
+            else{
+                doc["execution"]["${parameter.name}"] = nullptr;
             }\n`
         }
         else{
-            return `\n// Check if "${parameter.name}" parameter is present and is type ${parameterType}
+            return `// Check if "${parameter.name}" parameter is present and is type ${parameterType}
             if(doc["execution"].containsKey("${parameter.name}") && doc["execution"]["${parameter.name}"].is<${parameterType}>()){
+                bool iskeyexists = true;
                 // Get the pin from the pin configuration
                 int pins[${parameter.pinCount}];
                 if (pinDoc.containsKey(componentId) && pinDoc[componentId].containsKey("${parameter.name}")) {
                     const JsonArray ${parameter.name}Array = pinDoc[componentId]["${parameter.name}"].as<JsonArray>();
-                    if (!${parameter.name}Array.isNull() && ${parameter.name}Array.size() >= ${parameter.pinCount}) {
+                    if (!${parameter.name}Array.isNull() && ${parameter.name}Array.size() >= 1) {
                         for (int i = 0; i < ${parameter.pinCount}; i++) {
                             pins[i] = ${parameter.name}Array[i].as<int>();
                         }
@@ -83,9 +87,9 @@ export function conditionTemplate(parameter: Parameter, parameterType: string){
                 }
                 ${parameterType} executionOn = doc["execution"]["${parameter.name}"].as<${parameterType}>();
                 ${parameter.name}(executionOn, pins);
-                // Update the device shadow with the new status
-                JsonObject docObject = doc.as<JsonObject>();
-                updateShadow(docObject, componentId);
+            }
+            else{
+                doc["execution"]["${parameter.name}"] = nullptr;
             }\n`
         }
     }
@@ -93,7 +97,7 @@ export function conditionTemplate(parameter: Parameter, parameterType: string){
 
 export function actionTemplate(parameter: Parameter){
     if(parameter.pinType == "DIGITAL"){
-        if(parameter.name=="on" && parameter.pinCount==1){
+        if(parameter.name=="${parameter.name}" && parameter.pinCount==1){
             return `\n// Function to control the lamp based on status and pin
             void ${parameter.name}(bool status, int pins[1]){
                 if (status) {

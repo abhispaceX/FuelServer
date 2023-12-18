@@ -7,6 +7,8 @@ import * as controller from "../../controllers/mqtt/ctr-iot-firmware";
 import express, { NextFunction, Request, Response } from "express";
 
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { sanitizeAndValidate } from "../../middleware/route-validations";
+import { validategenerateInoFile } from "../../middleware/route-validations/rvs-firmware";
 
 const router = express.Router();
 /**
@@ -22,7 +24,7 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.post("/generate/ino", async (req: Request, res: Response, next: NextFunction) => {
+router.post("/generate/ino", [sanitizeAndValidate(validategenerateInoFile())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let filepath = await controller.generateInoFile(req);
 		res.status(200).json({data: 'Successfully generated main.ino File.'});

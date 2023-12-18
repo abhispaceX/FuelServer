@@ -10,6 +10,8 @@ import { cacheMiddleware } from "../../middleware/caching/mw-cache";
 import { handleActionRouting } from "../../controllers/api/ctrl-action";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { validateCreateDevice } from "../../middleware/route-validations/rvs-device";
+import { sanitizeAndValidate } from "../../middleware/route-validations";
 
 const router = express.Router();
 
@@ -26,7 +28,7 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.post("/action/create", async (req: Request, res: Response, next: NextFunction) => {
+router.post("/action/create", [sanitizeAndValidate(validateCreateDevice())], async (req: Request, res: Response, next: NextFunction) => {
 
 });
 

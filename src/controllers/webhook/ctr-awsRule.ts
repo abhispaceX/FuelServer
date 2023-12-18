@@ -7,6 +7,7 @@ import { readOneDevice, updateOneAction } from "../../data/services";
 import {mongo} from "../../data/prisma"
 import { updateRuleDestination } from "../mqtt/ctr-iot-rule";
 import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 /**
  * Handles shadow updates, processes the reported state, and creates confirmation transactions for actions.
@@ -23,7 +24,7 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
 
     let shadow: any = await shadowController.getThingShadow(thingId);
 
-    if(JSON.stringify(shadow["state"]["desired"]["execution"]) === JSON.stringify(body["state"]["reported"]["execution"])){
+    if(JSON.stringify(shadow["state"]["desired"]["execution"]) === JSON.stringify(shadow["state"]["reported"]["execution"])){
         let actionId = body["state"]["reported"]["actionId"]
         let componentId = body["state"]["reported"]["componentId"]
 
@@ -44,6 +45,11 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
                 topic: true,
             }
         })
+        let topicArray: string[] = transaction?.topic.split("/")||[];
+
+        topicArray[2] = topicArray[1]=="device"? "{deviceId}" : "{groupId}";
+
+        let topic: string = topicArray.join("/");
 
         let messagingPolicy = await mongo.messagingPolicy.findFirst({
 			where: {
@@ -61,7 +67,7 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
 						bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
 					},
 				],
-				topic: transaction?.topic,
+				topic: topic,
 			},
 			select: {
 				id: true,
@@ -92,16 +98,36 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
         })
     }
     else {
-        let actionId = shadow["state"]["desired"]["actionId"]
-        let transaction = await mongo.transaction.findFirst({
-            where: {
-                actionId: actionId,
-            },
-            select: {
-                topic: true,
+        shadow["state"]["desired"]["shadowMismatchCount"] += 1
+        if(shadow["state"]["desired"]["shadowMismatchCount"]<5){
+            let payload = {
+                "state": {
+                    "desired": shadow["state"]["desired"]
+                }
             }
-        })
-        shadowController.publishMessage(transaction?.topic || "", shadow["state"]["desired"])
+            await shadowController.updateThingShadow(thingId, payload);
+            let actionId = shadow["state"]["desired"]["actionId"]
+            let transaction = await mongo.transaction.findFirst({
+                where: {
+                    actionId: actionId,
+                },
+                select: {
+                    topic: true,
+                }
+            })
+            shadowController.publishMessage(transaction?.topic || "", shadow["state"]["desired"])
+        }
+        else {
+            await mongo.action.update({
+                where: {
+                    id: shadow.state.desired.actionId
+                },
+                data: {
+                    isValid: false
+                }
+            })
+            serverLogger.error("Error in performing Action");
+        }
     }
 }
 

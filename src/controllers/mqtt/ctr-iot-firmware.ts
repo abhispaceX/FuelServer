@@ -50,8 +50,7 @@ Handlebars.registerHelper('raw', function(value: string) {
 export const generateInoFile = async (req: Request) => {
 	try {
         
-        const mainTemplate = `
-#include "utils.h"
+        const mainTemplate = `#include "utils.h"
 #include <WiFiClientSecure.h>   // Library for secure Wi-Fi client
 #include <PubSubClient.h>   // MQTT client library
 #include <ArduinoJson.h>    // Library for JSON parsing
@@ -59,14 +58,33 @@ export const generateInoFile = async (req: Request) => {
 
 void wifi(bool status) {
     if(status) {
-      connectToWiFi();  // Reconnect to WiFi
+      delay(10);
+      WiFi.mode(WIFI_STA);
+      // Connect to Wi-Fi
+      WiFi.begin(ssid, password);
+      Serial.println("Connecting to Wi-Fi");
+      while (WiFi.status() != WL_CONNECTED) {
+        delay(500);
+        Serial.print(".");
+      }
       Serial.println("Turned on WiFi");
     }
     else {
       WiFi.disconnect(true);  // Disconnect and turn off WiFi
       Serial.println("Turned off WiFi");
     }
-  }
+}
+
+// Function to control the lamp based on status and pin
+void on(bool status, int pins[1]){
+    if (status) {
+        digitalWrite(pins[0], HIGH);
+        Serial.println("Lamp is ON");
+        } else {
+        digitalWrite(pins[0], LOW);
+        Serial.println("Lamp is OFF");
+    }
+}
 
 {{{ FUNCTIONS }}}
 
@@ -87,45 +105,114 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
 
     // Check if the subscribed topic is found
     if (subscribedTopic != subscribeTopics.end()) {
+        bool isShadowUpdated = false;
         // Deserialize incoming MQTT message JSON
         deserializeJson(doc, payloadString);
-        if(doc.containsKey("execution") && doc["execution"].containsKey("wifi") && doc["execution"]["wifi"].is<bool>()){
-          bool executionWifi = doc["execution"]["wifi"].as<bool>();
-          wifi(executionWifi);
-        } 
-        // Iterate through components
-        for(int index=0; index<componentLength; index++){
-
-            //payload = {
-            //   componentId: "String",
-            //   execution: {
-            //     parameterName: value,
-            //   }
-            // }
-            // Check for componentId and execution in the payload
-            if(doc.containsKey("componentId")){
-                String componentId = doc["componentId"];
-
-                // Check if componentId is in the pin configuration
-                if(componentId && strstr(componentId.c_str(), components[index]) && doc.containsKey("execution")){
-                    {{{ CONDITION }}}
-                }
+        if(doc.containsKey("execution")){
+            if(doc["execution"].containsKey("wifi") && doc["execution"]["wifi"].is<bool>()){
+                bool executionWifi = doc["execution"]["wifi"].as<bool>();
+                wifi(executionWifi);
+            } 
+            else{
+                doc["execution"]["wifi"] = nullptr;
             }
-            //payload = {
-            //   execution: {
-            //     parameterName: value,
-            //   }
-            // }
-            // Check for execution in the payload
-            else {
-                if(doc.containsKey("execution")){
+            if(doc["execution"].containsKey("sync") && doc["execution"]["sync"].is<bool>()){
+                if(doc["execution"]["sync"]){
+                  doc["state"] = "Device is Active";
+                }
+                else {
+                  doc["state"] = nullptr;
+                }
+            } 
+            else{
+                doc["execution"]["sync"] = nullptr;
+                doc["state"] = nullptr;
+            }
+            // Iterate through components
+            for(int index=0; index<componentLength; index++){
+
+                //payload = {
+                //   componentId: "String",
+                //   execution: {
+                //     parameterName: value,
+                //   }
+                // }
+                // Check for componentId and execution in the payload
+                if(doc.containsKey("componentId")){
+                    String componentId = doc["componentId"];
+
+                    // Check if componentId is in the pin configuration
+                    if(componentId && strstr(componentId.c_str(), components[index])){
+                        
+                    // Check if "on" parameter is present and is type bool
+                        if(doc["execution"].containsKey("on") && doc["execution"]["on"].is<bool>()){
+                            // Get the pin from the pin configuration
+                            int pins[1];
+                            if (pinDoc.containsKey(componentId) && pinDoc[componentId].containsKey("on")) {
+                                const JsonArray onArray = pinDoc[componentId]["on"].as<JsonArray>();
+                                if (!onArray.isNull() && onArray.size() >= 1) {
+                                    for (int i = 0; i < 1; i++) {
+                                        pins[i] = onArray[i].as<int>();
+                                    }
+                                }
+                            }
+                            bool executionOn = doc["execution"]["on"].as<bool>();
+                            on(executionOn, pins);
+                            // Update the device shadow with the new status
+                        }
+                        else{
+                            doc["execution"]["on"] = nullptr;
+                        }
+                        JsonObject docObject = doc.as<JsonObject>();
+                        updateShadow(docObject, componentId);
+                        isShadowUpdated = true;
+                    }
+                }
+                //payload = {
+                //   execution: {
+                //     parameterName: value,
+                //   }
+                // }
+                // Check for execution in the payload
+                else {
+                    bool iskeyexists = false;
                     String componentId = components[index];
                     //for parameter name "on" we execute below condition, if parameter name is different we write seperate condition for it.
-                    {{{ CONDITION }}}
+                        
+                    // Check if "on" parameter is present and is type bool
+                    if(doc["execution"].containsKey("on") && doc["execution"]["on"].is<bool>()){
+                        Serial.println("keyexist");
+                        bool iskeyexists = true;
+                        // Get the pin from the pin configuration
+                        int pins[1];
+                        if (pinDoc.containsKey(componentId) && pinDoc[componentId].containsKey("on")) {
+                            const JsonArray onArray = pinDoc[componentId]["on"].as<JsonArray>();
+                            if (!onArray.isNull() && onArray.size() >= 1) {
+                                for (int i = 0; i < 1; i++) {
+                                    pins[i] = onArray[i].as<int>();
+                                }
+                            }
+                        }
+                        bool executionOn = doc["execution"]["on"].as<bool>();
+                        on(executionOn, pins);
+                    }
+                    else{
+                        doc["execution"]["on"] = nullptr;
+                    }
+                    if(iskeyexists){
+                        JsonObject docObject = doc.as<JsonObject>();
+                        updateShadow(docObject, componentId);
+                        isShadowUpdated = true;
+                    }
                 }
             }
         }
-    } else {
+        if(!isShadowUpdated){
+            JsonObject docObject = doc.as<JsonObject>();
+            updateShadow(docObject, "");
+        }
+    }
+    else {
     Serial.println("Topic doesnot Subscribed");
     }
     Serial.println();
@@ -171,8 +258,7 @@ const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}
 const char* clientCertificate = {{raw RKEY}}{{raw THING_CERTIFICATE_PEM}}{{raw KEY}};
 const char* clientPrivateKey = {{raw RKEY}}{{raw THING_PRIVATE_KEY}}{{raw KEY}};
 `;
-const utilsTemplate = `
-#include <WiFiClientSecure.h>
+const utilsTemplate = `#include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <ArduinoOTA.h>
@@ -233,8 +319,15 @@ void updateShadow(JsonObject& state, String componentId) {
     // Construct shadow update payload
     StaticJsonDocument<256> doc;
     doc["state"]["reported"] = state;
-    doc["state"]["reported"]["componentId"] = componentId;
-  
+    if(componentId.isEmpty()){
+        doc["state"]["reported"]["componentId"] = nullptr;
+    }
+    else{
+        doc["state"]["reported"]["componentId"] = componentId;
+    }
+
+    doc["shadowMismatchCount"] = nullptr;
+
     String payload;
     serializeJson(doc, payload);
     
@@ -243,7 +336,7 @@ void updateShadow(JsonObject& state, String componentId) {
     client.publish(updateTopic.c_str(), payload.c_str());
     Serial.println(payload.c_str());
     Serial.println("Shadow Updated");
-  }
+}
 
 void otaSetup() {
   ArduinoOTA.setHostname(thingId);
@@ -279,7 +372,7 @@ void otaConnectionHandler() {
 		if (req.body.deviceId) {
 			let device = await mongo.device.findUnique({
                 where:{
-                    id: req.body.id,
+                    id: req.body.deviceId,
                 },
                 include: {
                     ConnectionPolicy: {
@@ -426,9 +519,11 @@ void otaConnectionHandler() {
                             else if(componentConfigPrameter.Parameter.type=="JSON"){
                                 parameterType = "json"
                             }
-                            condition += conditionTemplate(componentConfigPrameter.Parameter, parameterType);
-            
-                            functions += actionTemplate(componentConfigPrameter.Parameter);
+                            let returnCondition = conditionTemplate(componentConfigPrameter.Parameter, parameterType);
+                            condition += returnCondition!=undefined?returnCondition:"";
+
+                            let returnFunction = actionTemplate(componentConfigPrameter.Parameter)!=undefined;
+                            functions += returnFunction!=undefined?returnFunction:"";
                             parameter.push(componentConfigPrameter.Parameter.name)
                         }
                         pinObject[componentId][componentConfigPrameter.Parameter.name] = componentConfigPrameter.pin

@@ -68,7 +68,7 @@ export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: Fet
 	};
 }
 
-export async function cacheUIDData(strategy: "Write" | "Read" | "Delete" | "ReadHistory", set: { key: string; data?: any }[]) {
+export async function handleCacheData(strategy: "Write" | "Read" | "Delete" | "ReadHistory", set: { key: string; data?: any }[]) {
 	try {
 		const options = {
 			url: process.env.REDIS_URL || "redis://localhost:6379",

@@ -16,7 +16,7 @@ import {
 	validateUpdateManyActions,
 } from "../../middleware/route-validations/rvs-action";
 
-import { cacheMiddleware } from "../../middleware/caching/mw-cache";
+import { cacheRoute } from "../../middleware/caching/mw-cache";
 import { handleActionRouting } from "../../controllers/api/ctrl-action";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
@@ -61,7 +61,7 @@ router.post("/createMany", [sanitizeAndValidate(validateCreateManyActions())], a
 	}
 });
 
-router.get("/read/:actionId", [sanitizeAndValidate(validateReadAction()), cacheMiddleware()], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/:actionId", [sanitizeAndValidate(validateReadAction()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(req.action));
 		res.status(200).json({ data: req.action, message: "Action Retrieved Successfully" });
@@ -71,7 +71,7 @@ router.get("/read/:actionId", [sanitizeAndValidate(validateReadAction()), cacheM
 	}
 });
 
-router.post("/readMany", [sanitizeAndValidate(validateReadManyActions()), cacheMiddleware()], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/readMany", [sanitizeAndValidate(validateReadManyActions()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let actions = await mongo.action.findMany({
 			where: req.body.where,
@@ -88,7 +88,7 @@ router.post("/readMany", [sanitizeAndValidate(validateReadManyActions()), cacheM
 	}
 });
 
-router.post("/update/:actionId", [sanitizeAndValidate(validateUpdateAction()), cacheMiddleware()], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/update/:actionId", [sanitizeAndValidate(validateUpdateAction()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let action = await mongo.action.update({ where: { id: req.action?.id }, data: { ...req.body.data }, select: { ...req.body.select } });
 		res.status(200).json({ data: action, message: "Actions Created Successfully" });

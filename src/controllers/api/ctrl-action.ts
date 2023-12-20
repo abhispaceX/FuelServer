@@ -96,20 +96,7 @@ export async function isValidMessage(
 	try {
 		let messagingPolicy = await mongo.messagingPolicy.findFirst({
 			where: {
-				OR: [
-					{
-						bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
-					},
-					{
-						customMessageId: device?.ConnectionPolicy?.communicationPolicyId,
-					},
-					{
-						statusValidateMessageId: device?.ConnectionPolicy?.communicationPolicyId,
-					},
-					{
-						bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
-					},
-				],
+				communicationPolicyId: device?.ConnectionPolicy?.communicationPolicyId,
 				topic: message.topic,
 			},
 			include: {
@@ -208,7 +195,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			let splitTopic = e.topic.split("/");
 			splitTopic[3] = splitTopic.slice(3).join(",");
 			let [protocol, topicType, topicId, topicName] = splitTopic.slice(0, 4);
-			let topicTemplate = topicType === "device" ? e.topic.replace(topicId, "{deviceId}") : e.topic.replace(topicId, "{groupId}");
+			let topicTemplate = topicType === "device" ? e.topic.replace(topicId, "@{deviceId}") : e.topic.replace(topicId, "@{groupId}");
 			return {
 				id,
 				topicTemplate,
@@ -333,7 +320,7 @@ export async function handleActionRouting(data: CreateActionRequest) {
 								publishedMessage = await handleOCPPAction(device, e, action);
 							}
 							if (communicationType === "WEBSOCKET" && e) {
-								publishedMessage = await handleWEBSOCKTAction(device, e, action);
+								publishedMessage = await handleWEBSOCKETAction(device, e, action);
 							}
 							if (communicationType === "HTTP" && e) {
 								publishedMessage = await handleHTTPAction(device, e, action);
@@ -556,7 +543,7 @@ let handleOCPPAction = async (
 	}
 };
 
-let handleWEBSOCKTAction = async (
+let handleWEBSOCKETAction = async (
 	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
 	actionSpec: ActionSpec,
 	action: Action

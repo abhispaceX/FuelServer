@@ -63,6 +63,9 @@ export const validateReadManyActions = () => {
 			.notEmpty()
 			.withMessage("Where needs to be an object and cannot be empty")
 			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
 				return objectFieldCheck(object, validFields);
 			})
 			.withMessage("Invalid Fields in Where clause, please review schema."),
@@ -72,6 +75,9 @@ export const validateReadManyActions = () => {
 			.notEmpty()
 			.withMessage("OrderBy needs to be an object and cannot be empty")
 			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
 				return objectFieldCheck(object, validFields);
 			})
 			.withMessage("Invalid Fields in OrderBy clause, please review schema."),
@@ -81,6 +87,9 @@ export const validateReadManyActions = () => {
 			.notEmpty()
 			.withMessage("Select needs to be an object and cannot be empty")
 			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
 				return objectFieldCheck(object, validFields);
 			})
 			.withMessage("Invalid Fields in Select clause, please review schema."),
@@ -98,6 +107,9 @@ export const validateUpdateAction = () => {
 			.notEmpty()
 			.withMessage("Where needs to be an object and cannot be empty")
 			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
 				return objectFieldCheck(object, validFields);
 			})
 			.withMessage("Invalid Fields in Where clause, please review schema."),
@@ -107,6 +119,9 @@ export const validateUpdateAction = () => {
 			.notEmpty()
 			.withMessage("Select needs to be an object and cannot be empty")
 			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
 				return objectFieldCheck(object, validFields);
 			})
 			.withMessage("Invalid Fields in Select clause, please review schema."),
@@ -122,6 +137,9 @@ export const validateUpdateManyActions = () => {
 			.notEmpty()
 			.withMessage("Where needs to be an object and cannot be empty")
 			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
 				return objectFieldCheck(object, validFields);
 			})
 			.withMessage("Invalid Fields in Where clause, please review schema."),
@@ -130,6 +148,9 @@ export const validateUpdateManyActions = () => {
 			.notEmpty()
 			.withMessage("Where needs to be an object and cannot be empty")
 			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
 				return objectFieldCheck(object, validFields);
 			})
 			.withMessage("Invalid Fields in Where clause, please review schema."),
@@ -139,6 +160,9 @@ export const validateUpdateManyActions = () => {
 			.notEmpty()
 			.withMessage("Select needs to be an object and cannot be empty")
 			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
 				return objectFieldCheck(object, validFields);
 			})
 			.withMessage("Invalid Fields in Select clause, please review schema."),
@@ -156,6 +180,9 @@ export const validateDeleteAction = () => {
 			.notEmpty()
 			.withMessage("Select needs to be an object and cannot be empty")
 			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
 				return objectFieldCheck(object, validFields);
 			})
 			.withMessage("Invalid Fields in Select clause, please review schema."),
@@ -171,6 +198,9 @@ export const validateDeleteManyActions = () => {
 			.notEmpty()
 			.withMessage("Where needs to be an object and cannot be empty")
 			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
 				return objectFieldCheck(object, validFields);
 			})
 			.withMessage("Invalid Fields in Where clause, please review schema."),

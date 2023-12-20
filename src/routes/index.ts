@@ -3,26 +3,12 @@
  */
 
 import { Account, Organization, Project } from "../data/prisma/generated/postgresClient";
-import { Action, Device, Item } from "../data/prisma/generated/mongoClient";
+import { Action, CommunicationPolicy, Device, Item, MessagingPolicy } from "../data/prisma/generated/mongoClient";
 
 import { Application } from "express";
 import apiRouter from './api';
 import protocolRouter from './protocol';
 import webHookRouter from './webhooks';
-
-declare global {
-	namespace Express {
-		interface Request {
-			account?: Account,
-			organization?: Organization,
-			device?: Device,
-			item?: Item,
-			project?: Project
-			auth?: any,
-			action?: Action
-		}
-	}
-}
 
 /**
  * Sets up routes for the provided Express application

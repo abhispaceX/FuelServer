@@ -7,6 +7,8 @@
 import * as ocpp from "./controllers/ocpp/index";
 import * as websocket from "./controllers/websockets/index";
 
+import { Account, Organization, Project } from "./data/prisma/generated/postgresClient";
+import { Action, CommunicationPolicy, Device, Item, MessagingPolicy } from "./data/prisma/generated/mongoClient";
 import { drainRedisPool, redisPool } from "./middleware/caching/redisConnectionHandler";
 import express, { Application, NextFunction, Request, Response } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
@@ -29,6 +31,24 @@ import setRoutes from "./routes/index";
 import url from "url";
 
 dotenv.config();
+
+declare global {
+	namespace Express {
+		interface Request {
+			isCached?: Boolean,
+			account?: Account,
+			organization?: Organization,
+			device?: Device,
+			item?: Item,
+			project?: Project
+			auth?: any,
+			action?: Action
+			communicationPolicy?: CommunicationPolicy,
+			messagingPolicy: MessagingPolicy
+		}
+	}
+}
+
 
 /**
  * Start the server

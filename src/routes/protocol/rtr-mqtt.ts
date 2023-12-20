@@ -5,7 +5,7 @@ import * as thingController from "../../controllers/mqtt/ctr-iot-thing";
 
 import express, { NextFunction, Request, Response } from "express";
 
-import { cacheMiddleware } from "../../middleware/caching/mw-cache";
+import { cacheRoute } from "../../middleware/caching/mw-cache";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
@@ -38,7 +38,7 @@ router.post("/things/types/list", async (req: Request, res: Response, next: Next
 	}
 });
 
-router.post("/things/groups/list", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/things/groups/list", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let thingGroups = await thingController.listThingGroups(req.body);
         res.status(200).json({

@@ -155,7 +155,7 @@ async function createChargingStationTransaction(
 					id: freshStation?.communicationPolicyId,
 				},
 				include: {
-					CustomMessages: {
+					Messages: {
 						where: {
 							topic: `ocpp/device/{deviceId}/${action}`,
 						},

@@ -1,3 +1,5 @@
+import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
+
 import {
 		ConfirmTopicRuleDestinationCommand,
 		IoTClient,
@@ -5,9 +7,8 @@ import {
 import { readOneDevice, updateOneAction } from "../../data/services";
 
 import {mongo} from "../../data/prisma"
-import { updateRuleDestination } from "../mqtt/ctr-iot-rule";
-import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { updateRuleDestination } from "../mqtt/ctr-iot-rule";
 
 /**
  * Handles shadow updates, processes the reported state, and creates confirmation transactions for actions.
@@ -53,20 +54,7 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
 
         let messagingPolicy = await mongo.messagingPolicy.findFirst({
 			where: {
-				OR: [
-					{
-						bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
-					},
-					{
-						customMessageId: device?.ConnectionPolicy?.communicationPolicyId,
-					},
-					{
-						statusValidateMessageId: device?.ConnectionPolicy?.communicationPolicyId,
-					},
-					{
-						bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
-					},
-				],
+				communicationPolicyId: device?.ConnectionPolicy?.communicationPolicyId,
 				topic: topic,
 			},
 			select: {

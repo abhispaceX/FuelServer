@@ -1,71 +1,71 @@
-import {
-	ctrlCreateAction,
-	ctrlCreateCommunicationPolicy,
-	ctrlCreateDevice,
-	ctrlCreateItem,
-	ctrlCreateItemType,
-	ctrlCreateManyAction,
-	ctrlCreateManyCommunicationPolicy,
-	ctrlCreateManyDevice,
-	ctrlCreateManyItem,
-	ctrlCreateManyItemType,
-	ctrlCreateManyMessagingPolicy,
-	ctrlCreateManyTransaction,
-	ctrlCreateMessagingPolicy,
-	ctrlCreateTransaction,
-	ctrlDeleteAction,
-	ctrlDeleteCommunicationPolicy,
-	ctrlDeleteDevice,
-	ctrlDeleteItem,
-	ctrlDeleteItemType,
-	ctrlDeleteManyAction,
-	ctrlDeleteManyCommunicationPolicy,
-	ctrlDeleteManyDevice,
-	ctrlDeleteManyItem,
-	ctrlDeleteManyItemType,
-	ctrlDeleteManyMessagingPolicy,
-	ctrlDeleteManyTransaction,
-	ctrlDeleteMessagingPolicy,
-	ctrlDeleteTransaction,
-	ctrlReadAction,
-	ctrlReadCommunicationPolicy,
-	ctrlReadDevice,
-	ctrlReadItem,
-	ctrlReadItemType,
-	ctrlReadManyAction,
-	ctrlReadManyCommunicationPolicy,
-	ctrlReadManyDevice,
-	ctrlReadManyItem,
-	ctrlReadManyItemType,
-	ctrlReadManyMessagingPolicy,
-	ctrlReadManyTransaction,
-	ctrlReadMessagingPolicy,
-	ctrlReadTransaction,
-	ctrlUpdateAction,
-	ctrlUpdateCommunicationPolicy,
-	ctrlUpdateDevice,
-	ctrlUpdateItem,
-	ctrlUpdateItemType,
-	ctrlUpdateManyAction,
-	ctrlUpdateManyCommunicationPolicy,
-	ctrlUpdateManyDevice,
-	ctrlUpdateManyItem,
-	ctrlUpdateManyItemType,
-	ctrlUpdateManyMessagingPolicy,
-	ctrlUpdateManyTransaction,
-	ctrlUpdateMessagingPolicy,
-	ctrlUpdateTransaction,
-} from "../../../controllers/api/data/ctrl-mongo";
 import express, { NextFunction, Request, Response } from "express";
+import {
+	handleCreateAction,
+	handleCreateCommunicationPolicy,
+	handleCreateDevice,
+	handleCreateItem,
+	handleCreateItemType,
+	handleCreateManyAction,
+	handleCreateManyCommunicationPolicy,
+	handleCreateManyDevice,
+	handleCreateManyItem,
+	handleCreateManyItemType,
+	handleCreateManyMessagingPolicy,
+	handleCreateManyTransaction,
+	handleCreateMessagingPolicy,
+	handleCreateTransaction,
+	handleDeleteAction,
+	handleDeleteCommunicationPolicy,
+	handleDeleteDevice,
+	handleDeleteItem,
+	handleDeleteItemType,
+	handleDeleteManyAction,
+	handleDeleteManyCommunicationPolicy,
+	handleDeleteManyDevice,
+	handleDeleteManyItem,
+	handleDeleteManyItemType,
+	handleDeleteManyMessagingPolicy,
+	handleDeleteManyTransaction,
+	handleDeleteMessagingPolicy,
+	handleDeleteTransaction,
+	handleReadAction,
+	handleReadCommunicationPolicy,
+	handleReadDevice,
+	handleReadItem,
+	handleReadItemType,
+	handleReadManyAction,
+	handleReadManyCommunicationPolicy,
+	handleReadManyDevice,
+	handleReadManyItem,
+	handleReadManyItemType,
+	handleReadManyMessagingPolicy,
+	handleReadManyTransaction,
+	handleReadMessagingPolicy,
+	handleReadTransaction,
+	handleUpdateAction,
+	handleUpdateCommunicationPolicy,
+	handleUpdateDevice,
+	handleUpdateItem,
+	handleUpdateItemType,
+	handleUpdateManyAction,
+	handleUpdateManyCommunicationPolicy,
+	handleUpdateManyDevice,
+	handleUpdateManyItem,
+	handleUpdateManyItemType,
+	handleUpdateManyMessagingPolicy,
+	handleUpdateManyTransaction,
+	handleUpdateMessagingPolicy,
+	handleUpdateTransaction,
+} from "../../../controllers/api/data/ctrl-mongo";
 
-import { cacheMiddleware } from "../../../middleware/caching/mw-cache";
+import { cacheRoute } from "../../../middleware/caching/mw-cache";
 import { serverLogger } from "../../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
 router.post("/action/create", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await ctrlCreateAction(req.body);
+		let action = await handleCreateAction(req.body);
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
@@ -74,7 +74,7 @@ router.post("/action/create", async (req: Request, res: Response, next: NextFunc
 
 router.post("/action/create/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await ctrlCreateManyAction(req.body);
+		let action = await handleCreateManyAction(req.body);
 		res.status(200).json({
 			message: "Actions Successfully Generated",
 			data: action,
@@ -85,9 +85,9 @@ router.post("/action/create/many", async (req: Request, res: Response, next: Nex
 	}
 });
 
-router.post("/action/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/action/read/many", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let actions = await ctrlReadManyAction(req.body);
+		let actions = await handleReadManyAction(req.body);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions));
 		res.status(200).json({
 			message: "Actions Read Successfully",
@@ -100,7 +100,7 @@ router.post("/action/read/many", cacheMiddleware(), async (req: Request, res: Re
 	}
 });
 
-router.post("/action/read/one/:actionId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/action/read/one/:actionId", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let readInput = {
 			action: {
@@ -108,7 +108,7 @@ router.post("/action/read/one/:actionId", cacheMiddleware(), async (req: Request
 				...req.body.action,
 			},
 		};
-		let action = await ctrlReadAction(readInput);
+		let action = await handleReadAction(readInput);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(action));
 		res.status(200).json({
 			message: "Action Read Successfully",
@@ -126,7 +126,7 @@ router.post("/action/update/one/:actionId", async (req: Request, res: Response, 
 		req.body.action.where = {
 			id: req.params.actionId,
 		};
-		let action = await ctrlUpdateAction(req.body);
+		let action = await handleUpdateAction(req.body);
 		res.status(200).json({
 			message: "Action Updated Successfully",
 			cache: false,
@@ -145,7 +145,7 @@ router.get("/action/delete/one/:actionId", async (req: Request, res: Response, n
 				where: { id: req.params.actionId },
 			},
 		};
-		let action = await ctrlDeleteAction(deleteInput);
+		let action = await handleDeleteAction(deleteInput);
 		res.status(200).json({
 			message: "Action Deleted Successfully",
 			cache: false,
@@ -159,7 +159,7 @@ router.get("/action/delete/one/:actionId", async (req: Request, res: Response, n
 
 router.post("/action/update/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await ctrlUpdateManyAction(req.body);
+		let action = await handleUpdateManyAction(req.body);
 		res.status(200).json({
 			message: "Actions Updated Successfully",
 			cache: false,
@@ -173,7 +173,7 @@ router.post("/action/update/many", async (req: Request, res: Response, next: Nex
 
 router.post("/action/delete/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await ctrlDeleteManyAction(req.body);
+		let action = await handleDeleteManyAction(req.body);
 		res.status(200).json({
 			message: "Actions Deleted Successfully",
 			cache: false,
@@ -188,7 +188,7 @@ router.post("/action/delete/many", async (req: Request, res: Response, next: Nex
 
 router.post("/communicationPolicy/create", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let communicationPolicy = await ctrlCreateCommunicationPolicy(req.body);
+		let communicationPolicy = await handleCreateCommunicationPolicy(req.body);
 		res.status(200).json({
 			message: "CommunicationPolicy Successfully Generated",
 			data: communicationPolicy,
@@ -201,7 +201,7 @@ router.post("/communicationPolicy/create", async (req: Request, res: Response, n
 
 router.post("/communicationPolicy/create/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let communicationPolicy = await ctrlCreateManyCommunicationPolicy(req.body);
+		let communicationPolicy = await handleCreateManyCommunicationPolicy(req.body);
 		res.status(200).json({
 			message: "CommunicationPolicies Successfully Generated",
 			data: communicationPolicy,
@@ -212,9 +212,9 @@ router.post("/communicationPolicy/create/many", async (req: Request, res: Respon
 	}
 });
 
-router.post("/communicationPolicy/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/communicationPolicy/read/many", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let communicationPolicys = await ctrlReadManyCommunicationPolicy(req.body);
+		let communicationPolicys = await handleReadManyCommunicationPolicy(req.body);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(communicationPolicys));
 		res.status(200).json({
 			message: "CommunicationPolicies Read Successfully",
@@ -227,7 +227,7 @@ router.post("/communicationPolicy/read/many", cacheMiddleware(), async (req: Req
 	}
 });
 
-router.post("/communicationPolicy/read/one/:communicationPolicyId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/communicationPolicy/read/one/:communicationPolicyId", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let readInput = {
 			communicationPolicy: {
@@ -235,7 +235,7 @@ router.post("/communicationPolicy/read/one/:communicationPolicyId", cacheMiddlew
 				...req.body.communicationPolicy
 			}
 		};
-		let communicationPolicy = await ctrlReadCommunicationPolicy(readInput);
+		let communicationPolicy = await handleReadCommunicationPolicy(readInput);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(communicationPolicy));
 		res.status(200).json({
 			message: "CommunicationPolicy Read Successfully",
@@ -253,7 +253,7 @@ router.post("/communicationPolicy/update/one/:communicationPolicyId", async (req
 		req.body.communicationPolicy.where = {
 			id: req.params.communicationPolicyId,
 		};
-		let communicationPolicy = await ctrlUpdateCommunicationPolicy(req.body);
+		let communicationPolicy = await handleUpdateCommunicationPolicy(req.body);
 		res.status(200).json({
 			message: "CommunicationPolicy Updated Successfully",
 			cache: false,
@@ -272,7 +272,7 @@ router.get("/communicationPolicy/delete/one/:communicationPolicyId", async (req:
 				where: { id: req.params.communicationPolicyId },
 			}
 		};
-		let communicationPolicy = await ctrlDeleteCommunicationPolicy(deleteInput);
+		let communicationPolicy = await handleDeleteCommunicationPolicy(deleteInput);
 		res.status(200).json({
 			message: "CommunicationPolicy Deleted Successfully",
 			cache: false,
@@ -286,7 +286,7 @@ router.get("/communicationPolicy/delete/one/:communicationPolicyId", async (req:
 
 router.post("/communicationPolicy/update/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let communicationPolicy = await ctrlUpdateManyCommunicationPolicy(req.body);
+		let communicationPolicy = await handleUpdateManyCommunicationPolicy(req.body);
 		res.status(200).json({
 			message: "CommunicationPolicies Updated Successfully",
 			cache: false,
@@ -300,7 +300,7 @@ router.post("/communicationPolicy/update/many", async (req: Request, res: Respon
 
 router.post("/communicationPolicy/delete/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let communicationPolicy = await ctrlDeleteManyCommunicationPolicy(req.body);
+		let communicationPolicy = await handleDeleteManyCommunicationPolicy(req.body);
 		res.status(200).json({
 			message: "CommunicationPolicies Deleted Successfully",
 			cache: false,
@@ -315,7 +315,7 @@ router.post("/communicationPolicy/delete/many", async (req: Request, res: Respon
 
 router.post("/device/create", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let device = await ctrlCreateDevice(req.body);
+		let device = await handleCreateDevice(req.body);
 		res.status(200).json({
 			message: "Device Successfully Generated",
 			data: device,
@@ -328,7 +328,7 @@ router.post("/device/create", async (req: Request, res: Response, next: NextFunc
 
 router.post("/device/create/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let device = await ctrlCreateManyDevice(req.body);
+		let device = await handleCreateManyDevice(req.body);
 		res.status(200).json({
 			message: "Devices Successfully Generated",
 			data: device,
@@ -339,9 +339,9 @@ router.post("/device/create/many", async (req: Request, res: Response, next: Nex
 	}
 });
 
-router.post("/device/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/device/read/many", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let devices = await ctrlReadManyDevice(req.body);
+		let devices = await handleReadManyDevice(req.body);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(devices));
 		res.status(200).json({
 			message: "Devices Read Successfully",
@@ -354,7 +354,7 @@ router.post("/device/read/many", cacheMiddleware(), async (req: Request, res: Re
 	}
 });
 
-router.post("/device/read/one/:deviceId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/device/read/one/:deviceId", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let readInput = {
 			device: {
@@ -362,7 +362,7 @@ router.post("/device/read/one/:deviceId", cacheMiddleware(), async (req: Request
 				...req.body.device,
 			},
 		};
-		let device = await ctrlReadDevice(readInput);
+		let device = await handleReadDevice(readInput);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(device));
 		res.status(200).json({
 			message: "Device Read Successfully",
@@ -380,7 +380,7 @@ router.post("/device/update/one/:deviceId", async (req: Request, res: Response, 
 		req.body.device.where = {
 			id: req.params.deviceId,
 		};
-		let device = await ctrlUpdateDevice(req.body);
+		let device = await handleUpdateDevice(req.body);
 		res.status(200).json({
 			message: "Device Updated Successfully",
 			cache: false,
@@ -400,7 +400,7 @@ router.post("/device/delete/one/:deviceId", async (req: Request, res: Response, 
 				...req.body.device,
 			},
 		};
-		let device = await ctrlDeleteDevice(deleteInput);
+		let device = await handleDeleteDevice(deleteInput);
 		res.status(200).json({
 			message: "Device Deleted Successfully",
 			cache: false,
@@ -414,7 +414,7 @@ router.post("/device/delete/one/:deviceId", async (req: Request, res: Response, 
 
 router.post("/device/update/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let device = await ctrlUpdateManyDevice(req.body);
+		let device = await handleUpdateManyDevice(req.body);
 		res.status(200).json({
 			message: "Devices Updated Successfully",
 			cache: false,
@@ -428,7 +428,7 @@ router.post("/device/update/many", async (req: Request, res: Response, next: Nex
 
 router.post("/device/delete/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let device = await ctrlDeleteManyDevice(req.body);
+		let device = await handleDeleteManyDevice(req.body);
 		res.status(200).json({
 			message: "Devices Deleted Successfully",
 			cache: false,
@@ -442,7 +442,7 @@ router.post("/device/delete/many", async (req: Request, res: Response, next: Nex
 
 router.post("/item/create", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let item = await ctrlCreateItem(req.body);
+		let item = await handleCreateItem(req.body);
 		res.status(200).json({
 			message: "Item Successfully Generated",
 			data: item,
@@ -455,7 +455,7 @@ router.post("/item/create", async (req: Request, res: Response, next: NextFuncti
 
 router.post("/item/create/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let item = await ctrlCreateManyItem(req.body);
+		let item = await handleCreateManyItem(req.body);
 		res.status(200).json({
 			message: "Items Successfully Generated",
 			data: item,
@@ -466,9 +466,9 @@ router.post("/item/create/many", async (req: Request, res: Response, next: NextF
 	}
 });
 
-router.post("/item/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/item/read/many", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let items = await ctrlReadManyItem(req.body);
+		let items = await handleReadManyItem(req.body);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items));
 		res.status(200).json({
 			message: "Items Read Successfully",
@@ -481,7 +481,7 @@ router.post("/item/read/many", cacheMiddleware(), async (req: Request, res: Resp
 	}
 });
 
-router.post("/item/read/one/:itemId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/item/read/one/:itemId", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let readInput = {
 			item: {
@@ -489,7 +489,7 @@ router.post("/item/read/one/:itemId", cacheMiddleware(), async (req: Request, re
 				...req.body.item
 			}
 		};
-		let item = await ctrlReadItem(readInput);
+		let item = await handleReadItem(readInput);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(item));
 		res.status(200).json({
 			message: "Item Read Successfully",
@@ -507,7 +507,7 @@ router.post("/item/update/one/:itemId", async (req: Request, res: Response, next
 		req.body.item.where = {
 			id: req.params.itemId,
 		};
-		let item = await ctrlUpdateItem(req.body);
+		let item = await handleUpdateItem(req.body);
 		res.status(200).json({
 			message: "Item Updated Successfully",
 			cache: false,
@@ -526,7 +526,7 @@ router.get("/item/delete/one/:itemId", async (req: Request, res: Response, next:
 				where: { id: req.params.itemId },
 			}
 		};
-		let item = await ctrlDeleteItem(deleteInput);
+		let item = await handleDeleteItem(deleteInput);
 		res.status(200).json({
 			message: "Item Deleted Successfully",
 			cache: false,
@@ -540,7 +540,7 @@ router.get("/item/delete/one/:itemId", async (req: Request, res: Response, next:
 
 router.post("/item/update/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let item = await ctrlUpdateManyItem(req.body);
+		let item = await handleUpdateManyItem(req.body);
 		res.status(200).json({
 			message: "Items Updated Successfully",
 			cache: false,
@@ -554,7 +554,7 @@ router.post("/item/update/many", async (req: Request, res: Response, next: NextF
 
 router.post("/item/delete/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let item = await ctrlDeleteManyItem(req.body);
+		let item = await handleDeleteManyItem(req.body);
 		res.status(200).json({
 			message: "Items Deleted Successfully",
 			cache: false,
@@ -568,7 +568,7 @@ router.post("/item/delete/many", async (req: Request, res: Response, next: NextF
 
 router.post("/itemType/create", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let itemType = await ctrlCreateItemType(req.body);
+		let itemType = await handleCreateItemType(req.body);
 		res.status(200).json({
 			message: "ItemType Successfully Generated",
 			data: itemType,
@@ -581,7 +581,7 @@ router.post("/itemType/create", async (req: Request, res: Response, next: NextFu
 
 router.post("/itemType/create/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let itemType = await ctrlCreateManyItemType(req.body);
+		let itemType = await handleCreateManyItemType(req.body);
 		res.status(200).json({
 			message: "ItemTypes Successfully Generated",
 			data: itemType,
@@ -592,9 +592,9 @@ router.post("/itemType/create/many", async (req: Request, res: Response, next: N
 	}
 });
 
-router.post("/itemType/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/itemType/read/many", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let itemTypes = await ctrlReadManyItemType(req.body);
+		let itemTypes = await handleReadManyItemType(req.body);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemTypes));
 		res.status(200).json({
 			message: "ItemTypes Read Successfully",
@@ -607,7 +607,7 @@ router.post("/itemType/read/many", cacheMiddleware(), async (req: Request, res: 
 	}
 });
 
-router.post("/itemType/read/one/:itemTypeId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/itemType/read/one/:itemTypeId", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let readInput = {
 			itemType: {
@@ -615,7 +615,7 @@ router.post("/itemType/read/one/:itemTypeId", cacheMiddleware(), async (req: Req
 				...req.body.itemType
 			}
 		};
-		let itemType = await ctrlReadItemType(readInput);
+		let itemType = await handleReadItemType(readInput);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemType));
 		res.status(200).json({
 			message: "ItemType Read Successfully",
@@ -633,7 +633,7 @@ router.post("/itemType/update/one/:itemTypeId", async (req: Request, res: Respon
 		req.body.itemType.where = {
 			id: req.params.itemTypeId,
 		};
-		let itemType = await ctrlUpdateItemType(req.body);
+		let itemType = await handleUpdateItemType(req.body);
 		res.status(200).json({
 			message: "ItemType Updated Successfully",
 			cache: false,
@@ -652,7 +652,7 @@ router.get("/itemType/delete/one/:itemTypeId", async (req: Request, res: Respons
 				where: { id: req.params.itemTypeId },
 			}
 		};
-		let itemType = await ctrlDeleteItemType(deleteInput);
+		let itemType = await handleDeleteItemType(deleteInput);
 		res.status(200).json({
 			message: "ItemType Deleted Successfully",
 			cache: false,
@@ -666,7 +666,7 @@ router.get("/itemType/delete/one/:itemTypeId", async (req: Request, res: Respons
 
 router.post("/itemType/update/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let itemType = await ctrlUpdateManyItemType(req.body);
+		let itemType = await handleUpdateManyItemType(req.body);
 		res.status(200).json({
 			message: "ItemTypes Updated Successfully",
 			cache: false,
@@ -680,7 +680,7 @@ router.post("/itemType/update/many", async (req: Request, res: Response, next: N
 
 router.post("/itemType/delete/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let itemType = await ctrlDeleteManyItemType(req.body);
+		let itemType = await handleDeleteManyItemType(req.body);
 		res.status(200).json({
 			message: "ItemTypes Deleted Successfully",
 			cache: false,
@@ -694,7 +694,7 @@ router.post("/itemType/delete/many", async (req: Request, res: Response, next: N
 
 router.post("/messagingPolicy/create", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let messagingPolicy = await ctrlCreateMessagingPolicy(req.body);
+		let messagingPolicy = await handleCreateMessagingPolicy(req.body);
 		res.status(200).json({
 			message: "MessagingPolicy Successfully Generated",
 			data: messagingPolicy,
@@ -707,7 +707,7 @@ router.post("/messagingPolicy/create", async (req: Request, res: Response, next:
 
 router.post("/messagingPolicy/create/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let messagingPolicy = await ctrlCreateManyMessagingPolicy(req.body);
+		let messagingPolicy = await handleCreateManyMessagingPolicy(req.body);
 		res.status(200).json({
 			message: "MessagingPolicies Successfully Generated",
 			data: messagingPolicy,
@@ -718,9 +718,9 @@ router.post("/messagingPolicy/create/many", async (req: Request, res: Response, 
 	}
 });
 
-router.post("/messagingPolicy/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/messagingPolicy/read/many", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let messagingPolicys = await ctrlReadManyMessagingPolicy(req.body);
+		let messagingPolicys = await handleReadManyMessagingPolicy(req.body);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(messagingPolicys));
 		res.status(200).json({
 			message: "MessagingPolicies Read Successfully",
@@ -733,7 +733,7 @@ router.post("/messagingPolicy/read/many", cacheMiddleware(), async (req: Request
 	}
 });
 
-router.post("/messagingPolicy/read/one/:messagingPolicyId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/messagingPolicy/read/one/:messagingPolicyId", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let readInput = {
 			messagingPolicy: {
@@ -741,7 +741,7 @@ router.post("/messagingPolicy/read/one/:messagingPolicyId", cacheMiddleware(), a
 				...req.body.messagingPolicy
 			}
 		};
-		let messagingPolicy = await ctrlReadMessagingPolicy(readInput);
+		let messagingPolicy = await handleReadMessagingPolicy(readInput);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(messagingPolicy));
 		res.status(200).json({
 			message: "MessagingPolicy Read Successfully",
@@ -759,7 +759,7 @@ router.post("/messagingPolicy/update/one/:messagingPolicyId", async (req: Reques
 		req.body.messagingPolicy.where = {
 			id: req.params.messagingPolicyId,
 		};
-		let messagingPolicy = await ctrlUpdateMessagingPolicy(req.body);
+		let messagingPolicy = await handleUpdateMessagingPolicy(req.body);
 		res.status(200).json({
 			message: "MessagingPolicy Updated Successfully",
 			cache: false,
@@ -778,7 +778,7 @@ router.get("/messagingPolicy/delete/one/:messagingPolicyId", async (req: Request
 				where: { id: req.params.messagingPolicyId },
 			}
 		};
-		let messagingPolicy = await ctrlDeleteMessagingPolicy(deleteInput);
+		let messagingPolicy = await handleDeleteMessagingPolicy(deleteInput);
 		res.status(200).json({
 			message: "MessagingPolicy Deleted Successfully",
 			cache: false,
@@ -792,7 +792,7 @@ router.get("/messagingPolicy/delete/one/:messagingPolicyId", async (req: Request
 
 router.post("/messagingPolicy/update/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let messagingPolicy = await ctrlUpdateManyMessagingPolicy(req.body);
+		let messagingPolicy = await handleUpdateManyMessagingPolicy(req.body);
 		res.status(200).json({
 			message: "MessagingPolicies Updated Successfully",
 			cache: false,
@@ -806,7 +806,7 @@ router.post("/messagingPolicy/update/many", async (req: Request, res: Response, 
 
 router.post("/messagingPolicy/delete/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let messagingPolicy = await ctrlDeleteManyMessagingPolicy(req.body);
+		let messagingPolicy = await handleDeleteManyMessagingPolicy(req.body);
 		res.status(200).json({
 			message: "MessagingPolicies Deleted Successfully",
 			cache: false,
@@ -820,7 +820,7 @@ router.post("/messagingPolicy/delete/many", async (req: Request, res: Response, 
 
 router.post("/transaction/create", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let transaction = await ctrlCreateTransaction(req.body);
+		let transaction = await handleCreateTransaction(req.body);
 		res.status(200).json({
 			message: "Transaction Successfully Generated",
 			data: transaction,
@@ -833,7 +833,7 @@ router.post("/transaction/create", async (req: Request, res: Response, next: Nex
 
 router.post("/transaction/create/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let transaction = await ctrlCreateManyTransaction(req.body);
+		let transaction = await handleCreateManyTransaction(req.body);
 		res.status(200).json({
 			message: "Transactions Successfully Generated",
 			data: transaction,
@@ -844,9 +844,9 @@ router.post("/transaction/create/many", async (req: Request, res: Response, next
 	}
 });
 
-router.post("/transaction/read/many", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/transaction/read/many", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let actions = await ctrlReadManyTransaction(req.body);
+		let actions = await handleReadManyTransaction(req.body);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions));
 		res.status(200).json({
 			message: "Transactions Read Successfully",
@@ -859,7 +859,7 @@ router.post("/transaction/read/many", cacheMiddleware(), async (req: Request, re
 	}
 });
 
-router.post("/transaction/read/one/:transactionId", cacheMiddleware(), async (req: Request, res: Response, next: NextFunction) => {
+router.post("/transaction/read/one/:transactionId", cacheRoute(), async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let readInput = {
 			transaction: {
@@ -867,7 +867,7 @@ router.post("/transaction/read/one/:transactionId", cacheMiddleware(), async (re
 				...req.body.transaction
 			}
 		};
-		let transaction = await ctrlReadTransaction(readInput);
+		let transaction = await handleReadTransaction(readInput);
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(transaction));
 		res.status(200).json({
 			message: "Transaction Read Successfully",
@@ -885,7 +885,7 @@ router.post("/transaction/update/one/:transactionId", async (req: Request, res: 
 		req.body.transaction.where = {
 			id: req.params.transactionId,
 		};
-		let transaction = await ctrlUpdateTransaction(req.body);
+		let transaction = await handleUpdateTransaction(req.body);
 		res.status(200).json({
 			message: "Transaction Updated Successfully",
 			cache: false,
@@ -904,7 +904,7 @@ router.get("/transaction/delete/one/:transactionId", async (req: Request, res: R
 				where: { id: req.params.transactionId },
 			}
 		};
-		let transaction = await ctrlDeleteTransaction(deleteInput);
+		let transaction = await handleDeleteTransaction(deleteInput);
 		res.status(200).json({
 			message: "Transaction Deleted Successfully",
 			cache: false,
@@ -918,7 +918,7 @@ router.get("/transaction/delete/one/:transactionId", async (req: Request, res: R
 
 router.post("/transaction/update/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let transaction = await ctrlUpdateManyTransaction(req.body);
+		let transaction = await handleUpdateManyTransaction(req.body);
 		res.status(200).json({
 			message: "Transactions Updated Successfully",
 			cache: false,
@@ -932,7 +932,7 @@ router.post("/transaction/update/many", async (req: Request, res: Response, next
 
 router.post("/transaction/delete/many", async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let transaction = await ctrlDeleteManyTransaction(req.body);
+		let transaction = await handleDeleteManyTransaction(req.body);
 		res.status(200).json({
 			message: "Transactions Deleted Successfully",
 			cache: false,

@@ -410,20 +410,7 @@ void otaConnectionHandler() {
 
             let messagingPolicies = await mongo.messagingPolicy.findMany({
                 where: {
-                    OR: [
-                        {
-                            bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
-                        },
-                        {
-                            customMessageId: device?.ConnectionPolicy?.communicationPolicyId,
-                        },
-                        {
-                            statusValidateMessageId: device?.ConnectionPolicy?.communicationPolicyId,
-                        },
-                        {
-                            bootMessageId: device?.ConnectionPolicy?.communicationPolicyId,
-                        },
-                    ],
+                    communicationPolicyId: device?.ConnectionPolicy?.communicationPolicyId,
                 },
                 select: {
                     topic: true,

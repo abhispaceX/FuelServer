@@ -68,7 +68,7 @@ export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: Fet
 	};
 }
 
-export async function handleCacheData(strategy: "Write" | "Read" | "Delete" | "ReadHistory", set: { key: string; data?: any }[]) {
+export async function handleCacheData(strategy: "Write" | "Read" | "Delete" | "ReadHistory", set: { key: string; data?: any }[], expireInSeconds?: number) {
 	try {
 		const options = {
 			url: process.env.REDIS_URL || "redis://localhost:6379",
@@ -106,7 +106,7 @@ export async function handleCacheData(strategy: "Write" | "Read" | "Delete" | "R
 		// Writes data directly into the cache.
 		else if (strategy === "Write") {
 			set.map(async ({ key, data }) => {
-				redisModule.addToCache(key, score, JSON.stringify(data));
+				redisModule.addToCache(key, score, JSON.stringify(data), expireInSeconds);
 			});
 			return null;
 		} else if (strategy === "Delete") {

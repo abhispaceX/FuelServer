@@ -4,7 +4,7 @@ import RedisCache from "./redisCacheHandler"; // Assume RedisCache class is in t
 import { redisPool } from "./redisConnectionHandler";
 import { serverLogger } from "../logger/serverLogger";
 
-type CacheStrategy = 'CacheAside' | "WriteThrough" | "ReadThrough";
+type CacheStrategy = "CacheAside" | "WriteThrough" | "ReadThrough";
 type FetchFunction = () => Promise<any>;
 type WriteFunction = (data: any) => Promise<any>;
 /**
@@ -22,7 +22,7 @@ export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: Fet
 			};
 			let redisClient = await redisPool.acquire();
 			let redisModule = new RedisCache(options, redisClient);
-			const _key: string = key || JSON.stringify({ url: (req.originalUrl || req.url), body: req.body });
+			const _key: string = key || JSON.stringify({ url: req.originalUrl || req.url, body: req.body });
 			const score = Date.now();
 			// Cache-Aside:
 			// Checks the cache first, and if the data is not there, it fetches from the data store.
@@ -42,7 +42,7 @@ export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: Fet
 			else if (strategy === "WriteThrough" && writeFn) {
 				const data = req.body;
 				const cachedData = await writeFn(data);
-				await redisModule.addToCache(_key, score, JSON.stringify(cachedData), 60*60*12);
+				await redisModule.addToCache(_key, score, JSON.stringify(cachedData), 60 * 60 * 12);
 				res.json({ data: JSON.parse(cachedData[0]), cache: true });
 			}
 			// Read-Through:
@@ -53,7 +53,7 @@ export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: Fet
 					res.json({ data: JSON.parse(cachedData[0]), cache: true });
 				} else {
 					const cachedData = await fetchFn();
-					await redisModule.addToCache(_key, score, JSON.stringify(cachedData), 60*60*12);
+					await redisModule.addToCache(_key, score, JSON.stringify(cachedData), 60 * 60 * 12);
 					res.locals.cacheModule = redisModule;
 					res.locals.cacheKey = key;
 					next();
@@ -68,7 +68,7 @@ export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: Fet
 	};
 }
 
-export async function cacheUIDData(strategy: 'Write' | 'Read' | 'Delete', key: string, data?: any) {
+export async function cacheUIDData(strategy: "Write" | "Read" | "Delete" | "ReadHistory", set: { key: string; data?: any }[]) {
 	try {
 		const options = {
 			url: process.env.REDIS_URL || "redis://localhost:6379",
@@ -79,22 +79,41 @@ export async function cacheUIDData(strategy: 'Write' | 'Read' | 'Delete', key: s
 		// Read:
 		// Reads Cache to see if data is available
 		if (strategy === "Read") {
-			const cachedData = await redisModule.getFromCache(key, 0, -1);
-			if (cachedData.length > 0) {
-				return JSON.parse(cachedData[0]);
-			} else {
-				return null;
-			}
+			return Promise.all(
+				set.map(async ({ key, data }) => {
+					const cachedData = await redisModule.getFromCache(key, 0, -1);
+					if (cachedData.length > 0) {
+						return JSON.parse(cachedData[0]);
+					} else {
+						return null;
+					}
+				})
+			);
+		}
+		else if (strategy === "ReadHistory") {
+			return Promise.all(
+				set.map(async ({ key, data }) => {
+					const cachedData = await redisModule.getFromCache(key, 0, 20);
+					if (cachedData.length > 0) {
+						return JSON.parse(cachedData[0]);
+					} else {
+						return null;
+					}
+				})
+			);
 		}
 		// Write:
 		// Writes data directly into the cache.
-		else if (strategy === "Write" && data) {
-			redisModule.addToCache(key, score, JSON.stringify(data));
-			return data;
-		}
-		else if (strategy === "Delete" && data) {
-			redisModule.evictCache(key, 0);
-			return data;
+		else if (strategy === "Write") {
+			set.map(async ({ key, data }) => {
+				redisModule.addToCache(key, score, JSON.stringify(data));
+			});
+			return null;
+		} else if (strategy === "Delete") {
+			set.map(async ({ key, data }) => {
+				redisModule.evictCache(key, 0);
+			});
+			return null;
 		}
 	} catch (err) {
 		serverLogger.error(err);

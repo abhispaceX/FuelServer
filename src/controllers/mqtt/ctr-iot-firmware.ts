@@ -1,56 +1,24 @@
-import * as fs from 'fs'; // Use promises interface
+import * as fs from "fs"; // Use promises interface
 
-import { actionTemplate, conditionTemplate } from "./ctr-iot-template"
+import { actionTemplate, conditionTemplate } from "./ctr-iot-template";
 import { mongo, postgres } from "../../data/prisma";
 
 import Handlebars from "handlebars";
 import { Request } from "express";
+import { S3 } from "aws-sdk";
+import { Stream } from "stream";
 import { listThingGroupsForThing } from "./ctr-iot-thing";
 
-var archiver = require('archiver');
+var archiver = require("archiver");
 
-const caCertificate = 
-`-----BEGIN CERTIFICATE-----
-MIIDQTCCAimgAwIBAgITBmyfz5m/jAo54vB4ikPmljZbyjANBgkqhkiG9w0BAQsF
-ADA5MQswCQYDVQQGEwJVUzEPMA0GA1UEChMGQW1hem9uMRkwFwYDVQQDExBBbWF6
-b24gUm9vdCBDQSAxMB4XDTE1MDUyNjAwMDAwMFoXDTM4MDExNzAwMDAwMFowOTEL
-MAkGA1UEBhMCVVMxDzANBgNVBAoTBkFtYXpvbjEZMBcGA1UEAxMQQW1hem9uIFJv
-b3QgQ0EgMTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALJ4gHHKeNXj
-ca9HgFB0fW7Y14h29Jlo91ghYPl0hAEvrAIthtOgQ3pOsqTQNroBvo3bSMgHFzZM
-9O6II8c+6zf1tRn4SWiw3te5djgdYZ6k/oI2peVKVuRF4fn9tBb6dNqcmzU5L/qw
-IFAGbHrQgLKm+a/sRxmPUDgH3KKHOVj4utWp+UhnMJbulHheb4mjUcAwhmahRWa6
-VOujw5H5SNz/0egwLX0tdHA114gk957EWW67c4cX8jJGKLhD+rcdqsq08p8kDi1L
-93FcXmn/6pUCyziKrlA4b9v7LWIbxcceVOF34GfID5yHI9Y/QCB/IIDEgEw+OyQm
-jgSubJrIqg0CAwEAAaNCMEAwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMC
-AYYwHQYDVR0OBBYEFIQYzIU07LwMlJQuCFmcx7IQTgoIMA0GCSqGSIb3DQEBCwUA
-A4IBAQCY8jdaQZChGsV2USggNiMOruYou6r4lK5IpDB/G/wkjUu0yKGX9rbxenDI
-U5PMCCjjmCXPI6T53iHTfIUJrU6adTrCC2qJeHZERxhlbI1Bjjt/msv0tadQ1wUs
-N+gDS63pYaACbvXy8MWy7Vu33PqUXHeeE6V/Uq2V8viTO96LXFvKWlJbYK8U90vv
-o/ufQJVtMVT8QtPHRh8jrdkPSHCa2XV4cdFyQzR1bldZwgJcJmApzyMZFo6IQ6XU
-5MsI+yMRQ+hDKXJioaldXgjUkK642M4UwtBV8ob2xJNDd2ZhwLnoQdeXeGADbkpy
-rqXRfboQnoZsG4q5WTP468SQvvG5
------END CERTIFICATE-----`
+const caCertificate = process.env.CACERT;
 
 // Register a custom helper to output raw content
-Handlebars.registerHelper('raw', function(value: string) {
-    return new Handlebars.SafeString(value);
-  });
+Handlebars.registerHelper("raw", function (value: string) {
+	return new Handlebars.SafeString(value);
+});
 
-/**
- * Generates an Arduino IoT sketch code based on the provided request data.
- *
- * @async
- * @function
- * @name generateInoFile
- * @param {Request} req - The Express request object containing information to generate the Arduino code.
- * @returns {Promise<string>} - Creates a file with Arduino IoT sketch code saves it and returns the file name.
- * @throws {Error} Throws an error if there's an issue generating the code.
- *   Example: `Error: Unable to generate Arduino code.`
- */
-export const generateInoFile = async (req: Request) => {
-	try {
-        
-        const mainTemplate = `#include "utils.h"
+const mainTemplate = `#include "utils.h"
 #include <WiFiClientSecure.h>   // Library for secure Wi-Fi client
 #include <PubSubClient.h>   // MQTT client library
 #include <ArduinoJson.h>    // Library for JSON parsing
@@ -184,9 +152,9 @@ void setup() {
 void loop() {
     client.loop();  // Continuously check for incoming MQTT messages
     delay(1000);    // Delay to avoid excessive processing
-}`
+}`;
 
-		const configTemplate = `#include <pgmspace.h>
+const configTemplate = `#include <pgmspace.h>
 #include <ArduinoJson.h>
 #include <vector>
 #include "HardwareSerial.h"
@@ -215,6 +183,7 @@ const char* clientCertificate = {{raw RKEY}}{{raw THING_CERTIFICATE_PEM}}{{raw K
 const char* clientPrivateKey = {{raw RKEY}}{{raw THING_PRIVATE_KEY}}{{raw KEY}};
 const char* clientPublicKey = {{raw RKEY}}{{raw THING_PUBLIC_KEY}}{{raw KEY}};
 `;
+
 const utilsTemplate = `#include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
@@ -319,190 +288,199 @@ void otaSetup() {
 
 void otaConnectionHandler() {
   ArduinoOTA.handle();
-}`
+}`;
 
+/**
+ * Generates an Arduino IoT sketch code based on the provided request data.
+ *
+ * @async
+ * @function
+ * @name generateInoFile
+ * @param {Request} req - The Express request object containing information to generate the Arduino code.
+ * @returns {Promise<string>} - Creates a file with Arduino IoT sketch code saves it and returns the file name.
+ * @throws {Error} Throws an error if there's an issue generating the code.
+ *   Example: `Error: Unable to generate Arduino code.`
+ */
+export const generateArduinoFirmware = async (req: Request) => {
+	try {
 		let generatedConfigCode, generatedMainCode, generateUtilsCode;
 		const configCompiledTemplate = Handlebars.compile(configTemplate);
-        const mainCompiledTemplate = Handlebars.compile(mainTemplate);
-        const utilsCompiledTemplate = Handlebars.compile(utilsTemplate);
+		const mainCompiledTemplate = Handlebars.compile(mainTemplate);
+		const utilsCompiledTemplate = Handlebars.compile(utilsTemplate);
 
 		if (req.body.deviceId) {
 			let device = await mongo.device.findUnique({
-                where:{
-                    id: req.body.deviceId,
-                },
-                include: {
-                    ConnectionPolicy: {
-                        include: {
-                            Certificate: true,
-                        }
-                    },
-                    Item: {
-                        include:{
-                            ItemType: true,
-                            ItemConfiguration: {
-                                select: {
-                                    componentCount: true,
-                                    ComponentConfigurations: {
-                                        include: {
-                                            ComponentConfigParameters: {
-                                                include: {
-                                                    Parameter: true,
-                                                }
-                                            },
-                                        }
-                                    },
-                                    ItemConfigParameters: {
-                                        include: {
-                                            Parameter: true,
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    Components: true,
-                }
-            })
+				where: {
+					id: req.body.deviceId,
+				},
+				include: {
+					ConnectionPolicy: {
+						include: {
+							Certificate: true,
+						},
+					},
+					Item: {
+						include: {
+							ItemType: true,
+							ItemConfiguration: {
+								select: {
+									componentCount: true,
+									ComponentConfigurations: {
+										include: {
+											ComponentConfigParameters: {
+												include: {
+													Parameter: true,
+												},
+											},
+										},
+									},
+									ItemConfigParameters: {
+										include: {
+											Parameter: true,
+										},
+									},
+								},
+							},
+						},
+					},
+					Components: true,
+				},
+			});
 
-            let messagingPolicies = await mongo.messagingPolicy.findMany({
-                where: {
-                    communicationPolicyId: device?.ConnectionPolicy?.communicationPolicyId,
-                },
-                select: {
-                    topic: true,
-                    Parameters: true,
-                },
-            });
+			let messagingPolicies = await mongo.messagingPolicy.findMany({
+				where: {
+					communicationPolicyId: device?.ConnectionPolicy?.communicationPolicyId,
+				},
+				select: {
+					topic: true,
+					Parameters: true,
+				},
+			});
 
-            let functions = ``
-            let topicCondition = `temp`
-            let topicFunction = ``
-            let topicArray: string[] = []
-            for(let messagingPolicy of messagingPolicies){
-                let condition = ``
-                for(let parameter of messagingPolicy.Parameters){
-                    let parameterType = ""
-                    if(parameter.type=="BOOLEAN"){
-                        parameterType = "bool"
-                    }
-                    else if(parameter.type=="INTEGER" || parameter.type=="INTEGER_RANGE"){
-                        parameterType = "int"
-                    }
-                    else if(parameter.type=="FLOAT" || parameter.type=="FLOAT_RANGE"){
-                        parameterType = "float"
-                    }
-                    else if(parameter.type=="STRING" || parameter.type=="STRING_ARRAY"){
-                        parameterType = "string"
-                    }
-                    else if(parameter.type=="JSON"){
-                        parameterType = "json"
-                    }
-                    let returnCondition = conditionTemplate(parameter, parameterType);
-                    condition += returnCondition!=undefined?returnCondition:"";
-                }
-                topicCondition += topicArray.length===0 ? `if (topic == "${topicArray[topicArray.length-1]}"){
-                    ${condition}
-                }` : `else if (topic == "${topicArray[topicArray.length-1]}"){
+			let functions = ``;
+			let topicCondition = `temp`;
+			let topicFunction = ``;
+			let topicArray: string[] = [];
+			for (let messagingPolicy of messagingPolicies) {
+				let condition = ``;
+				for (let parameter of messagingPolicy.Parameters) {
+					let parameterType = "";
+					if (parameter.type == "BOOLEAN") {
+						parameterType = "bool";
+					} else if (parameter.type == "INTEGER" || parameter.type == "INTEGER_RANGE") {
+						parameterType = "int";
+					} else if (parameter.type == "FLOAT" || parameter.type == "FLOAT_RANGE") {
+						parameterType = "float";
+					} else if (parameter.type == "STRING" || parameter.type == "STRING_ARRAY") {
+						parameterType = "string";
+					} else if (parameter.type == "JSON") {
+						parameterType = "json";
+					}
+					let returnCondition = conditionTemplate(parameter, parameterType);
+					condition += returnCondition != undefined ? returnCondition : "";
+				}
+				topicCondition +=
+					topicArray.length === 0
+						? `if (topic == "${topicArray[topicArray.length - 1]}"){
                     ${condition}
                 }`
-                if(messagingPolicy.topic.includes("{deviceId}")){
-                    topicArray.push(messagingPolicy.topic.replace("{deviceId}", device?.id || ""));
-                }
-                else if(messagingPolicy.topic.includes("{groupName}") && device?.id){
-                    let thingGroups = await listThingGroupsForThing(device?.id);
-                    if(thingGroups.thingGroups){
-                        thingGroups.thingGroups.forEach((thingGroup) => {
-                            topicArray.push(messagingPolicy.topic.replace("{groupName}", thingGroup.groupName || ""));
-                        });
-                    }
-                }
-                else {
-                    topicArray.push(messagingPolicy.topic);
-                }
-            }
+						: `else if (topic == "${topicArray[topicArray.length - 1]}"){
+                    ${condition}
+                }`;
+				if (messagingPolicy.topic.includes("{deviceId}")) {
+					topicArray.push(messagingPolicy.topic.replace("{deviceId}", device?.id || ""));
+				} else if (messagingPolicy.topic.includes("{groupName}") && device?.id) {
+					let thingGroups = await listThingGroupsForThing(device?.id);
+					if (thingGroups.thingGroups) {
+						thingGroups.thingGroups.forEach((thingGroup) => {
+							topicArray.push(messagingPolicy.topic.replace("{groupName}", thingGroup.groupName || ""));
+						});
+					}
+				} else {
+					topicArray.push(messagingPolicy.topic);
+				}
+			}
 
-            let vendor = await postgres.vendor.findUnique({
-                where:{
-                    id: device?.Item?.vendorId,
-                },
-                include:{
-                    Organization: true,
-                }
-            })
+			let vendor = await postgres.vendor.findUnique({
+				where: {
+					id: device?.Item?.vendorId,
+				},
+				include: {
+					Organization: true,
+				},
+			});
 
-            let componentArray: string[] = []
-            if(device?.Components){
-                for(let component of device.Components){
-                    componentArray.push(component?.id);
-                }
-            }
+			let componentArray: string[] = [];
+			if (device?.Components) {
+				for (let component of device.Components) {
+					componentArray.push(component?.id);
+				}
+			}
 
-            let pinArray: string[] = []    
-            let pinObject: any = {}
-            let parameter: string[] = []
-            if(device?.Item?.ItemConfiguration.ComponentConfigurations){
-                let index = -1
-                device?.Item?.ItemConfiguration.ComponentConfigurations.forEach((componentConfiguration) => {
-                    index += 1
-                    let componentId = componentArray[index];
-                    pinObject[componentId] = {}
-                    componentConfiguration.ComponentConfigParameters.forEach((componentConfigPrameter) => {
-                        if(!parameter.includes(componentConfigPrameter.Parameter.name)){
+			let pinArray: string[] = [];
+			let pinObject: any = {};
+			let parameter: string[] = [];
+			if (device?.Item?.ItemConfiguration.ComponentConfigurations) {
+				let index = -1;
+				device?.Item?.ItemConfiguration.ComponentConfigurations.forEach((componentConfiguration) => {
+					index += 1;
+					let componentId = componentArray[index];
+					pinObject[componentId] = {};
+					componentConfiguration.ComponentConfigParameters.forEach((componentConfigPrameter) => {
+						if (!parameter.includes(componentConfigPrameter.Parameter.name)) {
+							let returnFunction = actionTemplate(componentConfigPrameter.Parameter);
+							functions += returnFunction != undefined ? returnFunction : "";
+							parameter.push(componentConfigPrameter.Parameter.name);
+						}
+						pinObject[componentId][componentConfigPrameter.Parameter.name] = componentConfigPrameter.pin;
+						componentConfigPrameter.pin.forEach((pin) => {
+							pinArray.push(pin);
+						});
+					});
+				});
+			}
 
-                            let returnFunction = actionTemplate(componentConfigPrameter.Parameter);
-                            functions += returnFunction!=undefined?returnFunction:"";
-                            parameter.push(componentConfigPrameter.Parameter.name)
-                        }
-                        pinObject[componentId][componentConfigPrameter.Parameter.name] = componentConfigPrameter.pin
-                        componentConfigPrameter.pin.forEach((pin) => {
-                            pinArray.push(pin);
-                        });
-                    });
-                });              
-            }
+			if (!device?.Item?.ItemType) {
+				throw new Error("Item doesn't have Item type for item: " + device?.Item?.id);
+			}
 
-            if(!device?.Item?.ItemType){
-                throw new Error("Item doesn't have Item type for item: " + device?.Item?.id)
-            }
-
-            generatedConfigCode = configCompiledTemplate({
+			generatedConfigCode = configCompiledTemplate({
 				THING_PRIVATE_KEY: device?.ConnectionPolicy?.Certificate?.privateKey,
-                THING_PUBLIC_KEY: device?.ConnectionPolicy?.Certificate?.publicKey,
+				THING_PUBLIC_KEY: device?.ConnectionPolicy?.Certificate?.publicKey,
 				THING_CLIENT_CERT: device?.ConnectionPolicy?.Certificate?.certificateId,
 				THING_ROOT_CA_CERT: caCertificate,
 				THING_CERTIFICATE_PEM: device?.ConnectionPolicy?.Certificate?.certificatePEM,
-                THING_CERTIFICATE_ARN: device?.ConnectionPolicy?.Certificate?.certificateARN,
+				THING_CERTIFICATE_ARN: device?.ConnectionPolicy?.Certificate?.certificateARN,
 				AWS_ENDPOINT: "a23rx5u5pkz1pd-ats.iot.ap-south-1.amazonaws.com",
 				WIFI_PASSWORD: req.body.wifiPassword || "Demo_Password",
 				WIFI_SSID: req.body.ssid || "Demo_Wifi_SSID",
-				THING_ITEM_GROUP_NAME:  `Item-${vendor?.Organization?.name}-${vendor?.name}-${device.Item.name}`,
+				THING_ITEM_GROUP_NAME: `Item-${vendor?.Organization?.name}-${vendor?.name}-${device.Item.name}`,
 				THING_TYPE_NAME: device.Item.ItemType.name,
-                THING_ITEMTYPE_GROUP_NAME:  `ItemType-${vendor?.Organization?.name}-${vendor?.name}-${device.Item.ItemType.name}`,
-                THING_PROJECT_GROUP_NAME:  `Project-${vendor?.Organization?.name}-${device?.projectId}`,
+				THING_ITEMTYPE_GROUP_NAME: `ItemType-${vendor?.Organization?.name}-${vendor?.name}-${device.Item.ItemType.name}`,
+				THING_PROJECT_GROUP_NAME: `Project-${vendor?.Organization?.name}-${device?.projectId}`,
 				THING_ID: device.id,
-                THING_NAME: device.deviceName,
-                COMPONENT_COUNT: device.Item.ItemConfiguration.componentCount,
-                COMPONENT_ARRAY: componentArray,
-                TOPIC_COUNT: topicArray.length,
-                TOPIC_ARRAY: topicArray,
-                PIN_COUNT: pinArray.length,
-                PIN_ARRAY: pinArray,
-                PIN_STRING: JSON.stringify(pinObject).replace(/"/g, '\\"'),
-                OPEN_CURLY_BRACE: "{",
-                CLOSE_CURLY_BRACE: "}",
-                REOF: 'R"EOF(',
-                EOF: ')EOF"',
-                RKEY: 'R"KEY(',
-                KEY: ')KEY"'
+				THING_NAME: device.deviceName,
+				COMPONENT_COUNT: device.Item.ItemConfiguration.componentCount,
+				COMPONENT_ARRAY: componentArray,
+				TOPIC_COUNT: topicArray.length,
+				TOPIC_ARRAY: topicArray,
+				PIN_COUNT: pinArray.length,
+				PIN_ARRAY: pinArray,
+				PIN_STRING: JSON.stringify(pinObject).replace(/"/g, '\\"'),
+				OPEN_CURLY_BRACE: "{",
+				CLOSE_CURLY_BRACE: "}",
+				REOF: 'R"EOF(',
+				EOF: ')EOF"',
+				RKEY: 'R"KEY(',
+				KEY: ')KEY"',
 			});
 
-            generatedMainCode = mainCompiledTemplate({
-                TOPICCONDITION: topicCondition,
-                FUNCTIONS: functions
-            });
+			generatedMainCode = mainCompiledTemplate({
+				TOPICCONDITION: topicCondition,
+				FUNCTIONS: functions,
+			});
 
-            generateUtilsCode = utilsCompiledTemplate({});
+			generateUtilsCode = utilsCompiledTemplate({});
 		} else {
 			generatedConfigCode = configCompiledTemplate({
 				THING_PRIVATE_KEY: req.body.privateKey,
@@ -515,39 +493,101 @@ void otaConnectionHandler() {
 				THING_TYPE_NAME: req.body.thingTypeName,
 				THING_ID: req.body.thingId,
 			});
-            generatedMainCode = mainCompiledTemplate({});
-            generateUtilsCode = utilsCompiledTemplate({});
+			generatedMainCode = mainCompiledTemplate({});
+			generateUtilsCode = utilsCompiledTemplate({});
 		}
-        await fs.promises.mkdir("./firmwareCode", { recursive: true });
 		const configFileName = "./firmwareCode/config.h";
-        const mainFileName = "./firmwareCode/main.ino";
-        const utilsFileName = "./firmwareCode/utils.h";
-		await fs.promises.writeFile(configFileName, generatedConfigCode);
-        await fs.promises.writeFile(mainFileName, generatedMainCode);
-        await fs.promises.writeFile(utilsFileName, generateUtilsCode);
+		const mainFileName = "./firmwareCode/main.ino";
+		const utilsFileName = "./firmwareCode/utils.h";
+		let firmwareList = [
+			{ fileName: configFileName, code: generatedConfigCode },
+			{ fileName: mainFileName, code: generatedMainCode },
+			{ fileName: utilsFileName, code: generateUtilsCode },
+		];
+		await uploadFirmwareToS3(firmwareList, req.body.deviceId);
+		// Create a zip archive
+		// const archive = archiver('zip');
 
-        // Create a zip archive
-        const archive = archiver('zip');
+		// const output = fs.createWriteStream(`./firmwareFiles.zip`);
 
-        const output = fs.createWriteStream(`./firmwareFiles.zip`);
+		// archive.pipe(output);
 
-        archive.pipe(output);
+		// // Add files to the zip archive
+		// archive.file(configFileName, { name: 'config.h' });
+		// archive.file(mainFileName, { name: 'main.ino' });
+		// archive.file(utilsFileName, { name: 'utils.h' });
 
-        // Add files to the zip archive
-        archive.file(configFileName, { name: 'config.h' });
-        archive.file(mainFileName, { name: 'main.ino' });
-        archive.file(utilsFileName, { name: 'utils.h' });
+		// // Finalize the archive and close the output stream
+		// await archive.finalize();
+		// output.end();
 
-        // Finalize the archive and close the output stream
-        await archive.finalize();
-        output.end();
+		// console.log('Files saved and zip created successfully.');
 
-        console.log('Files saved and zip created successfully.');
-
-
-		return {"configFileName": configFileName, "mainFileName": mainFileName};
+		// return {"configFileName": configFileName, "mainFileName": mainFileName};
 	} catch (error) {
 		console.error("An error occurred:", error);
 		throw error;
 	}
 };
+
+export const downloadRecentFirmware = async (deviceId, res) => {
+	try {
+		// Ensure that s3Bucket and s3Folder are provided in the request
+		// Configure AWS SDK
+		const s3 = new S3({ region: "ap-south-1" });
+
+		// Create a stream for the zip file
+		const archive = archiver("zip");
+		const zipStream = new Stream.PassThrough();
+
+		// Set the response headers for downloading the zip file
+		res.attachment(`${deviceId}_firmware.zip`);
+		archive.pipe(zipStream).pipe(res);
+		const bucket = "DeviceFirmware";
+		// List objects in the S3 folder
+		const s3Objects = await s3.listObjectsV2({ Bucket: bucket, Prefix: deviceId }).promise();
+		if (!s3Objects.Contents || s3Objects.Contents.length === 0) {
+			throw new Error("No folders found with the specified prefix.");
+		}
+		// Find the most recent folder
+		const recentFile = s3Objects.Contents?.reduce((prev, current) => {
+			let prevTime = prev?.LastModified || 0;
+			let currentTime = current?.LastModified || 0;
+			return prevTime > currentTime ? prev : current;
+		});
+		// Download and add each file to the zip stream
+		// let folders = s3Objects.Contents?.map((e, i) => {return {key: e.Key, lastModified: e.LastModified?.getTime()}})
+		// let mostRecentFolder =
+		if (recentFile && recentFile.Key) {
+			const fileStream = s3.getObject({ Bucket: bucket, Key: recentFile.Key }).createReadStream();
+			archive.append(fileStream, { name: recentFile.Key });
+		}
+		// Finalize the zip file
+		archive.finalize();
+	} catch (err) {
+		throw res.status(400).json({ error: err, data: null });
+	}
+};
+
+export async function uploadFirmwareToS3(firmwares: { fileName: string; code: any }[], deviceId: string): Promise<any> {
+	const s3 = new S3({ region: "ap-south-1" });
+	const bucketName = "DeviceFirmware";
+	let now = Date.now();
+	return Promise.all(
+		firmwares.map(async (firmware) => {
+			const firmwareKey = `${deviceId}/${now}/${firmware.fileName}`;
+			// Convert the firmware code string to a Buffer
+			const firmwareBuffer = Buffer.from(firmware.code, "utf-8");
+			// Write the firmware code to a binary (bin) file
+			const params = {
+				Bucket: bucketName,
+				Key: firmwareKey,
+				Body: firmwareBuffer,
+				ContentType: "application/octet-stream", // Adjust the content type based on your firmware code
+			};
+			const uploadResult = await s3.upload(params).promise();
+			const s3ObjectUrl = `https://${bucketName}.s3.amazonaws.com/${firmwareKey}`;
+			return { fileName: firmware.fileName, url: s3ObjectUrl };
+		})
+	);
+}

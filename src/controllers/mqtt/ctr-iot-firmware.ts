@@ -75,15 +75,8 @@ void wifi(bool status) {
     }
 }
 
-// Function to control the lamp based on status and pin
-void on(bool status, int pins[1]){
-    if (status) {
-        digitalWrite(pins[0], HIGH);
-        Serial.println("Lamp is ON");
-        } else {
-        digitalWrite(pins[0], LOW);
-        Serial.println("Lamp is OFF");
-    }
+void function topicValidation(char* topic){
+    {{{ TOPICCONDITION }}}
 }
 
 {{{ FUNCTIONS }}}
@@ -144,25 +137,7 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
                     // Check if componentId is in the pin configuration
                     if(componentId && strstr(componentId.c_str(), components[index])){
                         
-                    // Check if "on" parameter is present and is type bool
-                        if(doc["execution"].containsKey("on") && doc["execution"]["on"].is<bool>()){
-                            // Get the pin from the pin configuration
-                            int pins[1];
-                            if (pinDoc.containsKey(componentId) && pinDoc[componentId].containsKey("on")) {
-                                const JsonArray onArray = pinDoc[componentId]["on"].as<JsonArray>();
-                                if (!onArray.isNull() && onArray.size() >= 1) {
-                                    for (int i = 0; i < 1; i++) {
-                                        pins[i] = onArray[i].as<int>();
-                                    }
-                                }
-                            }
-                            bool executionOn = doc["execution"]["on"].as<bool>();
-                            on(executionOn, pins);
-                            // Update the device shadow with the new status
-                        }
-                        else{
-                            doc["execution"]["on"] = nullptr;
-                        }
+                        topicValidation(topic);
                         JsonObject docObject = doc.as<JsonObject>();
                         updateShadow(docObject, componentId);
                         isShadowUpdated = true;
@@ -179,26 +154,7 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
                     String componentId = components[index];
                     //for parameter name "on" we execute below condition, if parameter name is different we write seperate condition for it.
                         
-                    // Check if "on" parameter is present and is type bool
-                    if(doc["execution"].containsKey("on") && doc["execution"]["on"].is<bool>()){
-                        Serial.println("keyexist");
-                        bool iskeyexists = true;
-                        // Get the pin from the pin configuration
-                        int pins[1];
-                        if (pinDoc.containsKey(componentId) && pinDoc[componentId].containsKey("on")) {
-                            const JsonArray onArray = pinDoc[componentId]["on"].as<JsonArray>();
-                            if (!onArray.isNull() && onArray.size() >= 1) {
-                                for (int i = 0; i < 1; i++) {
-                                    pins[i] = onArray[i].as<int>();
-                                }
-                            }
-                        }
-                        bool executionOn = doc["execution"]["on"].as<bool>();
-                        on(executionOn, pins);
-                    }
-                    else{
-                        doc["execution"]["on"] = nullptr;
-                    }
+                    topicValidation(topic);
                     if(iskeyexists){
                         JsonObject docObject = doc.as<JsonObject>();
                         updateShadow(docObject, componentId);
@@ -257,6 +213,7 @@ std::vector<std::string> subscribeTopics;
 const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};
 const char* clientCertificate = {{raw RKEY}}{{raw THING_CERTIFICATE_PEM}}{{raw KEY}};
 const char* clientPrivateKey = {{raw RKEY}}{{raw THING_PRIVATE_KEY}}{{raw KEY}};
+const char* clientPublicKey = {{raw RKEY}}{{raw THING_PUBLIC_KEY}}{{raw KEY}};
 `;
 const utilsTemplate = `#include <WiFiClientSecure.h>
 #include <PubSubClient.h>
@@ -414,22 +371,43 @@ void otaConnectionHandler() {
                 },
                 select: {
                     topic: true,
+                    Parameters: true,
                 },
             });
 
-            let condition = ``
             let functions = ``
+            let topicCondition = `temp`
+            let topicFunction = ``
             let topicArray: string[] = []
             for(let messagingPolicy of messagingPolicies){
+                let condition = ``
+                for(let parameter of messagingPolicy.Parameters){
+                    let parameterType = ""
+                    if(parameter.type=="BOOLEAN"){
+                        parameterType = "bool"
+                    }
+                    else if(parameter.type=="INTEGER" || parameter.type=="INTEGER_RANGE"){
+                        parameterType = "int"
+                    }
+                    else if(parameter.type=="FLOAT" || parameter.type=="FLOAT_RANGE"){
+                        parameterType = "float"
+                    }
+                    else if(parameter.type=="STRING" || parameter.type=="STRING_ARRAY"){
+                        parameterType = "string"
+                    }
+                    else if(parameter.type=="JSON"){
+                        parameterType = "json"
+                    }
+                    let returnCondition = conditionTemplate(parameter, parameterType);
+                    condition += returnCondition!=undefined?returnCondition:"";
+                }
+                topicCondition += topicArray.length===0 ? `if (topic == "${topicArray[topicArray.length-1]}"){
+                    ${condition}
+                }` : `else if (topic == "${topicArray[topicArray.length-1]}"){
+                    ${condition}
+                }`
                 if(messagingPolicy.topic.includes("{deviceId}")){
-                    if(messagingPolicy.topic.includes("{componentId}")){
-                        for(let component of device?.Components||[]){
-                            topicArray.push(messagingPolicy.topic.replace("{deviceId}", device?.id || "").replace("{componentId}", component?.id));
-                        }
-                    }
-                    else {
-                        topicArray.push(messagingPolicy.topic.replace("{deviceId}", device?.id || ""));
-                    }
+                    topicArray.push(messagingPolicy.topic.replace("{deviceId}", device?.id || ""));
                 }
                 else if(messagingPolicy.topic.includes("{groupName}") && device?.id){
                     let thingGroups = await listThingGroupsForThing(device?.id);
@@ -439,29 +417,10 @@ void otaConnectionHandler() {
                         });
                     }
                 }
+                else {
+                    topicArray.push(messagingPolicy.topic);
+                }
             }
-
-            // for(let parameter of messagingPolicies[0]?.Parameters||[]){
-            //     let parameterType = ""
-            //     if(parameter.type=="BOOLEAN"){
-            //         parameterType = "bool"
-            //     }
-            //     else if(parameter.type=="INTEGER" || parameter.type=="INTEGER_RANGE"){
-            //         parameterType = "int"
-            //     }
-            //     else if(parameter.type=="FLOAT" || parameter.type=="FLOAT_RANGE"){
-            //         parameterType = "float"
-            //     }
-            //     else if(parameter.type=="STRING" || parameter.type=="STRING_ARRAY"){
-            //         parameterType = "string"
-            //     }
-            //     else if(parameter.type=="JSON"){
-            //         parameterType = "json"
-            //     }
-            //     condition += conditionTemplate(parameter, parameterType);
-
-            //     functions += actionTemplate(parameter);
-            // }
 
             let vendor = await postgres.vendor.findUnique({
                 where:{
@@ -490,26 +449,8 @@ void otaConnectionHandler() {
                     pinObject[componentId] = {}
                     componentConfiguration.ComponentConfigParameters.forEach((componentConfigPrameter) => {
                         if(!parameter.includes(componentConfigPrameter.Parameter.name)){
-                            let parameterType = ""
-                            if(componentConfigPrameter.Parameter.type=="BOOLEAN"){
-                                parameterType = "bool"
-                            }
-                            else if(componentConfigPrameter.Parameter.type=="INTEGER" || componentConfigPrameter.Parameter.type=="INTEGER_RANGE"){
-                                parameterType = "int"
-                            }
-                            else if(componentConfigPrameter.Parameter.type=="FLOAT" || componentConfigPrameter.Parameter.type=="FLOAT_RANGE"){
-                                parameterType = "float"
-                            }
-                            else if(componentConfigPrameter.Parameter.type=="STRING" || componentConfigPrameter.Parameter.type=="STRING_ARRAY"){
-                                parameterType = "string"
-                            }
-                            else if(componentConfigPrameter.Parameter.type=="JSON"){
-                                parameterType = "json"
-                            }
-                            let returnCondition = conditionTemplate(componentConfigPrameter.Parameter, parameterType);
-                            condition += returnCondition!=undefined?returnCondition:"";
 
-                            let returnFunction = actionTemplate(componentConfigPrameter.Parameter)!=undefined;
+                            let returnFunction = actionTemplate(componentConfigPrameter.Parameter);
                             functions += returnFunction!=undefined?returnFunction:"";
                             parameter.push(componentConfigPrameter.Parameter.name)
                         }
@@ -557,7 +498,7 @@ void otaConnectionHandler() {
 			});
 
             generatedMainCode = mainCompiledTemplate({
-                CONDITION: condition,
+                TOPICCONDITION: topicCondition,
                 FUNCTIONS: functions
             });
 

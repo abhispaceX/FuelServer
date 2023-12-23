@@ -53,9 +53,9 @@ router.param("deviceId", async (req, res, next) => {
 			req.action = device;
 			next();
 		}
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ err: err, message: "Could not find the specified Device. Check your url parameters." });
+	} catch (error) {
+		serverLogger.error(error);
+		res.status(400).json({ error: error, message: "Could not find the specified Device. Check your url parameters." });
 	}
 });
 

@@ -5,10 +5,11 @@
 import * as controller from "../../controllers/mqtt/ctr-iot-firmware";
 
 import express, { NextFunction, Request, Response } from "express";
+import { validateDownloadRecent, validateGenerate } from "../../middleware/route-validations/rvs-firmware";
 
-import { serverLogger } from "../../middleware/logger/serverLogger";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { validategenerateInoFile } from "../../middleware/route-validations/rvs-firmware";
+import { serverLogger } from "../../middleware/logger/serverLogger";
+import { srvcDeviceReadById } from "../../data/services";
 
 const router = express.Router();
 /**
@@ -24,13 +25,37 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.post("/generate/ino", [sanitizeAndValidate(validategenerateInoFile())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/generate/:deviceId", [sanitizeAndValidate(validateGenerate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let filepath = await controller.generateInoFile(req);
-		res.status(200).json({data: 'Successfully generated main.ino File.'});
+		let filepath = await controller.generateArduinoFirmware(req);
+		res.status(200).json({ data: "Successfully generated main.ino File." });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ data: null, error: err });
+	}
+});
+
+router.get("/download/recent/:deviceId", [sanitizeAndValidate(validateDownloadRecent())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let filepath = await controller.downloadRecentFirmware(req.device?.id, res);
+		res.status(200).json({ data: "Successfully generated main.ino File." });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ data: null, error: err });
+	}
+});
+
+router.param("deviceId", async (req, res, next) => {
+	try {
+		let device = await srvcDeviceReadById(req.params.deviceId);
+		if (!device) throw new Error("Could not find the specified Device. Check your url parameters.");
+		else {
+			req.action = device;
+			next();
+		}
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ err: err, message: "Could not find the specified Device. Check your url parameters." });
 	}
 });
 

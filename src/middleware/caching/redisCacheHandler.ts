@@ -61,11 +61,11 @@ class RedisCache {
 	 * @throws Will throw an error if adding to cache fails.
 	 */
 	public async addToCache(key: string, score: number, value: string, expireInSeconds?: number): Promise<void> {
-		if (!this.client.isOpen && !this.client.isReady) {
-			serverLogger.error("Redis client is closed. Cannot add to cache.");
-			throw new Error("Redis client is closed");
-		}
 		try {
+			if (!this.client.isOpen && !this.client.isReady) {
+				serverLogger.error("Redis client is closed. Cannot add to cache.");
+				throw new Error("Redis client is closed");
+			}
 			await this.client.zAdd(key, { score: score, value: value });
 			if (expireInSeconds) await this.client.expire(key, expireInSeconds);
 		} catch (err) {
@@ -84,11 +84,11 @@ class RedisCache {
 	 * @throws Will throw an error if retrieval from cache fails.
 	 */
 	public async getFromCache(key: string, min: number, max: number): Promise<string[]> {
-		if (!this.client.isOpen && !this.client.isReady) {
-			serverLogger.error("Redis client is closed. Cannot add to cache.");
-			throw new Error("Redis client is closed");
-		}
 		try {
+			if (!this.client.isOpen && !this.client.isReady) {
+				serverLogger.error("Redis client is closed. Cannot add to cache.");
+				throw new Error("Redis client is closed");
+			}
 			const data = await this.client.zRange(key, min, max);
 			return data;
 		} catch (err) {
@@ -106,13 +106,12 @@ class RedisCache {
 	 * @throws Will throw an error if eviction fails.
 	 */
 	public async evictCache(key: string, maxSize: number, policy: "LRU" | "LFU" = "LRU"): Promise<void> {
-		if (!this.client.isOpen && !this.client.isReady) {
-			serverLogger.error("Redis client is closed. Cannot add to cache.");
-			throw new Error("Redis client is closed");
-		}
 		try {
+			if (!this.client.isOpen && !this.client.isReady) {
+				serverLogger.error("Redis client is closed. Cannot add to cache.");
+				throw new Error("Redis client is closed");
+			}
 			const currentSize = await this.client.zRange(key, 0, -1);
-
 			if (currentSize.length >= maxSize) {
 				if (policy === "LRU") {
 					await this.client.zRemRangeByRank(key, 0, 0);

@@ -112,6 +112,7 @@ class RedisCache {
 				throw new Error("Redis client is closed");
 			}
 			const currentSize = await this.client.zRange(key, 0, -1);
+
 			if (currentSize.length >= maxSize) {
 				if (policy === "LRU") {
 					await this.client.zRemRangeByRank(key, 0, 0);

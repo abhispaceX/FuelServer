@@ -124,7 +124,7 @@ async function createChargeSession(tx, res, rej) {
                             })
                         }
                         else {
-                            let promises = css.map((e) => {
+                            let promises = css.map((e: any) => {
                                 return new Promise((res, rej) => {
                                     if (e.startTransaction !== tx._id) {
                                         let expDate = new Date(e.expiryDate)
@@ -190,7 +190,7 @@ async function createChargeSession(tx, res, rej) {
                         })
                     }
                     else {
-                        let promises = css.map((e) => {
+                        let promises = css.map((e: any) => {
                             return new Promise((res, rej) => {
                                 let expDate = new Date(e.expiryDate)
                                 if (e.status === 'closed') res({ session: e, transactionId: Number(e.initiationDate), idTag: { parentIdTag: e.idTag, expiryDate: expDate }, message: 'ChargeStationSession updated for the StopTransaction Request.' })

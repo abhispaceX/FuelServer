@@ -16,9 +16,18 @@ import {
 import { NextFunction, Request, Response } from "express";
 import { findWebsocketClient, getWebsocketClients, sendWEBSOCKETMessage } from "../websockets";
 import { listThingGroups, listThingsInThingGroup } from "../mqtt/ctr-iot-thing";
+import {
+	srvcActionCreate,
+	srvcActionReadFirstorThrow,
+	srvcActionUpdate,
+	srvcDeviceReadManyById,
+	srvcMessagingPolicyReadFirst,
+	srvcTransactionCreate,
+} from "../../data/services";
 
 import { Account } from "../../data/prisma/generated/postgresClient";
 import { SERVER_INIT_ACTIONS } from "../../controllers/ocpp/ocpp";
+import { handleCacheData } from "../../middleware/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -94,7 +103,7 @@ export async function isValidMessage(
 	message: { topic: string; payload: Record<string, any> }
 ): Promise<PayloadValidation> {
 	try {
-		let messagingPolicy = await mongo.messagingPolicy.findFirst({
+		let messagingPolicy: any = await srvcMessagingPolicyReadFirst({
 			where: {
 				communicationPolicyId: device?.ConnectionPolicy?.communicationPolicyId,
 				topic: message.topic,
@@ -103,11 +112,12 @@ export async function isValidMessage(
 				Parameters: true,
 			},
 		});
-		if (messagingPolicy) {
+		if (messagingPolicy && messagingPolicy?.Parameters) {
 			let parameters = messagingPolicy?.Parameters;
-			let parameterNames: string[] = Object.keys(message.payload)
+			let parameterNames: string[] = Object.keys(message.payload);
 			for (let parameter of parameters || []) {
-				if ( parameterNames.includes(parameter.name) &&
+				if (
+					parameterNames.includes(parameter.name) &&
 					!(
 						(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
 						(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
@@ -118,20 +128,18 @@ export async function isValidMessage(
 							typeof message.payload[parameter.name] !== "number" &&
 							message.payload[parameter.name] % 1 === 0) ||
 						(parameter.type === "JSON" && typeof message.payload[parameter.name] !== "object") ||
-						(parameter.type === "ENUM" && (parameter.value as Record<string, any>).values.includes(message.payload[parameter.name])) ||
+						(parameter.type === "ENUM" && (parameter.value as any[]).includes(message.payload[parameter.name])) ||
 						(parameter.type === "FLOAT_RANGE" &&
 							typeof message.payload[parameter.name] === "number" &&
 							message.payload[parameter.name] % 1 !== 0 &&
-							(parameter.value as Record<string, any>).minimumValue <= message.payload[parameter.name] &&
-							(parameter.value as Record<string, any>).maximumValue >= message.payload[parameter.name]) ||
+							(parameter.value as Record<string, number>).minimumValue <= message.payload[parameter.name] &&
+							(parameter.value as Record<string, number>).maximumValue >= message.payload[parameter.name]) ||
 						(parameter.type === "INTEGER_RANGE" &&
 							typeof message.payload[parameter.name] === "number" &&
 							message.payload[parameter.name] % 1 !== 0 &&
-							(parameter.value as Record<string, any>).minimumValue <= message.payload[parameter.name] &&
-							(parameter.value as Record<string, any>).maximumValue >= message.payload[parameter.name]) ||
-						(parameter.type === "STRING_ARRAY" &&
-							Array.isArray(message.payload[parameter.name]) &&
-							message.payload[parameter.name].every((e: any): e is string => typeof e === "string"))
+							(parameter.value as Record<string, number>).minimumValue <= message.payload[parameter.name] &&
+							(parameter.value as Record<string, number>).maximumValue >= message.payload[parameter.name]) ||
+						(parameter.type === "ARRAY" && Array.isArray(message.payload[parameter.name]))
 					)
 				) {
 					throw new Error(
@@ -231,18 +239,12 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 		let deviceIds: string[] = removeDuplicatesFromStringArray(
 			retrieveDeviceIds.flat().filter((element) => element !== undefined || element !== "")
 		);
-		devices = await mongo.device.findMany({
-			where: { id: { in: deviceIds } },
-			include: {
-				Components: true,
-				ConnectionPolicy: true,
-			},
-		});
+		devices = await srvcDeviceReadManyById(deviceIds);
 		devices.forEach((device) => {
 			if (device.ConnectionPolicy) {
 				connectionPolicies.push(device.ConnectionPolicy);
 			}
-			let actionSpecs = actionContext.filter((e) => (e.topicId === device.id || e.topicType === "group"));
+			let actionSpecs = actionContext.filter((e) => e.topicId === device.id || e.topicType === "group");
 			actionSpecs.map((e) => {
 				if (device.Components && device.Components.length > 0) {
 					for (let component of device.Components) {
@@ -290,7 +292,7 @@ export async function handleActionRouting(data: CreateActionRequest) {
 				let componentIds: string[] = components.map((component: Component & { Device?: Device }) => {
 					return component.id;
 				});
-				let action = await mongo.action.create({
+				let action = await srvcActionCreate({
 					data: {
 						componentIds: componentIds,
 						status: true,
@@ -361,6 +363,29 @@ let handleMQTTAction = async (
 					return e.id;
 				});
 			}
+			let desiredPayload: any = {
+				state: {
+					desired: {
+						...modPayload,
+					},
+				},
+			};
+			let shadow: any = await shadowController.getThingShadow(device.id);
+			let executionKeys = Object.keys(shadow.state.desired.execution);
+			let desiredKeys = Object.keys(shadow.state.desired);
+			for (let desiredKey of desiredKeys) {
+				if (desiredPayload.state.desired[desiredKey] === undefined) {
+					desiredPayload.state.desired[desiredKey] = null;
+				}
+			}
+			for (let executionKey of executionKeys) {
+				if (desiredPayload.state.desired.execution[executionKey] === undefined) {
+					desiredPayload.state.desired.execution[executionKey] = null;
+				}
+			}
+			desiredPayload["state"]["desired"]["shadowMismatchCount"] = 0;
+			await shadowController.updateThingShadow(device.id, desiredPayload);
+			let publishedMessage = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
 			let transactions = await createMQTTTransaction(
 				action.id,
 				actionSpec.topic,
@@ -369,29 +394,6 @@ let handleMQTTAction = async (
 				componentList,
 				actionSpec.options?.qos || 1
 			);
-			let desiredPayload: any = {
-				"state": {
-					"desired": {
-						...modPayload
-					},
-				}
-			}
-			let shadow: any = await shadowController.getThingShadow(device.id);
-			let executionKeys = Object.keys(shadow.state.desired.execution)
-			let desiredKeys = Object.keys(shadow.state.desired)
-			for(let desiredKey of desiredKeys){
-				if(desiredPayload.state.desired[desiredKey]===undefined){
-					desiredPayload.state.desired[desiredKey] = null
-				}
-			}
-			for(let executionKey of executionKeys){
-				if(desiredPayload.state.desired.execution[executionKey]===undefined){
-					desiredPayload.state.desired.execution[executionKey] = null
-				}
-			}
-			desiredPayload["state"]["desired"]["shadowMismatchCount"] = 0
-			await shadowController.updateThingShadow(device.id, desiredPayload);
-			let publishedMessage = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
 			return { transactions, publishedMessage, actionSpec };
 		} else {
 			serverLogger.error("Invalid Payload, check the request body.");
@@ -429,7 +431,7 @@ const createMQTTTransaction = async (
 	try {
 		let transactions: string[] = await Promise.all(
 			componentIds.map(async (e) => {
-				let transaction = await mongo.transaction.create({
+				let transaction = await srvcTransactionCreate({
 					data: {
 						topic: topic,
 						payload: payload.execution,
@@ -442,7 +444,7 @@ const createMQTTTransaction = async (
 				return transaction.id;
 			})
 		);
-		let action = await mongo.action.update({
+		let action = await srvcActionUpdate({
 			where: {
 				id: actionId,
 			},
@@ -470,7 +472,7 @@ const createWEBSOCKETTransaction = async (
 	try {
 		let transactions: string[] = await Promise.all(
 			componentIds.map(async (e) => {
-				let transaction = await mongo.transaction.create({
+				let transaction = await srvcTransactionCreate({
 					data: {
 						topic: topic,
 						payload: payload,
@@ -483,7 +485,7 @@ const createWEBSOCKETTransaction = async (
 				return transaction.id;
 			})
 		);
-		let action = await mongo.action.update({
+		let action = await srvcActionUpdate({
 			where: {
 				id: actionId,
 			},
@@ -518,7 +520,7 @@ let handleOCPPAction = async (
 				componentIdFilter = { hasSome: device.Components?.map((e) => e.id) };
 			}
 			if (ocppAction === "RemoteStopTransaction") {
-				sessionAction = await mongo.action.findFirstOrThrow({
+				sessionAction = await srvcActionReadFirstorThrow({
 					where: {
 						actionType: "SESSION",
 						componentIds: componentIdFilter,
@@ -588,3 +590,13 @@ let handleHTTPAction = async (
 ) => {
 	return null;
 };
+
+export async function handleMultipleActionRouting(actions: CreateActionRequest[]) {
+	let resp = await Promise.allSettled(
+		actions.map(async (e: any) => {
+			let action = await handleActionRouting(e);
+			return action;
+		})
+	);
+	return resp;
+}

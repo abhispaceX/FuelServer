@@ -61,6 +61,7 @@ export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: Fet
 			} else {
 				next();
 			}
+			redisPool.release(redisClient);
 		} catch (err) {
 			serverLogger.error(err);
 			next();
@@ -68,7 +69,11 @@ export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: Fet
 	};
 }
 
-export async function handleCacheData(strategy: "Write" | "Read" | "Delete" | "ReadHistory", set: { key: string; data?: any }[], expireInSeconds?: number) {
+export async function handleCacheData(
+	strategy: "Write" | "Read" | "Delete" | "ReadHistory",
+	set: { key: string; data?: any }[],
+	expireInSeconds?: number
+) {
 	try {
 		const options = {
 			url: process.env.REDIS_URL || "redis://localhost:6379",
@@ -81,7 +86,7 @@ export async function handleCacheData(strategy: "Write" | "Read" | "Delete" | "R
 		if (strategy === "Read") {
 			return Promise.all(
 				set.map(async ({ key, data }) => {
-					const cachedData = await redisModule.getFromCache(key, 0, -1);
+					const cachedData = await redisModule.getFromCache(key, -1, -1);
 					if (cachedData.length > 0) {
 						return JSON.parse(cachedData[0]);
 					} else {
@@ -89,8 +94,7 @@ export async function handleCacheData(strategy: "Write" | "Read" | "Delete" | "R
 					}
 				})
 			);
-		}
-		else if (strategy === "ReadHistory") {
+		} else if (strategy === "ReadHistory") {
 			return Promise.all(
 				set.map(async ({ key, data }) => {
 					const cachedData = await redisModule.getFromCache(key, 0, 20);
@@ -106,17 +110,38 @@ export async function handleCacheData(strategy: "Write" | "Read" | "Delete" | "R
 		// Writes data directly into the cache.
 		else if (strategy === "Write") {
 			set.map(async ({ key, data }) => {
-				redisModule.addToCache(key, score, JSON.stringify(data), expireInSeconds);
+				let stringifiedData = JSON.stringify(data);
+				const cachedData = await redisModule.getFromCache(key, -1, -1);
+				if(cachedData.length === 0) redisModule.addToCache(key, score, JSON.stringify(data), expireInSeconds);
+				else {
+					let modCachedData = removeField(JSON.parse(cachedData[0]), 'updatedAt');
+					let modData = removeField(JSON.parse(stringifiedData), 'updatedAt');
+					if(JSON.stringify(modCachedData) !== JSON.stringify(modData)) {
+						redisModule.addToCache(key, score, JSON.stringify(data), expireInSeconds);
+					}
+				}
 			});
-			return null;
 		} else if (strategy === "Delete") {
 			set.map(async ({ key, data }) => {
 				redisModule.evictCache(key, 0);
 			});
-			return null;
 		}
+		redisPool.release(redisClient);
 	} catch (err) {
 		serverLogger.error(err);
 		throw err;
 	}
+}
+
+function removeField(obj: any, fieldName: string) {
+	for (const key in obj) {
+	  if (obj[key] !== null && typeof obj[key] === 'object') {
+		// If the current property is an object (including arrays), recursively call the function
+		removeField(obj[key], fieldName);
+	  } else if (key === fieldName) {
+		// If the property is 'updatedAt', remove it
+		delete obj[key];
+	  }
+	}
+	return obj;
 }

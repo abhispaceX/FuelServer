@@ -1,13 +1,10 @@
 import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
 
-import {
-		ConfirmTopicRuleDestinationCommand,
-		IoTClient,
-} from "@aws-sdk/client-iot";
-import { readOneDevice, updateOneAction } from "../../data/services";
+import { ConfirmTopicRuleDestinationCommand, IoTClient } from "@aws-sdk/client-iot";
 
-import {mongo} from "../../data/prisma"
+import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { srvcActionUpdate } from "../../data/services";
 import { updateRuleDestination } from "../mqtt/ctr-iot-rule";
 
 /**
@@ -21,38 +18,37 @@ import { updateRuleDestination } from "../mqtt/ctr-iot-rule";
  * @returns {Promise<void>} A Promise that resolves once the shadow update is processed and transactions are created.
  * @throws {Error} Throws an error if there is an issue while handling the shadow update or creating transactions.
  */
-export const handleShadowUpdate = async ( body: {state: any}, thingId: string): Promise<void> => {
+export const handleShadowUpdate = async (body: { state: any }, thingId: string): Promise<void> => {
+	let shadow: any = await shadowController.getThingShadow(thingId);
 
-    let shadow: any = await shadowController.getThingShadow(thingId);
+	if (JSON.stringify(shadow["state"]["desired"]["execution"]) === JSON.stringify(shadow["state"]["reported"]["execution"])) {
+		let actionId = body["state"]["reported"]["actionId"];
+		let componentId = body["state"]["reported"]["componentId"];
 
-    if(JSON.stringify(shadow["state"]["desired"]["execution"]) === JSON.stringify(shadow["state"]["reported"]["execution"])){
-        let actionId = body["state"]["reported"]["actionId"]
-        let componentId = body["state"]["reported"]["componentId"]
+		let device = await mongo.device.findUnique({
+			where: {
+				id: thingId,
+			},
+			include: {
+				ConnectionPolicy: true,
+			},
+		});
 
-        let device = await mongo.device.findUnique({
-            where: {
-                id: thingId
-            },
-            include: {
-                ConnectionPolicy: true,
-            }
-        })
+		let transaction = await mongo.transaction.findFirst({
+			where: {
+				actionId: actionId,
+			},
+			select: {
+				topic: true,
+			},
+		});
+		let topicArray: string[] = transaction?.topic.split("/") || [];
 
-        let transaction = await mongo.transaction.findFirst({
-            where: {
-                actionId: actionId,
-            },
-            select: {
-                topic: true,
-            }
-        })
-        let topicArray: string[] = transaction?.topic.split("/")||[];
+		topicArray[2] = topicArray[1] == "device" ? "{deviceId}" : "{groupId}";
 
-        topicArray[2] = topicArray[1]=="device"? "{deviceId}" : "{groupId}";
+		let topic: string = topicArray.join("/");
 
-        let topic: string = topicArray.join("/");
-
-        let messagingPolicy = await mongo.messagingPolicy.findFirst({
+		let messagingPolicy = await mongo.messagingPolicy.findFirst({
 			where: {
 				communicationPolicyId: device?.ConnectionPolicy?.communicationPolicyId,
 				topic: topic,
@@ -62,62 +58,58 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
 			},
 		});
 
-        let confTransaction = await mongo.transaction.create({
-                data: {
-                    topic: transaction?.topic||"",
-                    payload: body,
-                    messagingPolicyId: messagingPolicy?.id || "",
-                    actionId: actionId,
-                    componentId: componentId
-                }
-        })
+		let confTransaction = await mongo.transaction.create({
+			data: {
+				topic: transaction?.topic || "",
+				payload: body,
+				messagingPolicyId: messagingPolicy?.id || "",
+				actionId: actionId,
+				componentId: componentId,
+			},
+		});
 
-        await updateOneAction({
-            action: {
-                where: {
-                    id: actionId || undefined
-                },
-                data: {
-                    confTransactionIds: {
-                        push: confTransaction.id
-                    }
-                }
-            }
-        })
-    }
-    else {
-        shadow["state"]["desired"]["shadowMismatchCount"] += 1
-        if(shadow["state"]["desired"]["shadowMismatchCount"]<5){
-            let payload = {
-                "state": {
-                    "desired": shadow["state"]["desired"]
-                }
-            }
-            await shadowController.updateThingShadow(thingId, payload);
-            let actionId = shadow["state"]["desired"]["actionId"]
-            let transaction = await mongo.transaction.findFirst({
-                where: {
-                    actionId: actionId,
-                },
-                select: {
-                    topic: true,
-                }
-            })
-            shadowController.publishMessage(transaction?.topic || "", shadow["state"]["desired"])
-        }
-        else {
-            await mongo.action.update({
-                where: {
-                    id: shadow.state.desired.actionId
-                },
-                data: {
-                    isValid: false
-                }
-            })
-            serverLogger.error("Error in performing Action");
-        }
-    }
-}
+		await srvcActionUpdate({
+			where: {
+				id: actionId || undefined,
+			},
+			data: {
+				confTransactionIds: {
+					push: confTransaction.id,
+				},
+			},
+		});
+	} else {
+		shadow["state"]["desired"]["shadowMismatchCount"] += 1;
+		if (shadow["state"]["desired"]["shadowMismatchCount"] < 5) {
+			let payload = {
+				state: {
+					desired: shadow["state"]["desired"],
+				},
+			};
+			await shadowController.updateThingShadow(thingId, payload);
+			let actionId = shadow["state"]["desired"]["actionId"];
+			let transaction = await mongo.transaction.findFirst({
+				where: {
+					actionId: actionId,
+				},
+				select: {
+					topic: true,
+				},
+			});
+			shadowController.publishMessage(transaction?.topic || "", shadow["state"]["desired"]);
+		} else {
+			await mongo.action.update({
+				where: {
+					id: shadow.state.desired.actionId,
+				},
+				data: {
+					isValid: false,
+				},
+			});
+			serverLogger.error("Error in performing Action");
+		}
+	}
+};
 
 /**
  * Confirms a shadow hook by using the provided confirmation token.
@@ -130,21 +122,19 @@ export const handleShadowUpdate = async ( body: {state: any}, thingId: string): 
  * @returns {Promise<any>} A Promise that resolves with the confirmation response.
  * @throws {Error} Throws an error if there is an issue while confirming the shadow hook or updating the rule destination.
  */
-export async function confirmShadowHook(data: {arn: string, confirmationToken:string}) {
-    try {
-        const iotClient = new IoTClient({ region: "ap-south-1" });
-        const input = { 
-          confirmationToken: data.confirmationToken, 
-        };
-        const command = new ConfirmTopicRuleDestinationCommand(input);
-        const confirmation = await iotClient.send(command);
-        if(confirmation) {
-            await updateRuleDestination(data.arn, "ENABLED");
-        }
-        return confirmation
-    }
-    catch(err) {
-        throw err
-    }
-
+export async function confirmShadowHook(data: { arn: string; confirmationToken: string }) {
+	try {
+		const iotClient = new IoTClient({ region: "ap-south-1" });
+		const input = {
+			confirmationToken: data.confirmationToken,
+		};
+		const command = new ConfirmTopicRuleDestinationCommand(input);
+		const confirmation = await iotClient.send(command);
+		if (confirmation) {
+			await updateRuleDestination(data.arn, "ENABLED");
+		}
+		return confirmation;
+	} catch (err) {
+		throw err;
+	}
 }

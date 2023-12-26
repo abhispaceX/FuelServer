@@ -38,7 +38,7 @@ export function messageHandler(
 	try {
 		if (device?.ConnectionPolicy?.connectionString) {
 			const _logger: Record<string, Function> = logger.initiateLogger(device.ConnectionPolicy.connectionString);
-			const ocppClient: Record<string, any> = ocppClients.find((e) => {
+			const ocppClient: Record<string, any> = ocppClients.find((e: any) => {
 				return e.id.toString() === device.id.toString();
 			});
 			if (ocppClient) {

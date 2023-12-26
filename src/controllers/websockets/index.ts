@@ -4,18 +4,6 @@ export {};
 import WebSocket from "ws";
 
 import { Component, CommunicationPolicy, ConnectionPolicy, Device, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
-import {
-	readManyAction,
-	readManyComponent,
-	readManyDevice,
-	readOneAction,
-	readOneDevice,
-	updateManyComponent,
-	updateManyDevice,
-	updateOneComponent,
-	updateOneDevice,
-} from "../../data/services";
-
 import { isValidMessage } from "../api/ctrl-action";
 
 declare global {
@@ -31,6 +19,7 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 import { mongo } from "../../data/prisma";
 import path from "path";
 import { sendUISocketMessage } from "./ctr-socketCommunication";
+import { srvcDeviceUpdate, srvcDeviceUpdateMany } from "../../data/services";
 const kill = require("kill-port");
 
 export function pushWebsocketClient(websocketClient: any) {
@@ -50,14 +39,14 @@ export function getWebsocketClients() {
 }
 
 export function findWebsocketClient(station: Device) {
-	return global.webSocketClients.find((e) => {
+	return global.webSocketClients.find((e: any) => {
 		return e.id.toString() === station?.id.toString();
 	});
 }
 
 export function setWebsocketClientState(station: Device, state: boolean) {
 	let client;
-	global.webSocketClients.forEach((e) => {
+	global.webSocketClients.forEach((e: any) => {
 		if (e.id.toString() === station?.id.toString()) {
 			e.isAlive = state;
 			client = e;
@@ -137,14 +126,12 @@ export function spawnWebsocketClient(
 							return;
 						}
 					});
-					updateOneDevice({
-						device: {
-							data: {
-								deviceStatus: "INACTIVE",
-							},
-							where: {
-								id: device.id,
-							},
+					srvcDeviceUpdate({
+						data: {
+							deviceStatus: "INACTIVE",
+						},
+						where: {
+							id: device.id,
 						},
 					})
 						.then(() => {
@@ -253,16 +240,16 @@ export async function sendWEBSOCKETMessage(ws: any, payload: any, station: Devic
 				if (err) {
 					throw err;
 				} else {
-					if(wsUI) sendUISocketMessage(wsUI, "Request sent to " + station.id + " with the following payload: " + payload);
+					if (wsUI) sendUISocketMessage(wsUI, "Request sent to " + station.id + " with the following payload: " + payload);
 					serverLogger.info("Request sent to " + station.id + " with the following payload: " + payload);
-					resolve({payload, status: true});
+					resolve({ payload, status: true });
 				}
 			});
 		} catch (err) {
 			serverLogger.error("Websocket Error: " + err);
 			reject(err);
 		}
-	})
+	});
 }
 
 export function cleanupWebsocket() {
@@ -275,14 +262,12 @@ export function cleanupWebsocket() {
 		});
 	});
 	return new Promise((resolve, reject) => {
-		updateManyDevice({
-			device: {
-				data: {
-					deviceStatus: "UNAVAILABLE", //! Should I put this unavailable or inactive?
-				},
+		srvcDeviceUpdateMany({
+			data: {
+				deviceStatus: "UNAVAILABLE", //! Should I put this unavailable or inactive?
 			},
 		})
-			.then((res: { count: number }) => {
+			.then((res) => {
 				kill(process.env.WEBSOCKETPORT, "tcp").catch((err: any) => serverLogger.error(err));
 				resolve(res);
 			})

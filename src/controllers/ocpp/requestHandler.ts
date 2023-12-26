@@ -1,13 +1,18 @@
 "use strict";
 
 import { AccessPolicy, Action, CommunicationPolicy, Component, Device, MessagingPolicy, Transaction } from "../../data/prisma/generated/mongoClient";
-import { createOneAction, readOneAction, updateOneAction } from "../../data/services/srvc-action";
-import { createOneTransaction, updateOneTransaction } from "../../data/services/srvc-transaction";
-import { readOneCommunicationPolicy, updateOneComponent } from "../../data/services";
-import { readOneDevice, updateOneDevice } from "../../data/services/srvc-device";
+import { srvcActionCreate, srvcActionReadById, srvcActionReadFirst, srvcActionUpdate, srvcActionUpdateMany } from "../../data/services/srvc-action";
+import { srvcComponentReadFirst, srvcComponentReadMany, srvcComponentUpdate } from "../../data/services";
+import { srvcDeviceReadById, srvcDeviceUpdate } from "../../data/services/srvc-device";
+import {
+	srvcTransactionCreate,
+	srvcTransactionReadFirst,
+	srvcTransactionReadMany,
+	srvcTransactionUpdate,
+} from "../../data/services/srvc-transaction";
 
+import { handleCacheData } from "../../middleware/caching/mw-cache";
 import { serverLogger as logger } from "../../middleware/logger/serverLogger";
-import { mongo } from "../../data/prisma";
 import { sendUISocketMessage } from "../websockets/ctr-socketCommunication";
 
 /*
@@ -44,7 +49,7 @@ const isAuth = function (
 		if (!device?.AccessPolicy?.accessCategory || device.AccessPolicy.accessCategory === "PUBLIC")
 			resolve(["Accepted", { idTag: idTag, expiryDate: expiryDate }]); //! later device.AccessPolicy.accessCategory is mandatory
 		else if ((device.AccessPolicy.idTags && device.AccessPolicy.idTags.length) || 0 > 0) {
-			let authListIdTag = device.AccessPolicy.idTags.find((e) => {
+			let authListIdTag = device.AccessPolicy.idTags.find((e: any) => {
 				return e && (e as Record<string, any>).idTag === idTag;
 			}) as Record<string, any>;
 			if (authListIdTag && device) {
@@ -57,7 +62,7 @@ const isAuth = function (
 					resolve(["Expired", authListIdTag]);
 					return true;
 				} else {
-					let activeComponent = device.Components?.find((e) => (e.metadata as Record<string, any>)?.connectorNumber === payload); //! Send payload to this function and use connectorId number to find component.
+					let activeComponent = device.Components?.find((e: any) => (e.metadata as Record<string, any>)?.connectorNumber === payload); //! Send payload to this function and use connectorId number to find component.
 					// if (activeComponent?.activeActionId) { //! Concurrent transactions must be implemented later.
 					// 	readOneAction({
 					// 		action: {
@@ -139,45 +144,23 @@ async function createChargingStationTransaction(
 	Action?: Action
 ): Promise<{ transaction: Transaction | null; chargingStation: string | null; session: null; err: any; status: number | string }> {
 	return new Promise(async (resolve, reject) => {
-		let freshStation: (Device & { Components?: Component[] }) | null = await readOneDevice({
-			device: {
-				where: {
-					id: chargingStationId,
-				},
-				include: {
-					Components: true,
-				},
-			},
-		});
-		let communicationPolicy: (CommunicationPolicy & { CustomMessages?: MessagingPolicy[] }) | null = await readOneCommunicationPolicy({
-			communicationPolicy: {
-				where: {
-					id: freshStation?.communicationPolicyId,
-				},
-				include: {
-					Messages: {
-						where: {
-							topic: `ocpp/device/{deviceId}/${action}`,
-						},
-					},
-				},
-			},
-		});
-		if (!communicationPolicy?.CustomMessages?.length) {
-			//! Add a proper code response later!
-			logger.error("No custom messaging policy found for topic: '" + action + "'. DeviceID: " + chargingStationId);
-			return;
-		}
-		let messagingPolicy = communicationPolicy?.CustomMessages.find((e) => e.topic === `ocpp/device/{deviceId}/${action}`);
-		let component = freshStation?.Components?.find((e) => (e.metadata as Record<string, any>).connectorNumber === payload.connectorId);
-		if (!messagingPolicy) {
-			//! Add a proper code response later!
-			logger.error("No custom messaging policy was found for topic: '" + action + "'. DeviceID: " + chargingStationId);
+		try {
+			let freshStation: any | null = await handleCacheData("Read", [{ key: chargingStationId }]);
+			let communicationPolicy: any | null = await handleCacheData("Read", [{ key: freshStation?.communicationPolicyId }]);
+			if (!communicationPolicy?.Messages?.length) {
+				//! Add a proper code response later!
+				logger.error("No Messaging policy found for topic: '" + action + "'. DeviceID: " + chargingStationId);
+				return;
+			}
+			let messagingPolicy = communicationPolicy?.Messages.find((e: any) => e.topic === `ocpp/device/{deviceId}/${action}`);
+			let component = freshStation?.Components?.find((e: any) => (e.metadata as Record<string, any>).componentNumber === payload.connectorId);
+			if (!messagingPolicy) {
+				//! Add a proper code response later!
+				logger.error("No Messaging policy was found for topic: '" + action + "'. DeviceID: " + chargingStationId);
 
-			return;
-		}
-		createOneTransaction({
-			transaction: {
+				return;
+			}
+			let tx = await srvcTransactionCreate({
 				data: {
 					topic: action,
 					payload: { ...payload, expiryDate: expirationTime },
@@ -185,14 +168,11 @@ async function createChargingStationTransaction(
 					...(component ? { componentId: component.id } : {}),
 					...(Action ? { actionId: Action.id } : {}),
 				},
-			},
-		})
-			.then((tx: Transaction | null) => {
-				resolve({ transaction: tx, chargingStation: chargingStationId, session: null, err: null, status: 200 });
-			})
-			.catch((err) => {
-				reject({ transaction: null, chargingStation: null, session: null, err: err, status: 500 });
 			});
+			resolve({ transaction: tx, chargingStation: chargingStationId, session: null, err: null, status: 200 });
+		} catch (err) {
+			reject({ transaction: null, chargingStation: null, session: null, err: err, status: 500 });
+		}
 	});
 }
 
@@ -229,7 +209,7 @@ async function createChargeSession(
 	actionTx?: Transaction | null,
 	res:
 		| ((props: {
-				session: Action | null;
+				session: Action | null | undefined;
 				transactionId: number | null;
 				idTag: { parentIdTag: string; expiryDate: Date };
 				message: string;
@@ -245,7 +225,13 @@ async function createChargeSession(
 				status: number;
 		  }) => { session: Action; transactionId: number; idTag: { parentIdTag: string; expiryDate: Date }; message: string; status: number } | void)
 		| undefined = undefined
-): Promise<{ session: Action | null; transactionId: number | null; idTag: { parentIdTag: string; expiryDate: Date }; message: string; status: number } | void> {
+): Promise<{
+	session: Action | null | undefined;
+	transactionId: number | null;
+	idTag: { parentIdTag: string; expiryDate: Date };
+	message: string;
+	status: number;
+} | void> {
 	try {
 		return new Promise(async (resolve, reject) => {
 			if (tx) {
@@ -254,32 +240,22 @@ async function createChargeSession(
 					if (tx.topic === "StartTransaction") {
 						let newCss: Action | null | undefined;
 						if (!tx.componentId) {
-							if (rej)
-								rej({
-									session: null,
-									transactionId: null,
-									idTag: {
-										parentIdTag: (tx.payload as Record<string, any>)?.idTag,
-										expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
-									},
-									message: "Didn't find any componentId for StartTransaction: " + tx.id,
-									status: 500,
-								});
-							else
-								reject({
-									session: null,
-									transactionId: null,
-									idTag: {
-										parentIdTag: (tx.payload as Record<string, any>)?.idTag,
-										expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
-									},
-									message: "Didn't find any componentId for StartTransaction: " + tx.id,
-									status: 500,
-								});
+							let resp = {
+								session: null,
+								transactionId: null,
+								idTag: {
+									parentIdTag: (tx.payload as Record<string, any>)?.idTag,
+									expiryDate: (tx.metadata as Record<string, any>)?.expiryDate,
+								},
+								message: "Didn't find any componentId for StartTransaction: " + tx.id,
+								status: 500,
+							};
+							if (rej) rej(resp);
+							else reject(resp);
 							return;
 						}
 						if (actionTx) {
-							newCss = await mongo.action.findFirst({
+							newCss = await srvcActionReadFirst({
 								where: {
 									componentIds: {
 										has: actionTx.componentId,
@@ -289,10 +265,8 @@ async function createChargeSession(
 									},
 								},
 							});
-						}
-						if (!newCss) {
-							newCss = await createOneAction({
-								action: {
+							if (!newCss) {
+								newCss = await srvcActionCreate({
 									data: {
 										componentIds: [tx.componentId],
 										transactionIds: [tx.id],
@@ -300,211 +274,183 @@ async function createChargeSession(
 										actionType: "SESSION",
 										status: true,
 									},
-								},
-							});
+								});
+							}
 						}
-						let expDate = new Date((newCss.metadata as Record<string, any>)?.expiryDate);
-						await mongo.transaction.update({
+						let expDate = new Date((newCss?.metadata as Record<string, any>)?.expiryDate);
+						await srvcTransactionUpdate({
 							data: {
-								actionId: newCss.id,
+								actionId: newCss?.id,
 							},
 							where: {
 								id: tx.id,
 							},
 						});
-						if (res)
-							res({
-								session: newCss,
-								transactionId: Number(newCss.createdAt.getTime()),
-								idTag: { parentIdTag: (newCss.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
-								message: "ChargingStationSession for StartTransaction Created.",
-								status: 200,
-							});
-						else
-							resolve({
-								session: newCss,
-								transactionId: Number(newCss.createdAt.getTime()),
-								idTag: { parentIdTag: (newCss.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
-								message: "ChargingStationSession for StartTransaction Created.",
-								status: 200,
-							});
+						let resp = {
+							session: newCss,
+							transactionId: Number(newCss?.createdAt.getTime()),
+							idTag: { parentIdTag: (newCss?.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
+							message: "ChargingStationSession for StartTransaction Created.",
+							status: 200,
+						};
+						if (res) res(resp);
+						else resolve(resp);
 					} else if (tx.topic === "StopTransaction" && tx.actionId) {
 						let payload = tx.payload as Record<string, any>;
-						mongo.action.findFirst({
-							where: {
-								transactionIds: {
-									has: tx.id,
-								},
-							},
-						});
-						readOneAction({
-							action: {
+						let css = await srvcActionReadById(tx.actionId);
+						if (!css) {
+							logger.info(
+								"No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted: " +
+									tx.id
+							);
+							resolve({
+								session: null,
+								transactionId: null,
+								idTag: { parentIdTag: payload.idTag, expiryDate: payload.expiryDate },
+								message:
+									"No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.",
+								status: 201,
+							});
+						} else if (css && css.status) {
+							//Check here later
+							let expDate = new Date((css.metadata as Record<string, any>)?.expiryDate);
+							let energyImport = 0;
+							let action = await srvcActionUpdate({
+								//! This might create an issue due to its asynchronicity. Check later
 								where: {
-									id: tx.actionId,
+									id: css.id,
 								},
-							},
-						})
-							.then((css) => {
-								if (!css) {
-									logger.info(
-										"No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted: " +
-											tx.id
-									);
-									resolve({
-										session: null,
-										transactionId: null,
-										idTag: { parentIdTag: payload.idTag, expiryDate: payload.expiryDate },
-										message:
-											"No ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.",
-										status: 201,
+								data: {
+									transactionIds: {
+										push: tx.id,
+									},
+									status: false,
+								},
+							});
+							resolve({
+								session: css,
+								transactionId: Number(css.createdAt),
+								idTag: { parentIdTag: css.idTag, expiryDate: expDate },
+								message: "ChargeStationSession updated for the StopTransaction Request.",
+								status: 200,
+							});
+							// .then(async (updatedAction) => {
+							// 	let meterValues: Array<{
+							// 		unit: string;
+							// 		context: string;
+							// 		measurand: string;
+							// 		location: string;
+							// 		value: string;
+							// 	}> = (
+							// 		await srvcTransactionReadMany({
+							// 			where: {
+							// 				id: {
+							// 					in: updatedAction.transactionIds,
+							// 				},
+							// 			},
+							// 		})
+							// 	)
+							// 		.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+							// 		.map((e: any) => JSON.parse((e.payload as Record<string, any>)?.meterValue?.sampledValue))
+							// 		.filter((e: any) => e.measurand === "Energy.Active.Import.Register");
+							// 	if (meterValues.length) {
+							// 		//! Use tx.payload to check if it is meter value or not?
+							// 		energyImport = parseFloat(meterValues[meterValues.length - 1].value);
+							// 		energyImport -= parseFloat(meterValues[meterValues.length - 1].value);
+							// 	}
+							// readOneDevice({
+							// 	device: {
+							// 		where: {
+							// 			id: "", //!
+							// 		},
+							// 		include: {
+							// 			PricingPolicy: true,
+							// 		},
+							// 	},
+							// }).then((station) => {
+							// 	if (station) {
+							// 		readOneProject({
+							// 			project: {
+							// 				where: {
+							// 					id: station.projectId,
+							// 				},
+							// 				include: {}, //!
+							// 			},
+							// 		}).then(async (project) => {
+							// 			let chargingFee = ((station.pricingPolicy?.price || 0 + project.sessionTariff?.price || 0) * energyImport) / 1000 +
+							// 					project.serviceFee?.price || 0 + (project?.reservationFee?.price || 0);
+							// 			css.amount = chargingFee;
+							// 			css.save((err, saveStatus) => {
+							// 				logger.info("Charging Session Closed for Station: " + tx.chargingStation);
+							// 				resolve({
+							// 					session: css,
+							// 					transactionId: Number(css.createdAt),
+							// 					idTag: { parentIdTag: css.idTag, expiryDate: expDate },
+							// 					message: "ChargeStationSession updated for the StopTransaction Request.",
+							// 					status: 200,
+							// 				});
+							// 			});
+							// 		});
+							// 	}
+							// });
+						} else {
+							let promises = new Promise(async (res, rej) => {
+								let expDate = new Date((css.metadata as Record<string, any>)?.expiryDate);
+								if (!css.status) {
+									res({
+										session: css,
+										transactionId: Number(css.createdAt.getTime()),
+										idTag: { parentIdTag: (css.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
+										message: "ChargeStationSession updated for the StopTransaction Request.",
 									});
-								} else if (css && css.status) {
-									//Check here later
-									let expDate = new Date((css.metadata as Record<string, any>)?.expiryDate);
-									let energyImport = 0;
-									updateOneAction({
-										//! This might create an issue due to its asynchronicity. Check later
-										action: {
-											where: {
-												id: css.id,
-											},
-											data: {
-												transactionIds: {
-													push: tx.id,
-												},
-												status: false,
-											},
-										},
-									}).then(async (updatedAction) => {
-										let meterValues: Array<{ unit: string; context: string; measurand: string; location: string; value: string }> = (
-											await mongo.transaction.findMany({
-												where: {
-													id: {
-														in: updatedAction.transactionIds,
-													},
-												},
-											})
-										)
-											.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-											.map((e) => JSON.parse((e.payload as Record<string, any>)?.meterValue?.sampledValue))
-											.filter((e) => e.measurand === "Energy.Active.Import.Register");
-										if (meterValues.length) {
-											//! Use tx.payload to check if it is meter value or not?
-											energyImport = parseFloat(meterValues[meterValues.length - 1].value);
-											energyImport -= parseFloat(meterValues[meterValues.length - 1].value);
-										}
-										readOneDevice({
-											device: {
-												where: {
-													id: "", //!
-												},
-												include: {
-													PricingPolicy: true,
-												},
-											},
-										}).then((station) => {
-											if (station) {
-												// readOneProject({
-												// 	project: {
-												// 		where: {
-												// 			id: station.projectId,
-												// 		},
-												// 		include: {}, //!
-												// 	},
-												// }).then(async (project) => {
-												// 	// let chargingFee = 0 //! Correct this formula
-												// 	// 	// ((station.pricingPolicy?.price || 0 + project.sessionTariff?.price || 0) * energyImport) / 1000 +
-												// 	// 	// 	project.serviceFee?.price || 0 + (project?.reservationFee?.price || 0);
-												// 	// css.amount = chargingFee;
-												// 	// css.save((err, saveStatus) => {
-												// 	// 	logger.info("Charging Session Closed for Station: " + tx.chargingStation);
-												// 	// 	resolve({
-												// 	// 		session: css,
-												// 	// 		transactionId: Number(css.createdAt),
-												// 	// 		idTag: { parentIdTag: css.idTag, expiryDate: expDate },
-												// 	// 		message: "ChargeStationSession updated for the StopTransaction Request.",
-												// 	// 		status: 200,
-												// 	// 	});
-												// 	// });
-												// });
-											}
-										});
-									});
-								} else {
-									let promises = new Promise((res, rej) => {
-										let expDate = new Date((css.metadata as Record<string, any>)?.expiryDate);
-										if (!css.status) {
-											res({
-												session: css,
-												transactionId: Number(css.createdAt.getTime()),
-												idTag: { parentIdTag: (css.metadata as Record<string, any>)?.idTag, expiryDate: expDate },
-												message: "ChargeStationSession updated for the StopTransaction Request.",
-											});
-										}
-										updateOneAction({
-											action: {
-												where: {
-													id: css.id,
-												},
-												data: {
-													status: false,
-													transactionIds: [...css.transactionIds, tx.id],
-												},
-											},
-										})
-											.then((updatedAction: Action) => {
-												logger.info({
-													session: updatedAction,
-													transactionId: Number(updatedAction.createdAt.getTime()),
-													idTag: { parentIdTag: (updatedAction.metadata as Record<string, any>).idTag, expiryDate: expDate },
-													message: "ChargeStationSession updated for the StopTransaction Request.",
-												});
-												logger.info(
-													"Multiple Charging Stations Sessions detected, Session Closed: " +
-														updatedAction.id +
-														", for Component:" +
-														tx.componentId
-												);
-												res({
-													session: updatedAction,
-													transactionId: Number(updatedAction.createdAt.getTime()),
-													idTag: { parentIdTag: (updatedAction.metadata as Record<string, any>).idTag, expiryDate: expDate },
-													message: "ChargeStationSession updated for the StopTransaction Request.",
-												});
-											})
-											.catch((err) => {
-												logger.error(err);
-												rej(err);
-											});
-									});
-									Promise.all([promises])
-										.then((resp: any) => {
-											resolve({
-												session: resp[0].session as any, //! might not be updated and change any
-												transactionId: Number(css.createdAt.getTime()),
-												idTag: {
-													parentIdTag: (css.metadata as Record<string, any>).idTag,
-													expiryDate: (tx.metadata as Record<string, any>).expiryDate,
-												},
-												message:
-													"Multiple ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.",
-												status: 200,
-											});
-										})
-										.catch((err) => {
-											logger.error(err);
-										});
 								}
-							})
-							.catch((err) => {
-								reject({
-									session: null,
-									transactionId: null,
-									idTag: null,
-									message: "Find Operation Error when Looking for ChargingStationSession: " + err,
-									status: 500,
+								let updatedAction = await srvcActionUpdate({
+									where: {
+										id: css.id,
+									},
+									data: {
+										status: false,
+										transactionIds: [...css.transactionIds, tx.id],
+									},
+								});
+								logger.info({
+									session: updatedAction,
+									transactionId: Number(updatedAction.createdAt.getTime()),
+									idTag: {
+										parentIdTag: (updatedAction.metadata as Record<string, any>).idTag,
+										expiryDate: expDate,
+									},
+									message: "ChargeStationSession updated for the StopTransaction Request.",
+								});
+								logger.info(
+									"Multiple Charging Stations Sessions detected, Session Closed: " +
+										updatedAction.id +
+										", for Component:" +
+										tx.componentId
+								);
+								res({
+									session: updatedAction,
+									transactionId: Number(updatedAction.createdAt.getTime()),
+									idTag: {
+										parentIdTag: (updatedAction.metadata as Record<string, any>).idTag,
+										expiryDate: expDate,
+									},
+									message: "ChargeStationSession updated for the StopTransaction Request.",
 								});
 							});
+							let resp: any = await Promise.all([promises]);
+							resolve({
+								session: resp[0].session as any, //! might not be updated and change any
+								transactionId: Number(css.createdAt.getTime()),
+								idTag: {
+									parentIdTag: (css.metadata as Record<string, any>).idTag,
+									expiryDate: (tx.metadata as Record<string, any>).expiryDate,
+								},
+								message:
+									"Multiple ChargingStationSession linked to this StopTransaction/RemoteStopTransaction. Review Transaction Id submitted.",
+								status: 200,
+							});
+						}
 					}
 				} catch (err) {
 					if (rej)
@@ -596,20 +542,9 @@ async function handleServerRequestMessage([messageType, messageId, action, paylo
  */
 async function ConfStatusValidator(action: string, message: [number, string, string, any], station: Device): Promise<[string, Record<string, any>]> {
 	if (message[3].idTag) {
-		return new Promise((resolve, reject) => {
-			readOneDevice({
-				device: {
-					where: {
-						id: station.id,
-					},
-					include: {
-						AccessPolicy: true,
-						Components: true,
-					},
-				},
-			}).then((updatedDevice: (Device & { AccessPolicy?: AccessPolicy | null; Components?: Component[] | [] | null }) | null) => {
-				isAuth(updatedDevice, action, message, message[3].idTag, resolve, reject);
-			});
+		return new Promise(async (resolve, reject) => {
+			let device = await srvcDeviceReadById(station.id);
+			isAuth(device, action, message, message[3].idTag, resolve, reject);
 		});
 	} else {
 		let expiryDate: Date = new Date();
@@ -653,160 +588,134 @@ async function handleConfMessage(action: string, message: [number, string, strin
 			// if (station.id === message[3].boxSerialNumber) return "Accepted"; //! Later add proper validation!
 			// else return "Accepted"; //'Rejected'
 		};
-		updateOneDevice({
-			device: {
-				where: {
-					id: station.id,
-				},
-				data: {
-					deviceStatus: "ACTIVE",
-				},
+		let updatedDevice = await srvcDeviceUpdate({
+			where: {
+				id: station.id,
 			},
-		})
-			.then((updatedDevice) => {
-				if (updatedDevice.metadata) _logger.info("Charging Station " + updatedDevice.id + " has been Booted");
-			})
-			.catch((err) => _logger.error(err));
+			data: {
+				deviceStatus: "ACTIVE",
+			},
+		});
+		if (updatedDevice.metadata) _logger.info("Charging Station " + updatedDevice.id + " has been Booted");
 		conf.push(JSON.stringify({ status: confStatus(), currentTime: currentTime, interval: 60 }));
 	} else if (action === "Heartbeat") {
 		conf.push(JSON.stringify({ currentTime: currentTime }));
 	} else if (action === "MeterValues") {
 		if (message[3].transactionId) {
 			try {
-				readOneDevice({
-					device: {
-						where: {
-							id: station.id,
-						},
-						include: {
-							Components: true,
-						},
-					},
-				})
-					.then((freshStation: (Device & { Components?: Component[] }) | null) => {
-						if (freshStation?.Components) {
-							//! Handle the else condition properly
-							let station = freshStation;
-							mongo.action
-								.findFirst({
-									where: {
-										createdAt: new Date(message[3].transactionId),
-										componentIds: {
-											hasSome: station.Components?.map((e) => e.id),
-										},
-									},
-								})
-								.then(async (freshAction: Action | null) => {
-									if (freshAction) {
-										let recentEnergyConsumption = 0;
-										let meterValues: Array<{ unit: string; context: string; measurand: string; location: string; value: string }> = (
-											await mongo.transaction.findMany({
-												where: {
-													id: {
-														in: freshAction.transactionIds,
-													},
-												},
-											})
-										)
-											.filter((e) => (e.payload as Record<string, any>)?.meterValue)
-											.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-											.map((e) => (e.payload as Record<string, any>)?.meterValue[0]?.sampledValue);
+				let freshStation = await srvcDeviceReadById(station.id);
 
-										let {
-											transaction: newTransaction,
-										}: {
-											transaction: Transaction | null;
-											chargingStation: string | null;
-											session: null;
-											err: any;
-											status: number | string;
-										} = await createChargingStationTransaction(
-											action,
-											message[3].idTag,
-											station.id,
-											message[3],
-											expiryDate(),
-											null,
-											freshAction
-										);
-										//! Use tx.payload to check if it is meter value or not?
-										if (newTransaction) {
-											updateOneAction({
-												action: {
-													where: {
-														id: freshAction.id,
-													},
-													data: {
-														transactionIds: [...freshAction.transactionIds, newTransaction.id],
-													},
-												},
-											});
-										}
-										meterValues.push(message[3].meterValue[0].sampledValue);
-										// recentEnergyConsumption = parseFloat(meterValues[meterValues.length - 1].value) - parseFloat(meterValues[0].value);
-										// readOneDevice({
-										// 	device: {
-										// 		where: {
-										// 			id: freshAction.Connections[0].deviceId,
-										// 		},
-										// 		include: {
-										// 			PricingPolicy: true,
-										// 		},
-										// 	},
-										// }).then((freshDevice: (Device & { PricingPolicy?: PricingPolicy }) | null) => {
-										// 	if (freshDevice) {
-										// 		readOneProject({
-										// 			project: {
-										// 				where: {
-										// 					id: freshDevice.projectId,
-										// 				},
-										// 			},
-										// 		}).then(async (freshProject: Project | null) => {
-										// 			if (freshProject) {
-										// 				let energyVal = recentEnergyConsumption;
-										// 				let amount: number =
-										// 					(((freshDevice.PricingPolicy?.amount || 0) + (freshProject.sessionTariff?.price || 0)) *
-										// 						parseFloat(energyVal + "")) /
-										// 						1000 +
-										// 					(freshProject.serviceFee.price || 0);
-										// 				_logger.info("Meter Value: " + [message[3].meterValue[0].sampledValue]);
-										// 				updateOneAction({
-										// 					action: {
-										// 						data: {
-										// 							metadata: {
-										// 								set: {
-										// 									amount: amount,
-										// 								},
-										// 							},
-										// 						},
-										// 						where: {},
-										// 					},
-										// 				}).then((updatedAction) => {
-										// 					if (updatedAction) {
-										// 						_logger.info(
-										// 							"Charging Station " +
-										// 								(freshDevice.metadata as Record<string, any>).boxSerialNumber +
-										// 								" Session " +
-										// 								updatedAction.id +
-										// 								"Meter Value was updated with: " +
-										// 								message[3].meterValue[0].sampledValue
-										// 						);
-										// 					}
-										// 				});
-										// 			}
-										// 		});
-										// 	}
-										// });
-									}
-								})
-								.catch((err) => {
-									logger.error("MeterValues: " + err);
-								});
-						}
-					})
-					.catch((err) => {
-						logger.error("MeterValues: " + err);
+				if (freshStation?.Components) {
+					//! Handle the else condition properly
+					let station = freshStation;
+					let freshAction = await srvcActionReadFirst({
+						where: {
+							createdAt: new Date(message[3].transactionId),
+							componentIds: {
+								hasSome: station.Components?.map((e: any) => e.id),
+							},
+						},
 					});
+					if (freshAction) {
+						let recentEnergyConsumption = 0;
+						let meterValues: Array<{
+							unit: string;
+							context: string;
+							measurand: string;
+							location: string;
+							value: string;
+						}> = (
+							await srvcTransactionReadMany({
+								where: {
+									id: {
+										in: freshAction.transactionIds,
+									},
+								},
+							})
+						)
+							.filter((e: any) => (e.payload as Record<string, any>)?.meterValue)
+							.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+							.map((e: any) => (e.payload as Record<string, any>)?.meterValue[0]?.sampledValue);
+
+						let {
+							transaction: newTransaction,
+						}: {
+							transaction: Transaction | null;
+							chargingStation: string | null;
+							session: null;
+							err: any;
+							status: number | string;
+						} = await createChargingStationTransaction(action, message[3].idTag, station.id, message[3], expiryDate(), null, freshAction);
+						//! Use tx.payload to check if it is meter value or not?
+						if (newTransaction) {
+							srvcActionUpdate({
+								where: {
+									id: freshAction.id,
+								},
+								data: {
+									transactionIds: {
+										push: newTransaction.id,
+									},
+								},
+							});
+						}
+						// meterValues.push(message[3].meterValue[0].sampledValue);
+						// recentEnergyConsumption = parseFloat(meterValues[meterValues.length - 1].value) - parseFloat(meterValues[0].value);
+						// readOneDevice({
+						// 	device: {
+						// 		where: {
+						// 			id: freshAction.Connections[0].deviceId,
+						// 		},
+						// 		include: {
+						// 			PricingPolicy: true,
+						// 		},
+						// 	},
+						// }).then((freshDevice: (Device & { PricingPolicy?: PricingPolicy }) | null) => {
+						// 	if (freshDevice) {
+						// 		readOneProject({
+						// 			project: {
+						// 				where: {
+						// 					id: freshDevice.projectId,
+						// 				},
+						// 			},
+						// 		}).then(async (freshProject: Project | null) => {
+						// 			if (freshProject) {
+						// 				let energyVal = recentEnergyConsumption;
+						// 				let amount: number =
+						// 					(((freshDevice.PricingPolicy?.amount || 0) + (freshProject.sessionTariff?.price || 0)) *
+						// 						parseFloat(energyVal + "")) /
+						// 						1000 +
+						// 					(freshProject.serviceFee.price || 0);
+						// 				_logger.info("Meter Value: " + [message[3].meterValue[0].sampledValue]);
+						// 				updateOneAction({
+						// 					action: {
+						// 						data: {
+						// 							metadata: {
+						// 								set: {
+						// 									amount: amount,
+						// 								},
+						// 							},
+						// 						},
+						// 						where: {},
+						// 					},
+						// 				}).then((updatedAction) => {
+						// 					if (updatedAction) {
+						// 						_logger.info(
+						// 							"Charging Station " +
+						// 								(freshDevice.metadata as Record<string, any>).boxSerialNumber +
+						// 								" Session " +
+						// 								updatedAction.id +
+						// 								"Meter Value was updated with: " +
+						// 								message[3].meterValue[0].sampledValue
+						// 						);
+						// 					}
+						// 				});
+						// 			}
+						// 		});
+						// 	}
+						// });
+					}
+				}
 			} catch (err) {
 				_logger.error(err);
 			}
@@ -820,13 +729,6 @@ async function handleConfMessage(action: string, message: [number, string, strin
 		conf.push(JSON.stringify({}));
 	} else if (action === "StartTransaction") {
 		try {
-			let freshStation: Device | null = await readOneDevice({
-				device: {
-					where: {
-						id: station.id,
-					},
-				},
-			});
 			let expirationTime: Date = expiryDate();
 			let now = new Date();
 			let csResp = await createChargingStationTransaction(
@@ -840,15 +742,14 @@ async function handleConfMessage(action: string, message: [number, string, strin
 			if (csResp.transaction) {
 				if (authStatus[0] === "Accepted") {
 					let component = (
-						await mongo.component.findMany({
-							// Change this to findFirst
+						await srvcComponentReadMany({
 							where: {
-								deviceId: freshStation?.id,
+								deviceId: station?.id,
 							},
 						})
-					).find((e) => (e.metadata as Record<string, any>)?.connectorNumber === message[3].connectorId);
+					).find((e: any) => (e.metadata as Record<string, any>)?.connectorNumber === message[3].connectorId);
 					if (component) {
-						let recentRemoteStartTransaction = await mongo.transaction.findFirst({
+						let recentRemoteStartTransaction = await srvcTransactionReadFirst({
 							orderBy: {
 								createdAt: "desc",
 							},
@@ -857,7 +758,7 @@ async function handleConfMessage(action: string, message: [number, string, strin
 								componentId: component.id,
 							},
 						});
-						let recentStopTransaction = await mongo.transaction.findFirst({
+						let recentStopTransaction = await srvcTransactionReadFirst({
 							where: {
 								topic: {
 									in: ["StopTransaction", "MeterValues"], //! if metervalues are called post session somehow, it might create an issue.
@@ -922,109 +823,89 @@ async function handleConfMessage(action: string, message: [number, string, strin
 			_logger.error(err);
 		}
 	} else if (action === "StatusNotification") {
-		readOneDevice({
-			device: {
-				where: {
-					id: station.id,
-				},
-			},
-		})
-			.then(async (doc) => {
-				if (doc) {
-					if (
-						!(
-							message[3].status === "Available" ||
-							message[3].status === "Preparing" ||
-							message[3].status === "Charging" ||
-							message[3].status === "SuspendedEVSE" ||
-							message[3].status === "SuspendedEV" ||
-							message[3].status === "Finishing" ||
-							message[3].status === "Reserved" ||
-							message[3].status === "Unavailable" ||
-							message[3].status === "Faulted"
-						)
-					) {
-						message[3].status = "Faulted";
-					}
-					if (message[3].connectorId === 0) {
-						updateOneDevice({
-							device: {
-								data: {
-									deviceStatus: message[3].status.toUpperCase(),
-								},
-								where: {
-									id: doc.id,
+		let doc = await srvcDeviceReadById(station.id);
+		if (doc) {
+			if (
+				!(
+					message[3].status === "Available" ||
+					message[3].status === "Preparing" ||
+					message[3].status === "Charging" ||
+					message[3].status === "SuspendedEVSE" ||
+					message[3].status === "SuspendedEV" ||
+					message[3].status === "Finishing" ||
+					message[3].status === "Reserved" ||
+					message[3].status === "Unavailable" ||
+					message[3].status === "Faulted"
+				)
+			) {
+				message[3].status = "Faulted";
+			}
+			if (message[3].connectorId === 0) {
+				srvcDeviceUpdate({
+					data: {
+						deviceStatus: message[3].status.toUpperCase(),
+					},
+					where: {
+						id: doc.id,
+					},
+				});
+			} else {
+				let component: any = await srvcComponentReadMany({
+					where: {
+						deviceId: doc?.id,
+					},
+				});
+				component = component.find((e: any) => (e.metadata as Record<string, any>)?.connectorNumber === message[3].connectorId);
+				if (component) {
+					srvcComponentUpdate({
+						where: {
+							id: component.id,
+						},
+						data: {
+							componentState: message[3].status.toUpperCase(), //! Where to place charging status of component
+						},
+						include: {
+							Device: {
+								include: {
+									Components: true,
 								},
 							},
-						});
-					} else {
-						let component = (
-							await mongo.component.findMany({
-								// Change this to findFirst
+						},
+					}).then((updatedComponent: Component & { Device?: Device & { Components?: Component[] } }) => {
+						if (!updatedComponent || !updatedComponent.Device || !updatedComponent.Device.Components) {
+							_logger.error("No component was updated!");
+						} else {
+							let availableConnectors = updatedComponent.Device?.Components.filter((e: any) => {
+								return e.componentState === "AVAILABLE";
+							});
+							let usedConnectors = updatedComponent.Device?.Components.filter((e: any) => {
+								return e.componentState !== "UNAVAILABLE";
+							});
+							if (message[3].status === "FAULTED") {
+								_logger.info(
+									"Charging Station " + station.id + "'s Connector " + message[3].connectorId + " status updated to Faulted"
+								);
+							}
+							let newComponentState: "CHARGING" | "UNAVAILABLE" | "AVAILABLE" | "" = "";
+							if (availableConnectors.length === 0) {
+								if (usedConnectors.length !== 0) newComponentState = "CHARGING";
+								else newComponentState = "UNAVAILABLE";
+							} else {
+								newComponentState = "AVAILABLE";
+							}
+							srvcComponentUpdate({
+								data: {
+									componentState: newComponentState,
+								},
 								where: {
-									deviceId: doc?.id,
+									id: updatedComponent.id,
 								},
-							})
-						).find((e) => (e.metadata as Record<string, any>)?.connectorNumber === message[3].connectorId);
-						if (component) {
-							updateOneComponent({
-								component: {
-									where: {
-										id: component.id,
-									},
-									data: {
-										componentState: message[3].status.toUpperCase(), //! Where to place charging status of component
-									},
-									include: {
-										Device: {
-											include: {
-												Components: true,
-											},
-										},
-									},
-								},
-							}).then((updatedComponent: Component & { Device?: Device & { Components?: Component[] } }) => {
-								if (!updatedComponent || !updatedComponent.Device || !updatedComponent.Device.Components) {
-									_logger.error("No component was updated!");
-								} else {
-									let availableConnectors = updatedComponent.Device?.Components.filter((e) => {
-										return e.componentState === "AVAILABLE";
-									});
-									let usedConnectors = updatedComponent.Device?.Components.filter((e) => {
-										return e.componentState !== "UNAVAILABLE";
-									});
-									if (message[3].status === "FAULTED") {
-										_logger.info(
-											"Charging Station " + station.id + "'s Connector " + message[3].connectorId + " status updated to Faulted"
-										);
-									}
-									let newComponentState: "CHARGING" | "UNAVAILABLE" | "AVAILABLE" | "" = "";
-									if (availableConnectors.length === 0) {
-										if (usedConnectors.length !== 0) newComponentState = "CHARGING";
-										else newComponentState = "UNAVAILABLE";
-									} else {
-										newComponentState = "AVAILABLE";
-									}
-									updateOneComponent({
-										component: {
-											data: {
-												componentState: newComponentState,
-											},
-											where: {
-												id: updatedComponent.id,
-											},
-										},
-									});
-								}
 							});
 						}
-					}
+					});
 				}
-			})
-			.catch((err) => {
-				_logger.error(err);
-				_logger.info("Charging Station " + station.id + " status updated to " + message[3].status);
-			});
+			}
+		}
 		conf.push(JSON.stringify({}));
 	} else if (action === "StopTransaction") {
 		try {
@@ -1038,7 +919,7 @@ async function handleConfMessage(action: string, message: [number, string, strin
 				message[3].transactionId
 			);
 			if (csResp.transaction) {
-				await mongo.action.updateMany({
+				await srvcActionUpdateMany({
 					data: {
 						transactionIds: {
 							push: csResp.transaction?.id,
@@ -1079,7 +960,14 @@ async function handleConfMessage(action: string, message: [number, string, strin
  * @param {Function} cbres - The callback function to be executed on successful confirmation.
  * @param {Function} cbrej - The callback function to be executed on rejected confirmation.
  */
-function sendConfirmationRequest(wsOCPPClient: any, message: [number, string, string, any], station: Device, wsUI: any, cbres: Function, cbrej: Function) {
+function sendConfirmationRequest(
+	wsOCPPClient: any,
+	message: [number, string, string, any],
+	station: Device,
+	wsUI: any,
+	cbres: Function,
+	cbrej: Function
+) {
 	try {
 		let [messageType, messageId, action, payload] = message;
 		handleConfMessage(action, message, station).then((resp) => {
@@ -1109,16 +997,16 @@ function sendConfirmationRequest(wsOCPPClient: any, message: [number, string, st
  * @param {Function} cbres - The callback function to be executed on successful session request.
  * @param {Function} cbrej - The callback function to be executed on rejected session request.
  * @param {{
-*   transaction: Transaction | null;
-*   chargingStation: string | null;
-*   session: null;
-*   err: any;
-*   status: number | string;
-* }} tx - The transaction object.
-* @param {Action} [Action] - An optional parameter representing an Action.
-* @throws {Error} If an error occurs during the asynchronous process.
-* @returns {Promise<void>} A Promise that resolves when the session request is sent.
-*/
+ *   transaction: Transaction | null;
+ *   chargingStation: string | null;
+ *   session: null;
+ *   err: any;
+ *   status: number | string;
+ * }} tx - The transaction object.
+ * @param {Action} [Action] - An optional parameter representing an Action.
+ * @throws {Error} If an error occurs during the asynchronous process.
+ * @returns {Promise<void>} A Promise that resolves when the session request is sent.
+ */
 async function sendSessionRequest(
 	ws: any,
 	req: [number, string, string, any],
@@ -1155,14 +1043,12 @@ async function sendSessionRequest(
 					_logger.error("Websocket Error: " + err);
 					if (tx.transaction) {
 						tx.status = "Invalid";
-						updateOneTransaction({
-							transaction: {
-								where: {
-									id: tx.transaction.id,
-								},
-								data: {
-									payload: { ...(tx.transaction.payload as Record<string, any>), expiryDate: new Date().toISOString() },
-								},
+						srvcTransactionUpdate({
+							where: {
+								id: tx.transaction.id,
+							},
+							data: {
+								payload: { ...(tx.transaction.payload as Record<string, any>), expiryDate: new Date().toISOString() },
 							},
 						});
 						cbrej({ status: 400, message: err, transaction: tx.transaction });
@@ -1174,13 +1060,7 @@ async function sendSessionRequest(
 				}
 			});
 		} else if (tx.transaction && tx.transaction.topic === "RemoteStopTransaction") {
-			readOneDevice({
-				device: {
-					where: {
-						id: station.id,
-					},
-				},
-			})
+			srvcDeviceReadById(station.id)
 				.then(async (freshStation: Device | null) => {
 					if (freshStation) {
 						//! handle else properly.
@@ -1207,17 +1087,15 @@ async function sendSessionRequest(
 								_logger.error("Websocket Error: " + err);
 								if (tx.transaction) {
 									tx.status = "Invalid";
-									updateOneTransaction({
-										transaction: {
-											where: {
-												id: tx.transaction.id,
-											},
-											data: {
-												payload: { ...(tx.transaction.payload as Record<string, any>), expiryDate: new Date().toISOString() },
-											},
+									srvcTransactionUpdate({
+										where: {
+											id: tx.transaction.id,
+										},
+										data: {
+											payload: { ...(tx.transaction.payload as Record<string, any>), expiryDate: new Date().toISOString() },
 										},
 									});
-									mongo.action.updateMany({
+									srvcActionUpdateMany({
 										data: {
 											transactionIds: {
 												push: tx.transaction.id,
@@ -1261,7 +1139,15 @@ async function sendSessionRequest(
  * @throws {Error} If an error occurs during the asynchronous process.
  * @returns {Promise<void>} A Promise that resolves when the server request is sent.
  */
-async function sendServerRequest(ws: any, req: [number, string, string, any], station: Device, wsUI: any, cbres: Function, cbrej: Function, Action?: Action) {
+async function sendServerRequest(
+	ws: any,
+	req: [number, string, string, any],
+	station: Device,
+	wsUI: any,
+	cbres: Function,
+	cbrej: Function,
+	Action?: Action
+) {
 	try {
 		let [messageType, messageId, action, payload] = req;
 		let [confStatus, idToken] = (await ConfStatusValidator(action, req, station)) as [string, Record<string, any>];
@@ -1278,14 +1164,12 @@ async function sendServerRequest(ws: any, req: [number, string, string, any], st
 								_logger.error("Websocket Error: " + err);
 								if (tx.transaction) {
 									tx.status = "Invalid";
-									updateOneTransaction({
-										transaction: {
-											where: {
-												id: tx.transaction.id,
-											},
-											data: {
-												payload: { ...(tx.transaction.payload as Record<string, any>), idTag: new Date().toISOString() },
-											},
+									srvcTransactionUpdate({
+										where: {
+											id: tx.transaction.id,
+										},
+										data: {
+											payload: { ...(tx.transaction.payload as Record<string, any>), idTag: new Date().toISOString() },
 										},
 									});
 									cbrej({ status: 400, message: err, transaction: tx.transaction });

@@ -8,6 +8,8 @@ export const validateCreateCommunicationPolicy = () => {
 	return [
 		body("name").isString().notEmpty().withMessage("CommunicationPolicy array must not be empty"),
 		body("protocol").isString().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
+		body("itemTypeId").isString().notEmpty().withMessage("Invalid ItemType Id"),
+		body("version").optional().isFloat().notEmpty().withMessage("Version needs to be a Float Variable and cannot be Empty."),
 	];
 };
 
@@ -16,6 +18,7 @@ export const validateCreateManyCommunicationPolicies = () => {
 		body("data").isArray().notEmpty().withMessage("CommunicationPolicies Array must not be Empty"),
 		body("data.*.name").isString().notEmpty().withMessage("CommunicationPolicy array must not be empty"),
 		body("data.*.protocol").isString().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
+		body("data.*.itemTypeId").isString().notEmpty().withMessage("Invalid ItemType Id"),
 	];
 };
 
@@ -82,6 +85,8 @@ export const validateUpdateCommunicationPolicy = () => {
 			.notEmpty()
 			.isIn(Object.keys($Enums.ProtocolType))
 			.withMessage("Name needs to be a string and not empty."),
+		body("itemTypeId").optional().isString().notEmpty().withMessage("Invalid ItemType Id"),
+		body("version").optional().isFloat().notEmpty().withMessage("Version needs to be a Float Variable and cannot be Empty."),
 	];
 };
 
@@ -258,4 +263,60 @@ export const validateDeleteMessagingPolicy = () => {
 			})
 			.withMessage("Invalid Fields in Select clause, please review schema."),
 	];
-}
+};
+
+export const validateUpdateManyMessagingPolicies = () => {
+	let messagingPolicyFields = mongo.messagingPolicy.fields;
+	let validFields = Object.keys(messagingPolicyFields);
+	return [
+		param("communicationPolicyId")
+			.isString()
+			.notEmpty()
+			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key"),
+		body("where")
+			.isObject()
+			.withMessage("Where needs to be an object and cannot be empty")
+			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Where clause, please review schema."),
+		body("data")
+			.isObject()
+			.withMessage("Data needs to be an object and cannot be empty")
+			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Where clause, please review schema."),
+	];
+};
+
+export const validateDeleteManyMessagingPolicies = () => {
+	let messagingPolicyFields = mongo.messagingPolicy.fields;
+	let validFields = Object.keys(messagingPolicyFields);
+	return [
+		param("communicationPolicyId")
+			.isString()
+			.notEmpty()
+			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key"),
+		body("where")
+			.isObject()
+			.withMessage("Where needs to be an object and cannot be empty")
+			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Where clause, please review schema."),
+	];
+};

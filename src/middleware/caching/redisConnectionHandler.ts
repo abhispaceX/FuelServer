@@ -28,11 +28,13 @@ export const redisPool = createRedisPool({
 export function createRedisPool(options: Options): Pool<RedisClientType> {
 	serverLogger.info(`Instantiating Redis Connection Pool...`)
 	return createPool({
-		create: () => {
+		create: async () => {
 			const redisOptions = {
 				url: process.env.REDIS_URL || "redis://localhost:6379",
 			};
-			const redisClient = new RedisCache(redisOptions).client;
+			let redisModule = new RedisCache(redisOptions);
+			const redisClient = redisModule.client;
+			await redisModule.connect();
 			return redisClient;
 		},
 		destroy: (client: RedisClientType): Promise<any> => {

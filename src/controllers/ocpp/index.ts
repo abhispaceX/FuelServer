@@ -5,7 +5,7 @@ export {};
 import { Component, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
 import WebSocket, { ErrorEvent, Server, WebSocket as wsType } from "ws";
 import { findWebsocketClient, setWebsocketClientState } from "../websockets";
-import { readManyComponent, readOneDevice, updateManyDevice, updateOneComponent, updateOneDevice } from "../../data/services";
+import { srvcComponentReadMany, srvcComponentUpdate, srvcDeviceReadById, srvcDeviceUpdate, srvcDeviceUpdateMany } from "../../data/services";
 
 import { boolean } from "webidl-conversions";
 import kill from "kill-port";
@@ -84,16 +84,7 @@ export function spawnOcppClient(
 									return;
 								}
 							});
-							readOneDevice({
-								device: {
-									where: {
-										id: device.id,
-									},
-									include: {
-										Components: true,
-									},
-								},
-							})
+							srvcDeviceReadById(device.id)
 								.then(async (freshDevice: (Device & { Components?: Component[] | null }) | null) => {
 									let metadata: Record<string, any>;
 									let msg: string;
@@ -125,28 +116,24 @@ export function spawnOcppClient(
 					wss.clients.forEach((e: any) => {
 						if (e.protocol === "logger") wsUI = e;
 					});
-					readManyComponent({
-						component: {
-							where: {
-								deviceId: device.id,
-							},
+					srvcComponentReadMany({
+						where: {
+							deviceId: device.id,
 						},
 					})
 						.then(async (components: Component[]) => {
 							let promises: Promise<Component | null>[] = [];
 							for (let component of components) {
 								promises.push(
-									updateOneComponent({
-										component: {
-											data: {
-												metadata: {
-													...(component.metadata as Record<string, any>),
-													status: "DISCONNECTED",
-												},
+									srvcComponentUpdate({
+										data: {
+											metadata: {
+												...(component.metadata as Record<string, any>),
+												status: "DISCONNECTED",
 											},
-											where: {
-												id: component.id,
-											},
+										},
+										where: {
+											id: component.id,
 										},
 									})
 								);
@@ -156,14 +143,12 @@ export function spawnOcppClient(
 						.catch((err: any) => {
 							_logger.error("Error occured while performing close operaion on websocket. Error: " + err);
 						});
-					updateOneDevice({
-						device: {
-							data: {
-								deviceStatus: "INACTIVE",
-							},
-							where: {
-								id: device.id,
-							},
+					srvcDeviceUpdate({
+						data: {
+							deviceStatus: "INACTIVE",
+						},
+						where: {
+							id: device.id,
 						},
 					})
 						.then(() => {
@@ -220,11 +205,9 @@ export function spawnOcppClient(
 									return;
 								}
 							});
-							readManyComponent({
-								component: {
-									where: {
-										deviceId: device.id,
-									},
+							srvcComponentReadMany({
+								where: {
+									deviceId: device.id,
 								},
 							}).then((components) => {
 								let msg: string;
@@ -290,14 +273,12 @@ export function cleanup() {
 		});
 	});
 	return new Promise((resolve, reject) => {
-		updateManyDevice({
-			device: {
-				data: {
-					deviceStatus: "UNAVAILABLE", //! Should I put this unavailable or inactive?
-				},
+		srvcDeviceUpdateMany({
+			data: {
+				deviceStatus: "UNAVAILABLE", //! Should I put this unavailable or inactive?
 			},
 		})
-			.then((res: { count: number }) => {
+			.then((res) => {
 				const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
 				kill(ocppPort, "tcp").catch((err: any) => serverLogger.error(err));
 				resolve(res);

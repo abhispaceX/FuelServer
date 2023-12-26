@@ -100,11 +100,11 @@ export function startServer(): Application {
 	/**
 	 * Database Initialization
 	 **/
-	initiatePrismaConnectors().then(({ mongo, postgres }) => {
+	initiatePrismaConnectors().then(async ({ mongo, postgres }) => {
 		if (mongo && postgres) {
+			await redisPool.ready();
 			initiateWebsocketServer(server);
 			initiateDeviceConnections();
-
 			serverLogger.info("Database Connectors Instantiated and Connected");
 		} else {
 			serverLogger.error("Database Connectors Unable to Instantiate");

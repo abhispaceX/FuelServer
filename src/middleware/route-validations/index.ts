@@ -3,7 +3,7 @@ import { ValidationChain, validationResult } from "express-validator";
 
 export const objectFieldCheck = (object: any, validFields: any) => {
 	let keys = Object.keys(object);
-	let validatorArray = keys.map((e) => {
+	let validatorArray = keys.map((e: any) => {
 		if (validFields.includes(e)) return true;
 		else {
 			return false;

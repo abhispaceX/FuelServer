@@ -7,7 +7,7 @@ import { Server } from "http";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { spawnOcppClient } from "../ocpp";
-import { updateOneDevice } from "../../data/services";
+import { srvcDeviceUpdate } from "../../data/services";
 
 /**
  * It initiates websocket server based on the port specified in the environment variable OCPPPORT. Else, it is defaulted to port 3080.
@@ -64,7 +64,7 @@ export function initiateWebsocketServer(server: Application) {
 }
 
 /**
- * It spawns various types of connection means through which devices can connect to the server. 
+ * It spawns various types of connection means through which devices can connect to the server.
  * Example: Websockets
  *
  * @function
@@ -72,37 +72,35 @@ export function initiateWebsocketServer(server: Application) {
  *
  * @throws {Error} If there is an error while initiating websockets, it will throw an error.
  */
-export function generateDeviceSyncLink(device: Device & { ConnectionPolicy: ConnectionPolicy }) {
+export async function generateDeviceSyncLink(device: Device & { ConnectionPolicy: ConnectionPolicy }) {
 	if (device.ConnectionPolicy?.connectionString) {
 		let name: string = device.ConnectionPolicy?.connectionString;
-		if (device.ConnectionPolicy.communicationType === "OCPP" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-			let wss: WsServer = spawnOcppClient(
-				device.ConnectionPolicy?.connectionString,
-				device as Device & { ConnectionPolicy: ConnectionPolicy },
-				pushWebsocketClient,
-				popWebsocketClient
-			);
-			global.wssDict[name] = wss;
-		} else if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-			let wss: WsServer = spawnWebsocketClient(
-				device.ConnectionPolicy?.connectionString,
-				device as Device & { ConnectionPolicy: ConnectionPolicy },
-				pushWebsocketClient,
-				popWebsocketClient
-			);
-			global.wssDict[name] = wss;
-		}
-		serverLogger.info(`Available ${device.ConnectionPolicy.communicationType} Connection: ${name}`);
-		updateOneDevice({
-			device: {
-				data: {
-					deviceStatus: "AVAILABLE",
-				},
-				where: {
-					id: device.id,
-				},
+		// if (device.ConnectionPolicy.communicationType === "OCPP" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
+		// 	let wss: WsServer = spawnOcppClient(
+		// 		device.ConnectionPolicy?.connectionString,
+		// 		device as Device & { ConnectionPolicy: ConnectionPolicy },
+		// 		pushWebsocketClient,
+		// 		popWebsocketClient
+		// 	);
+		// 	global.wssDict[name] = wss;
+		// } else if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
+		// 	let wss: WsServer = spawnWebsocketClient(
+		// 		device.ConnectionPolicy?.connectionString,
+		// 		device as Device & { ConnectionPolicy: ConnectionPolicy },
+		// 		pushWebsocketClient,
+		// 		popWebsocketClient
+		// 	);
+		// 	global.wssDict[name] = wss;
+		// }
+		srvcDeviceUpdate({
+			data: {
+				deviceStatus: "AVAILABLE",
+			},
+			where: {
+				id: device.id,
 			},
 		});
+		serverLogger.info(`Available ${device.ConnectionPolicy.communicationType} Connection: ${name}`);
 	} else {
 		serverLogger.error(device.deviceName + " has no appropriate Connection String, cannot create a Sync Event.");
 	}
@@ -117,9 +115,11 @@ export function initiateDeviceConnections() {
 			},
 		})
 		.then((devices) => {
-			for (let device of devices) {
-				generateDeviceSyncLink(device as Device & { ConnectionPolicy: ConnectionPolicy })
-			}
+			Promise.all(
+				devices.map(async device => {
+					generateDeviceSyncLink(device as Device & { ConnectionPolicy: ConnectionPolicy });
+				})
+			)
 		})
 		.catch((err) => {
 			serverLogger.error(err);

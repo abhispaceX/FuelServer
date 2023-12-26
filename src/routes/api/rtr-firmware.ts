@@ -37,6 +37,9 @@ router.post("/generate/:deviceId", [sanitizeAndValidate(validateGenerate())], as
 
 router.get("/download/recent/:deviceId", [sanitizeAndValidate(validateDownloadRecent())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		if (!req.device) {
+			throw new Error("Invalid Device Id");
+		}
 		let filepath = await controller.downloadRecentFirmware(req.device?.id, res);
 		res.status(200).json({ data: "Successfully generated main.ino File." });
 	} catch (err) {
@@ -50,7 +53,7 @@ router.param("deviceId", async (req, res, next) => {
 		let device = await srvcDeviceReadById(req.params.deviceId);
 		if (!device) throw new Error("Could not find the specified Device. Check your url parameters.");
 		else {
-			req.action = device;
+			req.device = device;
 			next();
 		}
 	} catch (error) {

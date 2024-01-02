@@ -87,6 +87,7 @@ export async function handleCacheData(
 			return Promise.all(
 				set.map(async ({ key, data }) => {
 					const cachedData = await redisModule.getFromCache(key, -1, -1);
+					await redisPool.release(redisClient);
 					if (cachedData.length > 0) {
 						return JSON.parse(cachedData[0]);
 					} else {
@@ -98,6 +99,7 @@ export async function handleCacheData(
 			return Promise.all(
 				set.map(async ({ key, data }) => {
 					const cachedData = await redisModule.getFromCache(key, 0, 20);
+					await redisPool.release(redisClient);
 					if (cachedData.length > 0) {
 						return JSON.parse(cachedData[0]);
 					} else {
@@ -126,7 +128,7 @@ export async function handleCacheData(
 				redisModule.evictCache(key, 0);
 			});
 		}
-		redisPool.release(redisClient);
+		await redisPool.release(redisClient);
 	} catch (err) {
 		serverLogger.error(err);
 		throw err;

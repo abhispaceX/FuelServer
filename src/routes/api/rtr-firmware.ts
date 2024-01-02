@@ -41,7 +41,6 @@ router.get("/download/recent/:deviceId", [sanitizeAndValidate(validateDownloadRe
 			throw new Error("Invalid Device Id");
 		}
 		let filepath = await controller.downloadRecentFirmware(req.device?.id, res);
-		res.status(200).json({ data: "Successfully generated main.ino File." });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ data: null, error: err });

@@ -299,7 +299,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 	}
 }
 
-export async function generateBaseParameters(communicationPolicy, transaction) {
+export async function generateBaseParameters(communicationPolicy: CommunicationPolicy, transaction: any) {
 	let statusParam = await srvcParameterReadFirst(
 		{ where: { name: "status", type: "BOOLEAN", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
 		transaction

@@ -127,7 +127,8 @@ router.post("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())]
 	try {
 		let parameters = await Promise.all(
 			req.body.data.map(async (e: any) => {
-				return await handleParameterUpdate(req.parameter, e);
+				let parameter = await srvcParameterReadById(e.id);
+				return await handleParameterUpdate(parameter, e);
 			})
 		);
 		res.status(200).json({ data: parameters, message: "Parameters Updated Successfully" });

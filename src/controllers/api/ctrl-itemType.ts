@@ -29,7 +29,7 @@ export async function handleItemTypeCreate(data: {name: string, organizationId: 
 				const isCorrectVendor = parameters.every((val) => (val.vendorId === data.vendorId || val.vendorId === 'WAVEFUEL'));
 				if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
 			}
-            const modParameterIds = await addBaseParameters(data.parameterIds, transaction)
+            const modParameterIds: string[] = await addBaseParameters(data.parameterIds, transaction)
 			const itemType = await srvcItemTypeCreate(
 				{
 					data: {
@@ -118,6 +118,10 @@ export async function addBaseParameters(parameterIds, transaction) {
 		{ where: { name: "otaActionIdRequest", type: "STRING", vendorId: "WAVEFUEL" } },
 		transaction
 	);
+    let secretParam = await srvcParameterReadFirst(
+		{ where: { name: "secret", type: "STRING", vendorId: "WAVEFUEL" } },
+		transaction
+	);
     if(!statusParam) {
 		statusParam = await srvcParameterCreate(
 			{
@@ -139,7 +143,7 @@ export async function addBaseParameters(parameterIds, transaction) {
 		publishDataParam = await srvcParameterCreate(
 			{
 				data: {
-					name: "publishData",
+					name: "data",
 					type: "JSON",
 					value: {
 						JSON: "*",
@@ -154,7 +158,22 @@ export async function addBaseParameters(parameterIds, transaction) {
         otaRequestActionId = await srvcParameterCreate(
 			{
 				data: {
-					name: "otaUrl",
+					name: "otaActionIdRequest",
+					type: "STRING",
+					value: {
+						STRING: "*",
+					},
+					vendorId: "WAVEFUEL",
+				},
+			},
+			transaction
+		);
+	}
+    if (!secretParam) {
+        secretParam = await srvcParameterCreate(
+			{
+				data: {
+					name: "secret",
 					type: "STRING",
 					value: {
 						STRING: "*",
@@ -168,5 +187,7 @@ export async function addBaseParameters(parameterIds, transaction) {
     parameterIds.push(statusParam.id);
     parameterIds.push(otaRequestActionId.id);
     parameterIds.push(publishDataParam.id);
-	return parameterIds;
+    parameterIds.push(secretParam.id);
+    let respParams: any = [...new Set(parameterIds)];
+    return respParams;
 }

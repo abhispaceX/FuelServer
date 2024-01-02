@@ -53,12 +53,6 @@ export const validateParameterDelete = () => {
 export const validateParametersCreateMany = () => {
 	return [
 		body("data").isArray().notEmpty().withMessage("Item Type Array must not be Empty"),
-		body("data.*.id")
-		.isString()
-		.notEmpty()
-		.withMessage("ParameterId Parameter must be a string, and cannot be empty")
-		.isMongoId()
-		.withMessage("Parameter Id needs to be a Database ID Key").trim(),
 		body("data.*.name").isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("data.*.type").isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
 		body("data.*.vendorId").isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
@@ -117,7 +111,8 @@ export const validateParametersUpdateMany = () => {
 			.notEmpty()
 			.withMessage("ParameterId Parameter must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("Parameter Id needs to be a Database ID Key").trim(),
+			.withMessage("Parameter Id needs to be a Database ID Key")
+			.trim(),
 		body("data.*.name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("data.*.type").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
 		body("data.*.vendorId").optional().isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),

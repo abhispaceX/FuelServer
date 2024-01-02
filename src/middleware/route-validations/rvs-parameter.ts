@@ -9,7 +9,7 @@ export const validateParameterCreate = () => {
 		body("name").isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("type").isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
 		body("vendorId").isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
-		body("value").optional().isObject().withMessage("Invalid Value Format, must be an Object"),
+		body("value").optional(),
 		body("pinCount").optional().isNumeric().withMessage("Pin Count must be a Number"),
 		body("pinType").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.PinType)).withMessage("Invalid PinType"),
 	];

@@ -1,15 +1,7 @@
 import { $Enums, Parameter } from "../../data/prisma/generated/mongoClient";
-import { createDynamicThingGroup, createThingGroup, createThingType } from "../mqtt/ctr-iot-thing";
 import {
-	srvcItemTypeCreate,
-	srvcItemTypeReadById,
-	srvcItemTypeReadFirstorThrow,
-	srvcItemTypeReadManyById,
-	srvcItemTypeUpdate,
-	srvcOrganizationReadById,
 	srvcParameterCreate,
 	srvcParameterReadFirst,
-	srvcParameterReadManyById,
 	srvcVendorReadById,
 } from "../../data/services";
 
@@ -66,6 +58,17 @@ export function validateParameterTypes(data: any) {
 	try {
 		let modData = data;
 		let modValue: Record<string, any> = {};
+		if (!data.value && data.type !== "INTEGER_RANGE" && data.type !== "FLOAT_RANGE" && data.type !== "ENUM") modValue[data.type] = "*";
+		if (
+			data.value &&
+			!((data.type === "BOOLEAN" && typeof data.value === "boolean") ||
+			(data.type === "STRING" && typeof data.value === "string") ||
+			(data.type === "INTEGER" && typeof data.value === "number") ||
+			(data.type === "FLOAT" && typeof data.value === "number") ||
+			(data.type === "JSON" && typeof data.value === "object"))
+		) {
+			throw new Error("Invalid Value Field. Parameter Type and Value type do not match.");
+		}
 		if (data.type === "ENUM" && !(data.value && Array.isArray(data.value)))
 			throw new Error("Invalid Value Field. Parameter Type Enum needs to be sent as an Array of available variables. eg: [1,'b',true]");
 		if (
@@ -95,11 +98,7 @@ export function validateParameterTypes(data: any) {
 				"Invalid Value Field. Parameter Type Integer Range needs to be sent as an Object with minimumValue and maximumValue fields. eg: {minimumValue: 0, maximumValue: 100}"
 			);
 		}
-		if (data.type !== "INTEGER_RANGE" && data.type !== "FLOAT_RANGE" && data.type !== "ENUM" && !data.value) modValue[data.type] = "*";
-		else {
-			modValue[data.type] = data.value;
-		}
-		modData.value = modValue;
+		modValue[data.type] = data.value;
 		return modData;
 	} catch (err) {
 		throw err;

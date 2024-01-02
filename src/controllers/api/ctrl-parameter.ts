@@ -2,6 +2,7 @@ import { $Enums, Parameter } from "../../data/prisma/generated/mongoClient";
 import {
 	srvcParameterCreate,
 	srvcParameterReadFirst,
+	srvcParameterUpdate,
 	srvcVendorReadById,
 } from "../../data/services";
 
@@ -47,7 +48,7 @@ export async function handleParameterUpdate(parameter: Parameter, data: handlePa
 		if ((data.value && data.value !== parameter.value) || (data.type && data.type !== parameter.type)) {
 			modData = validateParameterTypes(data);
 		}
-		const updatedParameter = await srvcParameterCreate({ data: { ...modData } });
+		const updatedParameter = await srvcParameterUpdate({where: {id: parameter.id}, data: { ...modData } });
 		return updatedParameter;
 	} catch (err) {
 		throw err;

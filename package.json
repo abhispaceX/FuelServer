@@ -48,7 +48,6 @@
     "handlebars": "^4.7.8",
     "kill-port": "^2.0.1",
     "lodash": "^4.17.21",
-    "mongoose": "^6.4.4",
     "mqtt": "^4.3.7",
     "node-cache": "^5.1.2",
     "node-schedule": "^2.1.0",

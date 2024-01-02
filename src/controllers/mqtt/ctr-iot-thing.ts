@@ -180,14 +180,14 @@ export async function createThingType(params: {
 	thingTypeName: string;
 	description?: string;
 	tags?: Array<{ Key: string; Value: string }>;
-	attributes?: Record<string, string>;
+	attributes?: string[];
 }): Promise<CreateThingTypeResponse> {
 	const iotClient = new IoTClient({ region: "ap-south-1" }); // Provide options as necessary
 	const _params = {
 		thingTypeName: params?.thingTypeName,
 		thingTypeProperties: {
 			thingTypeDescription: params?.description,
-			searchableAttributes: params?.attributes ? Object.keys(params.attributes) : [],
+			searchableAttributes: params.attributes ? params.attributes : [],
 		},
 		tags: params.tags?.map((tag) => ({
 			Key: tag?.Key,

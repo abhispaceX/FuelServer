@@ -1,0 +1,107 @@
+import { $Enums, Parameter } from "../../data/prisma/generated/mongoClient";
+import { createDynamicThingGroup, createThingGroup, createThingType } from "../mqtt/ctr-iot-thing";
+import {
+	srvcItemTypeCreate,
+	srvcItemTypeReadById,
+	srvcItemTypeReadFirstorThrow,
+	srvcItemTypeReadManyById,
+	srvcItemTypeUpdate,
+	srvcOrganizationReadById,
+	srvcParameterCreate,
+	srvcParameterReadFirst,
+	srvcParameterReadManyById,
+	srvcVendorReadById,
+} from "../../data/services";
+
+import { mongo } from "../../data/prisma";
+import { serverLogger } from "../../middleware/logger/serverLogger";
+
+type handleParameterData = {
+	name: string;
+	type: $Enums.VariableType;
+	vendorId: string;
+	value: any;
+	pinCount: number;
+	pinType: $Enums.PinType;
+};
+
+export async function handleParameterCreate(data: handleParameterData) {
+	try {
+		const vendor = await srvcVendorReadById(data.vendorId);
+		if (!vendor) throw new Error("Invalid VendorId, review if Vendor Exists");
+		const parameter = await mongo.$transaction(async (transaction) => {
+			const isValidParamName = await srvcParameterReadFirst({ where: { name: data.name, vendorId: data.vendorId } });
+			if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
+			const modData = validateParameterTypes(data);
+			const parameter = await srvcParameterCreate({ data: { ...modData } }, transaction);
+			return parameter;
+		});
+		return { parameter, vendor };
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleParameterUpdate(parameter: Parameter, data: handleParameterData) {
+	try {
+		if (data.vendorId) {
+			throw new Error("VendorId Cannot be changed once Parameter is created, delete the Parameter if required.");
+		}
+		if (data.name !== parameter.name) {
+			const isValidParamName = await srvcParameterReadFirst({ where: { name: data.name, vendorId: data.vendorId } });
+			if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
+		}
+		let modData;
+		if ((data.value && data.value !== parameter.value) || (data.type && data.type !== parameter.type)) {
+			modData = validateParameterTypes(data);
+		}
+		const updatedParameter = await srvcParameterCreate({ data: { ...modData } });
+		return updatedParameter;
+	} catch (err) {
+		throw err;
+	}
+}
+
+export function validateParameterTypes(data) {
+	try {
+		let modData = data;
+		let modValue = {};
+		if (data.type === "ENUM" && !(data.value && Array.isArray(data.value)))
+			throw new Error("Invalid Value Field. Parameter Type Enum needs to be sent as an Array of available variables. eg: [1,'b',true]");
+		if (
+			data.type === "FLOAT_RANGE" &&
+			!(
+				data.value &&
+				typeof data.value === "object" &&
+				typeof data.value.minimumValue === "number" &&
+				typeof data.value.maximumValue === "number"
+			)
+		)
+			throw new Error(
+				"Invalid Value Field. Parameter Type Float Range needs to be sent as an Object with minimumValue and maximumValue fields. eg: {minimumValue: 0, maximumValue: 1}"
+			);
+		if (
+			data.type === "INTEGER_RANGE" &&
+			!(
+				data.value &&
+				typeof data.value === "object" &&
+				typeof data.value.minimumValue === "number" &&
+				data.value.minimumValue % 1 === 0 &&
+				typeof data.value.maximumValue === "number" &&
+				data.value.maximumValue % 1 === 0
+			)
+		) {
+			throw new Error(
+				"Invalid Value Field. Parameter Type Integer Range needs to be sent as an Object with minimumValue and maximumValue fields. eg: {minimumValue: 0, maximumValue: 100}"
+			);
+		}
+		if (data.type !== "INTEGER_RANGE" && data.type !== "FLOAT_RANGE" && data.type !== "ENUM" && !data.value) modValue[data.type] = "*";
+		else {
+			modValue[data.type] = data.value;
+		}
+		modData.value = modValue;
+		return modData;
+	} catch (err) {
+		throw err;
+	}
+}

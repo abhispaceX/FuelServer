@@ -1,4 +1,4 @@
-import { $Enums, CommunicationPolicy, Prisma } from "../../data/prisma/generated/mongoClient";
+import { $Enums, CommunicationPolicy, ItemType, Parameter, Prisma } from "../../data/prisma/generated/mongoClient";
 import {
 	srvcCommunicationPolicyCreate,
 	srvcCommunicationPolicyUpdate,
@@ -6,7 +6,9 @@ import {
 	srvcItemTypeReadFirst,
 	srvcItemTypeReadFirstorThrow,
 	srvcMessagingPolicyCreate,
+	srvcMessagingPolicyUpdate,
 	srvcParameterCreate,
+	srvcParameterReadById,
 	srvcParameterReadFirst,
 	srvcParameterReadManyById,
 } from "../../data/services";
@@ -14,53 +16,99 @@ import {
 import { createIoTRuleWithHttpAction } from "../mqtt/ctr-iot-rule";
 import { mongo } from "../../data/prisma";
 
-export async function handleCreateCommunicationPolicy(name: string, protocol: $Enums.ProtocolType, itemTypeId: string) {
+export async function handleCommunicationPolicyCreate(data: {name: string, protocol: $Enums.ProtocolType, itemTypeId: string}) {
 	try {
-		let { communicationPolicy, syncMessagePolicy, lockUnlockMessagePolicy } = await mongo.$transaction(async (transaction) => {
-			let _itemType = await srvcItemTypeReadById(itemTypeId);
+		const { communicationPolicy, baseMessagingPolicies } = await mongo.$transaction(async (transaction) => {
+			const _itemType = await srvcItemTypeReadById(data.itemTypeId);
 			if (!_itemType) {
 				throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 			}
-			let communicationPolicy = await srvcCommunicationPolicyCreate(
-				{ data: { name: name, protocol: protocol, itemTypeId: itemTypeId } },
+			const communicationPolicy = await srvcCommunicationPolicyCreate(
+				{ data: {...data, version: 1.0} },
 				transaction
 			);
-			let { syncMessagePolicy, lockUnlockMessagePolicy, publishMessagePolicy, otaRequestMessagePolicy } = await generateBaseMessagingPolicies(
-				communicationPolicy,
-				transaction
-			);
+			const baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
 			return {
-				communicationPolicy: communicationPolicy,
-				syncMessagePolicy,
-				lockUnlockMessagePolicy,
-				publishMessagePolicy,
-				otaRequestMessagePolicy,
+				communicationPolicy,
+				baseMessagingPolicies,
 			};
 		});
-		return { communicationPolicy, syncMessagePolicy, lockUnlockMessagePolicy };
+		return { communicationPolicy, baseMessagingPolicies };
 	} catch (err) {
 		throw err;
 	}
 }
 
-export async function handleUpdateCommunicationPolicy(id, data) {
+export async function handleCommunicationPolicyUpdate(communicationPolicy, data) {
 	if (data.itemType) {
-		let _itemType = await srvcItemTypeReadById(data.itemTypeId);
-		if (!_itemType) {
+		const itemType: ItemType = await srvcItemTypeReadById(data.itemTypeId);
+		if (!itemType) {
 			throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 		}
+		//Retrieve parameters from messaging policies and validate if itemType supports these parameters. 
+		let communicationPolicyParameterIds: string[] = [];
+		communicationPolicy?.MessagingPolicies.forEach(e => {
+			if(e.parameterIds) communicationPolicyParameterIds = [...communicationPolicyParameterIds, ...e.parameterIds];
+		})
+		communicationPolicyParameterIds = [...new Set(communicationPolicyParameterIds)]
+		const validateParameterSet = async (itemTypeParams: string[], commPolParams: string[]) => {
+		  let invalidParameters: Parameter[] = []
+          for (let i = 0; i < commPolParams.length; i++) {
+            if (!itemTypeParams.includes(commPolParams[i])) {
+				let parameter: Parameter = await srvcParameterReadById(commPolParams[i]);
+				invalidParameters.push(parameter);
+            }
+          }
+          return invalidParameters;
+        } 
+		let invalidParameters: Parameter[] = await validateParameterSet(itemType.parameterIds, communicationPolicyParameterIds);
+    	if(invalidParameters.length > 0) {
+			let invalidParamNames = invalidParameters.map(e => e?.name? e?.name : null)
+			throw new Error(`Item Type does not support some of the parameters included in the Messaging Policies: ${invalidParamNames}`);
+		}
 	}
-	let communicationPolicy = await srvcCommunicationPolicyUpdate({
-		where: { id: id },
+	const updatedCommunicationPolicy = await srvcCommunicationPolicyUpdate({
+		where: { id: communicationPolicy.id },
 		data: { ...data },
 	});
-	return communicationPolicy;
+	return updatedCommunicationPolicy;
 }
 
-export async function handleCreateMessagingPolicy(communicationPolicy, data) {
+export async function handleMessagingPolicyCreate(communicationPolicy, data) {
+	try {
+		if (!data.topic.startsWith(`${communicationPolicy?.protocol}/device/@{deviceId}/`)) {
+			data.topic = `${communicationPolicy?.protocol}/device/@{deviceId}/` + data.topic;
+		}
+		if (
+			communicationPolicy.Messages.filter((e: any) => {
+				e.topic === data.topic;
+			}).length > 0
+		)
+			throw new Error("Communication Policy already has this Messaging Policy Topic Registered");
+		if (data.policyType === "SYNC") {
+			throw new Error("Sync Messaging Type already exists in this communication Policy.");
+		}
+		if (data.parameterIds) {
+			const itemType = await srvcItemTypeReadFirstorThrow({ where: { id: communicationPolicy.itemTypeId }, select: { parameterIds: true } });
+			const allIncluded = data.parameterIds.every((val) => itemType?.parameterIds.includes(val));
+			if (!allIncluded) {
+				throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
+			}
+		}
+		data.communicationPolicyId = communicationPolicy?.id;
+		const messagingPolicy = await srvcMessagingPolicyCreate({
+			data: { ...data },
+		});
+		return messagingPolicy;
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleMessagingPolicyUpdate(messagingPolicy, communicationPolicy, data) {
 	try {
 		let modTopic;
-		if (!data.topic.startsWith(`${communicationPolicy?.protocol}/device/@{deviceId}/`)) {
+		if (data.topic && !data.topic.startsWith(`${communicationPolicy?.protocol}/device/@{deviceId}/`)) {
 			modTopic = `${communicationPolicy?.protocol}/device/@{deviceId}/` + data.topic;
 		} else {
 			modTopic = data.topic;
@@ -75,16 +123,17 @@ export async function handleCreateMessagingPolicy(communicationPolicy, data) {
 			throw new Error("Sync Messaging Type already exists in this communication Policy.");
 		}
 		if (data.parameterIds) {
-			let itemType = await srvcItemTypeReadFirstorThrow({ where: { id: communicationPolicy.itemTypeId }, select: { parameterIds: true } });
+			const itemType = await srvcItemTypeReadFirstorThrow({ where: { id: communicationPolicy.itemTypeId }, select: { parameterIds: true } });
 			const allIncluded = data.parameterIds.every((val) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {
 				throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
 			}
 		}
-		let messagingPolicy = await srvcMessagingPolicyCreate({
-			data: { communicationPolicyId: communicationPolicy?.id, topic: modTopic, ...data },
+		const updatedMessagingPolicy = await srvcMessagingPolicyUpdate({
+			where: { id: messagingPolicy?.id, communicationPolicyId: communicationPolicy?.id },
+			data: { ...data },
 		});
-		return messagingPolicy;
+		return updatedMessagingPolicy;
 	} catch (err) {
 		throw err;
 	}
@@ -92,133 +141,163 @@ export async function handleCreateMessagingPolicy(communicationPolicy, data) {
 
 export async function generateBaseMessagingPolicies(communicationPolicy: CommunicationPolicy, transaction) {
 	try {
-		let statusParam = await srvcParameterReadFirst(
-			{ where: { name: "status", type: "BOOLEAN", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
-			transaction
-		);
-		let publishDataParam = await srvcParameterReadFirst(
-			{ where: { name: "publishData", type: "JSON", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
-			transaction
-		);
-		let otaUrlParam = await srvcParameterReadFirst(
-			{ where: { name: "otaUrl", type: "STRING", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
-			transaction
-		);
-		if (!statusParam) {
-			statusParam = await srvcParameterCreate(
+		let baseParams = await generateBaseParameters(communicationPolicy, transaction);
+		if (baseParams) {
+			const syncMessagePolicy = await srvcMessagingPolicyCreate(
 				{
 					data: {
-						name: "status",
-						type: "BOOLEAN",
-						vendorId: "WAVEFUEL",
-						ItemTypes: {
-							connect: { id: communicationPolicy.itemTypeId },
-						},
+						topic: `${communicationPolicy.protocol}/device/@{deviceid}/sync`,
+						policyType: "SYNC",
+						commandType: "SUBSCRIBE",
+						messageType: "AUTHENTICATE",
+						communicationPolicyId: communicationPolicy.id,
+						parameterIds: [baseParams.statusParam.id],
+						QOS: 3,
+						retain: true,
+						payloadFormats: "{componentIds: @{componentIds}, deviceId: @{deviceid}, topics: @{topics}, publicKey: @{publicKey}}",
+						confPayloadFormats: "{sync: {${status}}}",
 					},
 				},
 				transaction
 			);
-		}
-		if (!publishDataParam) {
-			publishDataParam = await srvcParameterCreate(
+			const lockUnlockMessagePolicy = await srvcMessagingPolicyCreate(
 				{
 					data: {
-						name: "publishData",
-						type: "JSON",
-						vendorId: "WAVEFUEL",
-						ItemTypes: {
-							connect: { id: communicationPolicy.itemTypeId },
-						},
+						topic: `${communicationPolicy.protocol}/device/@{deviceid}/lock`,
+						policyType: "EXECUTE",
+						commandType: "SUBSCRIBE",
+						messageType: "LOCK_UNLOCK",
+						communicationPolicyId: communicationPolicy.id,
+						parameterIds: [baseParams.statusParam.id],
+						QOS: 3,
+						retain: true,
+						payloadFormats: "{lock: {${status}}}",
+						confPayloadFormats: "{lock: {${status}}}",
 					},
 				},
 				transaction
 			);
-		}
-		if (!otaUrlParam) {
-			otaUrlParam = await srvcParameterCreate(
+			const otaRequestMessagePolicy = await srvcMessagingPolicyCreate(
 				{
 					data: {
-						name: "otaUrl",
-						type: "STRING",
-						vendorId: "WAVEFUEL",
-						ItemTypes: {
-							connect: { id: communicationPolicy.itemTypeId },
-						},
+						topic: `${communicationPolicy.protocol}/device/@{deviceid}/ota/request`,
+						policyType: "EXECUTE",
+						commandType: "SUBSCRIBE",
+						messageType: "UPDATE",
+						communicationPolicyId: communicationPolicy.id,
+						parameterIds: [],
+						QOS: 3,
+						retain: true,
+						payloadFormats: "{@{actionId}}",
+						confPayloadFormats: "",
 					},
 				},
 				transaction
 			);
+			const otaValidateMessagePolicy = await srvcMessagingPolicyCreate(
+				{
+					data: {
+						topic: `${communicationPolicy.protocol}/device/@{deviceid}/ota/validate`,
+						policyType: "EXECUTE",
+						commandType: "PUBLISH",
+						messageType: "UPDATE",
+						communicationPolicyId: communicationPolicy.id,
+						parameterIds: [baseParams.otaRequestActionId.id],
+						QOS: 3,
+						retain: true,
+						payloadFormats: "{${otaRequestActionId}, ${secret}}",
+						confPayloadFormats: "",
+					},
+				},
+				transaction
+			);
+			const otaInitializeMessagePolicy = await srvcMessagingPolicyCreate(
+				{
+					data: {
+						topic: `${communicationPolicy.protocol}/device/@{deviceid}/ota/initialize`,
+						policyType: "EXECUTE",
+						commandType: "SUBSCRIBE",
+						messageType: "UPDATE",
+						communicationPolicyId: communicationPolicy.id,
+						parameterIds: [],
+						QOS: 3,
+						retain: true,
+						payloadFormats: "{@url}",
+						confPayloadFormats: "",
+					},
+				},
+				transaction
+			);
+			const publishMessagePolicy = await srvcMessagingPolicyCreate(
+				{
+					data: {
+						topic: `${communicationPolicy.protocol}/device/@{deviceid}/publish`,
+						policyType: "EXECUTE",
+						commandType: "PUBLISH",
+						messageType: "NOTIFICATION",
+						communicationPolicyId: communicationPolicy.id,
+						parameterIds: [baseParams.dataParam.id],
+						QOS: 1,
+						retain: true,
+						payloadFormats: "{${data}}",
+						confPayloadFormats: "",
+					},
+				},
+				transaction
+			);
+			const bootMessagePolicy = await srvcMessagingPolicyCreate(
+				{
+					data: {
+						topic: `${communicationPolicy.protocol}/device/@{deviceid}/publish/${
+							communicationPolicy.protocol !== "OCPP" ? "boot" : "BootNotification"
+						}`,
+						policyType: "BOOT",
+						commandType: "PUBLISH",
+						messageType: "CONNECTION",
+						communicationPolicyId: communicationPolicy.id,
+						parameterIds: [baseParams.dataParam.id],
+						QOS: 1,
+						retain: true,
+						payloadFormats: "{boot: ${status}, ${data}}",
+						confPayloadFormats: "",
+					},
+				},
+				transaction
+			);
+			return {
+				syncMessagePolicy,
+				lockUnlockMessagePolicy,
+				publishMessagePolicy,
+				otaRequestMessagePolicy,
+				otaValidateMessagePolicy,
+				otaInitializeMessagePolicy,
+				bootMessagePolicy,
+			};
 		}
-		let syncMessagePolicy = await srvcMessagingPolicyCreate(
-			{
-				data: {
-					topic: `${communicationPolicy.protocol}/device/@{deviceid}/sync`,
-					policyType: "SYNC",
-					commandType: "SUBSCRIBE",
-					messageType: "AUTHENTICATE",
-					communicationPolicyId: communicationPolicy.id,
-					parameterIds: [statusParam.id],
-					QOS: 3,
-					retain: true,
-					payloadFormats: "{componentIds: @{componentIds}, deviceId: @{deviceid}, topics: @{topics}, publicKey: @{publicKey}}",
-					confPayloadFormats: "{sync: ${status}}",
-				},
-			},
-			transaction
-		);
-		let lockUnlockMessagePolicy = await srvcMessagingPolicyCreate(
-			{
-				data: {
-					topic: `${communicationPolicy.protocol}/device/@{deviceid}/lock`,
-					policyType: "EXECUTE",
-					commandType: "SUBSCRIBE",
-					messageType: "LOCK_UNLOCK",
-					communicationPolicyId: communicationPolicy.id,
-					parameterIds: [statusParam.id],
-					QOS: 3,
-					retain: true,
-					payloadFormats: "{lock: ${status}}",
-					confPayloadFormats: "{lock: ${status}}",
-				},
-			},
-			transaction
-		);
-		let otaRequestMessagePolicy = await srvcMessagingPolicyCreate(
-			{
-				data: {
-					topic: `${communicationPolicy.protocol}/device/@{deviceid}/ota`,
-					policyType: "EXECUTE",
-					commandType: "SUBSCRIBE",
-					messageType: "UPDATE",
-					communicationPolicyId: communicationPolicy.id,
-					parameterIds: [],
-					QOS: 3,
-					retain: true,
-					payloadFormats: "{actionId: @{actionId}, secret: @{secret}, url: ${url}}",
-					confPayloadFormats: "",
-				},
-			},
-			transaction
-		);
-		let publishMessagePolicy = await srvcMessagingPolicyCreate(
-			{
-				data: {
-					topic: `${communicationPolicy.protocol}/device/@{deviceid}/publish`,
-					policyType: "EXECUTE",
-					commandType: "PUBLISH",
-					messageType: "NOTIFICATION",
-					communicationPolicyId: communicationPolicy.id,
-					parameterIds: [publishDataParam.id],
-					QOS: 1,
-					retain: true,
-					payloadFormats: "{data: ${publishData}}",
-					confPayloadFormats: "{publishStatus: ${status}}",
-				},
-			},
-			transaction
-		);
-		return { syncMessagePolicy, lockUnlockMessagePolicy, publishMessagePolicy, otaRequestMessagePolicy };
 	} catch (err) {
 		throw err;
 	}
+}
+
+export async function generateBaseParameters(communicationPolicy, transaction) {
+	let statusParam = await srvcParameterReadFirst(
+		{ where: { name: "status", type: "BOOLEAN", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
+		transaction
+	);
+	let dataParam = await srvcParameterReadFirst(
+		{ where: { name: "data", type: "JSON", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
+		transaction
+	);
+	let otaRequestActionId = await srvcParameterReadFirst(
+		{ where: { name: "otaActionIdRequest", type: "STRING", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
+		transaction
+	);
+	let secret = await srvcParameterReadFirst(
+		{ where: { name: "secret", type: "STRING", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
+		transaction
+	);
+	if (!statusParam || !dataParam || !otaRequestActionId || !secret) {
+		return null;
+	}
+	return { statusParam, otaRequestActionId, dataParam, secret };
 }

@@ -7,7 +7,6 @@ import WebSocket, { ErrorEvent, Server, WebSocket as wsType } from "ws";
 import { findWebsocketClient, setWebsocketClientState } from "../websockets";
 import { srvcComponentReadMany, srvcComponentUpdate, srvcDeviceReadById, srvcDeviceUpdate, srvcDeviceUpdateMany } from "../../data/services";
 
-import { boolean } from "webidl-conversions";
 import kill from "kill-port";
 import { logger } from "wavefuel-utils";
 import { messageHandler } from "./messageHandler";

@@ -1,0 +1,134 @@
+import { body, param } from "express-validator";
+
+import { $Enums } from "../../data/prisma/generated/mongoClient";
+import { mongo } from "../../data/prisma";
+import { objectFieldCheck } from ".";
+
+export const validateParameterCreate = () => {
+	return [
+		body("name").isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
+		body("type").isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
+		body("vendorId").isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
+		body("value").optional().isObject().withMessage("Invalid Value Format, must be an Object"),
+		body("pinCount").optional().isNumeric().withMessage("Pin Count must be a Number"),
+		body("pinType").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.PinType)).withMessage("Invalid PinType"),
+	];
+};
+
+export const validateParameterRead = () => {
+	return [
+		param("parameterId")
+			.isString()
+			.notEmpty()
+			.withMessage("Parameter Id Parameter must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("Parameter Id needs to be a Database ID Key")
+			.trim(),
+	];
+};
+
+export const validateParameterUpdate = () => {
+	return [
+		body("name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
+		body("type").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
+		body("vendorId").optional().isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
+		body("value").optional().isObject().withMessage("Invalid Value Format, must be an Object"),
+		body("pinCount").optional().isNumeric().withMessage("Pin Count must be a Number"),
+		body("pinType").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.PinType)).withMessage("Invalid PinType"),
+	];
+};
+
+export const validateParameterDelete = () => {
+	return [
+		param("parameterId")
+			.isString()
+			.notEmpty()
+			.withMessage("Parameter Id Parameter must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("Parameter Id needs to be a Database ID Key")
+			.trim(),
+	];
+};
+
+export const validateParametersCreateMany = () => {
+	return [
+		body("data").isArray().notEmpty().withMessage("Item Type Array must not be Empty"),
+		body("data.*.name").isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
+		body("data.*.type").isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
+		body("data.*.vendorId").isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
+		body("data.*.value").optional().isObject().withMessage("Invalid Value Format, must be an Object"),
+		body("data.*.pinCount").optional().isNumeric().withMessage("Pin Count must be a Number"),
+		body("data.*.pinType").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.PinType)).withMessage("Invalid PinType"),
+	];
+};
+
+export const validateParametersReadMany = () => {
+	let parameterFields = mongo.parameter.fields;
+	let validFields = Object.keys(parameterFields);
+	return [
+		body("where")
+			.isObject()
+			.withMessage("Where needs to be an object and cannot be empty")
+			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Where clause, please review schema."),
+		body("orderBy")
+			.optional()
+			.isObject()
+			.withMessage("OrderBy needs to be an object and cannot be empty")
+			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in OrderBy clause, please review schema."),
+		body("select")
+			.optional()
+			.isObject()
+			.withMessage("Select needs to be an object and cannot be empty")
+			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Select clause, please review schema."),
+		body("skip").optional().isInt().notEmpty().withMessage("Skip must be a Number"),
+		body("take").optional().isInt().notEmpty().withMessage("Take must be a Number"),
+	];
+};
+
+export const validateParametersUpdateMany = () => {
+	return [
+		body("data").isArray().notEmpty().withMessage("Item Type Array must not be Empty"),
+		body("data.*.name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
+		body("data.*.type").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
+		body("data.*.vendorId").optional().isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
+		body("data.*.value").optional().isObject().withMessage("Invalid Value Format, must be an Object"),
+		body("data.*.pinCount").optional().isNumeric().withMessage("Pin Count must be a Number"),
+		body("data.*.pinType").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.PinType)).withMessage("Invalid PinType"),
+	];
+};
+
+export const validateParametersDeleteMany = () => {
+	let parameterFields = mongo.parameter.fields;
+	let validFields = Object.keys(parameterFields);
+	return [
+		body("where")
+			.isObject()
+			.notEmpty()
+			.withMessage("Where needs to be an object and cannot be empty")
+			.custom((object) => {
+				if (Object.keys(object).length === 0) {
+					return false;
+				}
+				return objectFieldCheck(object, validFields);
+			})
+			.withMessage("Invalid Fields in Where clause, please review schema."),
+	];
+};

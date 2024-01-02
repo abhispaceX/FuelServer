@@ -1,0 +1,172 @@
+import { ItemType, Parameter } from "../../data/prisma/generated/mongoClient";
+import { createDynamicThingGroup, createThingGroup, createThingType, deleteThingType } from "../mqtt/ctr-iot-thing";
+import {
+	srvcItemTypeCreate,
+	srvcItemTypeReadById,
+	srvcItemTypeReadFirstorThrow,
+	srvcItemTypeReadManyById,
+	srvcItemTypeUpdate,
+	srvcOrganizationReadById,
+	srvcParameterCreate,
+	srvcParameterReadFirst,
+	srvcParameterReadManyById,
+	srvcParameterUpdate,
+	srvcVendorReadById,
+} from "../../data/services";
+
+import { mongo } from "../../data/prisma";
+import { serverLogger } from "../../middleware/logger/serverLogger";
+
+export async function handleItemTypeCreate(data: {name: string, organizationId: string, vendorId: string, description: string, parameterIds: string[]}) {
+	try {
+		const { vendor, organization, itemType } = await mongo.$transaction(async (transaction) => {
+			const vendor = await srvcVendorReadById(data.vendorId);
+			const organization = await srvcOrganizationReadById(data.organizationId);
+			if (!vendor && !organization) throw new Error("Invalid VendorId or OrganizationId, review Ids");
+			if (data.parameterIds && data.parameterIds.length > 0) {
+				const parameters = await srvcParameterReadManyById(data.parameterIds);
+				if (parameters.includes(null || undefined)) throw new Error("One or More of the Parameters does not exist.");
+				const isCorrectVendor = parameters.every((val) => (val.vendorId === data.vendorId || val.vendorId === 'WAVEFUEL'));
+				if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
+			}
+            const modParameterIds = await addBaseParameters(data.parameterIds, transaction)
+			const itemType = await srvcItemTypeCreate(
+				{
+					data: {
+						name: data.name,
+						organizationId: data.organizationId,
+						vendorId: data.vendorId,
+						description: data.description ? data.description : "",
+						parameterIds: modParameterIds,
+					},
+				},
+				transaction
+			);
+			return { vendor, organization, itemType };
+		});
+		const attributes = itemType.Parameters.map((e: Parameter) => {
+			return e.id;
+		});
+		const thingType = await createThingType({
+			thingTypeName: itemType.id,
+			description: itemType.description || "",
+			attributes: attributes,
+		});
+		serverLogger.info("ItemType Successfully Generated: " + itemType.id);
+		return { itemType, thingType };
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleItemTypeUpdate(itemType: ItemType, data) {
+	if (data.organizationId) throw new Error("Cannot change the Organization Id once created.");
+	if (data.vendorId) throw new Error("Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.");
+	if (data.parameterIds && data.parameterIds.length > 0) {
+		const parameters = await srvcParameterReadManyById(data.parameterIds);
+		if (parameters.includes(null) || parameters.includes(undefined)) throw new Error("One or More of the Parameters does not exist.");
+		const isCorrectVendor = parameters.every((val) => val.vendorId === itemType.vendorId);
+		if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
+	}
+	const updatedItemType = await srvcItemTypeUpdate({
+		where: { id: itemType.id },
+		data: { ...data },
+	});
+    // function checkArrayDiff(newArr: any[], oldArr) {
+    //     if (newArr.length !== oldArr.length) {
+    //         return false;
+    //       }
+    //       for (let i = 0; i < newArr.length; i++) {
+    //         if (!oldArr.includes(newArr[i])) {
+    //           return false;
+    //         }
+    //       }
+    //       return true;
+    //     } 
+    //if(!checkArrayDiff(updatedItemType.parameterIds, itemType.parameterIds)) {
+    //     await deleteThingType(itemType.name)
+    //     const organization = await srvcOrganizationReadById(itemType.organizationId);
+    //     const vendor = await srvcVendorReadById(itemType.vendorId);
+    //     const attributes = updatedItemType.Parameters.map((e: Record<string, any>) => {
+	// 		return e.name;
+	// 	});
+    //     updateThing
+    //     const thingType = await createThingType({
+    //         thingTypeName: `${organization?.name}-${vendor?.name}-${itemType.name}`,
+    //         description: itemType.description || "",
+    //         tags: [
+    //             { Key: "vendor", Value: itemType.vendorId },
+    //             { Key: "organization", Value: itemType.organizationId },
+    //         ],
+    //         attributes: attributes,
+    //     });   
+    // }
+ 	return {updatedItemType};
+}
+
+export async function addBaseParameters(parameterIds, transaction) {
+    if (!parameterIds) parameterIds = []; 
+	let statusParam = await srvcParameterReadFirst(
+		{ where: { name: "status", type: "BOOLEAN", vendorId: "WAVEFUEL" } },
+		transaction
+	);
+	let publishDataParam = await srvcParameterReadFirst(
+		{ where: { name: "publishData", type: "JSON", vendorId: "WAVEFUEL" } },
+		transaction
+	);
+	let otaRequestActionId = await srvcParameterReadFirst(
+		{ where: { name: "otaActionIdRequest", type: "STRING", vendorId: "WAVEFUEL" } },
+		transaction
+	);
+    if(!statusParam) {
+		statusParam = await srvcParameterCreate(
+			{
+				data: {
+					name: "status",
+					type: "BOOLEAN",
+					vendorId: "WAVEFUEL",
+					value: {
+						BOOLEAN: "*",
+					},
+                    pinCount: 1,
+                    pinType: "DIGITAL"
+				},
+			},
+			transaction
+		);
+	}
+    if(!publishDataParam) {
+		publishDataParam = await srvcParameterCreate(
+			{
+				data: {
+					name: "publishData",
+					type: "JSON",
+					value: {
+						JSON: "*",
+					},
+					vendorId: "WAVEFUEL",
+				},
+			},
+			transaction
+		);
+	}
+	if (!otaRequestActionId) {
+        otaRequestActionId = await srvcParameterCreate(
+			{
+				data: {
+					name: "otaUrl",
+					type: "STRING",
+					value: {
+						STRING: "*",
+					},
+					vendorId: "WAVEFUEL",
+				},
+			},
+			transaction
+		);
+	}
+    parameterIds.push(statusParam.id);
+    parameterIds.push(otaRequestActionId.id);
+    parameterIds.push(publishDataParam.id);
+	return parameterIds;
+}

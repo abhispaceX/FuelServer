@@ -1,0 +1,173 @@
+/**
+ * This file contains routes related to Item API router
+ */
+import express, { NextFunction, Request, Response } from "express";
+import { handleItemTypeCreate, handleItemTypeUpdate } from "../../controllers/api/ctrl-itemType";
+import { srvcItemTypeCreateMany, srvcItemTypeDelete, srvcItemTypeDeleteMany, srvcItemTypeRead, srvcItemTypeReadById, srvcItemTypeReadMany, srvcItemTypeUpdateMany } from "../../data/services";
+import { validateItemTypeCreate, validateItemTypeDelete, validateItemTypeRead, validateItemTypeUpdate, validateItemTypesCreateMany, validateItemTypesDeleteMany, validateItemTypesReadMany, validateItemTypesUpdateMany } from "../../middleware/route-validations/rvs-itemType";
+
+import { cacheRoute } from "../../middleware/caching/mw-cache";
+import { mongo } from "../../data/prisma";
+import { sanitizeAndValidate } from "../../middleware/route-validations";
+import { serverLogger } from "../../middleware/logger/serverLogger";
+
+const router = express.Router();
+
+/**
+ * This is a router which is used to perform a create one operation on Item and return it in response.
+ *
+ * @function
+ * @name createOneItemAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+router.post("/create", [sanitizeAndValidate(validateItemTypeCreate())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let { itemType, thingType } = await handleItemTypeCreate(req.body);
+		res.status(200).json({ data: { itemType, thingType }, message: "Item Type Created Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+router.get(
+	"/read/:itemTypeId",
+	[sanitizeAndValidate(validateItemTypeRead()), cacheRoute()],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(req.itemType), 60);
+			res.status(200).json({ data: req.itemType, message: "Item Type Policy Retrieved Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.post(
+	"/update/:itemTypeId",
+	[sanitizeAndValidate(validateItemTypeUpdate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let itemType = await handleItemTypeUpdate(req.itemType, req.body)
+			res.status(200).json({ data: itemType, message: "Item Type Updated Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.post(
+	"/readMany",
+	[sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let itemTypes = await srvcItemTypeReadMany({
+				where: req.body.where,
+				orderBy: req.body.orderBy,
+				skip: req.body.skip,
+				take: req.body.take,
+			});
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemTypes), 60);
+			res.status(200).json({ data: itemTypes, message: "ItemTypes Read Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.post(
+	"/createMany",
+	[sanitizeAndValidate(validateItemTypesCreateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+            let itemTypes = await Promise.allSettled(
+				req.body.data.map(async (e) => {
+					return await handleItemTypeCreate(e);
+				})
+			);
+			res.status(200).json({ data: itemTypes, message: "ItemTypes Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.post(
+	"/updateMany",
+	[sanitizeAndValidate(validateItemTypesUpdateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+            let itemTypes = await Promise.allSettled(
+				req.body.data.map(async (e) => {
+                    let itemType = await srvcItemTypeReadById(e.id);
+                    if (!itemType) throw new Error("Could not find the specified ItemType. Check your url parameters.");
+                    return await handleItemTypeUpdate(itemType, e);
+				})
+			);
+			res.status(200).json({ data: itemTypes, message: "ItemTypes Updated Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+/*
+* Protected Delete Route
+*/
+
+router.post(
+	"/delete/:itemTypeId",
+	[sanitizeAndValidate(validateItemTypeDelete())],
+	async (req: Request, res: Response, next: NextFunction) => {
+        try {
+			let itemType = await srvcItemTypeDelete({ where: { id: req.itemType?.id }});
+			res.status(200).json({ data: itemType, message: "Item Type Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+
+router.post(
+	"/deleteMany",
+	[sanitizeAndValidate(validateItemTypesDeleteMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let itemTypes = await srvcItemTypeDeleteMany({ where: { ...req.body.where } });
+			res.status(200).json({ data: itemTypes, message: "ItemTypes Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.param("itemTypeId", async (req, res, next) => {
+	try {
+		let itemType = await srvcItemTypeReadById(req.params.itemTypeId);
+		if (!itemType) throw new Error("Could not find the specified ItemType. Check your url parameters.");
+		else {
+			req.itemType = itemType;
+			next();
+		}
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ err: err, message: "Could not find the specified ItemType. Check your url parameters." });
+	}
+});
+
+
+export default router;

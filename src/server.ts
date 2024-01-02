@@ -8,7 +8,7 @@ import * as ocpp from "./controllers/ocpp/index";
 import * as websocket from "./controllers/websockets/index";
 
 import { Account, Organization, Project } from "./data/prisma/generated/postgresClient";
-import { Action, CommunicationPolicy, Device, Item, MessagingPolicy } from "./data/prisma/generated/mongoClient";
+import { Action, CommunicationPolicy, Device, Item, ItemType, MessagingPolicy, Parameter } from "./data/prisma/generated/mongoClient";
 import { drainRedisPool, redisPool } from "./middleware/caching/redisConnectionHandler";
 import express, { Application, NextFunction, Request, Response } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
@@ -35,20 +35,21 @@ dotenv.config();
 declare global {
 	namespace Express {
 		interface Request {
-			isCached?: Boolean,
-			account?: Account,
-			organization?: Organization,
-			device?: Device,
-			item?: Item,
-			project?: Project
-			auth?: any,
-			action?: Action
-			communicationPolicy?: CommunicationPolicy,
-			messagingPolicy: MessagingPolicy
+			isCached?: Boolean;
+			account?: Account;
+			organization?: Organization;
+			device?: Device;
+			item?: Item;
+			itemType: ItemType;
+			parameter: Parameter;
+			project?: Project;
+			auth?: any;
+			action?: Action;
+			communicationPolicy?: CommunicationPolicy;
+			messagingPolicy: MessagingPolicy;
 		}
 	}
 }
-
 
 /**
  * Start the server
@@ -56,7 +57,7 @@ declare global {
  */
 export function startServer(): Application {
 	const port = process.env.PORT || 3001;
-	
+
 	/**
 	 * Rate Limiter Configuration
 	 */
@@ -100,18 +101,20 @@ export function startServer(): Application {
 	/**
 	 * Database Initialization
 	 **/
-	initiatePrismaConnectors().then(async ({ mongo, postgres }) => {
-		if (mongo && postgres) {
-			await redisPool.ready();
-			initiateWebsocketServer(server);
-			initiateDeviceConnections();
-			serverLogger.info("Database Connectors Instantiated and Connected");
-		} else {
-			serverLogger.error("Database Connectors Unable to Instantiate");
-		}
-	}).catch(err => {
-		serverLogger.error(err);
-	});
+	initiatePrismaConnectors()
+		.then(async ({ mongo, postgres }) => {
+			if (mongo && postgres) {
+				await redisPool.ready();
+				initiateWebsocketServer(server);
+				initiateDeviceConnections();
+				serverLogger.info("Database Connectors Instantiated and Connected");
+			} else {
+				serverLogger.error("Database Connectors Unable to Instantiate");
+			}
+		})
+		.catch((err) => {
+			serverLogger.error(err);
+		});
 
 	/**
 	 * Server Monitoring
@@ -162,6 +165,6 @@ export function startServer(): Application {
 	});
 
 	process.setMaxListeners(100);
-
+	
 	return server;
 }

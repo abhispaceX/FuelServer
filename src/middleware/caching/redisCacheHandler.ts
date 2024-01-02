@@ -30,25 +30,25 @@ class RedisCache {
 			throw err;
 		}
 
-		this.client.on("error", (err: Error) => {
-			serverLogger.error(`Redis error: ${err}`);
-		});
+		// this.client.on("error", (err: Error) => {
+		// 	serverLogger.error(`Redis error: ${err}`);
+		// });
 
-		this.client.on("connect", () => {
-			serverLogger.info("Successfully connected to Redis.");
-		});
+		// this.client.on("connect", () => {
+		// 	serverLogger.info("Successfully connected to Redis.");
+		// });
 
-		this.client.on("reconnecting", () => {
-			serverLogger.info("Reconnecting to Redis...");
-		});
+		// this.client.on("reconnecting", () => {
+		// 	serverLogger.info("Reconnecting to Redis...");
+		// });
 
-		this.client.on("end", () => {
-			serverLogger.info("Disconnected from Redis.");
-		});
+		// this.client.on("end", () => {
+		// 	serverLogger.info("Disconnected from Redis...");
+		// });
 
-		this.client.on("warning", (warning: any) => {
-			serverLogger.warn(`Redis warning: ${warning}`);
-		});
+		// this.client.on("warning", (warning: any) => {
+		// 	serverLogger.warn(`Redis warning: ${warning}`);
+		// });
 	}
 	
 	/**
@@ -136,7 +136,7 @@ class RedisCache {
 			try {
 				this.client.connect();
 				this.client.on("ready", () => {
-					serverLogger.info("Client is ready to execute commands...");
+					serverLogger.info("Redis Client is ready to execute commands...");
 					resolve();
 				});
 		

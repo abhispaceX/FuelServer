@@ -103,7 +103,7 @@ export async function isValidMessage(
 	message: { topic: string; payload: Record<string, any> }
 ): Promise<PayloadValidation> {
 	try {
-		let messagingPolicy: any = await srvcMessagingPolicyReadFirst({
+		const messagingPolicy: any = await srvcMessagingPolicyReadFirst({
 			where: {
 				communicationPolicyId: device?.ConnectionPolicy?.communicationPolicyId,
 				topic: message.topic,
@@ -113,9 +113,9 @@ export async function isValidMessage(
 			},
 		});
 		if (messagingPolicy && messagingPolicy?.Parameters) {
-			let parameters = messagingPolicy?.Parameters;
-			let parameterNames: string[] = Object.keys(message.payload);
-			for (let parameter of parameters || []) {
+			const parameters = messagingPolicy?.Parameters;
+			const parameterNames: string[] = Object.keys(message.payload);
+			for (const parameter of parameters || []) {
 				if (
 					parameterNames.includes(parameter.name) &&
 					!(
@@ -193,17 +193,17 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 		let components: (Component & { Device?: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null } })[] = [],
 			devices: (Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null })[] = [],
 			connectionPolicies: (ConnectionPolicy | null | undefined)[] = [];
-		let actionContext = data.action.map((e, i) => {
-			let id = i;
-			let payload = e.payload;
-			let options = e.options;
-			let componentId = e.componentId;
-			let actionType = data.actionType;
-			let deviceIds: string[] = [];
+		const actionContext = data.action.map((e, i) => {
+			const id = i;
+			const payload = e.payload;
+			const options = e.options;
+			const componentId = e.componentId;
+			const actionType = data.actionType;
+			const deviceIds: string[] = [];
 			let splitTopic = e.topic.split("/");
-			splitTopic[3] = splitTopic.slice(3).join(",");
-			let [protocol, topicType, topicId, topicName] = splitTopic.slice(0, 4);
-			let topicTemplate = topicType === "device" ? e.topic.replace(topicId, "@{deviceId}") : e.topic.replace(topicId, "@{groupId}");
+			splitTopic[3] = splitTopic.slice(3).join();
+			const [protocol, topicType, topicId, topicName] = splitTopic.slice(0, 4);
+			const topicTemplate = topicType === "device" ? e.topic.replace(topicId, "@{deviceId}") : e.topic.replace(topicId, "@{groupId}");
 			return {
 				id,
 				topicTemplate,
@@ -219,14 +219,14 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 				deviceIds,
 			};
 		});
-		let retrieveDeviceIds = await Promise.all(
+		const retrieveDeviceIds = await Promise.all(
 			actionContext.map(async (e, i) => {
 				if (e.topicType === "device") {
 					actionContext[i].deviceIds = [e.topicId];
 					return e.topicId;
 				} else if (e.topicType === "group") {
-					let topic = [e.protocol, e.topicType, e.topicId, e.topicName].join("/");
-					let { things } = await listThingsInThingGroup(e.topicId);
+					const topic = [e.protocol, e.topicType, e.topicId, e.topicName].join("/");
+					const { things } = await listThingsInThingGroup(e.topicId);
 					if (things) {
 						actionContext[i].deviceIds = things;
 						return things;
@@ -236,7 +236,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 				return "";
 			})
 		);
-		let deviceIds: string[] = removeDuplicatesFromStringArray(
+		const deviceIds: string[] = removeDuplicatesFromStringArray(
 			retrieveDeviceIds.flat().filter((element) => element !== undefined || element !== "")
 		);
 		devices = await srvcDeviceReadManyById(deviceIds);
@@ -244,10 +244,10 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			if (device.ConnectionPolicy) {
 				connectionPolicies.push(device.ConnectionPolicy);
 			}
-			let actionSpecs = actionContext.filter((e) => e.topicId === device.id || e.topicType === "group");
+			const actionSpecs = actionContext.filter((e) => e.topicId === device.id || e.topicType === "group");
 			actionSpecs.map((e) => {
 				if (device.Components && device.Components.length > 0) {
-					for (let component of device.Components) {
+					for (const component of device.Components) {
 						if (!e?.componentId) {
 							components.push(component);
 						}
@@ -258,8 +258,8 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 				}
 			});
 		});
-		let modComponents = removeDuplicatesFromObjectArray(components, "id");
-		let modConnectionPolicies = removeDuplicatesFromObjectArray(connectionPolicies, "id");
+		const modComponents = removeDuplicatesFromObjectArray(components, "id");
+		const modConnectionPolicies = removeDuplicatesFromObjectArray(connectionPolicies, "id");
 		return { components: modComponents, connectionPolicies: modConnectionPolicies, devices, actionContext };
 	} catch (err) {
 		serverLogger.error(`An error when Retrieving Action Context, check your request. Error: ${err}`);
@@ -276,7 +276,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
  * @param {Request} req - The request object containing information about the devices, components, or group topic.
  * @param {Response} res - The response object to send back to the client.
  * @param {NextFunction} next - The next middleware function in the request-response cycle.
- * @returns {Promise<void>} - A promise that resolves once the action routing and processing are completed.
+ * @returns {Promise<void>} - A promise that resolves once the action routing and processing are compconsted.
  * @throws {Error} Throws an error with a descriptive message in case of failures during action routing or processing.
  *   Example: `Error: Request Body Invalid Structure, please add Component or Device Ids, to create an Action.`
  *   Example: `Error: Thing Groups Not Available.`
@@ -287,12 +287,12 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 export async function handleActionRouting(data: CreateActionRequest) {
 	try {
 		if (data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
-			let { components, connectionPolicies, devices, actionContext } = await retrieveActionContextData(data);
+			const { components, connectionPolicies, devices, actionContext } = await retrieveActionContextData(data);
 			if (components && components.length > 0 && devices && devices.length > 0 && connectionPolicies && connectionPolicies.length > 0) {
-				let componentIds: string[] = components.map((component: Component & { Device?: Device }) => {
+				const componentIds: string[] = components.map((component: Component & { Device?: Device }) => {
 					return component.id;
 				});
-				let action = await srvcActionCreate({
+				const action = await srvcActionCreate({
 					data: {
 						componentIds: componentIds,
 						status: true,
@@ -309,11 +309,11 @@ export async function handleActionRouting(data: CreateActionRequest) {
 						},
 					},
 				});
-				let publishedMessages = devices.map(async (device) => {
-					let communicationType = device?.ConnectionPolicy?.communicationType;
-					let actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device.id));
+				const publishedMessages = devices.map(async (device) => {
+					const communicationType = device?.ConnectionPolicy?.communicationType;
+					const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device.id));
 					if (actionSpecs.length > 0) {
-						let protocolHandler = actionSpecs.map(async (e, i) => {
+						const protocolHandler = actionSpecs.map(async (e, i) => {
 							let publishedMessage;
 							if (communicationType === "MQTT" && e) {
 								publishedMessage = await handleMQTTAction(device, e, action);
@@ -341,18 +341,18 @@ export async function handleActionRouting(data: CreateActionRequest) {
 	}
 }
 
-let handleMQTTAction = async (
+const handleMQTTAction = async (
 	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
 	actionSpec: ActionSpec,
 	action: Action
 ) => {
 	try {
-		let isPayloadValid: PayloadValidation = await isValidMessage(device, {
+		const isPayloadValid: PayloadValidation = await isValidMessage(device, {
 			topic: actionSpec.topicTemplate,
 			payload: actionSpec.payload,
 		});
 		if (isPayloadValid.status) {
-			let modPayload = actionSpec.componentId
+			const modPayload = actionSpec.componentId
 				? { actionId: action.id, actionType: actionSpec.actionType, componentId: actionSpec?.componentId, execution: actionSpec.payload }
 				: { actionId: action.id, actionType: actionSpec.actionType, execution: actionSpec.payload };
 			let componentList: string[] = [];
@@ -363,30 +363,30 @@ let handleMQTTAction = async (
 					return e.id;
 				});
 			}
-			let desiredPayload: any = {
+			const desiredPayload: any = {
 				state: {
 					desired: {
 						...modPayload,
 					},
 				},
 			};
-			let shadow: any = await shadowController.getThingShadow(device.id);
-			let executionKeys = Object.keys(shadow.state.desired.execution);
-			let desiredKeys = Object.keys(shadow.state.desired);
-			for (let desiredKey of desiredKeys) {
+			const shadow: any = await shadowController.getThingShadow(device.id);
+			const executionKeys = Object.keys(shadow.state.desired.execution);
+			const desiredKeys = Object.keys(shadow.state.desired);
+			for (const desiredKey of desiredKeys) {
 				if (desiredPayload.state.desired[desiredKey] === undefined) {
 					desiredPayload.state.desired[desiredKey] = null;
 				}
 			}
-			for (let executionKey of executionKeys) {
+			for (const executionKey of executionKeys) {
 				if (desiredPayload.state.desired.execution[executionKey] === undefined) {
 					desiredPayload.state.desired.execution[executionKey] = null;
 				}
 			}
 			desiredPayload["state"]["desired"]["shadowMismatchCount"] = 0;
 			await shadowController.updateThingShadow(device.id, desiredPayload);
-			let publishedMessage = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
-			let transactions = await createMQTTTransaction(
+			const publishedMessage = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
+			const transactions = await createMQTTTransaction(
 				action.id,
 				actionSpec.topic,
 				modPayload,
@@ -429,9 +429,9 @@ const createMQTTTransaction = async (
 	qos?: number | undefined
 ): Promise<any> => {
 	try {
-		let transactions: string[] = await Promise.all(
+		const transactions: string[] = await Promise.all(
 			componentIds.map(async (e) => {
-				let transaction = await srvcTransactionCreate({
+				const transaction = await srvcTransactionCreate({
 					data: {
 						topic: topic,
 						payload: payload.execution,
@@ -444,7 +444,7 @@ const createMQTTTransaction = async (
 				return transaction.id;
 			})
 		);
-		let action = await srvcActionUpdate({
+		const action = await srvcActionUpdate({
 			where: {
 				id: actionId,
 			},
@@ -470,9 +470,9 @@ const createWEBSOCKETTransaction = async (
 	qos?: number | undefined
 ): Promise<any> => {
 	try {
-		let transactions: string[] = await Promise.all(
+		const transactions: string[] = await Promise.all(
 			componentIds.map(async (e) => {
-				let transaction = await srvcTransactionCreate({
+				const transaction = await srvcTransactionCreate({
 					data: {
 						topic: topic,
 						payload: payload,
@@ -485,7 +485,7 @@ const createWEBSOCKETTransaction = async (
 				return transaction.id;
 			})
 		);
-		let action = await srvcActionUpdate({
+		const action = await srvcActionUpdate({
 			where: {
 				id: actionId,
 			},
@@ -502,13 +502,13 @@ const createWEBSOCKETTransaction = async (
 	}
 };
 
-let handleOCPPAction = async (
+const handleOCPPAction = async (
 	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
 	actionSpec: ActionSpec,
 	action: Action
 ) => {
 	if (actionSpec.topicName) {
-		let ocppAction: string | undefined = SERVER_INIT_ACTIONS.find((e: string) => {
+		const ocppAction: string | undefined = SERVER_INIT_ACTIONS.find((e: string) => {
 			return actionSpec.topicName.toUpperCase() === e.toUpperCase();
 		});
 		if (ocppAction && device) {
@@ -528,9 +528,9 @@ let handleOCPPAction = async (
 					},
 				});
 			}
-			let message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, actionSpec.payload];
-			let ocppClients = getWebsocketClients();
-			let publishedMessage = await new Promise((resolve, reject) => {
+			const message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, actionSpec.payload];
+			const ocppClients = getWebsocketClients();
+			const publishedMessage = await new Promise((resolve, reject) => {
 				if (sessionAction) ocppController.messageHandler(device, message, ocppClients, null, { resolve, reject }, sessionAction);
 				else {
 					ocppController.messageHandler(device, message, ocppClients, null, { resolve, reject }, action);
@@ -545,13 +545,13 @@ let handleOCPPAction = async (
 	}
 };
 
-let handleWEBSOCKETAction = async (
+const handleWEBSOCKETAction = async (
 	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
 	actionSpec: ActionSpec,
 	action: Action
 ) => {
 	try {
-		let isPayloadValid: PayloadValidation = await isValidMessage(device, {
+		const isPayloadValid: PayloadValidation = await isValidMessage(device, {
 			topic: actionSpec.topicTemplate,
 			payload: actionSpec.payload,
 		});
@@ -564,7 +564,7 @@ let handleWEBSOCKETAction = async (
 					return e.id;
 				});
 			}
-			let transactions = await createWEBSOCKETTransaction(
+			const transactions = await createWEBSOCKETTransaction(
 				action.id,
 				actionSpec.topic,
 				actionSpec.payload,
@@ -572,8 +572,8 @@ let handleWEBSOCKETAction = async (
 				componentList,
 				actionSpec.options?.qos || 1
 			);
-			let wsClient = findWebsocketClient(device);
-			let publishedMessage = await sendWEBSOCKETMessage(wsClient, actionSpec.payload, device);
+			const wsClient = findWebsocketClient(device);
+			const publishedMessage = await sendWEBSOCKETMessage(wsClient, actionSpec.payload, device);
 			return { transactions, publishedMessage, actionSpec };
 		} else {
 			serverLogger.error("Invalid Payload, check the request body.");
@@ -583,7 +583,7 @@ let handleWEBSOCKETAction = async (
 	}
 };
 
-let handleHTTPAction = async (
+const handleHTTPAction = async (
 	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
 	actionSpec: ActionSpec,
 	action: Action
@@ -592,9 +592,9 @@ let handleHTTPAction = async (
 };
 
 export async function handleMultipleActionRouting(actions: CreateActionRequest[]) {
-	let resp = await Promise.allSettled(
+	const resp = await Promise.allSettled(
 		actions.map(async (e: any) => {
-			let action = await handleActionRouting(e);
+			const action = await handleActionRouting(e);
 			return action;
 		})
 	);

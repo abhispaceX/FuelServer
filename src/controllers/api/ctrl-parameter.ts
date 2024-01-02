@@ -100,6 +100,7 @@ export function validateParameterTypes(data: any) {
 			);
 		}
 		modValue[data.type] = data.value;
+		modData.value = modValue
 		return modData;
 	} catch (err) {
 		throw err;

@@ -1,6 +1,6 @@
 import * as fs from "fs"; // Use promises interface
 
-import { writeTemplate, conditionTemplate, topicTemplate, otaTemplate, syncTemplate, getPinsTemplate, bootTemplate, lockTemplate } from "./ctr-iot-template";
+import { writeTemplate, conditionTemplate, topicTemplate, otaTemplate, syncTemplate, getPinsTemplate, bootTemplate, lockTemplate, readTemplate } from "./ctr-iot-template";
 import { mongo, postgres } from "../../data/prisma";
 
 import Handlebars from "handlebars";
@@ -137,15 +137,35 @@ export const generateArduinoFirmware = async (req: Request) => {
 			let componentCheck = ``
 			let pinArray: string[] = [];
 			let pinObject: any = {};
+			let parameter: string[] = [];
 			if (device?.Item?.ItemConfiguration.ItemConfigParameters) {
-				let index = -1;
-				device?.Item?.ItemConfiguration.ItemConfigParameters.forEach(() => {
-					index += 1;
-					let componentId = componentArray[index];
-					pinObject[componentId] = {};
+				device?.Item?.ItemConfiguration.ItemConfigParameters.forEach((itemConfigParameter) => {
 					let paramRead = ``;
+					if(itemConfigParameter.type === "COMPONENT"){
+						let componentId = componentArray[itemConfigParameter.componentNumber || 0];
+						pinObject[componentId] = {};
+						let returnWriteFunction = writeTemplate(itemConfigParameter.Parameter);
+						writeFunctions += returnWriteFunction != undefined ? returnWriteFunction : ""
+						let returnReadFunction = readTemplate(itemConfigParameter.Parameter);
+						readFunctions += returnReadFunction != undefined ? returnReadFunction : "";
+					}
+					else {}
+					// componentConfiguration.ComponentConfigParameters.forEach((componentConfigPrameter) => {
+					// 	if (!parameter.includes(componentConfigPrameter.Parameter.name)) {
+					// 		let returnWriteFunction = writeTemplate(componentConfigPrameter.Parameter);
+					// 		let returnReadFunction = writeTemplate(componentConfigPrameter.Parameter);
+					// 		paramRead += paramReadFunction(componentConfigPrameter.Parameter.name);
+					// 		writeFunctions += returnWriteFunction != undefined ? returnWriteFunction : "";
+					// 		readFunctions += returnReadFunction != undefined ? returnReadFunction : "";
+					// 		parameter.push(componentConfigPrameter.Parameter.name);
+					// 	}
+					// 	pinObject[componentId][componentConfigPrameter.Parameter.name] = componentConfigPrameter.pin;
+					// 	componentConfigPrameter.pin.forEach((pin) => {
+					// 		pinArray.push(pin);
+					// 	});
+					// });
 					componentCheck += `
-	if(componentId==components[${index}]) {
+	if(componentId==components[index]) {
 		${paramRead}
 	}`
 				});

@@ -95,7 +95,7 @@ router.post(
 		try {
 			let communicationPolicy = await handleCommunicationPolicyUpdate(req.communicationPolicy, req.body);
 			res.status(200).json({ data: communicationPolicy, message: "Communication Policy Updated Successfully" });
-		} catch (err) {
+		} catch (err: any) {
 			serverLogger.error(err);
 			if (err.name === "Invalid Parameter Match") {
 				res.status(400).json({ error: err, data: null });
@@ -210,7 +210,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let communicationPolicies = await Promise.allSettled(
-				req.body.data.map(async (e) => {
+				req.body.data.map(async (e:any) => {
 					return await handleCommunicationPolicyCreate(e);
 				})
 			);
@@ -247,7 +247,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let communicationPolicies = await Promise.allSettled(
-				req.body.data.map(async (e) => {
+				req.body.data.map(async (e:any) => {
 					let communicationPolicy = await srvcCommunicationPolicyReadById(e.id);
 					if (!communicationPolicy) throw new Error("Could not find the specified CommunicationPolicy. Check your url parameters.");
 					return await handleCommunicationPolicyUpdate(communicationPolicy, e);
@@ -281,7 +281,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicies = await Promise.allSettled(
-				req.body.data.map(async (e) => {
+				req.body.data.map(async (e:any) => {
 					return await handleMessagingPolicyCreate(req.communicationPolicy, e);
 				})
 			);
@@ -302,7 +302,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicies = await Promise.allSettled(
-				req.body.data.map(async (e) => {
+				req.body.data.map(async (e:any) => {
 					return await handleMessagingPolicyUpdate(e.id, req.communicationPolicy, req.body);
 				})
 			);

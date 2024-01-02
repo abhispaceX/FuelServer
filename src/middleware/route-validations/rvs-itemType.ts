@@ -27,7 +27,6 @@ export const validateItemTypeRead = () => {
 export const validateItemTypeUpdate = () => {
 	return [
 		body("name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
-                body("vendorId").optional().isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
                 body("description").optional().isString().withMessage("Invalid Item Type Description").trim(),
                 body("parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
         ];

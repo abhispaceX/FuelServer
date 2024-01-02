@@ -76,7 +76,7 @@ router.post("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdate
 	}
 });
 
-router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDelete())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/delete/:parameterId", [sanitizeAndValidate(validateParameterDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let _parameter = await mongo.parameter.findFirstOrThrow({where: {id: req.parameter.id}, select: {ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true}});
 		if(_parameter.ItemConfigParameters.length > 0 || _parameter.ItemTypes.length > 0 || _parameter.MessagingPolicies.length > 0) {

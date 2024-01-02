@@ -1,16 +1,14 @@
-import { ItemType, Parameter } from "../../data/prisma/generated/mongoClient";
-import { createDynamicThingGroup, createThingGroup, createThingType, deleteThingType } from "../mqtt/ctr-iot-thing";
+import { ItemType, Parameter, CommunicationPolicy } from "../../data/prisma/generated/mongoClient";
+import { createThingType } from "../mqtt/ctr-iot-thing";
 import {
 	srvcItemTypeCreate,
-	srvcItemTypeReadById,
-	srvcItemTypeReadFirstorThrow,
-	srvcItemTypeReadManyById,
 	srvcItemTypeUpdate,
+	srvcMessagingPolicyReadMany,
 	srvcOrganizationReadById,
 	srvcParameterCreate,
+	srvcParameterReadById,
 	srvcParameterReadFirst,
 	srvcParameterReadManyById,
-	srvcParameterUpdate,
 	srvcVendorReadById,
 } from "../../data/services";
 
@@ -22,14 +20,18 @@ export async function handleItemTypeCreate(data: {name: string, organizationId: 
 		const { vendor, organization, itemType } = await mongo.$transaction(async (transaction) => {
 			const vendor = await srvcVendorReadById(data.vendorId);
 			const organization = await srvcOrganizationReadById(data.organizationId);
-			if (!vendor && !organization) throw new Error("Invalid VendorId or OrganizationId, review Ids");
+			if (!vendor || !organization) throw new Error("Invalid VendorId or OrganizationId, review Ids");
 			if (data.parameterIds && data.parameterIds.length > 0) {
 				const parameters = await srvcParameterReadManyById(data.parameterIds);
 				if (parameters.includes(null || undefined)) throw new Error("One or More of the Parameters does not exist.");
-				const isCorrectVendor = parameters.every((val) => (val.vendorId === data.vendorId || val.vendorId === 'WAVEFUEL'));
+				const isCorrectVendor = parameters.every((val: any) => (val.vendorId === data.vendorId || val.vendorId === 'WAVEFUEL'));
 				if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
 			}
             const modParameterIds: string[] = await addBaseParameters(data.parameterIds, transaction)
+			let modParameterObject: any = {connect:[]}
+			modParameterIds.forEach((e: string) => {
+				modParameterObject.connect.push({id: e})
+			})
 			const itemType = await srvcItemTypeCreate(
 				{
 					data: {
@@ -37,20 +39,16 @@ export async function handleItemTypeCreate(data: {name: string, organizationId: 
 						organizationId: data.organizationId,
 						vendorId: data.vendorId,
 						description: data.description ? data.description : "",
-						parameterIds: modParameterIds,
+						Parameters: modParameterObject,
 					},
 				},
 				transaction
 			);
 			return { vendor, organization, itemType };
 		});
-		const attributes = itemType.Parameters.map((e: Parameter) => {
-			return e.id;
-		});
 		const thingType = await createThingType({
 			thingTypeName: itemType.id,
 			description: itemType.description || "",
-			attributes: attributes,
 		});
 		serverLogger.info("ItemType Successfully Generated: " + itemType.id);
 		return { itemType, thingType };
@@ -59,14 +57,44 @@ export async function handleItemTypeCreate(data: {name: string, organizationId: 
 	}
 }
 
-export async function handleItemTypeUpdate(itemType: ItemType, data) {
+export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPolicies?: CommunicationPolicy[]}, data: any) {
 	if (data.organizationId) throw new Error("Cannot change the Organization Id once created.");
 	if (data.vendorId) throw new Error("Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.");
 	if (data.parameterIds && data.parameterIds.length > 0) {
 		const parameters = await srvcParameterReadManyById(data.parameterIds);
 		if (parameters.includes(null) || parameters.includes(undefined)) throw new Error("One or More of the Parameters does not exist.");
-		const isCorrectVendor = parameters.every((val) => val.vendorId === itemType.vendorId);
+		const isCorrectVendor = parameters.every((val: any) => val.vendorId === itemType.vendorId);
 		if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
+
+		if(itemType.CommunicationPolicies?.length || 0 > 0){
+			let messagingPolicies = await srvcMessagingPolicyReadMany({
+				where: {
+					CommunicationPolicy: {
+						itemTypeId: itemType.id
+					}
+				}
+			});
+			let messagingPoliciesParameterIds: string[] = [];
+			messagingPolicies.forEach((e: any) => {
+				if(e.parameterIds) messagingPoliciesParameterIds = [...messagingPoliciesParameterIds, ...e.parameterIds];
+			})
+			messagingPoliciesParameterIds = [...new Set(messagingPoliciesParameterIds)]
+			const validateParameterSet = async (itemTypeParams: string[], msgPolParams: string[]) => {
+				let invalidParameters: Parameter[] = []
+				for (let i = 0; i < msgPolParams.length; i++) {
+				if (!itemTypeParams.includes(msgPolParams[i])) {
+					let parameter: Parameter = await srvcParameterReadById(msgPolParams[i]);
+					invalidParameters.push(parameter);
+				}
+				}
+				return invalidParameters;
+			} 
+			let invalidParameters: Parameter[] = await validateParameterSet(data.parameterIds, messagingPoliciesParameterIds);
+			if(invalidParameters.length > 0) {
+				let invalidParamNames = invalidParameters.map(e => e?.name? e?.name : null)
+				throw new Error(`Item Type Parameters does not support some of the parameters included in the Messaging Policies: ${invalidParamNames}`);
+			}
+		}
 	}
 	const updatedItemType = await srvcItemTypeUpdate({
 		where: { id: itemType.id },
@@ -104,14 +132,14 @@ export async function handleItemTypeUpdate(itemType: ItemType, data) {
  	return {updatedItemType};
 }
 
-export async function addBaseParameters(parameterIds, transaction) {
+export async function addBaseParameters(parameterIds: any, transaction: any) {
     if (!parameterIds) parameterIds = []; 
 	let statusParam = await srvcParameterReadFirst(
 		{ where: { name: "status", type: "BOOLEAN", vendorId: "WAVEFUEL" } },
 		transaction
 	);
 	let publishDataParam = await srvcParameterReadFirst(
-		{ where: { name: "publishData", type: "JSON", vendorId: "WAVEFUEL" } },
+		{ where: { name: "data", type: "JSON", vendorId: "WAVEFUEL" } },
 		transaction
 	);
 	let otaRequestActionId = await srvcParameterReadFirst(

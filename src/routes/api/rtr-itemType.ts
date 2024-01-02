@@ -69,6 +69,7 @@ router.post(
 * Protected Delete Route
 */
 
+//! MANI: why we used delete instead of post for parameter and viceversa for itemType
 router.post(
 	"/delete/:itemTypeId",
 	[sanitizeAndValidate(validateItemTypeDelete())],
@@ -89,7 +90,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
             let itemTypes = await Promise.allSettled(
-				req.body.data.map(async (e) => {
+				req.body.data.map(async (e:any) => {
 					return await handleItemTypeCreate(e);
 				})
 			);
@@ -126,7 +127,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
             let itemTypes = await Promise.allSettled(
-				req.body.data.map(async (e) => {
+				req.body.data.map(async (e: any) => {
                     let itemType = await srvcItemTypeReadById(e.id);
                     if (!itemType) throw new Error("Could not find the specified ItemType. Check your url parameters.");
                     return await handleItemTypeUpdate(itemType, e);

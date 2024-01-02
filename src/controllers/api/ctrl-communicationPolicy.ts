@@ -39,7 +39,7 @@ export async function handleCommunicationPolicyCreate(data: {name: string, proto
 	}
 }
 
-export async function handleCommunicationPolicyUpdate(communicationPolicy, data) {
+export async function handleCommunicationPolicyUpdate(communicationPolicy: any, data: any) {
 	if (data.itemType) {
 		const itemType: ItemType = await srvcItemTypeReadById(data.itemTypeId);
 		if (!itemType) {
@@ -47,7 +47,7 @@ export async function handleCommunicationPolicyUpdate(communicationPolicy, data)
 		}
 		//Retrieve parameters from messaging policies and validate if itemType supports these parameters. 
 		let communicationPolicyParameterIds: string[] = [];
-		communicationPolicy?.MessagingPolicies.forEach(e => {
+		communicationPolicy?.MessagingPolicies.forEach((e: any) => {
 			if(e.parameterIds) communicationPolicyParameterIds = [...communicationPolicyParameterIds, ...e.parameterIds];
 		})
 		communicationPolicyParameterIds = [...new Set(communicationPolicyParameterIds)]
@@ -74,7 +74,7 @@ export async function handleCommunicationPolicyUpdate(communicationPolicy, data)
 	return updatedCommunicationPolicy;
 }
 
-export async function handleMessagingPolicyCreate(communicationPolicy, data) {
+export async function handleMessagingPolicyCreate(communicationPolicy: any, data: any) {
 	try {
 		if (!data.topic.startsWith(`${communicationPolicy?.protocol}/device/@{deviceId}/`)) {
 			data.topic = `${communicationPolicy?.protocol}/device/@{deviceId}/` + data.topic;
@@ -90,7 +90,7 @@ export async function handleMessagingPolicyCreate(communicationPolicy, data) {
 		}
 		if (data.parameterIds) {
 			const itemType = await srvcItemTypeReadFirstorThrow({ where: { id: communicationPolicy.itemTypeId }, select: { parameterIds: true } });
-			const allIncluded = data.parameterIds.every((val) => itemType?.parameterIds.includes(val));
+			const allIncluded = data.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {
 				throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
 			}
@@ -105,7 +105,7 @@ export async function handleMessagingPolicyCreate(communicationPolicy, data) {
 	}
 }
 
-export async function handleMessagingPolicyUpdate(messagingPolicy, communicationPolicy, data) {
+export async function handleMessagingPolicyUpdate(messagingPolicy: any, communicationPolicy: any, data: any) {
 	try {
 		let modTopic;
 		if (data.topic && !data.topic.startsWith(`${communicationPolicy?.protocol}/device/@{deviceId}/`)) {
@@ -124,7 +124,7 @@ export async function handleMessagingPolicyUpdate(messagingPolicy, communication
 		}
 		if (data.parameterIds) {
 			const itemType = await srvcItemTypeReadFirstorThrow({ where: { id: communicationPolicy.itemTypeId }, select: { parameterIds: true } });
-			const allIncluded = data.parameterIds.every((val) => itemType?.parameterIds.includes(val));
+			const allIncluded = data.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {
 				throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
 			}
@@ -139,7 +139,7 @@ export async function handleMessagingPolicyUpdate(messagingPolicy, communication
 	}
 }
 
-export async function generateBaseMessagingPolicies(communicationPolicy: CommunicationPolicy, transaction) {
+export async function generateBaseMessagingPolicies(communicationPolicy: CommunicationPolicy, transaction: any) {
 	try {
 		let baseParams = await generateBaseParameters(communicationPolicy, transaction);
 		if (baseParams) {
@@ -151,7 +151,11 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						commandType: "SUBSCRIBE",
 						messageType: "AUTHENTICATE",
 						communicationPolicyId: communicationPolicy.id,
-						parameterIds: [baseParams.statusParam.id],
+						Parameters: {
+							connect: {
+								id: baseParams.statusParam.id
+							}
+						},
 						QOS: 3,
 						retain: true,
 						payloadFormats: "{componentIds: @{componentIds}, deviceId: @{deviceid}, topics: @{topics}, publicKey: @{publicKey}}",
@@ -168,7 +172,11 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						commandType: "SUBSCRIBE",
 						messageType: "LOCK_UNLOCK",
 						communicationPolicyId: communicationPolicy.id,
-						parameterIds: [baseParams.statusParam.id],
+						Parameters: {
+							connect: {
+								id: baseParams.statusParam.id
+							}
+						},
 						QOS: 3,
 						retain: true,
 						payloadFormats: "{lock: {${status}}}",
@@ -202,7 +210,11 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						commandType: "PUBLISH",
 						messageType: "UPDATE",
 						communicationPolicyId: communicationPolicy.id,
-						parameterIds: [baseParams.otaRequestActionId.id],
+						Parameters: {
+							connect: {
+								id: baseParams.otaRequestActionId.id
+							}
+						},
 						QOS: 3,
 						retain: true,
 						payloadFormats: "{${otaRequestActionId}, ${secret}}",
@@ -236,7 +248,11 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						commandType: "PUBLISH",
 						messageType: "NOTIFICATION",
 						communicationPolicyId: communicationPolicy.id,
-						parameterIds: [baseParams.dataParam.id],
+						Parameters: {
+							connect: {
+								id: baseParams.dataParam.id
+							}
+						},
 						QOS: 1,
 						retain: true,
 						payloadFormats: "{${data}}",
@@ -255,7 +271,11 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						commandType: "PUBLISH",
 						messageType: "CONNECTION",
 						communicationPolicyId: communicationPolicy.id,
-						parameterIds: [baseParams.dataParam.id],
+						Parameters: {
+							connect: {
+								id: baseParams.dataParam.id
+							}
+						},
 						QOS: 1,
 						retain: true,
 						payloadFormats: "{boot: ${status}, ${data}}",

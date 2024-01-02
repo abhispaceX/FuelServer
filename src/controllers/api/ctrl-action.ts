@@ -136,7 +136,7 @@ export async function isValidMessage(
 							(parameter.value as Record<string, number>).maximumValue >= message.payload[parameter.name]) ||
 						(parameter.type === "INTEGER_RANGE" &&
 							typeof message.payload[parameter.name] === "number" &&
-							message.payload[parameter.name] % 1 !== 0 &&
+							message.payload[parameter.name] % 1 === 0 &&
 							(parameter.value as Record<string, number>).minimumValue <= message.payload[parameter.name] &&
 							(parameter.value as Record<string, number>).maximumValue >= message.payload[parameter.name]) ||
 						(parameter.type === "ARRAY" && Array.isArray(message.payload[parameter.name]))

@@ -45,36 +45,9 @@ router.post("/create", [sanitizeAndValidate(validateActionCreate())], async (req
 	}
 });
 
-router.post("/createMany", [sanitizeAndValidate(validateActionsCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/:actionId", [sanitizeAndValidate(validateActionRead())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let actions = await handleMultipleActionRouting(req.body.actions);
-		res.status(200).json({ data: actions, message: "Actions Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
-	}
-});
-
-router.get("/read/:actionId", [sanitizeAndValidate(validateActionRead()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(req.action), 60);
 		res.status(200).json({ data: req.action, message: "Action Retrieved Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
-	}
-});
-
-router.post("/readMany", [sanitizeAndValidate(validateActionsReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let actions = await srvcActionReadMany({
-			where: req.body.where,
-			orderBy: req.body.orderBy,
-			skip: req.body.skip,
-			take: req.body.take,
-		});
-		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions), 60);
-		res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
@@ -95,16 +68,6 @@ router.post(
 	}
 );
 
-router.post("/updateMany", [sanitizeAndValidate(validateActionsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let action = await srvcActionUpdateMany({ where: { ...req.body.where }, data: { ...req.body.data } });
-		res.status(200).json({ data: action, message: "Actions Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
-	}
-});
-
 /*
 * Protected Delete Routes
 */
@@ -112,6 +75,41 @@ router.post("/updateMany", [sanitizeAndValidate(validateActionsUpdateMany())], a
 router.post("/delete/:actionId", [sanitizeAndValidate(validateActionDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let action = await srvcActionDelete({ where: { id: req.action?.id } });
+		res.status(200).json({ data: action, message: "Actions Created Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+router.post("/createMany", [sanitizeAndValidate(validateActionsCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let actions = await handleMultipleActionRouting(req.body.actions);
+		res.status(200).json({ data: actions, message: "Actions Created Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+router.post("/readMany", [sanitizeAndValidate(validateActionsReadMany())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let actions = await srvcActionReadMany({
+			where: req.body.where,
+			orderBy: req.body.orderBy,
+			skip: req.body.skip,
+			take: req.body.take,
+		});
+		res.status(200).json({ data: actions, message: "Actions Created Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+router.post("/updateMany", [sanitizeAndValidate(validateActionsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let action = await srvcActionUpdateMany({ where: { ...req.body.where }, data: { ...req.body.data } });
 		res.status(200).json({ data: action, message: "Actions Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

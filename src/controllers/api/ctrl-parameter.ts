@@ -62,10 +62,10 @@ export async function handleParameterUpdate(parameter: Parameter, data: handlePa
 	}
 }
 
-export function validateParameterTypes(data) {
+export function validateParameterTypes(data: any) {
 	try {
 		let modData = data;
-		let modValue = {};
+		let modValue: Record<string, any> = {};
 		if (data.type === "ENUM" && !(data.value && Array.isArray(data.value)))
 			throw new Error("Invalid Value Field. Parameter Type Enum needs to be sent as an Array of available variables. eg: [1,'b',true]");
 		if (

@@ -1,6 +1,7 @@
 /**
  * This file contains routes related to Item API router
  */
+
 import express, { NextFunction, Request, Response } from "express";
 import { handleItemTypeCreate, handleItemTypeUpdate } from "../../controllers/api/ctrl-itemType";
 import { srvcItemTypeCreateMany, srvcItemTypeDelete, srvcItemTypeDeleteMany, srvcItemTypeRead, srvcItemTypeReadById, srvcItemTypeReadMany, srvcItemTypeUpdateMany } from "../../data/services";
@@ -38,10 +39,9 @@ router.post("/create", [sanitizeAndValidate(validateItemTypeCreate())], async (r
 
 router.get(
 	"/read/:itemTypeId",
-	[sanitizeAndValidate(validateItemTypeRead()), cacheRoute()],
+	[sanitizeAndValidate(validateItemTypeRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(req.itemType), 60);
 			res.status(200).json({ data: req.itemType, message: "Item Type Policy Retrieved Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -64,19 +64,18 @@ router.post(
 	}
 );
 
+
+/*
+* Protected Delete Route
+*/
+
 router.post(
-	"/readMany",
-	[sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()],
+	"/delete/:itemTypeId",
+	[sanitizeAndValidate(validateItemTypeDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
-		try {
-			let itemTypes = await srvcItemTypeReadMany({
-				where: req.body.where,
-				orderBy: req.body.orderBy,
-				skip: req.body.skip,
-				take: req.body.take,
-			});
-			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemTypes), 60);
-			res.status(200).json({ data: itemTypes, message: "ItemTypes Read Successfully" });
+        try {
+			let itemType = await srvcItemTypeDelete({ where: { id: req.itemType?.id }});
+			res.status(200).json({ data: itemType, message: "Item Type Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });
@@ -103,6 +102,25 @@ router.post(
 );
 
 router.post(
+	"/readMany",
+	[sanitizeAndValidate(validateItemTypesReadMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let itemTypes = await srvcItemTypeReadMany({
+				where: req.body.where,
+				orderBy: req.body.orderBy,
+				skip: req.body.skip,
+				take: req.body.take,
+			});
+			res.status(200).json({ data: itemTypes, message: "ItemTypes Read Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.post(
 	"/updateMany",
 	[sanitizeAndValidate(validateItemTypesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -121,25 +139,6 @@ router.post(
 		}
 	}
 );
-
-/*
-* Protected Delete Route
-*/
-
-router.post(
-	"/delete/:itemTypeId",
-	[sanitizeAndValidate(validateItemTypeDelete())],
-	async (req: Request, res: Response, next: NextFunction) => {
-        try {
-			let itemType = await srvcItemTypeDelete({ where: { id: req.itemType?.id }});
-			res.status(200).json({ data: itemType, message: "Item Type Deleted Successfully" });
-		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
-		}
-	}
-);
-
 
 router.post(
 	"/deleteMany",

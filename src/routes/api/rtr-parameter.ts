@@ -1,6 +1,7 @@
 /**
  * This file contains routes related to Item API router
  */
+
 import express, { NextFunction, Request, Response } from "express";
 import { handleParameterCreate, handleParameterUpdate } from "../../controllers/api/ctrl-parameter";
 import { srvcParameterDelete, srvcParameterDeleteMany, srvcParameterReadById, srvcParameterReadMany } from "../../data/services";
@@ -47,10 +48,9 @@ router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (
 
 router.get(
 	"/read/:parameterId",
-	[sanitizeAndValidate(validateParameterRead()), cacheRoute()],
+	[sanitizeAndValidate(validateParameterRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(req.parameter), 60);
 			res.status(200).json({ data: req.parameter, message: "Parameter Retrieved Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -90,30 +90,10 @@ router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDele
 	}
 });
 
-router.post(
-	"/readMany",
-	[sanitizeAndValidate(validateParametersReadMany()), cacheRoute()],
-	async (req: Request, res: Response, next: NextFunction) => {
-		try {
-			let parameters = await srvcParameterReadMany({
-				where: req.body.where,
-				orderBy: req.body.orderBy,
-				skip: req.body.skip,
-				take: req.body.take,
-			});
-			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(parameters), 60);
-			res.status(200).json({ data: parameters, message: "Parameters Read Successfully" });
-		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
-		}
-	}
-);
-
 router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameters = await Promise.all(
-			req.body.data.map(async (e) => {
+			req.body.data.map(async (e: any) => {
 				return await handleParameterCreate(e);
 			})
 		);
@@ -124,10 +104,29 @@ router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())]
 	}
 });
 
+router.post(
+	"/readMany",
+	[sanitizeAndValidate(validateParametersReadMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let parameters = await srvcParameterReadMany({
+				where: req.body.where,
+				orderBy: req.body.orderBy,
+				skip: req.body.skip,
+				take: req.body.take,
+			});
+			res.status(200).json({ data: parameters, message: "Parameters Read Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
 router.post("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameters = await Promise.all(
-			req.body.data.map(async (e) => {
+			req.body.data.map(async (e: any) => {
 				return await handleParameterUpdate(req.parameter, e);
 			})
 		);

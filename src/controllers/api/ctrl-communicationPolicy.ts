@@ -1,20 +1,18 @@
-import { $Enums, CommunicationPolicy, ItemType, MessagingPolicy, Parameter, Prisma } from "../../data/prisma/generated/mongoClient";
+import { $Enums, CommunicationPolicy, ItemType, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
 import {
 	srvcCommunicationPolicyCreate,
 	srvcCommunicationPolicyUpdate,
 	srvcItemTypeReadById,
-	srvcItemTypeReadFirst,
 	srvcItemTypeReadFirstorThrow,
 	srvcMessagingPolicyCreate,
 	srvcMessagingPolicyUpdate,
-	srvcParameterCreate,
 	srvcParameterReadById,
 	srvcParameterReadFirst,
-	srvcParameterReadManyById,
 } from "../../data/services";
 
-import { createIoTRuleWithHttpAction } from "../mqtt/ctr-iot-rule";
 import { mongo } from "../../data/prisma";
+
+import { MongoPrismaTransaction } from "../../data/services/index";
 
 
 type handleCommunicationPolicyData = {
@@ -162,8 +160,8 @@ export async function handleMessagingPolicyCreate(communicationPolicy: Communica
 			throw new Error("Sync Messaging Type already exists in this communication Policy.");
 		}
 		if (data.parameterIds) {
-			//! MANI: why we didn't used read by Id.
-			const itemType = await srvcItemTypeReadFirstorThrow({ where: { id: communicationPolicy.itemTypeId }, select: { parameterIds: true } });
+			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
+			if(!itemType) throw new Error("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
 			const allIncluded = data.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {
 				throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
@@ -178,6 +176,22 @@ export async function handleMessagingPolicyCreate(communicationPolicy: Communica
 		throw err;
 	}
 }
+
+
+/**
+ * Handles the update of a messaging policy for a communication policy with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleMessagingPolicyUpdate
+ * @param {MessagingPolicy} messagingPolicy - The existing messaging policy object.
+ * @param {CommunicationPolicy&{Messages?: MessagingPolicy[]}} communicationPolicy - The existing communication policy object.
+ * @param {handleMessagingPolicyData} data - The data for updating the messaging policy.
+ * @returns {Promise<Object>} - A promise that resolves to the updated messaging policy.
+ * 
+ * @throws {Error} If there is an error during the messaging policy update.
+ *
+ */
 
 export async function handleMessagingPolicyUpdate(messagingPolicy: MessagingPolicy, communicationPolicy: CommunicationPolicy&{Messages?: MessagingPolicy[]}, data: handleMessagingPolicyData) {
 	try {
@@ -197,7 +211,8 @@ export async function handleMessagingPolicyUpdate(messagingPolicy: MessagingPoli
 			throw new Error("Sync Messaging Type already exists in this communication Policy.");
 		}
 		if (data.parameterIds) {
-			const itemType = await srvcItemTypeReadFirstorThrow({ where: { id: communicationPolicy.itemTypeId }, select: { parameterIds: true } });
+			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
+			if(!itemType) throw new Error("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
 			const allIncluded = data.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {
 				throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
@@ -213,7 +228,22 @@ export async function handleMessagingPolicyUpdate(messagingPolicy: MessagingPoli
 	}
 }
 
-export async function generateBaseMessagingPolicies(communicationPolicy: CommunicationPolicy, transaction: any) {
+
+/**
+ * Generates and creates base messaging policies for a communication policy.
+ *
+ * @async
+ * @function
+ * @name generateBaseMessagingPolicies
+ * @param {CommunicationPolicy} communicationPolicy - The communication policy for which to generate base messaging policies.
+ * @param {MongoPrismaTransaction} transaction - The database transaction object.
+ * @returns {Promise<Object>} - A promise that resolves to an object containing the generated base messaging policies.
+ * 
+ * @throws {Error} If there is an error during the base messaging policy generation.
+ *
+ */
+
+export async function generateBaseMessagingPolicies(communicationPolicy: CommunicationPolicy, transaction: MongoPrismaTransaction) {
 	try {
 		let baseParams = await generateBaseParameters(communicationPolicy, transaction);
 		if (baseParams) {
@@ -373,7 +403,21 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 	}
 }
 
-export async function generateBaseParameters(communicationPolicy: CommunicationPolicy, transaction: any) {
+/**
+ * Generates and retrieves base parameters for a communication policy.
+ *
+ * @async
+ * @function
+ * @name generateBaseParameters
+ * @param {CommunicationPolicy} communicationPolicy - The communication policy for which to generate base parameters.
+ * @param {MongoPrismaTransaction} transaction - The database transaction object.
+ * @returns {Promise<?Object>} - A promise that resolves to an object containing the generated base parameters, or `null` if any base parameter is not found.
+ * 
+ * @throws {Error} If there is an error during the base parameter generation.
+ *
+ */
+
+export async function generateBaseParameters(communicationPolicy: CommunicationPolicy, transaction: MongoPrismaTransaction) {
 	let statusParam = await srvcParameterReadFirst(
 		{ where: { name: "status", type: "BOOLEAN", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
 		transaction

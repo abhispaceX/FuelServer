@@ -1,6 +1,6 @@
 import * as fs from "fs"; // Use promises interface
 
-import { writeTemplate, conditionTemplate, topicTemplate, otaTemplate, syncTemplate, getPinsTemplate, bootTemplate, lockTemplate, readTemplate } from "./ctr-iot-template";
+import { writeTemplate, conditionTemplate, topicTemplate, otaTemplate, syncTemplate, getPinsTemplate, bootTemplate, lockTemplate, readTemplate, componentReadFunction, deviceReadFunction, topicConditionTemplate } from "./ctr-iot-template";
 import { mongo, postgres } from "../../data/prisma";
 
 import Handlebars from "handlebars";
@@ -84,7 +84,8 @@ export const generateArduinoFirmware = async (req: Request) => {
 			});
 
 			let topicFunction = ``;
-			let topicArray: any = {};
+			let topicCondition = ``;
+			let topicObject: any = {};
 
 			for (let messagingPolicy of messagingPolicies) {
 				let condition = ``;
@@ -109,18 +110,21 @@ export const generateArduinoFirmware = async (req: Request) => {
 				let topicName: string = "";
 				if (messagingPolicy.topic.includes("{deviceId}")) {
 					topicName = splitTopic[3]===""?"device":splitTopic[3];
-					topicArray[topicName] = messagingPolicy.topic.replace("{deviceId}", device?.id || "");
+					topicObject[topicName] = messagingPolicy.topic.replace("{deviceId}", device?.id || "");
+					topicCondition += topicConditionTemplate(topicName);
 				} else if (messagingPolicy.topic.includes("{groupName}") && device?.id) {
 					let thingGroups = await listThingGroupsForThing(device?.id);
 					if (thingGroups.thingGroups) {
 						thingGroups.thingGroups.forEach((thingGroup) => {
 							topicName = splitTopic[3]===""?thingGroup.groupName||"":splitTopic[3];
-							topicArray[topicName] = messagingPolicy.topic.replace("{groupName}", thingGroup.groupName || "");
+							topicObject[topicName] = messagingPolicy.topic.replace("{groupName}", thingGroup.groupName || "");
+							topicCondition += topicConditionTemplate(topicName);
 						});
 					}
 				} else {
 					topicName = splitTopic[3]===""?"device":splitTopic[3];
-					topicArray[topicName] = messagingPolicy.topic;
+					topicObject[topicName] = messagingPolicy.topic;
+					topicCondition += topicConditionTemplate(topicName);
 				}
 				topicFunction += topicTemplate(topicName, condition)
 			}
@@ -134,40 +138,28 @@ export const generateArduinoFirmware = async (req: Request) => {
 
 			let writeFunctions = ``;
 			let readFunctions = ``;
-			let componentCheck = ``
 			let pinArray: string[] = [];
-			let pinObject: any = {};
-			let parameter: string[] = [];
+			let componentPinObject: any = {};
+			let devicePinObject: any = {};
+			let deviceState = ``;
+			let componentState = ``;
 			if (device?.Item?.ItemConfiguration.ItemConfigParameters) {
 				device?.Item?.ItemConfiguration.ItemConfigParameters.forEach((itemConfigParameter) => {
 					let paramRead = ``;
-					if(itemConfigParameter.type === "COMPONENT"){
+					if(itemConfigParameter.type === "COMPONENT" && itemConfigParameter.componentNumber){
 						let componentId = componentArray[itemConfigParameter.componentNumber || 0];
-						pinObject[componentId] = {};
-						let returnWriteFunction = writeTemplate(itemConfigParameter.Parameter);
-						writeFunctions += returnWriteFunction != undefined ? returnWriteFunction : ""
-						let returnReadFunction = readTemplate(itemConfigParameter.Parameter);
-						readFunctions += returnReadFunction != undefined ? returnReadFunction : "";
+						if(!componentPinObject[componentId]) componentPinObject[componentId] = {};
+						componentPinObject[componentId][itemConfigParameter.Parameter.name] = itemConfigParameter.pin;
+						componentState += componentReadFunction(itemConfigParameter.Parameter.name, itemConfigParameter.componentNumber);
 					}
-					else {}
-					// componentConfiguration.ComponentConfigParameters.forEach((componentConfigPrameter) => {
-					// 	if (!parameter.includes(componentConfigPrameter.Parameter.name)) {
-					// 		let returnWriteFunction = writeTemplate(componentConfigPrameter.Parameter);
-					// 		let returnReadFunction = writeTemplate(componentConfigPrameter.Parameter);
-					// 		paramRead += paramReadFunction(componentConfigPrameter.Parameter.name);
-					// 		writeFunctions += returnWriteFunction != undefined ? returnWriteFunction : "";
-					// 		readFunctions += returnReadFunction != undefined ? returnReadFunction : "";
-					// 		parameter.push(componentConfigPrameter.Parameter.name);
-					// 	}
-					// 	pinObject[componentId][componentConfigPrameter.Parameter.name] = componentConfigPrameter.pin;
-					// 	componentConfigPrameter.pin.forEach((pin) => {
-					// 		pinArray.push(pin);
-					// 	});
-					// });
-					componentCheck += `
-	if(componentId==components[index]) {
-		${paramRead}
-	}`
+					else {
+						devicePinObject[itemConfigParameter.Parameter.name] = itemConfigParameter.pin;
+						deviceState += deviceReadFunction(itemConfigParameter.Parameter.name);
+					}
+					let returnWriteFunction = writeTemplate(itemConfigParameter.Parameter);
+					writeFunctions += returnWriteFunction != undefined ? returnWriteFunction : ""
+					let returnReadFunction = readTemplate(itemConfigParameter.Parameter);
+					readFunctions += returnReadFunction != undefined ? returnReadFunction : "";
 				});
 			}
 
@@ -186,11 +178,11 @@ export const generateArduinoFirmware = async (req: Request) => {
 				THING_ID: device.id,
 				COMPONENT_COUNT: device.Item.ItemConfiguration.componentCount,
 				COMPONENT_ARRAY: componentArray,
-				TOPIC_COUNT: topicArray.length,
-				TOPIC_ARRAY: topicArray,
+				TOPICS_STRING: JSON.stringify(topicObject).replace(/"/g, '\\"'),
 				PIN_COUNT: pinArray.length,
 				PIN_ARRAY: pinArray,
-				PIN_STRING: JSON.stringify(pinObject).replace(/"/g, '\\"'),
+				DEVICE_PIN_STRING: JSON.stringify(devicePinObject).replace(/"/g, '\\"'),
+				COMPONENT_PIN_STRING: JSON.stringify(componentPinObject).replace(/"/g, '\\"'),
 				OPEN_CURLY_BRACE: "{",
 				CLOSE_CURLY_BRACE: "}",
 				REOF: 'R"EOF(',
@@ -208,8 +200,9 @@ export const generateArduinoFirmware = async (req: Request) => {
 				WRITE_FUNCTIONS: writeFunctions,
 				READ_FUNCTIONS: readFunctions,
 				PIN_FUNCTION: getPinsTemplate(),
-				COMPONENT_CHECK: componentCheck,
-				TOPICS: topicFunction,
+				DEVICE_STATE: deviceState,
+				COMPONENT_STATE: componentState,
+				TOPICS: topicCondition,
 			});
 
 			generateUtilsCode = utilsCompiledTemplate({});

@@ -7,7 +7,6 @@ import {
 } from "../../data/services";
 
 import { mongo } from "../../data/prisma";
-import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type handleParameterData = {
 	name: string;

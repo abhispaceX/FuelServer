@@ -80,7 +80,7 @@ router.get(
  *
  */
 
-router.post(
+router.patch(
 	"/update/:itemTypeId",
 	[sanitizeAndValidate(validateItemTypeUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -109,7 +109,7 @@ router.post(
  *
  */
 
-router.post(
+router.delete(
 	"/delete/:itemTypeId",
 	[sanitizeAndValidate(validateItemTypeDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -171,7 +171,7 @@ router.post(
  *
  */
 
-router.post(
+router.get(
 	"/readMany",
 	[sanitizeAndValidate(validateItemTypesReadMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -205,7 +205,7 @@ router.post(
  *
  */
 
-router.post(
+router.patch(
 	"/updateMany",
 	[sanitizeAndValidate(validateItemTypesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -240,7 +240,7 @@ router.post(
  *
  */
 
-router.post(
+router.delete(
 	"/deleteMany",
 	[sanitizeAndValidate(validateItemTypesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {

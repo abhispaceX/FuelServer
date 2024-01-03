@@ -307,9 +307,9 @@ export function deviceReadFunction(parameterName: string) {
         stateDoc["${parameterName}"] = ${parameterName}Read(pins);`;
 }
 
-export function topicTemplate(topicname: string, condition: any   ) {
+export function topicTemplate(topicName: string, condition: any) {
     return `
-void ${topicname}(JsonObject& state) {
+void ${topicName}(JsonObject& state) {
     StaticJsonDocument<256> doc;
     doc = state;
     StaticJsonDocument<1024> componentPinDoc;   // Document for storing pin configurations
@@ -317,6 +317,14 @@ void ${topicname}(JsonObject& state) {
     StaticJsonDocument<1024> devicePinDoc;   // Document for storing pin configurations
     deserializeJson(devicePinDoc, devicePinString); // Deserialize pin configuration JSON
     ${condition}
+}`;
+}
+
+export function topicConditionTemplate(topicName: string) {
+    return `
+if(topic == topicDoc[${topicName}]){
+    JsonObject docObject = doc.as<JsonObject>();
+    ${topicName}(docObject);
 }`;
 }
 

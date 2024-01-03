@@ -120,7 +120,7 @@ router.get(
  *
  */
 
-router.post(
+router.patch(
 	"/update/:communicationPolicyId",
 	[sanitizeAndValidate(validateCommunicationPolicyUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -162,7 +162,7 @@ router.post(
  *
  */
 
-router.post(
+router.delete(
 	"/delete/:communicationPolicyId",
 	[sanitizeAndValidate(validateCommunicationPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -267,7 +267,7 @@ router.get(
  *
  */
 
-router.post(
+router.patch(
 	"/update/:communicationPolicyId/:messagingPolicyId",
 	[sanitizeAndValidate(validateMessagingPolicyUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -301,7 +301,7 @@ router.post(
  *
  * @throws {Error} If there is an error while deleting the Messaging Policy.
  */
-router.post(
+router.delete(
 	"/delete/:communicationPolicyId/:messagingPolicyId",
 	[sanitizeAndValidate(validateMessagingPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -366,7 +366,7 @@ router.post(
  *
  */
 
-router.post(
+router.get(
 	"/readMany",
 	[sanitizeAndValidate(validateCommunicationPoliciesReadMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -400,7 +400,7 @@ router.post(
  *
  */
 
-router.post(
+router.patch(
 	"/updateMany",
 	[sanitizeAndValidate(validateCommunicationPoliciesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -435,7 +435,7 @@ router.post(
  *
  */
 
-router.post(
+router.delete(
 	"/deleteMany",
 	[sanitizeAndValidate(validateCommunicationPoliciesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -500,7 +500,7 @@ router.post(
  *
  */
 
-router.post(
+router.patch(
 	"/updateMany/:communicationPolicyId/messagingPolicy",
 	[sanitizeAndValidate(validateMessagingPoliciesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -534,7 +534,7 @@ router.post(
  *
  */
 
-router.post(
+router.delete(
 	"/deleteMany/:communicationPolicyId/messagingPolicy",
 	[sanitizeAndValidate(validateMessagingPoliciesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {

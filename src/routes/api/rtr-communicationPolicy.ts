@@ -54,17 +54,19 @@ const router = express.Router();
  */
 
 /**
- * This is a router which is used to perform a create one operation on communicationPolicy and execute the created communicationPolicy.
+ * This is a router which is used to perform a create one operation on Item and return it in response.
  *
  * @function
- * @name createCommunicationPolicyHandler
+ * @name createOneCommunicationPolicyAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
  * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- * @throws {Error} If there is an error while handling the communicationPolicy routing.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
  *
  */
+
 router.post("/create", [sanitizeAndValidate(validateCommunicationPolicyCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let { communicationPolicy, baseMessagingPolicies } = await handleCommunicationPolicyCreate(req.body);
@@ -74,6 +76,21 @@ router.post("/create", [sanitizeAndValidate(validateCommunicationPolicyCreate())
 		res.status(400).json({ error: err, data: null });
 	}
 });
+
+
+/**
+ * This is a router function for handling the retrieval of a single CommunicationPolicy based on the provided communicationPolicyId.
+ *
+ * @function
+ * @name readOneCommunicationPolicyAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.get(
 	"/read/:communicationPolicyId",
@@ -88,13 +105,34 @@ router.get(
 	}
 );
 
+
+/**
+ * This is a router function for handling the update of a single CommunicationPolicy based on the provided communicationPolicyId.
+ *
+ * @function
+ * @name updateOneCommunicationPolicyAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
 router.post(
 	"/update/:communicationPolicyId",
 	[sanitizeAndValidate(validateCommunicationPolicyUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let communicationPolicy = await handleCommunicationPolicyUpdate(req.communicationPolicy, req.body);
-			res.status(200).json({ data: communicationPolicy, message: "Communication Policy Updated Successfully" });
+			let communicationPolicy;
+			if(req.communicationPolicy){
+				communicationPolicy = await handleCommunicationPolicyUpdate(req.communicationPolicy, req.body);
+				res.status(200).json({ data: communicationPolicy, message: "Communication Policy Updated Successfully" });
+			}
+			else {
+				throw new Error("Could not find the specified CommunicationPolicy. Check your url parameters.");
+			}
 		} catch (err: any) {
 			serverLogger.error(err);
 			if (err.name === "Invalid Parameter Match") {
@@ -110,6 +148,19 @@ router.post(
  * Protected Delete Routes
  */
 
+/**
+ * This is a router function for handling the deletion of a single CommunicationPolicy based on the provided communicationPolicyId.
+ *
+ * @function
+ * @name deleteOneCommunicationPolicyAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.post(
 	"/delete/:communicationPolicyId",
@@ -132,6 +183,20 @@ router.post(
  * Messaging Policy Routers
  */
 
+/**
+ * This is a router to create a Messaging Policy associated with a Communication Policy and return the result in the response.
+ *
+ * @function
+ * @name createMessagingPolicyAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while creating the Messaging Policy.
+ *
+ */
+
 router.post(
 	"/create/:communicationPolicyId/messagingPolicy",
 	[sanitizeAndValidate(validateMessagingPolicyCreate())],
@@ -149,6 +214,21 @@ router.post(
 	}
 );
 
+
+/**
+ * This is a router to retrieve a Messaging Policy associated with a Communication Policy and return the result in the response.
+ *
+ * @function
+ * @name readMessagingPolicyAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while retrieving the Messaging Policy.
+ *
+ */
+
 router.get(
 	"/read/:communicationPolicyId/:messagingPolicyId",
 	[sanitizeAndValidate(validateMessagingPolicyRead())],
@@ -165,6 +245,21 @@ router.get(
 		}
 	}
 );
+
+
+/**
+ * This is a router to update a Messaging Policy associated with a Communication Policy and return the updated result in the response.
+ *
+ * @function
+ * @name updateMessagingPolicyAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while updating the Messaging Policy.
+ *
+ */
 
 router.post(
 	"/update/:communicationPolicyId/:messagingPolicyId",
@@ -185,6 +280,18 @@ router.post(
 );
 
 
+/**
+ * This is a router to delete a Messaging Policy associated with a Communication Policy and return the updated Communication Policy in the response.
+ *
+ * @function
+ * @name deleteMessagingPolicyAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while deleting the Messaging Policy.
+ */
 router.post(
 	"/delete/:communicationPolicyId/:messagingPolicyId",
 	[sanitizeAndValidate(validateMessagingPolicyDelete())],
@@ -203,6 +310,19 @@ router.post(
  * Protected Many Operation Routes
  */
 
+/**
+ * This is a router function for handling the creation of multiple CommunicationPolicys.
+ *
+ * @function
+ * @name createManyCommunicationPolicysAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.post(
 	"/createMany",
@@ -222,6 +342,21 @@ router.post(
 	}
 );
 
+
+/**
+ * This is a router function for handling the retrieval of multiple CommunicationPolicys.
+ *
+ * @function
+ * @name readManyCommunicationPolicysAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
 router.post(
 	"/readMany",
 	[sanitizeAndValidate(validateCommunicationPoliciesReadMany())],
@@ -240,6 +375,21 @@ router.post(
 		}
 	}
 );
+
+
+/**
+ * This is a router function for handling the update of multiple CommunicationPolicys.
+ *
+ * @function
+ * @name updateManyCommunicationPolicysAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.post(
 	"/updateMany",
@@ -261,6 +411,21 @@ router.post(
 	}
 );
 
+
+/**
+ * This is a router function for handling the deletion of multiple CommunicationPolicys.
+ *
+ * @function
+ * @name deleteManyCommunicationPolicysAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
 router.post(
 	"/deleteMany",
 	[sanitizeAndValidate(validateCommunicationPoliciesDeleteMany())],
@@ -274,6 +439,21 @@ router.post(
 		}
 	}
 );
+
+
+/**
+ * This is a router to create multiple Messaging Policies associated with a Communication Policy and return information about the created policies in the response.
+ *
+ * @function
+ * @name createManyMessagingPoliciesAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while creating the Messaging Policies.
+ *
+ */
 
 router.post(
 	"/createMany/:communicationPolicyId/messagingPolicy",
@@ -296,6 +476,21 @@ router.post(
 	}
 );
 
+
+/**
+ * This is a router to update multiple Messaging Policies associated with a Communication Policy and return information about the updated policies in the response.
+ *
+ * @function
+ * @name updateManyMessagingPoliciesAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while updating the Messaging Policies.
+ *
+ */
+
 router.post(
 	"/updateMany/:communicationPolicyId/messagingPolicy",
 	[sanitizeAndValidate(validateMessagingPoliciesUpdateMany())],
@@ -314,6 +509,21 @@ router.post(
 		}
 	}
 );
+
+
+/**
+ * This is a router to delete multiple Messaging Policies associated with a Communication Policy and return information about the deleted policies in the response.
+ *
+ * @function
+ * @name deleteManyMessagingPoliciesAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while deleting the Messaging Policies.
+ *
+ */
 
 router.post(
 	"/deleteMany/:communicationPolicyId/messagingPolicy",
@@ -336,6 +546,20 @@ router.post(
  * Communication & Messaging Policy Id Param Handlers
  */
 
+/**
+ * This is a middleware to retrieve a CommunicationPolicy by ID and attach it to the request object.
+ *
+ * @function
+ * @name communicationPolicyIdMiddleware
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If the specified CommunicationPolicy is not found.
+ *
+ */
+
 router.param("communicationPolicyId", async (req, res, next) => {
 	try {
 		let communicationPolicy = await srvcCommunicationPolicyReadById(req.params.communicationPolicyId);
@@ -349,6 +573,21 @@ router.param("communicationPolicyId", async (req, res, next) => {
 		res.status(400).json({ err: err, message: "Could not find the specified CommunicationPolicy. Check your url parameters." });
 	}
 });
+
+
+/**
+ * This is a middleware to handle the retrieval of a Messaging Policy based on the provided messagingPolicyId parameter and attach it to the request object.
+ *
+ * @function
+ * @name handleMessagingPolicyParam
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while retrieving the Messaging Policy.
+ *
+ */
 
 router.param("messagingPolicyId", async (req, res, next) => {
 	try {

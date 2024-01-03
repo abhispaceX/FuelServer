@@ -1,4 +1,4 @@
-import { $Enums, CommunicationPolicy, ItemType, Parameter, Prisma } from "../../data/prisma/generated/mongoClient";
+import { $Enums, CommunicationPolicy, ItemType, MessagingPolicy, Parameter, Prisma } from "../../data/prisma/generated/mongoClient";
 import {
 	srvcCommunicationPolicyCreate,
 	srvcCommunicationPolicyUpdate,
@@ -16,7 +16,45 @@ import {
 import { createIoTRuleWithHttpAction } from "../mqtt/ctr-iot-rule";
 import { mongo } from "../../data/prisma";
 
-export async function handleCommunicationPolicyCreate(data: {name: string, protocol: $Enums.ProtocolType, itemTypeId: string}) {
+
+type handleCommunicationPolicyData = {
+	name: string;
+	protocol: $Enums.ProtocolType;
+	itemTypeId: string;
+	isFirmareControl: boolean;
+};
+
+type handleMessagingPolicyData = {
+	topic: string;
+	parameterIds: string[];
+	communicationPolicyId: string;
+	payloadFormats?: string;
+	confPayloadFormats?: string;
+	QOS?: number;
+	retain?: boolean;
+	messageExpiry?: number;
+	correlationData?: string;
+	frequency?: number;
+	isLoggedMessage?: boolean;
+	messageType?: $Enums.MessageType;
+	commandType?: $Enums.CommandType;
+	policyType?: $Enums.PolicyType;
+};
+
+/**
+ * Handles the creation of a communication policy with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleCommunicationPolicyCreate
+ * @param {handleCommunicationPolicyData} data - The data needed to create the communication policy.
+ * @returns {Promise<Object>} - A promise that resolves to an object containing the created communication policy and base messaging policies.
+ * 
+ * @throws {Error} If there is an error during the communication policy creation.
+ *
+ */
+
+export async function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData) {
 	try {
 		const { communicationPolicy, baseMessagingPolicies } = await mongo.$transaction(async (transaction) => {
 			const _itemType = await srvcItemTypeReadById(data.itemTypeId);
@@ -27,7 +65,10 @@ export async function handleCommunicationPolicyCreate(data: {name: string, proto
 				{ data: {...data, version: 1.0} },
 				transaction
 			);
-			const baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
+			let baseMessagingPolicies;
+			if(communicationPolicy.isFirmwareControl){
+				baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
+			}
 			return {
 				communicationPolicy,
 				baseMessagingPolicies,
@@ -39,17 +80,34 @@ export async function handleCommunicationPolicyCreate(data: {name: string, proto
 	}
 }
 
-export async function handleCommunicationPolicyUpdate(communicationPolicy: any, data: any) {
-	if (data.itemType) {
+
+/**
+ * Handles the update of a communication policy with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleCommunicationPolicyUpdate
+ * @param {CommunicationPolicy&{Messages?: MessagingPolicy[]}} communicationPolicy - The existing communication policy object.
+ * @param {handleCommunicationPolicyData} data - The data to update the communication policy.
+ * @returns {Promise<Object>} - A promise that resolves to the updated communication policy.
+ * 
+ * @throws {Error} If there is an error during the communication policy update.
+ *
+ */
+
+export async function handleCommunicationPolicyUpdate(communicationPolicy: CommunicationPolicy&{Messages?: MessagingPolicy[]}, data: handleCommunicationPolicyData) {
+	if (data.itemTypeId) {
 		const itemType: ItemType = await srvcItemTypeReadById(data.itemTypeId);
 		if (!itemType) {
 			throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 		}
 		//Retrieve parameters from messaging policies and validate if itemType supports these parameters. 
 		let communicationPolicyParameterIds: string[] = [];
-		communicationPolicy?.MessagingPolicies.forEach((e: any) => {
-			if(e.parameterIds) communicationPolicyParameterIds = [...communicationPolicyParameterIds, ...e.parameterIds];
-		})
+		if(communicationPolicy?.Messages){
+			communicationPolicy?.Messages.forEach((e: any) => {
+				if(e.parameterIds) communicationPolicyParameterIds = [...communicationPolicyParameterIds, ...e.parameterIds];
+			})
+		}
 		communicationPolicyParameterIds = [...new Set(communicationPolicyParameterIds)]
 		const validateParameterSet = async (itemTypeParams: string[], commPolParams: string[]) => {
 		  let invalidParameters: Parameter[] = []
@@ -74,13 +132,28 @@ export async function handleCommunicationPolicyUpdate(communicationPolicy: any, 
 	return updatedCommunicationPolicy;
 }
 
-export async function handleMessagingPolicyCreate(communicationPolicy: any, data: any) {
+
+/**
+ * Handles the creation of a messaging policy for a communication policy with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleMessagingPolicyCreate
+ * @param {CommunicationPolicy&{Messages?: MessagingPolicy[]}} communicationPolicy - The existing communication policy object.
+ * @param {handleMessagingPolicyData} data - The data for creating the messaging policy.
+ * @returns {Promise<Object>} - A promise that resolves to the created messaging policy.
+ *
+ * @throws {Error} If there is an error during the messaging policy creation.
+ * 
+ */
+
+export async function handleMessagingPolicyCreate(communicationPolicy: any, data: handleMessagingPolicyData) {
 	try {
 		if (!data.topic.startsWith(`${communicationPolicy?.protocol}/device/@{deviceId}/`)) {
 			data.topic = `${communicationPolicy?.protocol}/device/@{deviceId}/` + data.topic;
 		}
 		if (
-			communicationPolicy.Messages.filter((e: any) => {
+			communicationPolicy.Messages && communicationPolicy.Messages.filter((e: any) => {
 				e.topic === data.topic;
 			}).length > 0
 		)
@@ -89,6 +162,7 @@ export async function handleMessagingPolicyCreate(communicationPolicy: any, data
 			throw new Error("Sync Messaging Type already exists in this communication Policy.");
 		}
 		if (data.parameterIds) {
+			//! MANI: why we didn't used read by Id.
 			const itemType = await srvcItemTypeReadFirstorThrow({ where: { id: communicationPolicy.itemTypeId }, select: { parameterIds: true } });
 			const allIncluded = data.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {

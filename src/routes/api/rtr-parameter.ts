@@ -46,6 +46,21 @@ router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (
 	}
 });
 
+
+/**
+ * This is a router function for handling the retrieval of a single Parameter based on the provided parameterId.
+ *
+ * @function
+ * @name readOneParameterAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
 router.get(
 	"/read/:parameterId",
 	[sanitizeAndValidate(validateParameterRead())],
@@ -59,7 +74,22 @@ router.get(
 	}
 );
 
-router.post("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdate())], async (req: Request, res: Response, next: NextFunction) => {
+
+/**
+ * This is a router function for handling the update of a single Parameter based on the provided parameterId.
+ *
+ * @function
+ * @name updateOneParameterAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
+router.patch("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameter = await handleParameterUpdate(req.parameter, {
 			name: req.body.name,
@@ -76,7 +106,22 @@ router.post("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdate
 	}
 });
 
-router.post("/delete/:parameterId", [sanitizeAndValidate(validateParameterDelete())], async (req: Request, res: Response, next: NextFunction) => {
+
+/**
+ * This is a router function for handling the deletion of a single Parameter based on the provided parameterId.
+ *
+ * @function
+ * @name deleteOneParameterAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
+router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let _parameter = await mongo.parameter.findFirstOrThrow({where: {id: req.parameter.id}, select: {ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true}});
 		if(_parameter.ItemConfigParameters.length > 0 || _parameter.ItemTypes.length > 0 || _parameter.MessagingPolicies.length > 0) {
@@ -89,6 +134,21 @@ router.post("/delete/:parameterId", [sanitizeAndValidate(validateParameterDelete
 		res.status(400).json({ error: err, data: null });
 	}
 });
+
+
+/**
+ * This is a router function for handling the creation of multiple Parameters.
+ *
+ * @function
+ * @name createManyParametersAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -104,7 +164,22 @@ router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())]
 	}
 });
 
-router.post(
+
+/**
+ * This is a router function for handling the retrieval of multiple Parameters.
+ *
+ * @function
+ * @name readManyParametersAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
+router.get(
 	"/readMany",
 	[sanitizeAndValidate(validateParametersReadMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -124,7 +199,22 @@ router.post(
 	}
 );
 
-router.post("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
+
+/**
+ * This is a router function for handling the update of multiple Parameters.
+ *
+ * @function
+ * @name updateManyParametersAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
+router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameters = await Promise.all(
 			req.body.data.map(async (e: any) => {
@@ -138,6 +228,21 @@ router.post("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())]
 		res.status(400).json({ error: err, data: null });
 	}
 });
+
+
+/**
+ * This is a router function for handling the deletion of multiple Parameters.
+ *
+ * @function
+ * @name deleteManyParametersAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.delete("/deleteMany", [sanitizeAndValidate(validateParametersDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -157,6 +262,21 @@ router.delete("/deleteMany", [sanitizeAndValidate(validateParametersDeleteMany()
 		res.status(400).json({ error: err, data: null });
 	}
 });
+
+
+/**
+ * This is a middleware to retrieve a Parameter by ID and attach it to the request object.
+ *
+ * @function
+ * @name parameterIdMiddleware
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If the specified Parameter is not found.
+ *
+ */
 
 router.param("parameterId", async (req, res, next) => {
 	try {

@@ -9,6 +9,7 @@ export const validateCommunicationPolicyCreate = () => {
 		body("name").isString().notEmpty().withMessage("CommunicationPolicy array must not be empty").trim(),
 		body("protocol").isString().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("itemTypeId").isString().notEmpty().withMessage("Invalid ItemType Id").trim(),
+		body("isFirmwareControl").optional().isBoolean().notEmpty().withMessage("Invalid isFirmwareControl Value").trim(),
 	];
 };
 
@@ -18,6 +19,7 @@ export const validateCommunicationPoliciesCreateMany = () => {
 		body("data.*.name").isString().notEmpty().withMessage("CommunicationPolicy Name must not be Empty").trim(),
 		body("data.*.protocol").isString().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("data.*.itemTypeId").isString().notEmpty().withMessage("Invalid ItemType Id").trim(),
+		body("data.*.isFirmwareControl").optional().isBoolean().notEmpty().withMessage("Invalid isFirmwareControl Value").trim(),
 	];
 };
 

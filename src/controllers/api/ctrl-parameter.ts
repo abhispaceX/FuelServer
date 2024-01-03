@@ -13,10 +13,24 @@ type handleParameterData = {
 	name: string;
 	type: $Enums.VariableType;
 	vendorId: string;
-	value: any;
-	pinCount: number;
-	pinType: $Enums.PinType;
+	value?: any;
+	pinCount?: number;
+	pinType?: $Enums.PinType;
 };
+
+
+/**
+ * Function to handle the creation of a parameter based on the provided data.
+ *
+ * @async
+ * @function
+ * @name handleParameterCreate
+ * @param {handleParameterData} data - Data containing information for parameter creation.
+ * @returns {Promise<Object>} - A promise that resolves to an object containing the created parameter and its associated vendor.
+ * 
+ * @throws {Error} If an error occurs during the parameter creation process.
+ *
+ */
 
 export async function handleParameterCreate(data: handleParameterData) {
 	try {
@@ -34,6 +48,21 @@ export async function handleParameterCreate(data: handleParameterData) {
 		throw err;
 	}
 }
+
+
+/**
+ * Function to handle the update of a parameter based on the provided data.
+ *
+ * @async
+ * @function
+ * @name handleParameterUpdate
+ * @param {Parameter} parameter - The parameter to be updated.
+ * @param {handleParameterData} data - Data containing information for parameter update.
+ * @returns {Promise<Parameter>} - A promise that resolves to the updated parameter.
+ * 
+ * @throws {Error} If an error occurs during the parameter update process.
+ *
+ */
 
 export async function handleParameterUpdate(parameter: Parameter, data: handleParameterData) {
 	try {
@@ -57,7 +86,19 @@ export async function handleParameterUpdate(parameter: Parameter, data: handlePa
 	}
 }
 
-export function validateParameterTypes(data: any) {
+/**
+ * Validates and modifies the provided data for parameter types.
+ *
+ * @function
+ * @name validateParameterTypes
+ * @param {handleParameterData} data - The data to be validated and modified.
+ * @returns {Record<string, any>} - The modified data with validated parameter types.
+ * 
+ * @throws {Error} If an error occurs during the validation process.
+ *
+ */
+
+export function validateParameterTypes(data: handleParameterData) {
 	try {
 		let modData = data;
 		let modValue: Record<string, any> = {};
@@ -103,7 +144,6 @@ export function validateParameterTypes(data: any) {
 		}
 		modValue[data.type] = data.value;
 		modData.value = modValue;
-		modData.id = undefined;
 		return modData;
 	} catch (err) {
 		throw err;

@@ -15,7 +15,31 @@ import {
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-export async function handleItemTypeCreate(data: {name: string, organizationId: string, vendorId: string, description: string, parameterIds: string[]}) {
+import { MongoPrismaTransaction } from "../../data/services/index";
+
+type handleItemData = {
+	name: string;
+	organizationId: string;
+	vendorId: string;
+	description?: string;
+	parameterIds?: string[];
+};
+
+
+/**
+ * Handles the creation of an item type with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleItemTypeCreate
+ * @param {handleItemData} data - The data required to create the item type.
+ * @returns {Promise<Object>} - A promise that resolves to information about the created item type and thing type.
+ * 
+ * @throws {Error} If an error occurs during the item type creation process.
+ *
+ */
+
+export async function handleItemTypeCreate(data: handleItemData) {
 	try {
 		const { vendor, organization, itemType } = await mongo.$transaction(async (transaction) => {
 			const vendor = await srvcVendorReadById(data.vendorId);
@@ -57,7 +81,21 @@ export async function handleItemTypeCreate(data: {name: string, organizationId: 
 	}
 }
 
-export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPolicies?: CommunicationPolicy[]}, data: any) {
+/**
+ * Handles the update of an item type with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleItemTypeUpdate
+ * @param {ItemType&{CommunicationPolicies?: CommunicationPolicy[]}} itemType - The existing item type to be updated.
+ * @param {handleItemData} data - The data to be updated in the item type.
+ * @returns {Promise<Object>} - A promise that resolves to the updated item type.
+ * 
+ * @throws {Error} If there is an error during the item type update process.
+ * 
+ */
+
+export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPolicies?: CommunicationPolicy[]}, data: handleItemData&{Parameters: {connect: {id: string}[], disconnect: {id: string}[]}}) {
 	if (data.organizationId) throw new Error("Cannot change the Organization Id once created.");
 	if (data.vendorId) throw new Error("Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.");
 	if (data.parameterIds && data.parameterIds.length > 0) {
@@ -79,6 +117,7 @@ export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPoli
 				if(e.parameterIds) messagingPoliciesParameterIds = [...messagingPoliciesParameterIds, ...e.parameterIds];
 			})
 			messagingPoliciesParameterIds = [...new Set(messagingPoliciesParameterIds)]
+
 			const validateParameterSet = async (itemTypeParams: string[], msgPolParams: string[]) => {
 				let invalidParameters: Parameter[] = []
 				for (let i = 0; i < msgPolParams.length; i++) {
@@ -95,6 +134,22 @@ export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPoli
 				throw new Error(`Item Type Parameters does not support some of the parameters included in the Messaging Policies: ${invalidParamNames}`);
 			}
 		}
+
+		let connectParameter: any = []
+		data.parameterIds.forEach((e: string) => {
+			if(!itemType.parameterIds.includes(e)) {
+				connectParameter.push({id: e})
+			}
+		});
+
+		let disconnectParameter: any = []
+		itemType.parameterIds.forEach((e: string) => {
+			if(data.parameterIds && !data.parameterIds.includes(e)) {
+				disconnectParameter.push({id: e})
+			}
+		});
+		delete data.parameterIds;
+		data.Parameters = {connect: connectParameter, disconnect: disconnectParameter};
 	}
 	const updatedItemType = await srvcItemTypeUpdate({
 		where: { id: itemType.id },
@@ -132,7 +187,21 @@ export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPoli
  	return {updatedItemType};
 }
 
-export async function addBaseParameters(parameterIds: any, transaction: any) {
+
+/**
+ * Adds base parameters to the provided array of parameter IDs within a transaction.
+ *
+ * @async
+ * @function
+ * @name addBaseParameters
+ * @param {string[] | undefined} parameterIds - The array of parameter IDs to which base parameters will be added.
+ * @param {MongoPrismaTransaction} transaction - The transaction object for database operations.
+ * @returns {Promise<Array>} - A promise that resolves to the updated array of parameter IDs.
+ *
+ * @throws {Error} If there is an error during the addition of base parameters.
+ */
+
+export async function addBaseParameters(parameterIds: string[] | undefined, transaction: MongoPrismaTransaction) {
     if (!parameterIds) parameterIds = []; 
 	let statusParam = await srvcParameterReadFirst(
 		{ where: { name: "status", type: "BOOLEAN", vendorId: "WAVEFUEL" } },

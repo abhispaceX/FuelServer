@@ -18,7 +18,7 @@ const router = express.Router();
  * This is a router which is used to perform a create one operation on Item and return it in response.
  *
  * @function
- * @name createOneItemAPIHandler
+ * @name createOneItemTypeAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
  * @param {Response} res - Express Response object for sending the server response.
@@ -37,6 +37,21 @@ router.post("/create", [sanitizeAndValidate(validateItemTypeCreate())], async (r
 	}
 });
 
+
+/**
+ * This is a router function for handling the retrieval of a single ItemType based on the provided itemTypeId.
+ *
+ * @function
+ * @name readOneItemTypeAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
 router.get(
 	"/read/:itemTypeId",
 	[sanitizeAndValidate(validateItemTypeRead())],
@@ -49,6 +64,21 @@ router.get(
 		}
 	}
 );
+
+
+/**
+ * This is a router function for handling the update of a single ItemType based on the provided itemTypeId.
+ *
+ * @function
+ * @name updateOneItemTypeAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.post(
 	"/update/:itemTypeId",
@@ -65,9 +95,19 @@ router.post(
 );
 
 
-/*
-* Protected Delete Route
-*/
+/**
+ * This is a router function for handling the deletion of a single ItemType based on the provided itemTypeId.
+ *
+ * @function
+ * @name deleteOneItemTypeAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.post(
 	"/delete/:itemTypeId",
@@ -82,6 +122,21 @@ router.post(
 		}
 	}
 );
+
+
+/**
+ * This is a router function for handling the creation of multiple ItemTypes.
+ *
+ * @function
+ * @name createManyItemTypesAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.post(
 	"/createMany",
@@ -101,6 +156,21 @@ router.post(
 	}
 );
 
+
+/**
+ * This is a router function for handling the retrieval of multiple ItemTypes.
+ *
+ * @function
+ * @name readManyItemTypesAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
 router.post(
 	"/readMany",
 	[sanitizeAndValidate(validateItemTypesReadMany())],
@@ -119,6 +189,21 @@ router.post(
 		}
 	}
 );
+
+
+/**
+ * This is a router function for handling the update of multiple ItemTypes.
+ *
+ * @function
+ * @name updateManyItemTypesAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.post(
 	"/updateMany",
@@ -140,6 +225,21 @@ router.post(
 	}
 );
 
+
+/**
+ * This is a router function for handling the deletion of multiple ItemTypes.
+ *
+ * @function
+ * @name deleteManyItemTypesAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
 router.post(
 	"/deleteMany",
 	[sanitizeAndValidate(validateItemTypesDeleteMany())],
@@ -153,6 +253,21 @@ router.post(
 		}
 	}
 );
+
+
+/**
+ * This is a middleware to retrieve a ItemType by ID and attach it to the request object.
+ *
+ * @function
+ * @name itemTypeIdMiddleware
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If the specified ItemType is not found.
+ *
+ */
 
 router.param("itemTypeId", async (req, res, next) => {
 	try {

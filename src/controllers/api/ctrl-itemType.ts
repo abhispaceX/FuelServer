@@ -63,7 +63,7 @@ export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPoli
 	if (data.parameterIds && data.parameterIds.length > 0) {
 		const parameters = await srvcParameterReadManyById(data.parameterIds);
 		if (parameters.includes(null) || parameters.includes(undefined)) throw new Error("One or More of the Parameters does not exist.");
-		const isCorrectVendor = parameters.every((val: any) => val.vendorId === itemType.vendorId);
+		const isCorrectVendor = parameters.every((val: any) => (val.vendorId === itemType.vendorId || val.vendorId === 'WAVEFUEL'));
 		if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
 
 		if(itemType.CommunicationPolicies?.length || 0 > 0){

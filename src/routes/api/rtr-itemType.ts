@@ -69,7 +69,6 @@ router.post(
 * Protected Delete Route
 */
 
-//! MANI: why we used delete instead of post for parameter and viceversa for itemType
 router.post(
 	"/delete/:itemTypeId",
 	[sanitizeAndValidate(validateItemTypeDelete())],

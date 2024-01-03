@@ -27,7 +27,7 @@ const router = express.Router();
  * This is a router which is used to perform a create one operation on Item and return it in response.
  *
  * @function
- * @name createOneItemAPIHandler
+ * @name createOneParameterAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
  * @param {Response} res - Express Response object for sending the server response.
@@ -114,6 +114,7 @@ router.post(
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
 				take: req.body.take,
+				select: req.body.select,
 			});
 			res.status(200).json({ data: parameters, message: "Parameters Read Successfully" });
 		} catch (err) {

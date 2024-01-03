@@ -40,12 +40,14 @@ export async function handleParameterUpdate(parameter: Parameter, data: handlePa
 		if (data.vendorId) {
 			throw new Error("VendorId Cannot be changed once Parameter is created, delete the Parameter if required.");
 		}
-		if (data.name !== parameter.name) {
-			const isValidParamName = await srvcParameterReadFirst({ where: { name: data.name, vendorId: data.vendorId } });
+		if (data.name && data.name !== parameter.name) {
+			const isValidParamName = await srvcParameterReadFirst({ where: { name: data.name, vendorId: parameter.vendorId } });
 			if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
 		}
 		let modData;
-		if ((data.value && data.value !== parameter.value) || (data.type && data.type !== parameter.type)) {
+		if(!data.value) data.value = parameter.value
+		if(!data.type) data.type = parameter.type
+		if ((data.value !== parameter.value) || (data.type !== parameter.type)) {
 			modData = validateParameterTypes(data);
 		}
 		const updatedParameter = await srvcParameterUpdate({where: {id: parameter.id}, data: { ...modData } });
@@ -62,11 +64,11 @@ export function validateParameterTypes(data: any) {
 		if (!data.value && data.type !== "INTEGER_RANGE" && data.type !== "FLOAT_RANGE" && data.type !== "ENUM") modValue[data.type] = "*";
 		if (
 			data.value &&
-			!((data.type === "BOOLEAN" && typeof data.value === "boolean") ||
-			(data.type === "STRING" && typeof data.value === "string") ||
-			(data.type === "INTEGER" && typeof data.value === "number") ||
-			(data.type === "FLOAT" && typeof data.value === "number") ||
-			(data.type === "JSON" && typeof data.value === "object"))
+			((data.type === "BOOLEAN" && typeof data.value !== "boolean") ||
+			(data.type === "STRING" && typeof data.value !== "string") ||
+			(data.type === "INTEGER" && typeof data.value !== "number") ||
+			(data.type === "FLOAT" && typeof data.value !== "number") ||
+			(data.type === "JSON" && typeof data.value !== "object"))
 		) {
 			throw new Error("Invalid Value Field. Parameter Type and Value type do not match.");
 		}
@@ -100,7 +102,8 @@ export function validateParameterTypes(data: any) {
 			);
 		}
 		modValue[data.type] = data.value;
-		modData.value = modValue
+		modData.value = modValue;
+		modData.id = undefined;
 		return modData;
 	} catch (err) {
 		throw err;

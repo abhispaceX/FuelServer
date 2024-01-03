@@ -9,7 +9,7 @@ export const validateCommunicationPolicyCreate = () => {
 		body("name").isString().notEmpty().withMessage("CommunicationPolicy array must not be empty").trim(),
 		body("protocol").isString().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("itemTypeId").isString().notEmpty().withMessage("Invalid ItemType Id").trim(),
-		body("isFirmwareControl").optional().isBoolean().notEmpty().withMessage("Invalid isFirmwareControl Value").trim(),
+		body("isFirmwareControlled").optional().isBoolean().notEmpty().withMessage("Invalid isFirmwareControl Value").trim(),
 	];
 };
 
@@ -19,7 +19,7 @@ export const validateCommunicationPoliciesCreateMany = () => {
 		body("data.*.name").isString().notEmpty().withMessage("CommunicationPolicy Name must not be Empty").trim(),
 		body("data.*.protocol").isString().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("data.*.itemTypeId").isString().notEmpty().withMessage("Invalid ItemType Id").trim(),
-		body("data.*.isFirmwareControl").optional().isBoolean().notEmpty().withMessage("Invalid isFirmwareControl Value").trim(),
+		body("data.*.isFirmwareControlled").optional().isBoolean().notEmpty().withMessage("Invalid isFirmwareControl Value").trim(),
 	];
 };
 
@@ -165,8 +165,8 @@ export const validateMessagingPolicyCreate = () => {
 		body("messageType").isString().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("policyType").isString().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
 		body("parameterIds").isArray(),
-		body("payloadFormats").isString().trim(),
-		body("confPayloadFormats").isString().trim(),
+		body("payloadFormat").isString().trim(),
+		body("confPayloadFormat").isString().trim(),
 		body("commandType").optional().isString().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("retain").optional().isBoolean(),
 		body("messageExpiry").optional().isInt(),
@@ -190,8 +190,8 @@ export const validateMessagingPolicyCreateMany = () => {
 		body("data.*.messageType").isString().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("data.*.policyType").isString().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
 		body("data.*.parameterIds").isArray(),
-		body("data.*.payloadFormats").isString().trim(),
-		body("data.*.confPayloadFormats").isString().trim(),
+		body("data.*.payloadFormat").isString().trim(),
+		body("data.*.confPayloadFormat").isString().trim(),
 		body("data.*.commandType").optional().isString().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("data.*.retain").optional().isBoolean(),
 		body("data.*.messageExpiry").optional().isInt(),
@@ -238,8 +238,8 @@ export const validateMessagingPolicyUpdate = () => {
 		body("messageType").optional().isString().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("policyType").optional().isString().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
 		body("parameterIds").optional().isArray().not().isEmpty(),
-		body("payloadFormats").optional().isString().trim(),
-		body("confPayloadFormats").optional().isString().trim(),
+		body("payloadFormat").optional().isString().trim(),
+		body("confPayloadFormat").optional().isString().trim(),
 		body("commandType").optional().isString().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("retain").optional().isBoolean(),
 		body("messageExpiry").optional().isInt(),
@@ -282,8 +282,8 @@ export const validateMessagingPoliciesUpdateMany = () => {
 		body("data.*.messageType").optional().isString().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("data.*.policyType").optional().isString().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
 		body("data.*.parameterIds").optional().isArray().not().isEmpty(),
-		body("data.*.payloadFormats").optional().isString().trim(),
-		body("data.*.confPayloadFormats").optional().isString().trim(),
+		body("data.*.payloadFormat").optional().isString().trim(),
+		body("data.*.confPayloadFormat").optional().isString().trim(),
 		body("data.*.commandType").optional().isString().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("data.*.retain").optional().isBoolean(),
 		body("data.*.messageExpiry").optional().isInt(),

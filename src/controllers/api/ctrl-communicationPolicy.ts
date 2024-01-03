@@ -21,15 +21,15 @@ type handleCommunicationPolicyData = {
 	name: string;
 	protocol: $Enums.ProtocolType;
 	itemTypeId: string;
-	isFirmareControl: boolean;
+	isFirmareControlled: boolean;
 };
 
 type handleMessagingPolicyData = {
 	topic: string;
 	parameterIds: string[];
 	communicationPolicyId: string;
-	payloadFormats?: string;
-	confPayloadFormats?: string;
+	payloadFormat?: string;
+	confPayloadFormat?: string;
 	QOS?: number;
 	retain?: boolean;
 	messageExpiry?: number;
@@ -66,7 +66,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				transaction
 			);
 			let baseMessagingPolicies;
-			if(communicationPolicy.isFirmwareControl){
+			if(communicationPolicy.isFirmwareControlled){
 				baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
 			}
 			return {
@@ -147,7 +147,7 @@ export async function handleCommunicationPolicyUpdate(communicationPolicy: Commu
  * 
  */
 
-export async function handleMessagingPolicyCreate(communicationPolicy: any, data: handleMessagingPolicyData) {
+export async function handleMessagingPolicyCreate(communicationPolicy: CommunicationPolicy&{Messages?: MessagingPolicy[]}, data: handleMessagingPolicyData) {
 	try {
 		if (!data.topic.startsWith(`${communicationPolicy?.protocol}/device/@{deviceId}/`)) {
 			data.topic = `${communicationPolicy?.protocol}/device/@{deviceId}/` + data.topic;
@@ -179,7 +179,7 @@ export async function handleMessagingPolicyCreate(communicationPolicy: any, data
 	}
 }
 
-export async function handleMessagingPolicyUpdate(messagingPolicy: any, communicationPolicy: any, data: any) {
+export async function handleMessagingPolicyUpdate(messagingPolicy: MessagingPolicy, communicationPolicy: CommunicationPolicy&{Messages?: MessagingPolicy[]}, data: handleMessagingPolicyData) {
 	try {
 		let modTopic;
 		if (data.topic && !data.topic.startsWith(`${communicationPolicy?.protocol}/device/@{deviceId}/`)) {
@@ -188,7 +188,7 @@ export async function handleMessagingPolicyUpdate(messagingPolicy: any, communic
 			modTopic = data.topic;
 		}
 		if (
-			communicationPolicy.Messages.filter((e: any) => {
+			communicationPolicy.Messages && communicationPolicy.Messages.filter((e: any) => {
 				e.topic === data.topic;
 			}).length > 0
 		)
@@ -232,8 +232,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						},
 						QOS: 3,
 						retain: true,
-						payloadFormats: "{componentIds: @{componentIds}, deviceId: @{deviceid}, topics: @{topics}, publicKey: @{publicKey}}",
-						confPayloadFormats: "{sync: {${status}}}",
+						payloadFormat: "{componentIds: @{componentIds}, deviceId: @{deviceid}, topics: @{topics}, publicKey: @{publicKey}}",
+						confPayloadFormat: "{sync: {${status}}}",
 					},
 				},
 				transaction
@@ -253,8 +253,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						},
 						QOS: 3,
 						retain: true,
-						payloadFormats: "{lock: {${status}}}",
-						confPayloadFormats: "{lock: {${status}}}",
+						payloadFormat: "{lock: {${status}}}",
+						confPayloadFormat: "{lock: {${status}}}",
 					},
 				},
 				transaction
@@ -270,8 +270,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						parameterIds: [],
 						QOS: 3,
 						retain: true,
-						payloadFormats: "{@{actionId}}",
-						confPayloadFormats: "",
+						payloadFormat: "{@{actionId}}",
+						confPayloadFormat: "",
 					},
 				},
 				transaction
@@ -291,8 +291,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						},
 						QOS: 3,
 						retain: true,
-						payloadFormats: "{${otaRequestActionId}, ${secret}}",
-						confPayloadFormats: "",
+						payloadFormat: "{${otaRequestActionId}, ${secret}}",
+						confPayloadFormat: "",
 					},
 				},
 				transaction
@@ -308,8 +308,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						parameterIds: [],
 						QOS: 3,
 						retain: true,
-						payloadFormats: "{@url}",
-						confPayloadFormats: "",
+						payloadFormat: "{@url}",
+						confPayloadFormat: "",
 					},
 				},
 				transaction
@@ -329,8 +329,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						},
 						QOS: 1,
 						retain: true,
-						payloadFormats: "{${data}}",
-						confPayloadFormats: "",
+						payloadFormat: "{${data}}",
+						confPayloadFormat: "",
 					},
 				},
 				transaction
@@ -352,8 +352,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						},
 						QOS: 1,
 						retain: true,
-						payloadFormats: "{boot: ${status}, ${data}}",
-						confPayloadFormats: "",
+						payloadFormat: "{boot: ${status}, ${data}}",
+						confPayloadFormat: "",
 					},
 				},
 				transaction

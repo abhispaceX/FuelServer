@@ -143,17 +143,17 @@ export const generateArduinoFirmware = async (req: Request) => {
 			let devicePinObject: any = {};
 			let deviceState = ``;
 			let componentState = ``;
-			if (device?.Item?.ItemConfiguration.ItemConfigParameters) {
+			if (device?.Item?.ItemConfiguration?.ItemConfigParameters) {
 				device?.Item?.ItemConfiguration.ItemConfigParameters.forEach((itemConfigParameter) => {
 					let paramRead = ``;
 					if(itemConfigParameter.type === "COMPONENT" && itemConfigParameter.componentNumber){
 						let componentId = componentArray[itemConfigParameter.componentNumber || 0];
 						if(!componentPinObject[componentId]) componentPinObject[componentId] = {};
-						componentPinObject[componentId][itemConfigParameter.Parameter.name] = itemConfigParameter.pin;
+						componentPinObject[componentId][itemConfigParameter.Parameter.name] = itemConfigParameter.pins;
 						componentState += componentReadFunction(itemConfigParameter.Parameter.name, itemConfigParameter.componentNumber);
 					}
 					else {
-						devicePinObject[itemConfigParameter.Parameter.name] = itemConfigParameter.pin;
+						devicePinObject[itemConfigParameter.Parameter.name] = itemConfigParameter.pins;
 						deviceState += deviceReadFunction(itemConfigParameter.Parameter.name);
 					}
 					let returnWriteFunction = writeTemplate(itemConfigParameter.Parameter);
@@ -176,7 +176,7 @@ export const generateArduinoFirmware = async (req: Request) => {
 				WIFI_PASSWORD: req.body.wifiPassword || "Demo_Password",
 				WIFI_SSID: req.body.ssid || "Demo_Wifi_SSID",
 				THING_ID: device.id,
-				COMPONENT_COUNT: device.Item.ItemConfiguration.componentCount,
+				COMPONENT_COUNT: device.Item.ItemConfiguration?.componentCount,
 				COMPONENT_ARRAY: componentArray,
 				TOPICS_STRING: JSON.stringify(topicObject).replace(/"/g, '\\"'),
 				PIN_COUNT: pinArray.length,

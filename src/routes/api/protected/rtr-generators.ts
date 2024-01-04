@@ -73,19 +73,22 @@ router.post("/OcppGenerator", async (req: Request, res: Response, next: NextFunc
 						},
 					})
 				);
-				for (let j = 1; j <= (item.ItemConfiguration.componentCount || 1); ++j) {
-					promises.push(
-						prismaTx.component.create({
-							data: {
-								deviceId: devices[index].id,
-								componentState: "AVAILABLE",
-								itemConfigurationId: item.itemConfigurationId,
-								metadata: {
-									connectorNumber: j,
+				if(item.ItemConfiguration){
+					for (let j = 1; j <= (item.ItemConfiguration?.componentCount || 1); ++j) {
+						promises.push(
+							prismaTx.component.create({
+								data: {
+									deviceId: devices[index].id,
+									componentState: "AVAILABLE",
+									itemConfigurationId: item.ItemConfiguration?.id,
+									metadata: {
+										connectorNumber: j,
+									},
+									componentNumber: j
 								},
-							},
-						})
-					);
+							})
+						);
+					}
 				}
 				if(index%batchSize === 0 && index!==0){
 					await Promise.all(promises);
@@ -175,19 +178,22 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 						},
 					})
 				);
-				for (let j = 1; j <= (item.ItemConfiguration.componentCount || 1); ++j) {
-					promises.push(
-						prismaTx.component.create({
-							data: {
-								deviceId: devices[index].id,
-								componentState: "AVAILABLE",
-								itemConfigurationId: item.itemConfigurationId,
-								metadata: {
-									connectorNumber: j,
+				if(item.ItemConfiguration){
+					for (let j = 1; j <= (item.ItemConfiguration?.componentCount || 1); ++j) {
+						promises.push(
+							prismaTx.component.create({
+								data: {
+									deviceId: devices[index].id,
+									componentState: "AVAILABLE",
+									itemConfigurationId: item.ItemConfiguration?.id,
+									metadata: {
+										connectorNumber: j,
+									},
+									componentNumber: j
 								},
-							},
-						})
-					);
+							})
+						);
+					}
 				}
 				if(index%batchSize === 0 && index!==0){
 					await Promise.all(promises);

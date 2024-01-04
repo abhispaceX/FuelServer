@@ -1,14 +1,14 @@
 /**
  * This file contains routes related to Item API router
  */
-
-import * as controller from "../../controllers/mqtt/ctr-iot-firmware";
-
 import express, { NextFunction, Request, Response } from "express";
+import { handleItemCreate, handleItemUpdate } from "../../controllers/api/ctr-item";
+import { srvcItemCreateMany, srvcItemDelete, srvcItemDeleteMany, srvcItemRead, srvcItemReadById, srvcItemReadMany, srvcItemUpdateMany } from "../../data/services";
+import { validateItemCreate, validateItemDelete, validateItemRead, validateItemUpdate, validateItemsCreateMany, validateItemsDeleteMany, validateItemsReadMany, validateItemsUpdateMany } from "../../middleware/route-validations/rvs-item";
 
 import { cacheRoute } from "../../middleware/caching/mw-cache";
-import { handleActionRouting } from "../../controllers/api/ctrl-action";
 import { mongo } from "../../data/prisma";
+import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
@@ -26,8 +26,150 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.post("/create", async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create", [sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let { item, itemThingGroup } = await handleItemCreate(req.body);
+		res.status(200).json({ data: { item, itemThingGroup }, message: "Item Created Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
 
+router.get(
+	"/read/:itemId",
+	[sanitizeAndValidate(validateItemRead()), cacheRoute()],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(req.item), 60);
+			res.status(200).json({ data: req.item, message: "Item Type Policy Retrieved Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.post(
+	"/update/:itemId",
+	[sanitizeAndValidate(validateItemUpdate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if(!req.item) throw new Error("Invalid Item Id")
+			let item = await handleItemUpdate(req.item, req.body)
+			res.status(200).json({ data: item, message: "Item Type Updated Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.post(
+	"/readMany",
+	[sanitizeAndValidate(validateItemsReadMany()), cacheRoute()],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let items = await srvcItemReadMany({
+				where: req.body.where,
+				select: req.body.select,
+				include: req.body.include,
+				orderBy: req.body.orderBy,
+				skip: req.body.skip,
+				take: req.body.take,
+			});
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items), 60);
+			res.status(200).json({ data: items, message: "Items Read Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.post(
+	"/createMany",
+	[sanitizeAndValidate(validateItemsCreateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+            let items = await Promise.allSettled(
+				req.body.data.map(async (e) => {
+					return await handleItemCreate(e);
+				})
+			);
+			res.status(200).json({ data: items, message: "Items Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.post(
+	"/updateMany",
+	[sanitizeAndValidate(validateItemsUpdateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+            let items = await Promise.allSettled(
+				req.body.data.map(async (e) => {
+                    let item = await srvcItemReadById(e.id);
+                    if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
+                    return await handleItemUpdate(item, e);
+				})
+			);
+			res.status(200).json({ data: items, message: "Items Updated Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+/*
+* Protected Delete Route
+*/
+
+router.post(
+	"/delete/:itemId",
+	[sanitizeAndValidate(validateItemDelete())],
+	async (req: Request, res: Response, next: NextFunction) => {
+        try {
+			let item = await srvcItemDelete({ where: { id: req.item?.id }});
+			res.status(200).json({ data: item, message: "Item Type Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+
+router.post(
+	"/deleteMany",
+	[sanitizeAndValidate(validateItemsDeleteMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let items = await srvcItemDeleteMany({ where: { ...req.body.where } });
+			res.status(200).json({ data: items, message: "Items Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.param("itemId", async (req, res, next) => {
+	try {
+		let item = await srvcItemReadById(req.params.itemId);
+		if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
+		else {
+			req.item = item;
+			next();
+		}
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ err: err, message: "Could not find the specified Item. Check your url parameters." });
+	}
 });
 
 

@@ -80,7 +80,6 @@ router.post("/OcppGenerator", async (req: Request, res: Response, next: NextFunc
 								data: {
 									deviceId: devices[index].id,
 									componentState: "AVAILABLE",
-									itemConfigurationId: item.ItemConfiguration?.id,
 									metadata: {
 										connectorNumber: j,
 									},
@@ -185,7 +184,6 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 								data: {
 									deviceId: devices[index].id,
 									componentState: "AVAILABLE",
-									itemConfigurationId: item.ItemConfiguration?.id,
 									metadata: {
 										connectorNumber: j,
 									},

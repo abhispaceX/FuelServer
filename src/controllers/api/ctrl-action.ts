@@ -36,7 +36,7 @@ import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type CreateActionRequest = {
-	data: {
+	action: {
 		topic: string;
 		payload: Record<string, any>;
 		componentId?: string;
@@ -54,6 +54,7 @@ type CreateActionRequest = {
 	isAutomated: Boolean;
 	accountId?: string;
 	actionType?: $Enums.ActionType;
+	metadata?: Record<string, any>;
 };
 
 type ActionSpec = {
@@ -197,7 +198,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 		let components: (Component & { Device?: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null } })[] = [],
 			devices: (Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null })[] = [],
 			connectionPolicies: (ConnectionPolicy | null | undefined)[] = [];
-		const actionContext = data.data.map((e, i) => {
+		const actionContext = data.action.map((e, i) => {
 			const id = i;
 			const payload = e.payload;
 			const options = e.options;
@@ -300,7 +301,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
  */
 export async function handleActionRouting(data: CreateActionRequest) {
 	try {
-		if (data.data && data.data.length > 0 && (data.isUserGenerated || data.isAutomated)) {
+		if (data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
 			const { components, connectionPolicies, devices, actionContext } = await retrieveActionContextData(data);
 			if (components && components.length > 0 && devices && devices.length > 0 && connectionPolicies && connectionPolicies.length > 0) {
 				const componentIds: string[] = components.map((component: Component & { Device?: Device }) => {
@@ -320,6 +321,7 @@ export async function handleActionRouting(data: CreateActionRequest) {
 							devices: devices,
 							actionContext: actionContext,
 							connectionPolicies: connectionPolicies as Prisma.JsonValue,
+							...data.metadata
 						},
 					},
 				});
@@ -759,7 +761,7 @@ const handleHTTPAction = async (
 		payload: actionSpec.payload,
 	});
 
-	if (isPayloadValid.status && isPayloadValid.messagingPolicy.payloadFormats && isPayloadValid.messagingPolicy.confPayloadFormats) {
+	if (isPayloadValid.status && isPayloadValid.messagingPolicy.payloadFormat && isPayloadValid.messagingPolicy.confPayloadFormat) {
 		const data = {
 			device: device,
 			action: action,
@@ -775,7 +777,7 @@ const handleHTTPAction = async (
 			actionSpec: ["topic"],
 		};
 
-		let body = fillTemplateValues(isPayloadValid.messagingPolicy.payloadFormats, allowedDocs, data);
+		let body = fillTemplateValues(isPayloadValid.messagingPolicy.payloadFormat, allowedDocs, data);
 
 		let response = await axios["post"](actionSpec.topicName, JSON.parse(body));
 		

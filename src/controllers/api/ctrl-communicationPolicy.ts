@@ -10,10 +10,8 @@ import {
 	srvcParameterReadFirst,
 } from "../../data/services";
 
-import { mongo } from "../../data/prisma";
-
 import { MongoPrismaTransaction } from "../../data/services/index";
-
+import { mongo } from "../../data/prisma";
 
 type handleCommunicationPolicyData = {
 	name: string;
@@ -250,7 +248,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 			const syncMessagePolicy = await srvcMessagingPolicyCreate(
 				{
 					data: {
-						topic: `${communicationPolicy.protocol}/device/@{deviceid}/sync`,
+						topic: `${communicationPolicy.protocol}/device/@{deviceId}/sync`,
 						policyType: "SYNC",
 						commandType: "SUBSCRIBE",
 						messageType: "AUTHENTICATE",
@@ -262,8 +260,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						},
 						QOS: 3,
 						retain: true,
-						payloadFormat: "{componentIds: @{componentIds}, deviceId: @{deviceid}, topics: @{topics}, publicKey: @{publicKey}}",
-						confPayloadFormat: "{sync: {${status}}}",
+						payloadFormat: "{componentIds: @{componentIds}, deviceId: @{deviceId}, topics: @{topics}, publicKey: @{publicKey}}",
+						confPayloadFormat: "{sync: ${status}}",
 					},
 				},
 				transaction
@@ -271,7 +269,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 			const lockUnlockMessagePolicy = await srvcMessagingPolicyCreate(
 				{
 					data: {
-						topic: `${communicationPolicy.protocol}/device/@{deviceid}/lock`,
+						topic: `${communicationPolicy.protocol}/device/@{deviceId}/lock`,
 						policyType: "EXECUTE",
 						commandType: "SUBSCRIBE",
 						messageType: "LOCK_UNLOCK",
@@ -283,8 +281,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						},
 						QOS: 3,
 						retain: true,
-						payloadFormat: "{lock: {${status}}}",
-						confPayloadFormat: "{lock: {${status}}}",
+						payloadFormat: "{lock: ${status}}",
+						confPayloadFormat: "{lock: ${status}}",
 					},
 				},
 				transaction
@@ -292,7 +290,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 			const otaRequestMessagePolicy = await srvcMessagingPolicyCreate(
 				{
 					data: {
-						topic: `${communicationPolicy.protocol}/device/@{deviceid}/ota/request`,
+						topic: `${communicationPolicy.protocol}/device/@{deviceId}/ota/request`,
 						policyType: "EXECUTE",
 						commandType: "SUBSCRIBE",
 						messageType: "UPDATE",
@@ -300,7 +298,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						parameterIds: [],
 						QOS: 3,
 						retain: true,
-						payloadFormat: "{@{actionId}}",
+						payloadFormat: "{actionId: @{actionId}}",
 						confPayloadFormat: "",
 					},
 				},
@@ -309,7 +307,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 			const otaValidateMessagePolicy = await srvcMessagingPolicyCreate(
 				{
 					data: {
-						topic: `${communicationPolicy.protocol}/device/@{deviceid}/ota/validate`,
+						topic: `${communicationPolicy.protocol}/device/@{deviceId}/ota/validate`,
 						policyType: "EXECUTE",
 						commandType: "PUBLISH",
 						messageType: "UPDATE",
@@ -321,7 +319,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						},
 						QOS: 3,
 						retain: true,
-						payloadFormat: "{${otaRequestActionId}, ${secret}}",
+						payloadFormat: "{otaRequestActionId: ${otaRequestActionId}, secret: ${secret}}",
 						confPayloadFormat: "",
 					},
 				},
@@ -330,7 +328,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 			const otaInitializeMessagePolicy = await srvcMessagingPolicyCreate(
 				{
 					data: {
-						topic: `${communicationPolicy.protocol}/device/@{deviceid}/ota/initialize`,
+						topic: `${communicationPolicy.protocol}/device/@{deviceId}/ota/initialize`,
 						policyType: "EXECUTE",
 						commandType: "SUBSCRIBE",
 						messageType: "UPDATE",
@@ -338,7 +336,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						parameterIds: [],
 						QOS: 3,
 						retain: true,
-						payloadFormat: "{@url}",
+						payloadFormat: "{url: @{url}}",
 						confPayloadFormat: "",
 					},
 				},
@@ -347,7 +345,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 			const publishMessagePolicy = await srvcMessagingPolicyCreate(
 				{
 					data: {
-						topic: `${communicationPolicy.protocol}/device/@{deviceid}/publish`,
+						topic: `${communicationPolicy.protocol}/device/@{deviceId}/publish`,
 						policyType: "EXECUTE",
 						commandType: "PUBLISH",
 						messageType: "NOTIFICATION",
@@ -359,7 +357,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						},
 						QOS: 1,
 						retain: true,
-						payloadFormat: "{${data}}",
+						payloadFormat: "{data: ${data}}",
 						confPayloadFormat: "",
 					},
 				},
@@ -368,7 +366,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 			const bootMessagePolicy = await srvcMessagingPolicyCreate(
 				{
 					data: {
-						topic: `${communicationPolicy.protocol}/device/@{deviceid}/publish/${
+						topic: `${communicationPolicy.protocol}/device/@{deviceId}/publish/${
 							communicationPolicy.protocol !== "OCPP" ? "boot" : "BootNotification"
 						}`,
 						policyType: "BOOT",
@@ -382,7 +380,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						},
 						QOS: 1,
 						retain: true,
-						payloadFormat: "{boot: ${status}, ${data}}",
+						payloadFormat: "{boot: ${status}, data: ${data}}",
 						confPayloadFormat: "",
 					},
 				},

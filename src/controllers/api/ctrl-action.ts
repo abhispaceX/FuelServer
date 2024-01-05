@@ -13,13 +13,15 @@ import {
 	Prisma,
 	Transaction,
 } from "../../data/prisma/generated/mongoClient";
-import { NextFunction, Request, Response } from "express";
+import { NextFunction, Request, Response, response } from "express";
 import { findWebsocketClient, getWebsocketClients, sendWEBSOCKETMessage } from "../websockets";
 import { listThingGroups, listThingsInThingGroup } from "../mqtt/ctr-iot-thing";
 import {
 	srvcActionCreate,
 	srvcActionReadFirstorThrow,
 	srvcActionUpdate,
+	srvcCommunicationPolicyReadById,
+	srvcDeviceReadMany,
 	srvcDeviceReadManyById,
 	srvcMessagingPolicyReadFirst,
 	srvcTransactionCreate,
@@ -27,12 +29,14 @@ import {
 
 import { Account } from "../../data/prisma/generated/postgresClient";
 import { SERVER_INIT_ACTIONS } from "../../controllers/ocpp/ocpp";
+import axios from "axios";
+import { error } from "console";
 import { handleCacheData } from "../../middleware/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type CreateActionRequest = {
-	action: {
+	data: {
 		topic: string;
 		payload: Record<string, any>;
 		componentId?: string;
@@ -193,7 +197,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 		let components: (Component & { Device?: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null } })[] = [],
 			devices: (Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null })[] = [],
 			connectionPolicies: (ConnectionPolicy | null | undefined)[] = [];
-		const actionContext = data.action.map((e, i) => {
+		const actionContext = data.data.map((e, i) => {
 			const id = i;
 			const payload = e.payload;
 			const options = e.options;
@@ -201,7 +205,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			const actionType = data.actionType;
 			const deviceIds: string[] = [];
 			let splitTopic = e.topic.split("/");
-			splitTopic[3] = splitTopic.slice(3).join();
+			splitTopic[3] = splitTopic.slice(3).join().replace(/,/g, "/");
 			const [protocol, topicType, topicId, topicName] = splitTopic.slice(0, 4);
 			const topicTemplate = topicType === "device" ? e.topic.replace(topicId, "@{deviceId}") : e.topic.replace(topicId, "@{groupId}");
 			return {
@@ -239,7 +243,17 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 		const deviceIds: string[] = removeDuplicatesFromStringArray(
 			retrieveDeviceIds.flat().filter((element) => element !== undefined || element !== "")
 		);
-		devices = await srvcDeviceReadManyById(deviceIds);
+		devices = await srvcDeviceReadMany({
+			where: {
+				id: {
+					in: deviceIds,
+				},
+			},
+			include: {
+				Components: true,
+				ConnectionPolicy: true,
+			},
+		});
 		devices.forEach((device) => {
 			if (device.ConnectionPolicy) {
 				connectionPolicies.push(device.ConnectionPolicy);
@@ -286,7 +300,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
  */
 export async function handleActionRouting(data: CreateActionRequest) {
 	try {
-		if (data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
+		if (data.data && data.data.length > 0 && (data.isUserGenerated || data.isAutomated)) {
 			const { components, connectionPolicies, devices, actionContext } = await retrieveActionContextData(data);
 			if (components && components.length > 0 && devices && devices.length > 0 && connectionPolicies && connectionPolicies.length > 0) {
 				const componentIds: string[] = components.map((component: Component & { Device?: Device }) => {
@@ -310,6 +324,7 @@ export async function handleActionRouting(data: CreateActionRequest) {
 					},
 				});
 				const publishedMessages = devices.map(async (device) => {
+const CommunicationPolicy = await srvcCommunicationPolicyReadById(device.ConnectionPolicy?.communicationPolicyId || "");
 					const communicationType = device?.ConnectionPolicy?.communicationType;
 					const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device.id));
 					if (actionSpecs.length > 0) {
@@ -583,12 +598,192 @@ const handleWEBSOCKETAction = async (
 	}
 };
 
+let fillTemplateValues = (inputString: string, allowedDocs: Record<string, any>, data: Record<string, any>) => {
+	// Example usage:
+	function replacer(match: string, p1: string) {
+		let requestedValue;
+		let values = p1.split(".");
+		if (!allowedDocs[values[0]] || !allowedDocs[values[0]].includes(values[1])) {
+			throw new Error(`Unauthorized parameter sent: ${values[1]}! Change the payload structure!`);
+		}
+		requestedValue = data[values[0]];
+		values.shift();
+		for (let i of values) {
+			if (requestedValue[i]) {
+				requestedValue = requestedValue[i];
+			} else {
+				throw new Error(
+					`Unavailable parameter sent: "${p1}". Either change requested detail in the template or make sure the requested detail is present in the data!`
+				);
+			}
+		}
+		if (typeof requestedValue === "object") requestedValue = JSON.stringify(requestedValue);
+		if (typeof requestedValue === "string") requestedValue = `"${requestedValue}"`;
+		return requestedValue;
+	}
+
+	// Repeat the process until there are no matches left
+	let result = inputString;
+	let previousResult;
+
+	do {
+		previousResult = result;
+		result = result.replace(/\$\{([^}]+)\}/g, replacer);
+	} while (result !== previousResult);
+
+	do {
+		previousResult = result;
+		result = result.replace(/\@\{([^}]+)\}/g, replacer);
+	} while (result !== previousResult);
+	return result;
+};
+
+// // ExtractFromTemplate
+function extractDataFromObjectTemplate(obj1: Record<string, any>, obj2: Record<string, any>, regex: RegExp, customLogic: Function) {
+	const result = {};
+	const stack: any = [{ obj1, obj2, currentKey: null }];
+	const visited = new Set();
+
+	while (stack.length > 0) {
+		const { obj1, obj2, currentKey } = stack.pop();
+
+		if (typeof obj1 !== "object" || obj1 === null) {
+			// Run custom logic for values matching the regex
+			if (regex && regex.test(obj1)) {
+				customLogic(obj1, obj2, currentKey,result);
+			}
+		} else if (!visited.has(obj1)) {
+			// Mark the object as visited
+			visited.add(obj1);
+
+			const keys1 = Object.keys(obj1);
+
+			for (const key of keys1) {
+				const childObj1 = obj1[key];
+				const childObj2 = obj2[key];
+
+				// Run custom logic for values matching the regex
+				if (regex && regex.test(childObj1)) {
+					customLogic(childObj1, childObj2, result);
+				}
+
+				stack.push({ obj1: childObj1, obj2: childObj2, currentKey: key });
+			}
+		}
+	}
+
+	return result;
+}
+
+function getValuesWithTemplate(
+	template: string,
+	object: Record<string, any>,
+	regex: RegExp,
+	allowedDocs: Record<string, string[]>,
+	data: Record<string, any>
+) {
+	let newTemplateObject = JSON.parse(template.replace(regex, (match, group) => `"${match}"`));
+
+	let extractData = (valueInTemplate: any, valueInObject: any, currentKey: any, obj: any) => {
+		obj[currentKey] = valueInObject;
+	};
+
+	// function convertAndAssign(obj, target, allowedDocs) {
+	// 	for (var key in obj) {
+	// 		var keys = key.split(".");
+	// 		var current = target;
+
+	// 		for (var i = 0; i < keys.length - 1; i++) {
+	// 			if (!current[keys[i]]) {
+	// 				current[keys[i]] = {};
+	// 			}
+	// 			current = current[keys[i]];
+	// 		}
+
+	// 		current[keys[keys.length - 1]] = obj[key];
+	// 	}
+	// }
+
+	let extractedData = extractDataFromObjectTemplate(newTemplateObject, object, regex, extractData);
+
+	
+	
+	// let keys = Object.keys(extractedData);
+	// for (let key of keys) {
+	// 	let values = key.split(".");
+	// }
+
+	let modData = { ...data };
+
+	return extractedData;
+}
+
+// const object1 = {
+//     a: 'value1',
+//     b: {
+//         c: '${dynamicValue}',
+//         d: {
+//             e: 'value2'
+//         }
+//     }
+// };
+
+// const object2 = {
+//     a: 'value1',
+//     b: {
+//         c: 'customLogicShouldRunHere',
+//         d: {
+//             e: 'value2'
+//         }
+//     }
+// };
+
+// const regex = /\$\{([^}]+)\}/g;
+
+// function customLogic(value1, value2, result) {
+//     result[value1] = value2
+//     console.log(`Custom logic executed for values: ${value1} and ${value2}`);
+//     // Add your custom logic here
+// }
+// const result = {}
+// deepCompareWithRegex(object1, object2, regex, customLogic, result);9	ww2rcr
+// console.log(result);  // This will log true and execute custom logic
+
 const handleHTTPAction = async (
-	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
+	device: Device & { Components?: Component[], ConnectionPolicy?: ConnectionPolicy | null, CommunicationPolicy?: CommunicationPolicy & {Messages: MessagingPolicy[]} },
 	actionSpec: ActionSpec,
 	action: Action
 ) => {
-	return null;
+	const isPayloadValid: PayloadValidation = await isValidMessage(device, {
+		topic: actionSpec.topicTemplate,
+		payload: actionSpec.payload,
+	});
+
+	if (isPayloadValid.status && isPayloadValid.messagingPolicy.payloadFormats && isPayloadValid.messagingPolicy.confPayloadFormats) {
+		const data = {
+			device: device,
+			action: action,
+			actionSpec: actionSpec,
+			deviceId: device.id,
+			componentIds: device.Components?.map(e => e.id),
+			topics: device.CommunicationPolicy?.Messages.map(e => e.topic),
+		};
+
+		const allowedDocs = {
+			device: ["id", "deviceName", "metadata"],
+			action: ["id", "actionType", "status"],
+			actionSpec: ["topic"],
+		};
+
+		let body = fillTemplateValues(isPayloadValid.messagingPolicy.payloadFormats, allowedDocs, data);
+
+		let response = await axios["post"](actionSpec.topicName, JSON.parse(body));
+		
+		// let value = getValuesWithTemplate(isPayloadValid.messagingPolicy.confPayloadFormats, response.data, /\$\{([^}]+)\}/g, allowedDocs, data);
+		// console.log();
+		return response.data;
+	}
+	return false;
 };
 
 export async function handleMultipleActionRouting(actions: CreateActionRequest[]) {

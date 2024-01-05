@@ -1,9 +1,10 @@
+import { CommunicationPolicy, Item, ItemType } from "../../data/prisma/generated/mongoClient";
 /**
  * This file contains routes related to Item API router
  */
 import express, { NextFunction, Request, Response } from "express";
 import { handleItemCreate, handleItemUpdate } from "../../controllers/api/ctr-item";
-import { srvcItemCreateMany, srvcItemDelete, srvcItemDeleteMany, srvcItemRead, srvcItemReadById, srvcItemReadMany, srvcItemUpdateMany } from "../../data/services";
+import { srvcCommunicationPolicyReadById, srvcItemCreateMany, srvcItemDelete, srvcItemDeleteMany, srvcItemRead, srvcItemReadById, srvcItemReadMany, srvcItemUpdateMany } from "../../data/services";
 import { validateItemCreate, validateItemDelete, validateItemRead, validateItemUpdate, validateItemsCreateMany, validateItemsDeleteMany, validateItemsReadMany, validateItemsUpdateMany } from "../../middleware/route-validations/rvs-item";
 
 import { cacheRoute } from "../../middleware/caching/mw-cache";
@@ -38,10 +39,9 @@ router.post("/create", [sanitizeAndValidate(validateItemCreate())], async (req: 
 
 router.get(
 	"/read/:itemId",
-	[sanitizeAndValidate(validateItemRead()), cacheRoute()],
+	[sanitizeAndValidate(validateItemRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(req.item), 60);
 			res.status(200).json({ data: req.item, message: "Item Type Policy Retrieved Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -73,12 +73,11 @@ router.post(
 			let items = await srvcItemReadMany({
 				where: req.body.where,
 				select: req.body.select,
-				include: req.body.include,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
 				take: req.body.take,
 			});
-			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items), 60);
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items), 120);
 			res.status(200).json({ data: items, message: "Items Read Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -149,7 +148,7 @@ router.post(
 	[sanitizeAndValidate(validateItemsDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let items = await srvcItemDeleteMany({ where: { ...req.body.where } });
+			let items = await srvcItemDeleteMany({ where: { id: {in: req.body.data.ids }, ...req.body.data.where } });
 			res.status(200).json({ data: items, message: "Items Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -160,7 +159,7 @@ router.post(
 
 router.param("itemId", async (req, res, next) => {
 	try {
-		let item = await srvcItemReadById(req.params.itemId);
+		let item: Item & {CommunicationPolicy: CommunicationPolicy, ItemType: ItemType}= await srvcItemReadById(req.params.itemId);
 		if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
 		else {
 			req.item = item;

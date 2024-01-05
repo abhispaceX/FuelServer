@@ -14,7 +14,16 @@ import {
 	srvcActionUpdate,
 	srvcActionUpdateMany,
 } from "../../data/services";
-import { validateActionCreate, validateActionDelete, validateActionRead, validateActionUpdate, validateActionsCreateMany, validateActionsDeleteMany, validateActionsReadMany, validateActionsUpdateMany } from "../../middleware/route-validations/rvs-action";
+import {
+	validateActionCreate,
+	validateActionDelete,
+	validateActionRead,
+	validateActionUpdate,
+	validateActionsCreateMany,
+	validateActionsDeleteMany,
+	validateActionsReadMany,
+	validateActionsUpdateMany,
+} from "../../middleware/route-validations/rvs-action";
 
 import { cacheRoute } from "../../middleware/caching/mw-cache";
 import { mongo } from "../../data/prisma";
@@ -45,8 +54,9 @@ router.post("/create", [sanitizeAndValidate(validateActionCreate())], async (req
 	}
 });
 
-router.get("/read/:actionId", [sanitizeAndValidate(validateActionRead())], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/:actionId", [sanitizeAndValidate(validateActionRead()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(req.item), 30);
 		res.status(200).json({ data: req.action, message: "Action Retrieved Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -54,23 +64,28 @@ router.get("/read/:actionId", [sanitizeAndValidate(validateActionRead())], async
 	}
 });
 
-router.post(
-	"/update/:actionId",
-	[sanitizeAndValidate(validateActionUpdate())],
-	async (req: Request, res: Response, next: NextFunction) => {
-		try {
-			let action = await srvcActionUpdate({ where: { id: req.action?.id }, data: { ...req.body.data } });
-			res.status(200).json({ data: action, message: "Actions Created Successfully" });
-		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
-		}
+router.post("/update/:actionId", [sanitizeAndValidate(validateActionUpdate())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let action = await srvcActionUpdate({
+			where: { id: req.action?.id },
+			data: {
+				status: req.body.status,
+				isAutomated: req.body.isAutomated,
+				isUserGenerated: req.body.isUserGenerated,
+				isValid: req.body.isValid,
+				metadata: { ...(req.action?.metadata as Record<string, any>), ...req.body.metadata },
+			},
+		});
+		res.status(200).json({ data: action, message: "Actions Created Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
 	}
-);
+});
 
 /*
-* Protected Delete Routes
-*/
+ * Protected Delete Routes
+ */
 
 router.post("/delete/:actionId", [sanitizeAndValidate(validateActionDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -109,8 +124,21 @@ router.post("/readMany", [sanitizeAndValidate(validateActionsReadMany())], async
 
 router.post("/updateMany", [sanitizeAndValidate(validateActionsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await srvcActionUpdateMany({ where: { ...req.body.where }, data: { ...req.body.data } });
-		res.status(200).json({ data: action, message: "Actions Created Successfully" });
+		let actions = await Promise.allSettled(
+			req.body.data.map(async (e: any) => {
+				let action = await srvcActionUpdate({
+					where: { id: req.action?.id },
+					data: {
+						status: req.body.status,
+						isAutomated: req.body.isAutomated,
+						isUserGenerated: req.body.isUserGenerated,
+						isValid: req.body.isValid,
+						metadata: { ...(req.action?.metadata as Record<string, any>), ...req.body.metadata },
+					},
+				});
+			})
+		);
+		res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
@@ -119,7 +147,7 @@ router.post("/updateMany", [sanitizeAndValidate(validateActionsUpdateMany())], a
 
 router.post("/deleteMany", [sanitizeAndValidate(validateActionsDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await srvcActionDeleteMany({ where: { ...req.body.where } });
+		let action = await srvcActionDeleteMany({ where: { id: { in: req.body.data.ids }, ...req.body.data.where } });
 		res.status(200).json({ data: action, message: "Actions Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

@@ -69,6 +69,9 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				communicationPolicy,
 				baseMessagingPolicies,
 			};
+		},
+		{
+			timeout: 20000,
 		});
 		return { communicationPolicy, baseMessagingPolicies };
 	} catch (err) {
@@ -150,7 +153,7 @@ export async function handleMessagingPolicyCreate(communicationPolicy: Communica
 		}
 		if (
 			communicationPolicy.Messages && communicationPolicy.Messages.filter((e: any) => {
-				e.topic === data.topic;
+				return e.topic === data.topic;
 			}).length > 0
 		)
 			throw new Error("Communication Policy already has this Messaging Policy Topic Registered");
@@ -193,15 +196,12 @@ export async function handleMessagingPolicyCreate(communicationPolicy: Communica
 
 export async function handleMessagingPolicyUpdate(messagingPolicy: MessagingPolicy, communicationPolicy: CommunicationPolicy&{Messages?: MessagingPolicy[]}, data: handleMessagingPolicyData) {
 	try {
-		let modTopic;
 		if (data.topic && !data.topic.startsWith(`${communicationPolicy?.protocol}/device/@{deviceId}/`)) {
-			modTopic = `${communicationPolicy?.protocol}/device/@{deviceId}/` + data.topic;
-		} else {
-			modTopic = data.topic;
+			data.topic = `${communicationPolicy?.protocol}/device/@{deviceId}/` + data.topic;
 		}
 		if (
 			communicationPolicy.Messages && communicationPolicy.Messages.filter((e: any) => {
-				e.topic === data.topic;
+				return e.topic === data.topic;
 			}).length > 0
 		)
 			throw new Error("Communication Policy already has this Messaging Policy Topic Registered");

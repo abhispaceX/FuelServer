@@ -20,7 +20,7 @@ const router = express.Router();
  * @function
  * @name createOneItemAPIHandler
  * @memberof router
- * @param {Request} req - Express Request object containing client request information.
+ * @param {{ name: string, communicationPolicyId: string, description?: string, itemCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }} req - Express Request object containing client request information.
  * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
@@ -37,6 +37,20 @@ router.post("/create", [sanitizeAndValidate(validateItemCreate())], async (req: 
 	}
 });
 
+/**
+ * This is a router function for handling the retrieval of a single Item based on the provided itemId.
+ *
+ * @function
+ * @name readOneItemAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
 router.get(
 	"/read/:itemId",
 	[sanitizeAndValidate(validateItemRead())],
@@ -49,6 +63,21 @@ router.get(
 		}
 	}
 );
+
+
+/**
+ * This is a router function for handling the update of a single Item based on the provided itemId.
+ *
+ * @function
+ * @name updateOneItemAPIHandler
+ * @memberof router
+ * @param {{ name?: string, communicationPolicyId?: string, description?: string, itemCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.post(
 	"/update/:itemId",
@@ -64,6 +93,20 @@ router.post(
 		}
 	}
 );
+
+/**
+ * This is a router function for handling the retrieval of multiple Items.
+ *
+ * @function
+ * @name readManyItemsAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.post(
 	"/readMany",
@@ -86,13 +129,27 @@ router.post(
 	}
 );
 
+/**
+ * This is a router function for handling the creation of multiple Items.
+ *
+ * @function
+ * @name createManyItemsAPIHandler
+ * @memberof router
+ * @param {{ name: string, communicationPolicyId: string, description?: string, itemCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }[]} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
 router.post(
 	"/createMany",
 	[sanitizeAndValidate(validateItemsCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
             let items = await Promise.allSettled(
-				req.body.data.map(async (e) => {
+				req.body.data.map(async (e:any) => {
 					return await handleItemCreate(e);
 				})
 			);
@@ -104,13 +161,27 @@ router.post(
 	}
 );
 
+/**
+ * This is a router function for handling the update of multiple Items.
+ *
+ * @function
+ * @name updateManyItemsAPIHandler
+ * @memberof router
+ * @param {{ name?: string, communicationPolicyId?: string, description?: string, itemCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }[]} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
 router.post(
 	"/updateMany",
 	[sanitizeAndValidate(validateItemsUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
             let items = await Promise.allSettled(
-				req.body.data.map(async (e) => {
+				req.body.data.map(async (e:any) => {
                     let item = await srvcItemReadById(e.id);
                     if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
                     return await handleItemUpdate(item, e);
@@ -128,6 +199,20 @@ router.post(
 * Protected Delete Route
 */
 
+/**
+ * This is a router function for handling the deletion of a single Item based on the provided itemId.
+ *
+ * @function
+ * @name deleteOneItemAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
 router.post(
 	"/delete/:itemId",
 	[sanitizeAndValidate(validateItemDelete())],
@@ -142,6 +227,19 @@ router.post(
 	}
 );
 
+/**
+ * This is a router function for handling the deletion of multiple Items.
+ *
+ * @function
+ * @name deleteManyItemsAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
 
 router.post(
 	"/deleteMany",
@@ -156,6 +254,20 @@ router.post(
 		}
 	}
 );
+
+/**
+ * This is a middleware to retrieve a Item by ID and attach it to the request object.
+ *
+ * @function
+ * @name itemIdMiddleware
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If the specified Item is not found.
+ *
+ */
 
 router.param("itemId", async (req, res, next) => {
 	try {

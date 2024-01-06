@@ -19,13 +19,51 @@ type handleParameterData = {
 
 
 /**
+ * @typedef {Object} parameterCreateReturnDef
+ * @property {Object} parameter
+ * @property {string} parameter.id - The unique identifier for the parameter. Auto-generated using ObjectId.
+ * @property {string} parameter.name - The name of the parameter.
+ * @property {Json | undefined} [parameter.value] - The value associated with the parameter (optional).
+ * @property {VariableType} parameter.type - The variable type of the parameter.
+ * @property {number | undefined} [parameter.pinCount] - The pin count for the parameter (optional).
+ * @property {PinType | undefined} [parameter.pinType] - The pin type for the parameter (optional).
+ * @property {string} parameter.vendorId - The vendor ID associated with the parameter.
+ * @property {string[]} parameter.itemTypeIds - An array of IDs of associated item types.
+ * @property {string[]} parameter.messagingPolicyIds - An array of IDs of associated messaging policies.
+ * @property {MessagingPolicy[]} parameter.MessagingPolicies - An array of associated messaging policies.
+ * @property {ItemType[]} parameter.ItemTypes - An array of associated item types.
+ * @property {ItemConfigParameter[]} parameter.ItemConfigParameters - An array of associated item config parameters.
+ * @property {DateTime} parameter.createdAt - The creation date of the parameter.
+ * @property {DateTime} parameter.updatedAt - The last update date of the parameter.
+ * @property {Object} vendor
+ * @property {string} vendor.id - The unique identifier for the vendor. Auto-generated using UUID.
+ * @property {Organization} vendor.Organization - The organization associated with the vendor.
+ * @property {string} vendor.organizationId - The ID of the associated organization.
+ * @property {string} vendor.name - The name of the vendor.
+ * @property {string | undefined} [vendor.apiToken] - The API token associated with the vendor (optional).
+ * @property {string[]} vendor.itemIds - An array of IDs of associated items.
+ * @property {string[]} vendor.itemTypeIds - An array of IDs of associated item types.
+ * @property {Industry} vendor.industry - The industry associated with the vendor. Defaults to 'MANUFACTURING'.
+ * @property {boolean} vendor.isPrimary - Indicates whether the vendor is primary. Defaults to 'false'.
+ * @property {DateTime} vendor.createdAt - The creation date of the vendor.
+ * @property {DateTime} vendor.updatedAt - The last update date of the vendor.
+ */
+
+
+/**
  * Function to handle the creation of a parameter based on the provided data.
  *
  * @async
  * @function
  * @name handleParameterCreate
- * @param {handleParameterData} data - Data containing information for parameter creation.
- * @returns {Promise<Object>} - A promise that resolves to an object containing the created parameter and its associated vendor.
+ * @param {Object} data - Data containing information for parameter creation.
+ * @property {string} data.name - The name of the item parameter. Must be a non-empty string.
+ * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} data.type - The variable type of the item parameter.
+ * @property {string} data.vendorId - The vendor ID associated with the item parameter. Must be a non-empty string.
+ * @property {JSON | undefined} [data.value] - (Optional) The value associated with the item parameter.
+ * @property {number | undefined} [data.pinCount] - (Optional) The pin count for the item parameter. Must be a number.
+ * @property {("DIGITAL" | "ANALOG" | undefined)} [data.pinType] - (Optional) The pin type for the item parameter.
+ * @returns {parameterCreateReturnDef} - A promise that resolves to an object containing the created parameter and its associated vendor.
  * 
  * @throws {Error} If an error occurs during the parameter creation process.
  *
@@ -50,18 +88,58 @@ export async function handleParameterCreate(data: handleParameterData) {
 
 
 /**
+ * @typedef {Object} parameterUpdateReturnDef
+ * @property {string} id - The unique identifier for the parameter. Auto-generated using ObjectId.
+ * @property {string} name - The name of the parameter.
+ * @property {Json | undefined} [value] - The value associated with the parameter (optional).
+ * @property {VariableType} type - The variable type of the parameter.
+ * @property {number | undefined} [pinCount] - The pin count for the parameter (optional).
+ * @property {PinType | undefined} [pinType] - The pin type for the parameter (optional).
+ * @property {string} vendorId - The vendor ID associated with the parameter.
+ * @property {string[]} itemTypeIds - An array of IDs of associated item types.
+ * @property {string[]} messagingPolicyIds - An array of IDs of associated messaging policies.
+ * @property {MessagingPolicy[]} MessagingPolicies - An array of associated messaging policies.
+ * @property {ItemType[]} ItemTypes - An array of associated item types.
+ * @property {ItemConfigParameter[]} ItemConfigParameters - An array of associated item config parameters.
+ * @property {DateTime} createdAt - The creation date of the parameter.
+ * @property {DateTime} updatedAt - The last update date of the parameter.
+ */
+
+/**
  * Function to handle the update of a parameter based on the provided data.
  *
  * @async
  * @function
  * @name handleParameterUpdate
- * @param {Parameter} parameter - The parameter to be updated.
- * @param {handleParameterData} data - Data containing information for parameter update.
- * @returns {Promise<Parameter>} - A promise that resolves to the updated parameter.
+ * @param {Object} parameter - The parameter to be updated.
+ * @property {string} parameter.id - The unique identifier for the parameter. Auto-generated using ObjectId.
+ * @property {string} parameter.name - The name of the parameter.
+ * @property {Json | undefined} [parameter.value] - The value associated with the parameter (optional).
+ * @property {VariableType} parameter.type - The variable type of the parameter.
+ * @property {number | undefined} [parameter.pinCount] - The pin count for the parameter (optional).
+ * @property {PinType | undefined} [parameter.pinType] - The pin type for the parameter (optional).
+ * @property {string} parameter.vendorId - The vendor ID associated with the parameter.
+ * @property {string[]} parameter.itemTypeIds - An array of IDs of associated item types.
+ * @property {string[]} parameter.messagingPolicyIds - An array of IDs of associated messaging policies.
+ * @property {MessagingPolicy[]} parameter.MessagingPolicies - An array of associated messaging policies.
+ * @property {ItemType[]} parameter.ItemTypes - An array of associated item types.
+ * @property {ItemConfigParameter[]} parameter.ItemConfigParameters - An array of associated item config parameters.
+ * @property {DateTime} parameter.createdAt - The creation date of the parameter.
+ * @property {DateTime} parameter.updatedAt - The last update date of the parameter.
+ * @param {Object} data - Data containing information for parameter updation.
+ * @property {string} data.name - The name of the item parameter. Must be a non-empty string.
+ * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} data.type - The variable type of the item parameter.
+ * @property {string} data.vendorId - The vendor ID associated with the item parameter. Must be a non-empty string.
+ * @property {JSON | undefined} [data.value] - (Optional) The value associated with the item parameter.
+ * @property {number | undefined} [data.pinCount] - (Optional) The pin count for the item parameter. Must be a number.
+ * @property {("DIGITAL" | "ANALOG" | undefined)} [data.pinType] - (Optional) The pin type for the item parameter.
+ * 
+ * @returns {parameterUpdateReturnDef} - A promise that resolves to the updated parameter.
  * 
  * @throws {Error} If an error occurs during the parameter update process.
  *
  */
+
 
 export async function handleParameterUpdate(parameter: Parameter, data: handleParameterData) {
 	try {
@@ -86,16 +164,34 @@ export async function handleParameterUpdate(parameter: Parameter, data: handlePa
 }
 
 /**
+ * @typedef {Object} validateParameterTypesReturnDef
+ * @property {string} name - The name of the item parameter. Must be a non-empty string.
+ * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} type - The variable type of the item parameter.
+ * @property {string} vendorId - The vendor ID associated with the item parameter. Must be a non-empty string.
+ * @property {JSON | undefined} [value] - (Optional) The value associated with the item parameter.
+ * @property {number | undefined} [pinCount] - (Optional) The pin count for the item parameter. Must be a number.
+ * @property {("DIGITAL" | "ANALOG" | undefined)} [pinType] - (Optional) The pin type for the item parameter.
+ */
+
+
+/**
  * Validates and modifies the provided data for parameter types.
  *
  * @function
  * @name validateParameterTypes
- * @param {handleParameterData} data - The data to be validated and modified.
- * @returns {Record<string, any>} - The modified data with validated parameter types.
+ * @param {Object} data - The data to be validated and modified.
+ * @property {string} data.name - The name of the item parameter. Must be a non-empty string.
+ * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} data.type - The variable type of the item parameter.
+ * @property {string} data.vendorId - The vendor ID associated with the item parameter. Must be a non-empty string.
+ * @property {JSON | undefined} [data.value] - (Optional) The value associated with the item parameter.
+ * @property {number | undefined} [data.pinCount] - (Optional) The pin count for the item parameter. Must be a number.
+ * @property {("DIGITAL" | "ANALOG" | undefined)} [data.pinType] - (Optional) The pin type for the item parameter.
+ * @returns {validateParameterTypesReturnDef} - The modified data with validated parameter types.
  * 
  * @throws {Error} If an error occurs during the validation process.
  *
  */
+
 
 export function validateParameterTypes(data: handleParameterData) {
 	try {

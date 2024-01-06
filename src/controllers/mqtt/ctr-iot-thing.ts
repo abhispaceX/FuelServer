@@ -356,6 +356,38 @@ export async function updateThingGroup(params: {
 	}
 }
 
+
+/**
+ * Deletes a dynamic IoT Thing Group in AWS IoT based on the provided parameters.
+ *
+ * @function
+ * @name deleteDynamicThingGroup
+ * @param {string} groupName - Name of the dynamic Thing Group to delete.
+ * @param {boolean} [recursiveDelete=false] - Whether to perform a recursive delete to delete child groups and things (If true, delete all nested thing groups as well.).
+ * @returns {Promise<void>} Returns a Promise that resolves when the dynamic Thing Group is successfully deleted.
+ * @throws {Error} Throws an error if there is an issue while deleting the dynamic Thing Group.
+ */
+export async function deleteThingGroup(groupName: string, recursiveDelete = false): Promise<void> {
+	// Initialize the IoT Client
+	const iotClient = new IoTClient({ region: "ap-south-1" }); // Provide options as necessary
+
+	// Define the parameters for the DeleteThingGroup API call
+	const params = {
+		thingGroupName: groupName,
+		recursiveDelete,
+	};
+
+	try {
+		// Call the DeleteThingGroup API
+		await iotClient.send(new DeleteThingGroupCommand(params));
+		serverLogger.info(`Successfully deleted dynamic thing group ${groupName}`);
+	} catch (error) {
+		serverLogger.error(`An error occurred while deleting the dynamic thing group`);
+		throw error;
+	}
+}
+
+
 /**
  * Lists IoT Thing Groups based on the provided parameters.
  *
@@ -467,36 +499,6 @@ export async function updateDynamicThingGroup(params: {
 		serverLogger.info(`Successfully updated dynamic thing group ${params.thingGroupName}`);
 	} catch (error) {
 		serverLogger.error(`An error occurred while updating the dynamic thing group`);
-		throw error;
-	}
-}
-
-/**
- * Deletes a dynamic IoT Thing Group in AWS IoT based on the provided parameters.
- *
- * @function
- * @name deleteDynamicThingGroup
- * @param {string} groupName - Name of the dynamic Thing Group to delete.
- * @param {boolean} [recursiveDelete=false] - Whether to perform a recursive delete to delete child groups and things (If true, delete all nested thing groups as well.).
- * @returns {Promise<void>} Returns a Promise that resolves when the dynamic Thing Group is successfully deleted.
- * @throws {Error} Throws an error if there is an issue while deleting the dynamic Thing Group.
- */
-export async function deleteDynamicThingGroup(groupName: string, recursiveDelete = false): Promise<void> {
-	// Initialize the IoT Client
-	const iotClient = new IoTClient({ region: "ap-south-1" }); // Provide options as necessary
-
-	// Define the parameters for the DeleteThingGroup API call
-	const params = {
-		thingGroupName: groupName,
-		recursiveDelete,
-	};
-
-	try {
-		// Call the DeleteThingGroup API
-		await iotClient.send(new DeleteThingGroupCommand(params));
-		serverLogger.info(`Successfully deleted dynamic thing group ${groupName}`);
-	} catch (error) {
-		serverLogger.error(`An error occurred while deleting the dynamic thing group`);
 		throw error;
 	}
 }

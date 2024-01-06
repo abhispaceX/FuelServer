@@ -26,7 +26,7 @@ export const sanitizeAndValidate = (validations: ValidationChain[]) => {
 		}
 		res.status(422).json({
 			error: errors.array(),
-			message: "Request Body Does not Exist, or is not appropriately structured.",
+			message: "Request is not appropriately structured for this Route. Review the API Documents.",
 			data: null,
 			cache: false,
 		});

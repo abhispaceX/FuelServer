@@ -102,7 +102,7 @@ export const validateCommunicationPoliciesUpdateMany = () => {
 	let validFields = Object.keys(communicationPolicyFields);
 	return [
 		body("data").isArray().notEmpty().withMessage("CommunicationPolicies Array must not be Empty"),
-		body("data.*.communicationPolicyId")
+		body("data.*.id")
 			.isString()
 			.notEmpty()
 			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
@@ -138,17 +138,7 @@ export const validateCommunicationPoliciesDeleteMany = () => {
 	let communicationPolicyFields = mongo.communicationPolicy.fields;
 	let validFields = Object.keys(communicationPolicyFields);
 	return [
-		body("where")
-			.isObject()
-			.notEmpty()
-			.withMessage("Where needs to be an object and cannot be empty")
-			.custom((object) => {
-				if (Object.keys(object).length === 0) {
-					return false;
-				}
-				return objectFieldCheck(object, validFields);
-			})
-			.withMessage("Invalid Fields in Where clause, please review schema."),
+		body("ids").isArray().withMessage("Ids Array must not be Empty"),
 	];
 };
 

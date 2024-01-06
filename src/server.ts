@@ -8,7 +8,7 @@ import * as ocpp from "./controllers/ocpp/index";
 import * as websocket from "./controllers/websockets/index";
 
 import { Account, Organization, Project } from "./data/prisma/generated/postgresClient";
-import { Action, CommunicationPolicy, Device, Item, ItemType, MessagingPolicy, Parameter } from "./data/prisma/generated/mongoClient";
+import { Action, CommunicationPolicy, Device, Item, ItemConfigParameter, ItemType, MessagingPolicy, Parameter } from "./data/prisma/generated/mongoClient";
 import { drainRedisPool, redisPool } from "./middleware/caching/redisConnectionHandler";
 import express, { Application, NextFunction, Request, Response } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
@@ -39,7 +39,7 @@ declare global {
 			account?: Account;
 			organization?: Organization;
 			device?: Device;
-			item?: Item;
+			item?: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter };
 			itemType: ItemType;
 			parameter: Parameter;
 			project?: Project;

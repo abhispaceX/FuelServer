@@ -1,4 +1,4 @@
-import { CommunicationPolicy, Item, ItemType } from "../../data/prisma/generated/mongoClient";
+import { CommunicationPolicy, Device, Item, ItemConfigParameter, ItemType } from "../../data/prisma/generated/mongoClient";
 /**
  * This file contains routes related to Item API router
  */
@@ -85,7 +85,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if(!req.item) throw new Error("Invalid Item Id")
-			let item = await handleItemUpdate(req.item, req.body)
+			let item = await handleItemUpdate({item: req.item, data: req.body})
 			res.status(200).json({ data: item, message: "Item Type Updated Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -120,7 +120,7 @@ router.post(
 				skip: req.body.skip,
 				take: req.body.take,
 			});
-			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items), 120);
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items), 90);
 			res.status(200).json({ data: items, message: "Items Read Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -184,7 +184,7 @@ router.post(
 				req.body.data.map(async (e:any) => {
                     let item = await srvcItemReadById(e.id);
                     if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
-                    return await handleItemUpdate(item, e);
+                    return await handleItemUpdate({item, data: e});
 				})
 			);
 			res.status(200).json({ data: items, message: "Items Updated Successfully" });
@@ -271,7 +271,7 @@ router.post(
 
 router.param("itemId", async (req, res, next) => {
 	try {
-		let item: Item & {CommunicationPolicy: CommunicationPolicy, ItemType: ItemType}= await srvcItemReadById(req.params.itemId);
+		let item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter } = await srvcItemReadById(req.params.itemId);
 		if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
 		else {
 			req.item = item;

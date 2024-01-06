@@ -9,6 +9,7 @@ import {
 	MessagingPolicy,
 	Parameter,
 } from "../../data/prisma/generated/mongoClient";
+import { createThing, createThingGroup, deleteThingGroup, updateThingGroup } from "../mqtt/ctr-iot-thing";
 import {
 	srvcCommunicationPolicyRead,
 	srvcCommunicationPolicyReadById,
@@ -36,7 +37,6 @@ import {
 } from "../../data/services";
 
 import { Vendor } from "../../data/prisma/generated/postgresClient";
-import { createThingGroup } from "../mqtt/ctr-iot-thing";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -70,7 +70,13 @@ export async function handleItemCreate(data: {
 			if (!itemTypeId || !vendorId)
 				throw new Error("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
 			let modData = {
-				...data,
+				name: data.name,
+				communicationPolicyId: data.communicationPolicyId,
+				itemCode: data.itemCode,
+				description: data.description,
+				image: data.image,
+				isSecure: data.isSecure,
+				metadata: data.metadata,
 				vendorId: vendorId,
 				itemTypeId: itemTypeId,
 				tags: modTags,
@@ -86,7 +92,7 @@ export async function handleItemCreate(data: {
 			if (data.componentCount && (data.componentCount < 1 || data.componentCount > 10))
 				throw new Error("Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten.");
 			if (!data.componentCount) data["componentCount"] = 1;
-			let { itemConfiguration, itemParamConfigurations } = await handleItemConfigCreate(item, communicationPolicy, data, transaction);
+			let { itemConfiguration, itemParamConfigurations } = await handleItemConfigCreate({item, communicationPolicy, data, transaction});
 			return { item, itemConfiguration, itemParamConfigurations };
 		});
 		const vendor: Vendor = await srvcVendorReadById(item.vendorId);
@@ -99,6 +105,11 @@ export async function handleItemCreate(data: {
 			thingGroupName: `Item-${vendor.organizationId}-${vendor?.id}-${item.id}`,
 			description: item.description || "",
 			tags: modTags,
+			attributes: {
+				communicationPolicyId: item.communicationPolicyId,
+				itemTypeId: item.itemTypeId,
+				vendorId: item.ItemType?.vendorId ? item.ItemType?.vendorId : "WAVEFUEL",
+			},
 		});
 		serverLogger.info("Item Successfully Generated: " + item.id);
 		return { item, itemThingGroup };
@@ -107,7 +118,7 @@ export async function handleItemCreate(data: {
 	}
 }
 
-export async function handleItemConfigCreate(
+export async function handleItemConfigCreate(params: {
 	item: Item,
 	communicationPolicy: CommunicationPolicy & { ItemType?: ItemType; Messages?: MessagingPolicy[] },
 	data: {
@@ -115,18 +126,19 @@ export async function handleItemConfigCreate(
 		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
 	},
 	transaction?: any
+}
 ) {
 	const itemConfiguration = await srvcItemConfigurationCreate(
-		{ data: { componentCount: data.componentCount ? data.componentCount : 1, itemId: item.id } },
-		transaction
+		{ data: { componentCount: params.data.componentCount ? params.data.componentCount : 1, itemId: params.item.id } },
+		params.transaction
 	);
 	let itemParamConfigurations;
-	if (itemConfiguration && communicationPolicy.isFirmwareControlled && data.parameterConfiguration) {
+	if (itemConfiguration && params.communicationPolicy.isFirmwareControlled && params.data.parameterConfiguration) {
 		itemParamConfigurations = await Promise.all(
-			data.parameterConfiguration.map(async (e) => {
-				if (e.parameterId && communicationPolicy.Messages && communicationPolicy.Messages.length > 0) {
+			params.data.parameterConfiguration.map(async (e) => {
+				if (e.parameterId && params.communicationPolicy.Messages && params.communicationPolicy.Messages.length > 0) {
 					let communicationPolicyParameterIds: string[] = [];
-					communicationPolicy?.Messages.forEach((e) => {
+					params.communicationPolicy?.Messages.forEach((e) => {
 						if (e.parameterIds) communicationPolicyParameterIds = [...communicationPolicyParameterIds, ...e.parameterIds];
 					});
 					communicationPolicyParameterIds = [...new Set(communicationPolicyParameterIds)];
@@ -150,8 +162,8 @@ export async function handleItemConfigCreate(
 	return { itemConfiguration, itemParamConfigurations };
 }
 
-export async function handleItemUpdate(
-	item: Item,
+export async function handleItemUpdate(params: {
+	item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter },
 	data: {
 		name?: string;
 		communicationPolicyId?: string;
@@ -164,95 +176,186 @@ export async function handleItemUpdate(
 		componentCount?: number;
 		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
 	}
-) {
+}) {
 	try {
-		const updatedItem = await mongo.$transaction(async (transaction) => {
-			let itemConfiguration: (ItemConfiguration & { ItemConfigParameters?: ItemConfigParameter[] }) | null = await srvcItemConfigurationRead(
-				{
-					where: { itemId: item.id },
-					include: { ItemConfigParameters: true },
-				},
-				transaction
+		const {updatedItem, newThingGroup, components} = await mongo.$transaction(async (transaction) => {
+			let newThingGroup: any, components: any;
+			let itemConfiguration: (ItemConfiguration & { ItemConfigParameters: ItemConfigParameter[] }) | null = await srvcItemConfigurationReadById(
+				params.item.ItemConfiguration.id
 			);
-			const modTags = data.tags
-				? data.tags.map((e) => {
+			if (!itemConfiguration) throw new Error("Invalid Item Configuration, Something went wrong when creating Item.");
+			const modTags = params.data.tags
+				? params.data.tags.map((e) => {
 						return e.value;
 				  })
-				: item.tags;
+				: params.item.tags;
 			let modData: any = {
-				...data,
+				...params.data,
 				tags: modTags,
 				componentCount: undefined,
 				parameterConfiguration: undefined,
 			};
-			if (!itemConfiguration)
-				throw new Error("Invalid Item, Item has no associated Item Configuration. Something went wrong during the creation process.");
-			if (data.communicationPolicyId && data.communicationPolicyId !== item.communicationPolicyId && data.parameterConfiguration) {
-				const communicationPolicy = await srvcCommunicationPolicyReadById(data.communicationPolicyId);
-				if (!communicationPolicy || !communicationPolicy.itemTypeId || !communicationPolicy.ItemType || !communicationPolicy.ItemType.id || !communicationPolicy.ItemType.vendorId) throw new Error("Invalid CommunicationPolicy");
-				modData["itemTypeId"] = communicationPolicy.ItemType.id;
-				modData["vendorId"] = communicationPolicy.ItemType.vendorId;
-				if (itemConfiguration) await srvcItemConfigurationDelete({ where: { id: itemConfiguration.id } });
-				let currentComponentCount = itemConfiguration.componentCount ? itemConfiguration.componentCount : 1;
-				let itemConfigData = {
-					componentCount: data.componentCount ? data.componentCount : currentComponentCount,
-					parameterConfiguration: data.parameterConfiguration,
-				};
-				const newItemConfig = await handleItemConfigCreate(item, communicationPolicy, itemConfigData, transaction);
+			if (params.data.communicationPolicyId && !params.data.parameterConfiguration)
+				throw new Error("To change the Communication Policy Id a Parameter Configuration Object Needs to be sent in the Request.");
+			if (!params.data.communicationPolicyId && params.data.parameterConfiguration) {
+				let contextData = { componentCount: params.data.componentCount, parameterConfiguration: params.data.parameterConfiguration };
+				let newItemConfig = await handleItemParameterConfigurationUpdate({item: params.item, itemConfiguration, communicationPolicy: params.item.CommunicationPolicy, data: contextData, transaction});
 				itemConfiguration = newItemConfig.itemConfiguration;
 			}
-			if (data.componentCount && data.componentCount !== itemConfiguration.componentCount) {
-				if (data.componentCount < 1 || data.componentCount > 10)
-					throw new Error("Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten.");
-				let itemDevices = await srvcDeviceReadMany({ where: { itemId: item.id }, select: { id: true } });
-				if (itemDevices.length > 0) {
-					const itemConfigurationComponentCount: number = itemConfiguration.componentCount ? itemConfiguration.componentCount : 1;
-					if (data.componentCount > itemConfigurationComponentCount) {
-						let newComponentData: { deviceId: string; itemConfigurationId: string; componentNumber: number }[] = [];
-						itemDevices.forEach((e) => {
-							if (itemConfiguration && data.componentCount) {
-								for (let i = itemConfigurationComponentCount + 1; i <= data.componentCount; i++) {
-									newComponentData.push({ deviceId: e.id, itemConfigurationId: itemConfiguration.id, componentNumber: i });
-								}
-							}
-						});
-						await srvcComponentCreateMany({ data: newComponentData }, transaction);
-					}
-					if (data.componentCount < itemConfigurationComponentCount) {
-						const itemConfigParameters = itemConfiguration.ItemConfigParameters ? itemConfiguration.ItemConfigParameters : [];
-						const itemConfigParamIncluded = itemConfigParameters.every((e: any) => {
-							let componentCount = data.componentCount ? data.componentCount : 1;
-							if (e.componentNumber && componentCount < e.componentNumber) {
-								return false;
-							}
-						});
-						const deviceIds = itemDevices.map((e) => {
-							return e.id;
-						});
-						if (!itemConfigParamIncluded) {
-							throw new Error(
-								"Invalid Component Count, Some Item Parameters are configured with Components. Remove this relation before modifying the Component Count."
-							);
-						} else {
-							await srvcComponentDeleteMany(
-								{ where: { deviceId: { in: deviceIds }, componentNumber: { gt: data.componentCount } } },
-								transaction
-							);
-						}
-					}
+			if (params.data.communicationPolicyId && params.data.parameterConfiguration && params.data.communicationPolicyId !== params.item.communicationPolicyId) {
+				let contextData = {
+					communicationPolicyId: params.data.communicationPolicyId,
+					componentCount: params.data.componentCount,
+					parameterConfiguration: params.data.parameterConfiguration,
+				};
+				let {communicationPolicy, itemThingGroup, newItemConfiguration} = await handleItemCommunicationPolicyUpdate({item: params.item, itemConfiguration, data: contextData, transaction });
+				itemConfiguration = newItemConfiguration.itemConfiguration
+				newThingGroup = itemThingGroup;
+			}
+			if (params.data.componentCount && params.data.componentCount !== itemConfiguration.componentCount) {
+				let contextData = {
+					componentCount: params.data.componentCount,
+					parameterConfiguration: params.data.parameterConfiguration,
 				}
+				components = await handleItemComponentCountUpdate({item: params.item, itemConfiguration, data: contextData, transaction});
 			}
 			const updatedItem = await srvcItemUpdate(
 				{
-					where: { id: item.id },
+					where: { id: params.item.id },
 					data: modData,
 				},
 				transaction
 			);
-			return updatedItem;
+			return {updatedItem, newThingGroup, components};
 		});
-		return updatedItem;
+		return {updatedItem, thingGroup: newThingGroup, components};
 	} catch (err) {
 		throw err;
+	}
+}
+
+async function handleItemCommunicationPolicyUpdate(params: {
+	item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter };
+	itemConfiguration: ItemConfiguration;
+	data: {
+		communicationPolicyId: string;
+		componentCount?: number;
+		parameterConfiguration: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
+	};
+	tags?: { Key: string; Value: string }[];
+	transaction?: any;
+}) {
+	try {
+		const communicationPolicy = await srvcCommunicationPolicyReadById(params.data.communicationPolicyId);
+		if (
+			!communicationPolicy ||
+			!communicationPolicy.itemTypeId ||
+			!communicationPolicy.ItemType ||
+			!communicationPolicy.ItemType.id ||
+			!communicationPolicy.ItemType.vendorId
+		)
+			throw new Error("Invalid CommunicationPolicy");
+		const newItemTypeId = communicationPolicy.ItemType.id;
+		const newVendorId = communicationPolicy.ItemType.vendorId;
+		let newItemConfiguration = await handleItemParameterConfigurationUpdate({
+			item: params.item,
+			itemConfiguration: params.itemConfiguration,
+			communicationPolicy: communicationPolicy,
+			data: params.data
+		});
+		let newVendor = await srvcVendorReadById(newVendorId);
+		let oldVendor = await srvcVendorReadById(params.item.ItemType.vendorId);
+		await deleteThingGroup(`Item-${oldVendor.organizationId}-${oldVendor?.id}-${params.item.id}`);
+		const itemThingGroup = await createThingGroup({
+			thingGroupName: `Item-${newVendor.organizationId}-${newVendor?.id}-${params.item.id}`,
+			description: params.item.description || "",
+			tags: params.tags ? params.tags : [{ Key: "name", Value: params.item.name }],
+			attributes: {
+				communicationPolicyId: params.item.communicationPolicyId,
+				itemTypeId: params.item.itemTypeId,
+				vendorId: params.item.ItemType.vendorId,
+			},
+		});
+		return { communicationPolicy, newItemConfiguration, itemThingGroup };
+	} catch (err) {
+		throw err;
+	}
+}
+
+async function handleItemParameterConfigurationUpdate(params: {
+	item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter },
+	itemConfiguration: ItemConfiguration,
+	communicationPolicy: CommunicationPolicy,
+	data: {
+		componentCount?: number;
+		parameterConfiguration: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
+	},
+	transaction?: any
+}
+) {
+	try {
+		if (params.item.Devices && params.item.Devices.length > 0)
+			throw new Error(
+				"Item has Devices associated with it, cannot update the Communication Policy. Delete these devices or Create a new Item for the required specifications."
+			);
+		let currentComponentCount = params.itemConfiguration.componentCount ? params.itemConfiguration.componentCount : 1;
+		let newItemConfigData = {
+			componentCount: params.data.componentCount ? params.data.componentCount : currentComponentCount,
+			parameterConfiguration: params.data.parameterConfiguration,
+		};
+		if (params.itemConfiguration && params.itemConfiguration.id) await srvcItemConfigurationDelete({ where: { id: params.itemConfiguration.id } });
+		const newItemConfig = await handleItemConfigCreate({item: params.item, communicationPolicy: params.communicationPolicy, data: newItemConfigData, transaction: params.transaction});
+		return newItemConfig;
+	} catch (err) {
+		throw err;
+	}
+}
+
+async function handleItemComponentCountUpdate(params: {
+	item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter },
+	itemConfiguration: ItemConfiguration & { ItemConfigParameters?: ItemConfigParameter[] },
+	data: {
+		componentCount?: number;
+		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
+	},
+	transaction: any}
+) {
+	let components;
+	if (!params.data.componentCount || !params.data.parameterConfiguration)
+		throw new Error("Invalid Request, No Component Count or Parameter Configuration Field Provided.");
+	if (params.data.componentCount < 1 || params.data.componentCount > 10)
+		throw new Error("Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten.");
+	if (params.item.Devices && params.item.Devices.length > 0) {
+		const itemConfigurationComponentCount: number = params.itemConfiguration.componentCount ? params.itemConfiguration.componentCount : 1;
+		if (params.data.componentCount > itemConfigurationComponentCount) {
+			let newComponentData: { deviceId: string; itemConfigurationId: string; componentNumber: number }[] = [];
+			params.item.Devices.forEach((e) => {
+				if (params.itemConfiguration && params.data.componentCount) {
+					for (let i = itemConfigurationComponentCount + 1; i <= params.data.componentCount; i++) {
+						newComponentData.push({ deviceId: e.id, itemConfigurationId: params.itemConfiguration.id, componentNumber: i });
+					}
+				}
+			});
+			return components = await srvcComponentCreateMany({ data: newComponentData }, params.transaction);
+		}
+		if (params.data.componentCount < itemConfigurationComponentCount) {
+			const itemConfigParameters = params.itemConfiguration.ItemConfigParameters ? params.itemConfiguration.ItemConfigParameters : [];
+			const itemConfigParamIncluded = itemConfigParameters.every((e: any) => {
+				let componentCount = params.data.componentCount ? params.data.componentCount : 1;
+				if (e.componentNumber && componentCount < e.componentNumber) {
+					return false;
+				}
+			});
+			const deviceIds = params.item.Devices.map((e) => {
+				return e.id;
+			});
+			if (!itemConfigParamIncluded) {
+				throw new Error(
+					"Invalid Component Count, Some Item Parameters are configured with Components. Remove this relation before modifying the Component Count."
+				);
+			} else {
+				return await srvcComponentDeleteMany({ where: { deviceId: { in: deviceIds }, componentNumber: { gt: params.data.componentCount } } }, params.transaction);
+			}
+		}
 	}
 }

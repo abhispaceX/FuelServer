@@ -1,5 +1,4 @@
-import { ItemType, Parameter, CommunicationPolicy } from "../../data/prisma/generated/mongoClient";
-import { createThingType } from "../mqtt/ctr-iot-thing";
+import { CommunicationPolicy, ItemType, Parameter } from "../../data/prisma/generated/mongoClient";
 import {
 	srvcItemTypeCreate,
 	srvcItemTypeUpdate,
@@ -12,12 +11,12 @@ import {
 	srvcVendorReadById,
 } from "../../data/services";
 
+import { MongoPrismaTransaction } from "../../data/services/index";
+import { createThingType } from "../mqtt/ctr-iot-thing";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-import { MongoPrismaTransaction } from "../../data/services/index";
-
-type handleItemData = {
+type handleItemTypeData = {
 	name: string;
 	organizationId: string;
 	vendorId: string;
@@ -39,7 +38,7 @@ type handleItemData = {
  *
  */
 
-export async function handleItemTypeCreate(data: handleItemData) {
+export async function handleItemTypeCreate(data: handleItemTypeData) {
 	try {
 		const { vendor, organization, itemType } = await mongo.$transaction(async (transaction) => {
 			const vendor = await srvcVendorReadById(data.vendorId);
@@ -95,7 +94,7 @@ export async function handleItemTypeCreate(data: handleItemData) {
  * 
  */
 
-export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPolicies?: CommunicationPolicy[]}, data: handleItemData&{Parameters: {connect: {id: string}[], disconnect: {id: string}[]}}) {
+export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPolicies?: CommunicationPolicy[]}, data: handleItemTypeData&{Parameters: {connect: {id: string}[], disconnect: {id: string}[]}}) {
 	if (data.organizationId) throw new Error("Cannot change the Organization Id once created.");
 	if (data.vendorId) throw new Error("Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.");
 	if (data.parameterIds && data.parameterIds.length > 0) {

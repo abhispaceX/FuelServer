@@ -48,7 +48,14 @@ const router = express.Router();
 
 router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let parameter = await handleParameterCreate(req.body);
+		let parameter = await handleParameterCreate({
+			name: req.body.name,
+			type: req.body.type,
+			vendorId: req.body.vendorId,
+			value: req.body.value,
+			pinCount: req.body.pinCount,
+			pinType: req.body.pinType
+		});
 		res.status(200).json({ data: parameter, message: "Parameter Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

@@ -1,116 +1,4 @@
 import {
-	CreateOneAction,
-	DeleteOneAction,
-	ReadManyAction,
-	ReadOneAction,
-	UpdateManyAction,
-	UpdateOneAction,
-	createManyAction,
-	createOneAction,
-	deleteManyAction,
-	deleteOneAction,
-	readManyAction,
-	readOneAction,
-	updateManyAction,
-	updateOneAction,
-} from "../../../data/services/srvc-action";
-import {
-	CreateOneCommunicationPolicy,
-	DeleteOneCommunicationPolicy,
-	ReadManyCommunicationPolicy,
-	ReadOneCommunicationPolicy,
-	UpdateManyCommunicationPolicy,
-	UpdateOneCommunicationPolicy,
-	createManyCommunicationPolicy,
-	createOneCommunicationPolicy,
-	deleteManyCommunicationPolicy,
-	deleteOneCommunicationPolicy,
-	readManyCommunicationPolicy,
-	readOneCommunicationPolicy,
-	updateManyCommunicationPolicy,
-	updateOneCommunicationPolicy,
-} from "../../../data/services/srvc-communicationPolicy";
-import {
-	CreateOneDevice,
-	DeleteOneDevice,
-	ReadManyDevice,
-	ReadOneDevice,
-	UpdateManyDevice,
-	UpdateOneDevice,
-	createManyDevice,
-	createOneDevice,
-	deleteManyDevice,
-	deleteOneDevice,
-	readManyDevice,
-	readOneDevice,
-	updateManyDevice,
-	updateOneDevice,
-} from "../../../data/services/srvc-device";
-import {
-	CreateOneItem,
-	DeleteOneItem,
-	ReadManyItem,
-	ReadOneItem,
-	UpdateManyItem,
-	UpdateOneItem,
-	createManyItem,
-	createOneItem,
-	deleteManyItem,
-	deleteOneItem,
-	readManyItem,
-	readOneItem,
-	updateManyItem,
-	updateOneItem,
-} from "../../../data/services/srvc-item";
-import {
-	CreateOneItemType,
-	DeleteOneItemType,
-	ReadManyItemType,
-	ReadOneItemType,
-	UpdateManyItemType,
-	UpdateOneItemType,
-	createManyItemType,
-	createOneItemType,
-	deleteManyItemType,
-	deleteOneItemType,
-	readManyItemType,
-	readOneItemType,
-	updateManyItemType,
-	updateOneItemType,
-} from "../../../data/services/srvc-itemType";
-import {
-	CreateOneMessagingPolicy,
-	DeleteOneMessagingPolicy,
-	ReadManyMessagingPolicy,
-	ReadOneMessagingPolicy,
-	UpdateManyMessagingPolicy,
-	UpdateOneMessagingPolicy,
-	createManyMessagingPolicy,
-	createOneMessagingPolicy,
-	deleteManyMessagingPolicy,
-	deleteOneMessagingPolicy,
-	readManyMessagingPolicy,
-	readOneMessagingPolicy,
-	updateManyMessagingPolicy,
-	updateOneMessagingPolicy,
-} from "../../../data/services/srvc-messagingPolicy";
-import {
-	CreateOneTransaction,
-	DeleteOneTransaction,
-	ReadManyTransaction,
-	ReadOneTransaction,
-	UpdateManyTransaction,
-	UpdateOneTransaction,
-	createManyTransaction,
-	createOneTransaction,
-	deleteManyTransaction,
-	deleteOneTransaction,
-	readManyTransaction,
-	readOneTransaction,
-	updateManyTransaction,
-	updateOneTransaction,
-} from "../../../data/services/srvc-transaction";
-import {
 	addThingToThingGroup,
 	attachThingPrincipal,
 	createCertificate,
@@ -123,13 +11,11 @@ import {
 } from "../../mqtt/ctr-iot-thing";
 import { createIoTRuleWithHttpAction, createRuleDestination } from "../../mqtt/ctr-iot-rule";
 import { mongo, postgres } from "../../../data/prisma";
-
+import { Prisma as mongoPrisma } from "../../../data/prisma/generated/mongoClient";
 import { attachPolicyToDevice } from "../../mqtt/ctr-iot-policy";
-import { createOneConnectionPolicy } from "../../../data/services/srvc-connectionPolicy";
-import { readOneOrganization } from "../../../data/services/srvc-organization";
-import { readOneVendor } from "../../../data/services/srvc-vendor";
 import { serverLogger } from "../../../middleware/logger/serverLogger";
 import { updateThingShadow } from "../../mqtt/ctr-iot-shadow";
+import { srvcActionCreate, srvcActionCreateMany, srvcActionDelete, srvcActionDeleteMany, srvcActionRead, srvcActionReadMany, srvcActionUpdate, srvcActionUpdateMany, srvcCommunicationPolicyCreate, srvcCommunicationPolicyCreateMany, srvcCommunicationPolicyDelete, srvcCommunicationPolicyDeleteMany, srvcCommunicationPolicyRead, srvcCommunicationPolicyReadMany, srvcCommunicationPolicyUpdate, srvcCommunicationPolicyUpdateMany, srvcConnectionPolicyCreate, srvcDeviceDelete, srvcDeviceDeleteMany, srvcDeviceRead, srvcDeviceReadMany, srvcDeviceUpdateMany, srvcItemDelete, srvcItemDeleteMany, srvcItemRead, srvcItemReadMany, srvcItemTypeCreateMany, srvcItemTypeDelete, srvcItemTypeDeleteMany, srvcItemTypeRead, srvcItemTypeReadMany, srvcItemTypeUpdate, srvcItemTypeUpdateMany, srvcItemUpdateMany, srvcMessagingPolicyCreate, srvcMessagingPolicyCreateMany, srvcMessagingPolicyDelete, srvcMessagingPolicyDeleteMany, srvcMessagingPolicyRead, srvcMessagingPolicyReadMany, srvcMessagingPolicyUpdate, srvcMessagingPolicyUpdateMany, srvcOrganizationRead, srvcTransactionCreate, srvcTransactionCreateMany, srvcTransactionDelete, srvcTransactionDeleteMany, srvcTransactionRead, srvcTransactionReadMany, srvcTransactionUpdate, srvcTransactionUpdateMany, srvcVendorRead } from "../../../data/services";
 
 /**
  * Creates an action using the provided data.
@@ -137,14 +23,14 @@ import { updateThingShadow } from "../../mqtt/ctr-iot-shadow";
  * @async
  * @function
  * @name handleCreateAction
- * @param {CreateOneAction} data - The data object containing information to create the action.
+ * @param {mongoPrisma.ActionCreateArgs} data - The data object containing information to create the action.
  * @returns {Promise<Object>} - A promise that resolves to the generated action object.
  * @throws {Error} Throws an error if there's an issue creating the action.
  *   Example: `Error: Unable to create action.`
  */
-export async function handleCreateAction(data: CreateOneAction): Promise<Object> {
+export async function handleCreateAction(data: mongoPrisma.ActionCreateArgs): Promise<Object> {
 	try {
-		let action = await createOneAction(data);
+		let action = await srvcActionCreate(data);
 		serverLogger.info("Action Successfully Generated: " + action.id);
 		return action;
 	} catch (err) {
@@ -158,13 +44,13 @@ export async function handleCreateAction(data: CreateOneAction): Promise<Object>
  * @async
  * @function
  * @name handleCreateManyAction
- * @param {CreateOneAction[]} data - An array of objects containing data for creating actions.
+ * @param {mongoPrisma.ActionCreateManyArgs} data - An array of objects containing data for creating actions.
  * @returns {Promise<Action[]>} - A promise that resolves to an array of created actions.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleCreateManyAction(data: CreateOneAction[]) {
+export async function handleCreateManyAction(data: mongoPrisma.ActionCreateManyArgs) {
 	try {
-		let actions = await createManyAction(data);
+		let actions = await srvcActionCreateMany(data);
 		serverLogger.info(actions.length + " Actions Successfully Generated");
 		return actions;
 	} catch (err) {
@@ -178,13 +64,13 @@ export async function handleCreateManyAction(data: CreateOneAction[]) {
  * @async
  * @function
  * @name handleReadAction
- * @param {ReadOneAction} data - An object containing criteria for reading an action.
+ * @param {mongoPrisma.ActionFindUniqueArgs} data - An object containing criteria for reading an action.
  * @returns {Promise<Action | null>} - A promise that resolves to the retrieved action or null if not found.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleReadAction(data: ReadOneAction) {
+export async function handleReadAction(data: mongoPrisma.ActionFindUniqueArgs) {
 	try {
-		let action = await readOneAction(data);
+		let action = await srvcActionRead(data);
 		serverLogger.info("Action Retrieved Successfully: " + action?.id);
 		return action;
 	} catch (err) {
@@ -198,13 +84,13 @@ export async function handleReadAction(data: ReadOneAction) {
  * @async
  * @function
  * @name handleReadManyAction
- * @param {ReadManyAction} data - An object containing criteria for reading multiple actions.
+ * @param {mongoPrisma.ActionFindManyArgs} data - An object containing criteria for reading multiple actions.
  * @returns {Promise<Action[]>} - A promise that resolves to an array of retrieved actions.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleReadManyAction(data: ReadManyAction) {
+export async function handleReadManyAction(data: mongoPrisma.ActionFindManyArgs) {
 	try {
-		let actions = await readManyAction(data);
+		let actions = await srvcActionReadMany(data);
 		serverLogger.info(actions.length + " Actions Successfully Retrieved");
 		return actions;
 	} catch (err) {
@@ -218,13 +104,13 @@ export async function handleReadManyAction(data: ReadManyAction) {
  * @async
  * @function
  * @name handleDeleteAction
- * @param {DeleteOneAction} data - An object containing criteria for deleting a single action.
+ * @param {mongoPrisma.ActionDeleteArgs} data - An object containing criteria for deleting a single action.
  * @returns {Promise<Action | null>} - A promise that resolves to the deleted action or null if not found.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleDeleteAction(data: DeleteOneAction) {
+export async function handleDeleteAction(data: mongoPrisma.ActionDeleteArgs) {
 	try {
-		let action: any = await deleteOneAction(data);
+		let action: any = await srvcActionDelete(data);
 		serverLogger.info("Action Deleted Successfully: " + action.id);
 		return action;
 	} catch (err) {
@@ -238,13 +124,13 @@ export async function handleDeleteAction(data: DeleteOneAction) {
  * @async
  * @function
  * @name handleDeleteManyAction
- * @param {DeleteOneAction[]} data - An array of objects containing criteria for deleting multiple actions.
+ * @param {mongoPrisma.ActionDeleteManyArgs} data - An array of objects containing criteria for deleting multiple actions.
  * @returns {Promise<DeleteManyResponse>} - A promise that resolves to the result of deleting multiple actions.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleDeleteManyAction(data: DeleteOneAction[]) {
+export async function handleDeleteManyAction(data: mongoPrisma.ActionDeleteManyArgs) {
 	try {
-		let actions: any = await deleteManyAction(data);
+		let actions: any = await srvcActionDeleteMany(data);
 		serverLogger.info(actions.count + " Actions Deleted Successfully: ");
 		return actions;
 	} catch (err) {
@@ -258,13 +144,13 @@ export async function handleDeleteManyAction(data: DeleteOneAction[]) {
  * @async
  * @function
  * @name handleUpdateAction
- * @param {UpdateOneAction} data - An object containing the criteria and data for updating a specific action.
+ * @param {mongoPrisma.ActionUpdateArgs} data - An object containing the criteria and data for updating a specific action.
  * @returns {Promise<UpdateOneResponse>} - A promise that resolves to the result of updating the action.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleUpdateAction(data: UpdateOneAction) {
+export async function handleUpdateAction(data: mongoPrisma.ActionUpdateArgs) {
 	try {
-		let action: any = await updateOneAction(data);
+		let action: any = await srvcActionUpdate(data);
 		serverLogger.info("Action Updated Successfully: " + action.id);
 		return action;
 	} catch (err) {
@@ -277,15 +163,15 @@ export async function handleUpdateAction(data: UpdateOneAction) {
  *
  * @async
  * @function
- * @name handleUpdateManyAction
+ * @name mongoPrisma.ActionUpdateManyArgs
  * @param {UpdateManyAction} data - An object containing the criteria and data for updating multiple actions.
  * @returns {Promise<UpdateManyResponse>} - A promise that resolves to the result of updating multiple actions.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleUpdateManyAction(data: UpdateManyAction) {
+export async function handleUpdateManyAction(data: mongoPrisma.ActionUpdateManyArgs) {
 	try {
-		let actions = await updateManyAction(data);
-		serverLogger.info(actions.count + " Actions Updated Successfully: ");
+		let actions = await srvcActionUpdateMany(data);
+		serverLogger.info(" Actions Updated Successfully: ");
 		return actions;
 	} catch (err) {
 		throw err;
@@ -298,13 +184,13 @@ export async function handleUpdateManyAction(data: UpdateManyAction) {
  * @async
  * @function
  * @name handleCreateCommunicationPolicy
- * @param {CreateOneCommunicationPolicy} data - An object containing the data for creating a communication policy.
+ * @param {mongoPrisma.CommunicationPolicyCreateArgs} data - An object containing the data for creating a communication policy.
  * @returns {Promise<Object>} - A promise that resolves to the created communication policy.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleCreateCommunicationPolicy(data: CreateOneCommunicationPolicy): Promise<Object> {
+export async function handleCreateCommunicationPolicy(data: mongoPrisma.CommunicationPolicyCreateArgs): Promise<Object> {
 	try {
-		let communicationPolicy = await createOneCommunicationPolicy(data);
+		let communicationPolicy = await srvcCommunicationPolicyCreate(data);
 		serverLogger.info("CommunicationPolicy Successfully Generated: " + communicationPolicy.id);
 		return communicationPolicy;
 	} catch (err) {
@@ -318,13 +204,13 @@ export async function handleCreateCommunicationPolicy(data: CreateOneCommunicati
  * @async
  * @function
  * @name handleCreateManyCommunicationPolicy
- * @param {CreateOneCommunicationPolicy[]} data - An array of objects containing the data for creating communication policies.
+ * @param {mongoPrisma.CommunicationPolicyCreateManyArgs} data - An array of objects containing the data for creating communication policies.
  * @returns {Promise<Array>} - A promise that resolves to an array of created communication policies.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleCreateManyCommunicationPolicy(data: CreateOneCommunicationPolicy[]) {
+export async function handleCreateManyCommunicationPolicy(data: mongoPrisma.CommunicationPolicyCreateManyArgs) {
 	try {
-		let communicationPolicies = await createManyCommunicationPolicy(data);
+		let communicationPolicies = await srvcCommunicationPolicyCreateMany(data);
 		serverLogger.info(communicationPolicies.length + " CommunicationPolicies Successfully Generated");
 		return communicationPolicies;
 	} catch (err) {
@@ -338,13 +224,13 @@ export async function handleCreateManyCommunicationPolicy(data: CreateOneCommuni
  * @async
  * @function
  * @name handleReadCommunicationPolicy
- * @param {ReadOneCommunicationPolicy} data - An object containing the data for reading a communication policy.
+ * @param {mongoPrisma.CommunicationPolicyFindUniqueArgs} data - An object containing the data for reading a communication policy.
  * @returns {Promise<Object>} - A promise that resolves to the retrieved communication policy.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleReadCommunicationPolicy(data: ReadOneCommunicationPolicy) {
+export async function handleReadCommunicationPolicy(data: mongoPrisma.CommunicationPolicyFindUniqueArgs) {
 	try {
-		let communicationPolicy = await readOneCommunicationPolicy(data);
+		let communicationPolicy = await srvcCommunicationPolicyRead(data);
 		serverLogger.info("CommunicationPolicy Retrieved Successfully: " + communicationPolicy?.id);
 		return communicationPolicy;
 	} catch (err) {
@@ -358,13 +244,13 @@ export async function handleReadCommunicationPolicy(data: ReadOneCommunicationPo
  * @async
  * @function
  * @name handleReadManyCommunicationPolicy
- * @param {ReadManyCommunicationPolicy} data - An object containing the data for reading multiple communication policies.
+ * @param {mongoPrisma.CommunicationPolicyFindManyArgs} data - An object containing the data for reading multiple communication policies.
  * @returns {Promise<Array>} - A promise that resolves to an array of retrieved communication policies.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleReadManyCommunicationPolicy(data: ReadManyCommunicationPolicy) {
+export async function handleReadManyCommunicationPolicy(data: mongoPrisma.CommunicationPolicyFindManyArgs) {
 	try {
-		let communicationPolicies = await readManyCommunicationPolicy(data);
+		let communicationPolicies = await srvcCommunicationPolicyReadMany(data);
 		serverLogger.info(communicationPolicies.length + " CommunicationPolicies Successfully Retrieved");
 		return communicationPolicies;
 	} catch (err) {
@@ -378,13 +264,13 @@ export async function handleReadManyCommunicationPolicy(data: ReadManyCommunicat
  * @async
  * @function
  * @name handleDeleteCommunicationPolicy
- * @param {DeleteOneCommunicationPolicy} data - An object containing the data for deleting a communication policy.
+ * @param {mongoPrisma.CommunicationPolicyDeleteArgs} data - An object containing the data for deleting a communication policy.
  * @returns {Promise<Object>} - A promise that resolves to the deleted communication policy.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleDeleteCommunicationPolicy(data: DeleteOneCommunicationPolicy) {
+export async function handleDeleteCommunicationPolicy(data: mongoPrisma.CommunicationPolicyDeleteArgs) {
 	try {
-		let communicationPolicy: any = await deleteOneCommunicationPolicy(data);
+		let communicationPolicy: any = await srvcCommunicationPolicyDelete(data);
 		serverLogger.info("CommunicationPolicy Deleted Successfully: " + communicationPolicy.id);
 		return communicationPolicy;
 	} catch (err) {
@@ -398,13 +284,13 @@ export async function handleDeleteCommunicationPolicy(data: DeleteOneCommunicati
  * @async
  * @function
  * @name handleDeleteManyCommunicationPolicy
- * @param {DeleteOneCommunicationPolicy[]} data - An array of objects containing the data for deleting communication policies.
+ * @param {mongoPrisma.CommunicationPolicyDeleteManyArgs} data - An array of objects containing the data for deleting communication policies.
  * @returns {Promise<Object>} - A promise that resolves to the result of the bulk delete operation.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleDeleteManyCommunicationPolicy(data: DeleteOneCommunicationPolicy[]) {
+export async function handleDeleteManyCommunicationPolicy(data: mongoPrisma.CommunicationPolicyDeleteManyArgs) {
 	try {
-		let communicationPolicies: any = await deleteManyCommunicationPolicy(data);
+		let communicationPolicies: any = await srvcCommunicationPolicyDeleteMany(data);
 		serverLogger.info(communicationPolicies.count + " CommunicationPolicies Deleted Successfully: ");
 		return communicationPolicies;
 	} catch (err) {
@@ -418,13 +304,13 @@ export async function handleDeleteManyCommunicationPolicy(data: DeleteOneCommuni
  * @async
  * @function
  * @name handleUpdateCommunicationPolicy
- * @param {UpdateOneCommunicationPolicy} data - An object containing the data for updating the communication policy.
+ * @param {mongoPrisma.CommunicationPolicyUpdateArgs} data - An object containing the data for updating the communication policy.
  * @returns {Promise<Object>} - A promise that resolves to the updated communication policy.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleUpdateCommunicationPolicy(data: UpdateOneCommunicationPolicy) {
+export async function handleUpdateCommunicationPolicy(data: mongoPrisma.CommunicationPolicyUpdateArgs) {
 	try {
-		let communicationPolicy: any = await updateOneCommunicationPolicy(data);
+		let communicationPolicy: any = await srvcCommunicationPolicyUpdate(data);
 		serverLogger.info("CommunicationPolicy Updated Successfully: " + communicationPolicy.id);
 		return communicationPolicy;
 	} catch (err) {
@@ -438,14 +324,14 @@ export async function handleUpdateCommunicationPolicy(data: UpdateOneCommunicati
  * @async
  * @function
  * @name handleUpdateManyCommunicationPolicy
- * @param {UpdateManyCommunicationPolicy} data - An object containing the data for updating multiple communication policies.
+ * @param {mongoPrisma.CommunicationPolicyUpdateManyArgs} data - An object containing the data for updating multiple communication policies.
  * @returns {Promise<Object>} - A promise that resolves to the updated communication policies.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleUpdateManyCommunicationPolicy(data: UpdateManyCommunicationPolicy) {
+export async function handleUpdateManyCommunicationPolicy(data: mongoPrisma.CommunicationPolicyUpdateManyArgs) {
 	try {
-		let communicationPolicies = await updateManyCommunicationPolicy(data);
-		serverLogger.info(communicationPolicies.count + " CommunicationPolicies Updated Successfully: ");
+		let communicationPolicies = await srvcCommunicationPolicyUpdateMany(data);
+		serverLogger.info(" CommunicationPolicies Updated Successfully: ");
 		return communicationPolicies;
 	} catch (err) {
 		throw err;
@@ -479,12 +365,10 @@ let project = await postgres.project.findUnique({
 			where: { id: device.itemId },
 			include: { ItemType: true, CommunicationPolicy: true },
 		});
-		let vendor = await readOneVendor({
-				vendor: {
-								where: { id: item?.ItemType?.vendorId },
-								select: { name: true },
-							}, 
-						});
+		let vendor = await srvcVendorRead({
+			where: { id: item?.ItemType?.vendorId },
+			select: { name: true },
+		});
 		let certificate = await createCertificate(true);
 		if(item?.CommunicationPolicy.protocol === 'MQTT') {
 			let thing = await createThing({
@@ -508,29 +392,27 @@ let project = await postgres.project.findUnique({
 							principal: certificate.certificateArn,
 						});
 						let connectionString = `/mqtt/device/${device.id}`
-						await createOneConnectionPolicy({
-							connectionPolicy: {
-								data: {
-									connectionString: connectionString,
-									CommunicationPolicy: {
-										connect: {
-											id: device.communicationPolicyId,
-										},
+						await srvcConnectionPolicyCreate({
+							data: {
+								connectionString: connectionString,
+								CommunicationPolicy: {
+									connect: {
+										id: device.communicationPolicyId,
 									},
-									shadowName: thing.thingName,
-									Certificate: {
-										create: {
-											certificateARN: certificate.certificateArn,
-											certificateId: certificate.certificateId,
-											certificatePEM: certificate.certificatePem,
-											privateKey: certificate.keyPair?.PrivateKey,
-											publicKey: certificate.keyPair?.PublicKey,
-										},
-									},
-									Device: { connect: { id: device.id } },
-									communicationType: 'MQTT',
-									connectionType: 'MQTT',
 								},
+								shadowName: thing.thingName,
+								Certificate: {
+									create: {
+										certificateARN: certificate.certificateArn,
+										certificateId: certificate.certificateId,
+										certificatePEM: certificate.certificatePem,
+										privateKey: certificate.keyPair?.PrivateKey,
+										publicKey: certificate.keyPair?.PublicKey,
+									},
+								},
+								Device: { connect: { id: device.id } },
+								communicationType: 'MQTT',
+								connectionType: 'MQTT',
 							},
 						});
 						await addThingToThingGroup(thing.thingName, `Item-${organization?.name}-${vendor?.name}-${item.name}`);
@@ -568,136 +450,126 @@ let project = await postgres.project.findUnique({
 		}
 		else if(item?.CommunicationPolicy.protocol === 'OCPP') {
 			let connectionString = `/ocpp/device/${device.id}`
-			await createOneConnectionPolicy({
-				connectionPolicy: {
-					data: {
-						connectionString: connectionString,
-						CommunicationPolicy: {
-							connect: {
-								id: device.communicationPolicyId,
-							},
+			await srvcConnectionPolicyCreate({
+				data: {
+					connectionString: connectionString,
+					CommunicationPolicy: {
+						connect: {
+							id: device.communicationPolicyId,
 						},
-						Certificate: {
-							create: {
-								certificateARN: certificate.certificateArn,
-								certificateId: certificate.certificateId,
-								certificatePEM: certificate.certificatePem,
-								privateKey: certificate.keyPair?.PrivateKey,
-								publicKey: certificate.keyPair?.PublicKey,
-							},
-						},
-						Device: { connect: { id: device.id } },
-						communicationType: 'OCPP',
-						connectionType: 'WEBSOCKET',
 					},
+					Certificate: {
+						create: {
+							certificateARN: certificate.certificateArn,
+							certificateId: certificate.certificateId,
+							certificatePEM: certificate.certificatePem,
+							privateKey: certificate.keyPair?.PrivateKey,
+							publicKey: certificate.keyPair?.PublicKey,
+						},
+					},
+					Device: { connect: { id: device.id } },
+					communicationType: 'OCPP',
+					connectionType: 'WEBSOCKET',
 				},
 			});
 		}
 		else if(item?.CommunicationPolicy.protocol === 'WEBSOCKET') { 
 			let connectionString = `/ws/device/${device.id}`
-			await createOneConnectionPolicy({
-				connectionPolicy: {
-					data: {
-						connectionString: connectionString,
-						CommunicationPolicy: {
-							connect: {
-								id: device.communicationPolicyId,
-							},
+			await srvcConnectionPolicyCreate({
+				data: {
+					connectionString: connectionString,
+					CommunicationPolicy: {
+						connect: {
+							id: device.communicationPolicyId,
 						},
-						Certificate: {
-							create: {
-								certificateARN: certificate.certificateArn,
-								certificateId: certificate.certificateId,
-								certificatePEM: certificate.certificatePem,
-								privateKey: certificate.keyPair?.PrivateKey,
-								publicKey: certificate.keyPair?.PublicKey,
-							},
-						},
-						Device: { connect: { id: device.id } },
-						communicationType: 'OCPP',
-						connectionType: 'WEBSOCKET',
 					},
+					Certificate: {
+						create: {
+							certificateARN: certificate.certificateArn,
+							certificateId: certificate.certificateId,
+							certificatePEM: certificate.certificatePem,
+							privateKey: certificate.keyPair?.PrivateKey,
+							publicKey: certificate.keyPair?.PublicKey,
+						},
+					},
+					Device: { connect: { id: device.id } },
+					communicationType: 'OCPP',
+					connectionType: 'WEBSOCKET',
 				},
 			});
 		}
 		else if(item?.CommunicationPolicy.protocol === 'HTTP') { 
 			let connectionString = `http/device/${device.id}`
-			await createOneConnectionPolicy({
-				connectionPolicy: {
-					data: {
-						connectionString: connectionString,
-						CommunicationPolicy: {
-							connect: {
-								id: device.communicationPolicyId,
-							},
+			await srvcConnectionPolicyCreate({
+				data: {
+					connectionString: connectionString,
+					CommunicationPolicy: {
+						connect: {
+							id: device.communicationPolicyId,
 						},
-						Certificate: {
-							create: {
-								certificateARN: certificate.certificateArn,
-								certificateId: certificate.certificateId,
-								certificatePEM: certificate.certificatePem,
-								privateKey: certificate.keyPair?.PrivateKey,
-								publicKey: certificate.keyPair?.PublicKey,
-							},
-						},
-						Device: { connect: { id: device.id } },
-						communicationType: 'HTTP',
-						connectionType: 'API',
 					},
+					Certificate: {
+						create: {
+							certificateARN: certificate.certificateArn,
+							certificateId: certificate.certificateId,
+							certificatePEM: certificate.certificatePem,
+							privateKey: certificate.keyPair?.PrivateKey,
+							publicKey: certificate.keyPair?.PublicKey,
+						},
+					},
+					Device: { connect: { id: device.id } },
+					communicationType: 'HTTP',
+					connectionType: 'API',
 				},
 			});
 		}
 		else if(item?.CommunicationPolicy.protocol === 'BLEMESH') { 
 			let connectionString = `/http/${device.id}`
-			await createOneConnectionPolicy({
-				connectionPolicy: {
-					data: {
-						connectionString: connectionString,
-						CommunicationPolicy: {
-							connect: {
-								id: device.communicationPolicyId,
-							},
+			await srvcConnectionPolicyCreate({
+				data: {
+					connectionString: connectionString,
+					CommunicationPolicy: {
+						connect: {
+							id: device.communicationPolicyId,
 						},
-						Certificate: {
-							create: {
-								certificateARN: certificate.certificateArn,
-								certificateId: certificate.certificateId,
-								certificatePEM: certificate.certificatePem,
-								privateKey: certificate.keyPair?.PrivateKey,
-								publicKey: certificate.keyPair?.PublicKey,
-							},
-						},
-						Device: { connect: { id: device.id } },
-						communicationType: 'HTTP',
-						connectionType: 'API',
 					},
+					Certificate: {
+						create: {
+							certificateARN: certificate.certificateArn,
+							certificateId: certificate.certificateId,
+							certificatePEM: certificate.certificatePem,
+							privateKey: certificate.keyPair?.PrivateKey,
+							publicKey: certificate.keyPair?.PublicKey,
+						},
+					},
+					Device: { connect: { id: device.id } },
+					communicationType: 'HTTP',
+					connectionType: 'API',
 				},
 			});
 		}
 		else if(item?.CommunicationPolicy.protocol === 'ZIGBEE') { 
 			let connectionString = `/http/${device.id}`
-			await createOneConnectionPolicy({
-				connectionPolicy: {
-					data: {
-						connectionString: connectionString,
-						CommunicationPolicy: {
-							connect: {
-								id: device.communicationPolicyId,
-							},
+			await srvcConnectionPolicyCreate({
+				data: {
+					connectionString: connectionString,
+					CommunicationPolicy: {
+						connect: {
+							id: device.communicationPolicyId,
 						},
-						Certificate: {
-							create: {
-								certificateARN: certificate.certificateArn,
-								certificateId: certificate.certificateId,
-								certificatePEM: certificate.certificatePem,
-								privateKey: certificate.keyPair?.PrivateKey,
-								publicKey: certificate.keyPair?.PublicKey,
-							},
-						},
-						Device: { connect: { id: device.id } },
-						communicationType: 'HTTP',
-						connectionType: 'API',
 					},
+					Certificate: {
+						create: {
+							certificateARN: certificate.certificateArn,
+							certificateId: certificate.certificateId,
+							certificatePEM: certificate.certificatePem,
+							privateKey: certificate.keyPair?.PrivateKey,
+							publicKey: certificate.keyPair?.PublicKey,
+						},
+					},
+					Device: { connect: { id: device.id } },
+					communicationType: 'HTTP',
+					connectionType: 'API',
 				},
 			});
 		}
@@ -734,13 +606,13 @@ export async function handleCreateManyDevice(data: CreateOneDevice[]) {
  * @async
  * @function
  * @name handleReadDevice
- * @param {ReadOneDevice} data - An object containing criteria for retrieving device information.
+ * @param {mongoPrisma.DeviceFindUniqueArgs} data - An object containing criteria for retrieving device information.
  * @returns {Promise<Object | null>} - A promise that resolves to the retrieved device information, or null if not found.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleReadDevice(data: ReadOneDevice) {
+export async function handleReadDevice(data: mongoPrisma.DeviceFindUniqueArgs) {
 	try {
-		let device = await readOneDevice(data);
+		let device = await srvcDeviceRead(data);
 		serverLogger.info("Device Retrieved Successfully: " + device?.id);
 		return device;
 	} catch (err) {
@@ -754,13 +626,13 @@ export async function handleReadDevice(data: ReadOneDevice) {
  * @async
  * @function
  * @name handleReadManyDevice
- * @param {ReadManyDevice} data - An object containing criteria for retrieving multiple devices.
+ * @param {mongoPrisma.DeviceFindManyArgs} data - An object containing criteria for retrieving multiple devices.
  * @returns {Promise<Array<Object>>} - A promise that resolves to an array of retrieved devices.
  * @throws {Error} If an error occurs during the process.
  */
-export async function handleReadManyDevice(data: ReadManyDevice) {
+export async function handleReadManyDevice(data: mongoPrisma.DeviceFindManyArgs) {
 	try {
-		let devices = await readManyDevice(data);
+		let devices = await srvcDeviceReadMany(data);
 		serverLogger.info(devices.length + " Devices Successfully Retrieved");
 		return devices;
 	} catch (err) {
@@ -774,13 +646,13 @@ export async function handleReadManyDevice(data: ReadManyDevice) {
  * @async
  * @function
  * @name handleDeleteDevice
- * @param {DeleteOneDevice} data - An object containing criteria for deleting a device.
+ * @param {mongoPrisma.DeviceDeleteArgs} data - An object containing criteria for deleting a device.
  * @returns {Promise<Object>} - A promise that resolves to the deleted device.
  * @throws {Error} If an error occurs during the deletion process.
  */
-export async function handleDeleteDevice(data: DeleteOneDevice) {
+export async function handleDeleteDevice(data: mongoPrisma.DeviceDeleteArgs) {
 	try {
-		let device: any = await deleteOneDevice(data);
+		let device: any = await srvcDeviceDelete(data);
 		serverLogger.info("Device Deleted Successfully: " + device.id);
 		return device;
 	} catch (err) {
@@ -794,13 +666,13 @@ export async function handleDeleteDevice(data: DeleteOneDevice) {
  * @async
  * @function
  * @name handleDeleteManyDevice
- * @param {DeleteOneDevice[]} data - An array of objects, each containing criteria for deleting a device.
+ * @param {mongoPrisma.DeviceDeleteManyArgs} data - An array of objects, each containing criteria for deleting a device.
  * @returns {Promise<Object>} - A promise that resolves to information about the deletion, including the count of deleted devices.
  * @throws {Error} If an error occurs during the deletion process.
  */
-export async function handleDeleteManyDevice(data: DeleteOneDevice[]) {
+export async function handleDeleteManyDevice(data: mongoPrisma.DeviceDeleteManyArgs) {
 	try {
-		let devices: any = await deleteManyDevice(data);
+		let devices: any = await srvcDeviceDeleteMany	(data);
 		serverLogger.info(devices.count + " Devices Deleted Successfully: ");
 		return devices;
 	} catch (err) {
@@ -827,32 +699,26 @@ export async function handleUpdateDevice(data: UpdateOneDevice) {
 				},
 				select: {
 					ConnectionPolicy: true,
-					PricingPolicy: true,
 				},
 			});
 			if (data.connectionPolicy && !data.connectionPolicy.where && initialDevice?.ConnectionPolicy?.id !== undefined) {
 				throw "ConnectionPolicy already exist in Device " + data.device.where.id;
 			}
-			if (data.pricingPolicy && !data.pricingPolicy.where && initialDevice?.PricingPolicy?.id !== undefined) {
-				throw "PricingPolicy already exist in Device " + data.device.where.id;
-			}
 		}
-		let device = await updateOneDevice(data);
+		let device = await srvcDeviceUpdate(data);
 		let item = await mongo.item.findUnique({
 			where: { id: device.itemId },
 			include: { ItemType: true },
 		});
 		if (device?.id) {
 			if (item?.ItemType?.name && item?.ItemType?.vendorId) {
-				let vendor = await readOneVendor({
-					vendor: {
-						where: { id: item.vendorId },
-						select: { name: true, organizationId: true },
-					},
+				let vendor = await srvcVendorRead({
+					where: { id: item.vendorId },
+					select: { name: true, organizationId: true },
 				});
 				let organization;
 				if (vendor?.organizationId) {
-					organization = await readOneOrganization({
+					organization = await srvcOrganizationRead({
 						where: { id: vendor.organizationId },
 						select: { name: true },
 					});
@@ -878,18 +744,22 @@ export async function handleUpdateDevice(data: UpdateOneDevice) {
  * @async
  * @function
  * @name handleUpdateManyDevice
- * @param {UpdateManyDevice} data - An object containing the criteria and updated data for multiple devices.
+ * @param {mongoPrisma.DeviceUpdateManyArgs} data - An object containing the criteria and updated data for multiple devices.
  * @returns {Promise<Object>} - A promise that resolves to the information about the updated devices.
  * @throws {Error} If an error occurs during the update process.
  */
-export async function handleUpdateManyDevice(data: UpdateManyDevice) {
+export async function handleUpdateManyDevice(data: mongoPrisma.DeviceUpdateManyArgs) {
 	try {
-		let devices = await updateManyDevice(data);
-		serverLogger.info(devices.count + " Devices Updated Successfully: ");
+		let devices = await srvcDeviceUpdateMany(data);
+		serverLogger.info(" Devices Updated Successfully: ");
 		return devices;
 	} catch (err) {
 		throw err;
 	}
+}
+
+type createOneItem {
+	name
 }
 
 /**
@@ -914,15 +784,13 @@ export async function handleCreateItem(data: CreateOneItem): Promise<Object> {
 				}
 			} },
 		});
-		let vendor = await readOneVendor({
-			vendor: {
-				where: { id: item.vendorId },
-				select: { name: true, organizationId: true },
-			},
+		let vendor = await srvcVendorRead({
+			where: { id: item.vendorId },
+			select: { name: true, organizationId: true },
 		});
 		let organization;
 		if (vendor?.organizationId) {
-			organization = await readOneOrganization({
+			organization = await srvcOrganizationRead({
 				where: { id: vendor.organizationId },
 				select: { name: true },
 			});
@@ -984,13 +852,13 @@ export async function handleCreateManyItem(data: CreateOneItem[]) {
  * @async
  * @function
  * @name handleReadItem
- * @param {ReadOneItem} data - An object containing criteria to read information about a specific item.
+ * @param {mongoPrisma.ItemFindUniqueArgs} data - An object containing criteria to read information about a specific item.
  * @returns {Promise<Object>} - A promise that resolves to information about the read item.
  * @throws {Error} If an error occurs during the item reading process.
  */
-export async function handleReadItem(data: ReadOneItem) {
+export async function handleReadItem(data: mongoPrisma.ItemFindUniqueArgs) {
 	try {
-		let item = await readOneItem(data);
+		let item = await srvcItemRead(data);
 		serverLogger.info("Item Retrieved Successfully: " + item?.id);
 		return item;
 	} catch (err) {
@@ -1004,13 +872,13 @@ export async function handleReadItem(data: ReadOneItem) {
  * @async
  * @function
  * @name handleReadManyItem
- * @param {ReadManyItem} data - An object containing criteria to read information about multiple items.
+ * @param {mongoPrisma.ItemFindManyArgs} data - An object containing criteria to read information about multiple items.
  * @returns {Promise<Object[]>} - A promise that resolves to an array of information about the read items.
  * @throws {Error} If an error occurs during the item reading process.
  */
-export async function handleReadManyItem(data: ReadManyItem) {
+export async function handleReadManyItem(data: mongoPrisma.ItemFindManyArgs) {
 	try {
-		let items = await readManyItem(data);
+		let items = await srvcItemReadMany(data);
 		serverLogger.info(items.length + " Items Successfully Retrieved");
 		return items;
 	} catch (err) {
@@ -1024,13 +892,13 @@ export async function handleReadManyItem(data: ReadManyItem) {
  * @async
  * @function
  * @name handleDeleteItem
- * @param {DeleteOneItem} data - An object containing criteria to delete a specific item.
+ * @param {mongoPrisma.ItemDeleteArgs} data - An object containing criteria to delete a specific item.
  * @returns {Promise<Object>} - A promise that resolves to information about the deleted item.
  * @throws {Error} If an error occurs during the item deletion process.
  */
-export async function handleDeleteItem(data: DeleteOneItem) {
+export async function handleDeleteItem(data: mongoPrisma.ItemDeleteArgs) {
 	try {
-		let item: any = await deleteOneItem(data);
+		let item: any = await srvcItemDelete(data);
 		serverLogger.info("Item Deleted Successfully: " + item.id);
 		return item;
 	} catch (err) {
@@ -1044,13 +912,13 @@ export async function handleDeleteItem(data: DeleteOneItem) {
  * @async
  * @function
  * @name handleDeleteManyItem
- * @param {DeleteOneItem[]} data - An array of objects containing criteria to delete multiple items.
+ * @param {mongoPrisma.ItemDeleteManyArgs} data - An array of objects containing criteria to delete multiple items.
  * @returns {Promise<Object>} - A promise that resolves to information about the deleted items.
  * @throws {Error} If an error occurs during the item deletion process.
  */
-export async function handleDeleteManyItem(data: DeleteOneItem[]) {
+export async function handleDeleteManyItem(data: mongoPrisma.ItemDeleteManyArgs) {
 	try {
-		let items: any = await deleteManyItem(data);
+		let items: any = await srvcItemDeleteMany(data);
 		serverLogger.info(items.count + " Items Deleted Successfully: ");
 		return items;
 	} catch (err) {
@@ -1064,36 +932,21 @@ export async function handleDeleteManyItem(data: DeleteOneItem[]) {
  * @async
  * @function
  * @name handleUpdateItem
- * @param {UpdateOneItem} data - An object containing information to update a specific item.
+ * @param {mongoPrisma.ItemTypeUpdateArgs} data - An object containing information to update a specific item.
  * @returns {Promise<Object>} - A promise that resolves to information about the updated item.
  * @throws {Error} If an error occurs during the item update process.
  */
-export async function handleUpdateItem(data: UpdateOneItem) {
+export async function handleUpdateItem(data: mongoPrisma.ItemTypeUpdateArgs) {
 	try {
-		if (data.image && !data.image?.where) {
-			let initialItem = await mongo.item.findUnique({
-				where: {
-					id: data.item.where.id,
-				},
-				select: {
-					image: true,
-				},
-			});
-			if (initialItem?.image !== null) {
-				throw "Image already exist in Item " + data.item.where.id;
-			}
-		}
-		let item = await updateOneItem(data);
+		let item = await srvcItemTypeUpdate(data);
 		if (item.name && item.vendorId) {
-			let vendor = await readOneVendor({
-				vendor: {
-					where: { id: item.vendorId },
-					select: { name: true, organizationId: true },
-				},
+			let vendor = await srvcVendorRead({
+				where: { id: item.vendorId },
+				select: { name: true, organizationId: true },
 			});
 			let organization;
 			if (vendor?.organizationId) {
-				organization = await readOneOrganization({
+				organization = await srvcOrganizationRead({
 					where: { id: vendor.organizationId },
 					select: { name: true },
 				});
@@ -1121,14 +974,14 @@ export async function handleUpdateItem(data: UpdateOneItem) {
  * @async
  * @function
  * @name handleUpdateManyItem
- * @param {UpdateManyItem} data - An object containing information to update multiple items.
+ * @param {mongoPrisma.ItemUpdateManyArgs} data - An object containing information to update multiple items.
  * @returns {Promise<Object>} - A promise that resolves to information about the updated items.
  * @throws {Error} If an error occurs during the items update process.
  */
-export async function handleUpdateManyItem(data: UpdateManyItem) {
+export async function handleUpdateManyItem(data: mongoPrisma.ItemUpdateManyArgs) {
 	try {
-		let items = await updateManyItem(data);
-		serverLogger.info(items.count + " Items Updated Successfully: ");
+		let items = await srvcItemUpdateMany(data);
+		serverLogger.info(" Items Updated Successfully: ");
 		return items;
 	} catch (err) {
 		throw err;
@@ -1141,29 +994,27 @@ export async function handleUpdateManyItem(data: UpdateManyItem) {
  * @async
  * @function
  * @name handleCreateItemType
- * @param {CreateOneItemType} data - An object containing information to create a single item type.
+ * @param {mongoPrisma.ItemTypeCreateArgs} data - An object containing information to create a single item type.
  * @returns {Promise<Object>} - A promise that resolves to information about the created item type.
  * @throws {Error} If an error occurs during the item type creation process.
  */
-export async function handleCreateItemType(data: CreateOneItemType): Promise<Object> {
+export async function handleCreateItemType(data: mongoPrisma.ItemTypeCreateArgs): Promise<Object> {
 	try {
 		let itemType = await mongo.itemType.create({
 			data: {
-				...data.itemType.data,
+				...data.data,
 			},
 			include: {
 				Parameters: true
 			}
 		});
-		let vendor = await readOneVendor({
-			vendor: {
-				where: { id: itemType.vendorId },
-				select: { name: true, organizationId: true },
-			},
+		let vendor = await srvcVendorRead({
+			where: { id: itemType.vendorId },
+			select: { name: true, organizationId: true }
 		});
 		let organization;
 		if (vendor?.organizationId) {
-			organization = await readOneOrganization({
+			organization = await srvcOrganizationRead({
 				where: { id: vendor.organizationId },
 				select: { name: true },
 			});
@@ -1215,13 +1066,13 @@ export async function handleCreateItemType(data: CreateOneItemType): Promise<Obj
  * @async
  * @function
  * @name handleCreateManyItemType
- * @param {CreateOneItemType[]} data - An array of objects containing information to create multiple item types.
+ * @param {mongoPrisma.ItemTypeCreateManyArgs} data - An array of objects containing information to create multiple item types.
  * @returns {Promise<Object[]>} - A promise that resolves to an array of information about the created item types.
  * @throws {Error} If an error occurs during the item types creation process.
  */
-export async function handleCreateManyItemType(data: CreateOneItemType[]) {
+export async function handleCreateManyItemType(data: mongoPrisma.ItemTypeCreateManyArgs) {
 	try {
-		let itemTypes = await createManyItemType(data);
+		let itemTypes = await srvcItemTypeCreateMany(data);
 		serverLogger.info(itemTypes.length + " ItemTypes Successfully Generated");
 		return itemTypes;
 	} catch (err) {
@@ -1235,13 +1086,13 @@ export async function handleCreateManyItemType(data: CreateOneItemType[]) {
  * @async
  * @function
  * @name handleReadItemType
- * @param {ReadOneItemType} data - An object containing information to identify the item type to be read.
+ * @param {mongoPrisma.ItemTypeFindUniqueArgs} data - An object containing information to identify the item type to be read.
  * @returns {Promise<Object>} - A promise that resolves to information about the retrieved item type.
  * @throws {Error} If an error occurs during the item type retrieval process.
  */
-export async function handleReadItemType(data: ReadOneItemType) {
+export async function handleReadItemType(data: mongoPrisma.ItemTypeFindUniqueArgs) {
 	try {
-		let itemType = await readOneItemType(data);
+		let itemType = await srvcItemTypeRead(data);
 		serverLogger.info("ItemType Retrieved Successfully: " + itemType?.id);
 		return itemType;
 	} catch (err) {
@@ -1255,13 +1106,13 @@ export async function handleReadItemType(data: ReadOneItemType) {
  * @async
  * @function
  * @name handleReadManyItemType
- * @param {ReadManyItemType} data - An object containing information to filter and retrieve multiple item types.
+ * @param {mongoPrisma.ItemTypeFindManyArgs} data - An object containing information to filter and retrieve multiple item types.
  * @returns {Promise<Object[]>} - A promise that resolves to an array of information about the retrieved item types.
  * @throws {Error} If an error occurs during the item types retrieval process.
  */
-export async function handleReadManyItemType(data: ReadManyItemType) {
+export async function handleReadManyItemType(data: mongoPrisma.ItemTypeFindManyArgs) {
 	try {
-		let itemTypes = await readManyItemType(data);
+		let itemTypes = await srvcItemTypeReadMany(data);
 		serverLogger.info(itemTypes.length + " ItemTypes Successfully Retrieved");
 		return itemTypes;
 	} catch (err) {
@@ -1275,13 +1126,13 @@ export async function handleReadManyItemType(data: ReadManyItemType) {
  * @async
  * @function
  * @name handleDeleteItemType
- * @param {DeleteOneItemType} data - An object containing information to identify the item type to be deleted.
+ * @param {mongoPrisma.ItemTypeDeleteArgs} data - An object containing information to identify the item type to be deleted.
  * @returns {Promise<Object>} - A promise that resolves to information about the deleted item type.
  * @throws {Error} If an error occurs during the item type deletion process.
  */
-export async function handleDeleteItemType(data: DeleteOneItemType) {
+export async function handleDeleteItemType(data: mongoPrisma.ItemTypeDeleteArgs) {
 	try {
-		let itemType: any = await deleteOneItemType(data);
+		let itemType: any = await srvcItemTypeDelete(data);
 		serverLogger.info("ItemType Deleted Successfully: " + itemType.id);
 		return itemType;
 	} catch (err) {
@@ -1295,13 +1146,13 @@ export async function handleDeleteItemType(data: DeleteOneItemType) {
  * @async
  * @function
  * @name handleDeleteManyItemType
- * @param {DeleteOneItemType[]} data - An array of objects containing information to identify and delete multiple item types.
+ * @param {mongoPrisma.ItemTypeDeleteManyArgs} data - An array of objects containing information to identify and delete multiple item types.
  * @returns {Promise<Object>} - A promise that resolves to information about the deleted item types.
  * @throws {Error} If an error occurs during the item types deletion process.
  */
-export async function handleDeleteManyItemType(data: DeleteOneItemType[]) {
+export async function handleDeleteManyItemType(data: mongoPrisma.ItemTypeDeleteManyArgs) {
 	try {
-		let itemTypes: any = await deleteManyItemType(data);
+		let itemTypes: any = await srvcItemTypeDeleteMany(data);
 		serverLogger.info(itemTypes.count + " ItemTypes Deleted Successfully: ");
 		return itemTypes;
 	} catch (err) {
@@ -1315,13 +1166,13 @@ export async function handleDeleteManyItemType(data: DeleteOneItemType[]) {
  * @async
  * @function
  * @name handleUpdateItemType
- * @param {UpdateOneItemType} data - An object containing information to identify and update the item type.
+ * @param {mongoPrisma.ItemTypeUpdateArgs} data - An object containing information to identify and update the item type.
  * @returns {Promise<Object>} - A promise that resolves to information about the updated item type.
  * @throws {Error} If an error occurs during the item type update process.
  */
-export async function handleUpdateItemType(data: UpdateOneItemType) {
+export async function handleUpdateItemType(data: mongoPrisma.ItemTypeUpdateArgs) {
 	try {
-		let itemType: any = await updateOneItemType(data);
+		let itemType: any = await srvcItemTypeUpdate(data);
 		serverLogger.info("ItemType Updated Successfully: " + itemType.id);
 		return itemType;
 	} catch (err) {
@@ -1335,14 +1186,14 @@ export async function handleUpdateItemType(data: UpdateOneItemType) {
  * @async
  * @function
  * @name handleUpdateManyItemType
- * @param {UpdateManyItemType} data - An object containing information to filter and update multiple item types.
+ * @param {mongoPrisma.ItemTypeUpdateManyArgs} data - An object containing information to filter and update multiple item types.
  * @returns {Promise<Object>} - A promise that resolves to information about the updated item types.
  * @throws {Error} If an error occurs during the item types update process.
  */
-export async function handleUpdateManyItemType(data: UpdateManyItemType) {
+export async function handleUpdateManyItemType(data: mongoPrisma.ItemTypeUpdateManyArgs) {
 	try {
-		let itemTypes = await updateManyItemType(data);
-		serverLogger.info(itemTypes.count + " ItemTypes Updated Successfully: ");
+		let itemTypes = await srvcItemTypeUpdateMany(data);
+		serverLogger.info(" ItemTypes Updated Successfully: ");
 		return itemTypes;
 	} catch (err) {
 		throw err;
@@ -1355,14 +1206,14 @@ export async function handleUpdateManyItemType(data: UpdateManyItemType) {
  * @async
  * @function
  * @name handleCreateMessagingPolicy
- * @param {CreateOneMessagingPolicy} data - An object containing information to create a messaging policy.
+ * @param {mongoPrisma.MessagingPolicyCreateArgs} data - An object containing information to create a messaging policy.
  * @returns {Promise<Object>} - A promise that resolves to information about the generated messaging policy.
  * @throws {Error} If an error occurs during the messaging policy creation process.
  */
-export async function handleCreateMessagingPolicy(data: CreateOneMessagingPolicy): Promise<Object> {
+export async function handleCreateMessagingPolicy(data: mongoPrisma.MessagingPolicyCreateArgs): Promise<Object> {
 	try {
 //need to verify parameter id must be in item type
-		let messagingPolicy = await createOneMessagingPolicy(data);
+		let messagingPolicy = await srvcMessagingPolicyCreate(data);
 		serverLogger.info("MessagingPolicy Successfully Generated: " + messagingPolicy.id);
 		return messagingPolicy;
 	} catch (err) {
@@ -1376,13 +1227,13 @@ export async function handleCreateMessagingPolicy(data: CreateOneMessagingPolicy
  * @async
  * @function
  * @name handleCreateManyMessagingPolicy
- * @param {CreateOneMessagingPolicy[]} data - An array of objects containing information to create messaging policies.
+ * @param {mongoPrisma.MessagingPolicyCreateManyArgs} data - An array of objects containing information to create messaging policies.
  * @returns {Promise<Object[]>} - A promise that resolves to an array of information about the generated messaging policies.
  * @throws {Error} If an error occurs during the messaging policy creation process.
  */
-export async function handleCreateManyMessagingPolicy(data: CreateOneMessagingPolicy[]) {
+export async function handleCreateManyMessagingPolicy(data: mongoPrisma.MessagingPolicyCreateManyArgs) {
 	try {
-		let messagingPolicies = await createManyMessagingPolicy(data);
+		let messagingPolicies = await srvcMessagingPolicyCreateMany(data);
 		serverLogger.info(messagingPolicies.length + " MessagingPolicies Successfully Generated");
 		return messagingPolicies;
 	} catch (err) {
@@ -1396,13 +1247,13 @@ export async function handleCreateManyMessagingPolicy(data: CreateOneMessagingPo
  * @async
  * @function
  * @name handleReadMessagingPolicy
- * @param {ReadOneMessagingPolicy} data - Object containing information to read a messaging policy.
+ * @param {mongoPrisma.MessagingPolicyFindUniqueArgs} data - Object containing information to read a messaging policy.
  * @returns {Promise<Object|null>} - A promise that resolves to information about the retrieved messaging policy or null if not found.
  * @throws {Error} If an error occurs during the messaging policy retrieval process.
  */
-export async function handleReadMessagingPolicy(data: ReadOneMessagingPolicy) {
+export async function handleReadMessagingPolicy(data: mongoPrisma.MessagingPolicyFindUniqueArgs) {
 	try {
-		let messagingPolicy = await readOneMessagingPolicy(data);
+		let messagingPolicy = await srvcMessagingPolicyRead(data);
 		serverLogger.info("MessagingPolicy Retrieved Successfully: " + messagingPolicy?.id);
 		return messagingPolicy;
 	} catch (err) {
@@ -1416,13 +1267,13 @@ export async function handleReadMessagingPolicy(data: ReadOneMessagingPolicy) {
  * @async
  * @function
  * @name handleReadManyMessagingPolicy
- * @param {ReadManyMessagingPolicy} data - Object containing information to read multiple messaging policies.
+ * @param {mongoPrisma.MessagingPolicyFindManyArgs} data - Object containing information to read multiple messaging policies.
  * @returns {Promise<Object[]>} - A promise that resolves to an array of information about the retrieved messaging policies.
  * @throws {Error} If an error occurs during the messaging policies retrieval process.
  */
-export async function handleReadManyMessagingPolicy(data: ReadManyMessagingPolicy) {
+export async function handleReadManyMessagingPolicy(data: mongoPrisma.MessagingPolicyFindManyArgs) {
 	try {
-		let messagingPolicies = await readManyMessagingPolicy(data);
+		let messagingPolicies = await srvcMessagingPolicyReadMany(data);
 		serverLogger.info(messagingPolicies.length + " MessagingPolicies Successfully Retrieved");
 		return messagingPolicies;
 	} catch (err) {
@@ -1436,13 +1287,13 @@ export async function handleReadManyMessagingPolicy(data: ReadManyMessagingPolic
  * @async
  * @function
  * @name handleDeleteMessagingPolicy
- * @param {DeleteOneMessagingPolicy} data - Object containing information to delete a messaging policy.
+ * @param {mongoPrisma.MessagingPolicyDeleteArgs} data - Object containing information to delete a messaging policy.
  * @returns {Promise<Object|null>} - A promise that resolves to information about the deleted messaging policy or null if not found.
  * @throws {Error} If an error occurs during the messaging policy deletion process.
  */
-export async function handleDeleteMessagingPolicy(data: DeleteOneMessagingPolicy) {
+export async function handleDeleteMessagingPolicy(data: mongoPrisma.MessagingPolicyDeleteArgs) {
 	try {
-		let messagingPolicy: any = await deleteOneMessagingPolicy(data);
+		let messagingPolicy: any = await srvcMessagingPolicyDelete(data);
 		serverLogger.info("MessagingPolicy Deleted Successfully: " + messagingPolicy.id);
 		return messagingPolicy;
 	} catch (err) {
@@ -1456,13 +1307,13 @@ export async function handleDeleteMessagingPolicy(data: DeleteOneMessagingPolicy
  * @async
  * @function
  * @name handleDeleteManyMessagingPolicy
- * @param {DeleteOneMessagingPolicy[]} data - An array of objects containing information to delete messaging policies.
+ * @param {mongoPrisma.MessagingPolicyDeleteManyArgs} data - An array of objects containing information to delete messaging policies.
  * @returns {Promise<Object>} - A promise that resolves to information about the deleted messaging policies.
  * @throws {Error} If an error occurs during the messaging policies deletion process.
  */
-export async function handleDeleteManyMessagingPolicy(data: DeleteOneMessagingPolicy[]) {
+export async function handleDeleteManyMessagingPolicy(data: mongoPrisma.MessagingPolicyDeleteManyArgs) {
 	try {
-		let messagingPolicies: any = await deleteManyMessagingPolicy(data);
+		let messagingPolicies: any = await srvcMessagingPolicyDeleteMany(data);
 		serverLogger.info(messagingPolicies.count + " MessagingPolicies Deleted Successfully: ");
 		return messagingPolicies;
 	} catch (err) {
@@ -1476,13 +1327,13 @@ export async function handleDeleteManyMessagingPolicy(data: DeleteOneMessagingPo
  * @async
  * @function
  * @name handleUpdateMessagingPolicy
- * @param {UpdateOneMessagingPolicy} data - Object containing information to update a messaging policy.
+ * @param {mongoPrisma.MessagingPolicyUpdateArgs} data - Object containing information to update a messaging policy.
  * @returns {Promise<Object|null>} - A promise that resolves to information about the updated messaging policy or null if not found.
  * @throws {Error} If an error occurs during the messaging policy update process.
  */
-export async function handleUpdateMessagingPolicy(data: UpdateOneMessagingPolicy) {
+export async function handleUpdateMessagingPolicy(data: mongoPrisma.MessagingPolicyUpdateArgs) {
 	try {
-		let messagingPolicy: any = await updateOneMessagingPolicy(data);
+		let messagingPolicy: any = await srvcMessagingPolicyUpdate(data);
 		serverLogger.info("MessagingPolicy Updated Successfully: " + messagingPolicy.id);
 		return messagingPolicy;
 	} catch (err) {
@@ -1496,14 +1347,14 @@ export async function handleUpdateMessagingPolicy(data: UpdateOneMessagingPolicy
  * @async
  * @function
  * @name handleUpdateManyMessagingPolicy
- * @param {UpdateManyMessagingPolicy} data - An array of objects containing information to update messaging policies.
+ * @param {mongoPrisma.MessagingPolicyUpdateManyArgs} data - An array of objects containing information to update messaging policies.
  * @returns {Promise<Object>} - A promise that resolves to information about the updated messaging policies.
  * @throws {Error} If an error occurs during the messaging policies update process.
  */
-export async function handleUpdateManyMessagingPolicy(data: UpdateManyMessagingPolicy) {
+export async function handleUpdateManyMessagingPolicy(data: mongoPrisma.MessagingPolicyUpdateManyArgs) {
 	try {
-		let messagingPolicies = await updateManyMessagingPolicy(data);
-		serverLogger.info(messagingPolicies.count + " MessagingPolicies Updated Successfully: ");
+		let messagingPolicies = await srvcMessagingPolicyUpdateMany(data);
+		serverLogger.info(" MessagingPolicies Updated Successfully: ");
 		return messagingPolicies;
 	} catch (err) {
 		throw err;
@@ -1516,13 +1367,13 @@ export async function handleUpdateManyMessagingPolicy(data: UpdateManyMessagingP
  * @async
  * @function
  * @name handleCreateTransaction
- * @param {CreateOneTransaction} data - Object containing information to create a transaction.
+ * @param {mongoPrisma.TransactionCreateArgs} data - Object containing information to create a transaction.
  * @returns {Promise<Object>} A promise that resolves to the created transaction.
  * @throws {Error} If an error occurs during the transaction creation process.
  */
-export async function handleCreateTransaction(data: CreateOneTransaction): Promise<Object> {
+export async function handleCreateTransaction(data: mongoPrisma.TransactionCreateArgs): Promise<Object> {
 	try {
-		let transaction = await createOneTransaction(data);
+		let transaction = await srvcTransactionCreate(data);
 		serverLogger.info("Transaction Successfully Generated: " + transaction.id);
 		return transaction;
 	} catch (err) {
@@ -1536,13 +1387,13 @@ export async function handleCreateTransaction(data: CreateOneTransaction): Promi
  * @async
  * @function
  * @name handleCreateManyTransaction
- * @param {CreateOneTransaction[]} data - An array of objects containing information to create transactions.
+ * @param {mongoPrisma.TransactionCreateManyArgs} data - An array of objects containing information to create transactions.
  * @returns {Promise<Object[]>} A promise that resolves to an array of created transactions.
  * @throws {Error} If an error occurs during the transactions creation process.
  */
-export async function handleCreateManyTransaction(data: CreateOneTransaction[]) {
+export async function handleCreateManyTransaction(data: mongoPrisma.TransactionCreateManyArgs) {
 	try {
-			let transactions = await createManyTransaction(data);
+			let transactions = await srvcTransactionCreateMany(data);
 			serverLogger.info(transactions.length + " Transactions Successfully Generated");
 			return transactions;
 			} catch (err) {
@@ -1556,13 +1407,13 @@ export async function handleCreateManyTransaction(data: CreateOneTransaction[]) 
  * @async
  * @function
  * @name handleReadTransaction
- * @param {ReadOneTransaction} data - Object containing information to retrieve a transaction.
+ * @param {mongoPrisma.TransactionFindUniqueArgs} data - Object containing information to retrieve a transaction.
  * @returns {Promise<Object>} A promise that resolves to the retrieved transaction.
  * @throws {Error} If an error occurs during the transaction retrieval process.
  */
-export async function handleReadTransaction(data: ReadOneTransaction) {
+export async function handleReadTransaction(data: mongoPrisma.TransactionFindUniqueArgs) {
 	try {
-		let transaction = await readOneTransaction(data);
+		let transaction = await srvcTransactionRead(data);
 		serverLogger.info("Transaction Retrieved Successfully: " + transaction?.id);
 		return transaction;
 	} catch (err) {
@@ -1576,13 +1427,13 @@ export async function handleReadTransaction(data: ReadOneTransaction) {
  * @async
  * @function
  * @name handleReadManyTransaction
- * @param {ReadManyTransaction} data - Object containing information to retrieve transactions.
+ * @param {mongoPrisma.TransactionFindManyArgs} data - Object containing information to retrieve transactions.
  * @returns {Promise<Object[]>} A promise that resolves to an array of retrieved transactions.
  * @throws {Error} If an error occurs during the transactions retrieval process.
  */
-export async function handleReadManyTransaction(data: ReadManyTransaction) {
+export async function handleReadManyTransaction(data: mongoPrisma.TransactionFindManyArgs) {
 	try {
-		let transactions = await readManyTransaction(data);
+		let transactions = await srvcTransactionReadMany(data);
 		serverLogger.info(transactions.length + " Transactions Successfully Retrieved");
 		return transactions;
 	} catch (err) {
@@ -1596,13 +1447,13 @@ export async function handleReadManyTransaction(data: ReadManyTransaction) {
  * @async
  * @function
  * @name handleDeleteTransaction
- * @param {DeleteOneTransaction} data - Object containing information to delete a transaction.
+ * @param {mongoPrisma.TransactionDeleteArgs} data - Object containing information to delete a transaction.
  * @returns {Promise<Object>} A promise that resolves to the deleted transaction.
  * @throws {Error} If an error occurs during the transaction deletion process.
  */
-export async function handleDeleteTransaction(data: DeleteOneTransaction) {
+export async function handleDeleteTransaction(data: mongoPrisma.TransactionDeleteArgs) {
 	try {
-		let transaction: any = await deleteOneTransaction(data);
+		let transaction: any = await srvcTransactionDelete(data);
 		serverLogger.info("Transaction Deleted Successfully: " + transaction.id);
 		return transaction;
 	} catch (err) {
@@ -1616,13 +1467,13 @@ export async function handleDeleteTransaction(data: DeleteOneTransaction) {
  * @async
  * @function
  * @name handleDeleteManyTransaction
- * @param {DeleteOneTransaction[]} data - An array of objects containing information to delete transactions.
+ * @param {mongoPrisma.TransactionDeleteManyArgs} data - An array of objects containing information to delete transactions.
  * @returns {Promise<Object>} A promise that resolves to information about the deleted transactions.
  * @throws {Error} If an error occurs during the transactions deletion process.
  */
-export async function handleDeleteManyTransaction(data: DeleteOneTransaction[]) {
+export async function handleDeleteManyTransaction(data: mongoPrisma.TransactionDeleteManyArgs) {
 	try {
-		let transactions: any = await deleteManyTransaction(data);
+		let transactions: any = await srvcTransactionDeleteMany(data);
 		serverLogger.info(transactions.count + " Transactions Deleted Successfully: ");
 		return transactions;
 	} catch (err) {
@@ -1636,13 +1487,13 @@ export async function handleDeleteManyTransaction(data: DeleteOneTransaction[]) 
  * @async
  * @function
  * @name handleUpdateTransaction
- * @param {UpdateOneTransaction} data - Object containing information to update a transaction.
+ * @param {mongoPrisma.TransactionUpdateArgs} data - Object containing information to update a transaction.
  * @returns {Promise<Object>} A promise that resolves to information about the updated transaction.
  * @throws {Error} If an error occurs during the transaction update process.
  */
-export async function handleUpdateTransaction(data: UpdateOneTransaction) {
+export async function handleUpdateTransaction(data: mongoPrisma.TransactionUpdateArgs) {
 	try {
-		let transaction: any = await updateOneTransaction(data);
+		let transaction: any = await srvcTransactionUpdate(data);
 		serverLogger.info("Transaction Updated Successfully: " + transaction.id);
 		return transaction;
 	} catch (err) {
@@ -1656,14 +1507,14 @@ export async function handleUpdateTransaction(data: UpdateOneTransaction) {
  * @async
  * @function
  * @name handleUpdateManyTransaction
- * @param {UpdateManyTransaction} data - An array of objects containing information to update transactions.
+ * @param {mongoPrisma.TransactionUpdateManyArgs} data - An array of objects containing information to update transactions.
  * @returns {Promise<Object>} A promise that resolves to information about the updated transactions.
  * @throws {Error} If an error occurs during the transactions update process.
  */
-export async function handleUpdateManyTransaction(data: UpdateManyTransaction) {
+export async function handleUpdateManyTransaction(data: mongoPrisma.TransactionUpdateManyArgs) {
 	try {
-		let transactions = await updateManyTransaction(data);
-		serverLogger.info(transactions.count + " Transactions Updated Successfully: ");
+		let transactions = await srvcTransactionUpdateMany(data);
+		serverLogger.info(" Transactions Updated Successfully: ");
 		return transactions;
 	} catch (err) {
 		throw err;

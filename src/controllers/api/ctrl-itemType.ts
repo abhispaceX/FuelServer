@@ -16,6 +16,7 @@ import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 import { MongoPrismaTransaction } from "../../data/services/index";
+import { handleCacheData } from "../../middleware/caching/mw-cache";
 
 type handleItemData = {
 	name: string;
@@ -47,7 +48,7 @@ export async function handleItemTypeCreate(data: handleItemData) {
 			if (!vendor || !organization) throw new Error("Invalid VendorId or OrganizationId, review Ids");
 			if (data.parameterIds && data.parameterIds.length > 0) {
 				const parameters = await srvcParameterReadManyById(data.parameterIds);
-				if (parameters.includes(null || undefined)) throw new Error("One or More of the Parameters does not exist.");
+				if (parameters.includes(null)) throw new Error("One or More of the Parameters does not exist.");
 				const isCorrectVendor = parameters.every((val: any) => (val.vendorId === data.vendorId || val.vendorId === 'WAVEFUEL'));
 				if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
 			}
@@ -100,7 +101,7 @@ export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPoli
 	if (data.vendorId) throw new Error("Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.");
 	if (data.parameterIds && data.parameterIds.length > 0) {
 		const parameters = await srvcParameterReadManyById(data.parameterIds);
-		if (parameters.includes(null) || parameters.includes(undefined)) throw new Error("One or More of the Parameters does not exist.");
+		if (parameters.includes(null)) throw new Error("One or More of the Parameters does not exist.");
 		const isCorrectVendor = parameters.every((val: any) => (val.vendorId === itemType.vendorId || val.vendorId === 'WAVEFUEL'));
 		if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
 
@@ -122,8 +123,8 @@ export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPoli
 				let invalidParameters: Parameter[] = []
 				for (let i = 0; i < msgPolParams.length; i++) {
 				if (!itemTypeParams.includes(msgPolParams[i])) {
-					let parameter: Parameter = await srvcParameterReadById(msgPolParams[i]);
-					invalidParameters.push(parameter);
+					let parameter: Parameter | null = await srvcParameterReadById(msgPolParams[i]);
+					if(parameter) invalidParameters.push(parameter);
 				}
 				}
 				return invalidParameters;

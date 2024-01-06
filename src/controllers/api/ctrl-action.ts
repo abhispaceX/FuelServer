@@ -127,24 +127,20 @@ export async function isValidMessage(
 					!(
 						(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
 						(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
-						(parameter.type === "FLOAT" &&
-							typeof message.payload[parameter.name] === "number" &&
-							message.payload[parameter.name] % 1 !== 0) ||
-						(parameter.type === "INTEGER" &&
-							typeof message.payload[parameter.name] !== "number" &&
-							message.payload[parameter.name] % 1 === 0) ||
-						(parameter.type === "JSON" && typeof message.payload[parameter.name] !== "object") ||
-						(parameter.type === "ENUM" && (parameter.value as any[]).includes(message.payload[parameter.name])) ||
+						(parameter.type === "FLOAT" && typeof message.payload[parameter.name] === "number" && message.payload[parameter.name] % 1 !== 0) ||
+						(parameter.type === "INTEGER" && typeof message.payload[parameter.name] === "number" && message.payload[parameter.name] % 1 === 0) ||
+						(parameter.type === "JSON" && typeof message.payload[parameter.name] === "object") ||
+						(parameter.type === "ENUM" && (parameter.value as Record<string, any[]>)[parameter.type]?.includes(message.payload[parameter.name])) ||
 						(parameter.type === "FLOAT_RANGE" &&
 							typeof message.payload[parameter.name] === "number" &&
 							message.payload[parameter.name] % 1 !== 0 &&
-							(parameter.value as Record<string, number>).minimumValue <= message.payload[parameter.name] &&
-							(parameter.value as Record<string, number>).maximumValue >= message.payload[parameter.name]) ||
+							(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= message.payload[parameter.name] &&
+							(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= message.payload[parameter.name]) ||
 						(parameter.type === "INTEGER_RANGE" &&
 							typeof message.payload[parameter.name] === "number" &&
 							message.payload[parameter.name] % 1 === 0 &&
-							(parameter.value as Record<string, number>).minimumValue <= message.payload[parameter.name] &&
-							(parameter.value as Record<string, number>).maximumValue >= message.payload[parameter.name]) ||
+							(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= message.payload[parameter.name] &&
+							(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= message.payload[parameter.name]) ||
 						(parameter.type === "ARRAY" && Array.isArray(message.payload[parameter.name]))
 					)
 				) {
@@ -322,12 +318,12 @@ export async function handleActionRouting(data: CreateActionRequest) {
 							devices: devices,
 							actionContext: actionContext,
 							connectionPolicies: connectionPolicies as Prisma.JsonValue,
-							...data.metadata
+							...data.metadata,
 						},
 					},
 				});
 				const publishedMessages = devices.map(async (device) => {
-const CommunicationPolicy = await srvcCommunicationPolicyReadById(device.ConnectionPolicy?.communicationPolicyId || "");
+					const CommunicationPolicy = await srvcCommunicationPolicyReadById(device.ConnectionPolicy?.communicationPolicyId || "");
 					const communicationType = device?.ConnectionPolicy?.communicationType;
 					const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device.id));
 					if (actionSpecs.length > 0) {
@@ -609,25 +605,33 @@ const handleWEBSOCKETAction = async (
  * @param {string} inputString - The string in which values are to be replaced.
  * @param {Record<string, any>} source - The source object providing data for replacement in the template.
  * @param {RegExp} regex - A regular expression used to identify variables for replacement.
- * @param {Record<string, any>} allowedData - An object specifying the accessible data from the source object.
- * @returns {Record<string, any>} - The resulting object modified based on the execution of the extraction function. Returns an empty object if no match is found.
- * 
+ * @returns {string} - The string after its values are replaced.
+ *
  * @throws {Error} If there is an error during the base messaging policy generation.
  *
  */
-let fillPayloadTemplateValues = (inputString: string, source: Record<string, any>, regex: RegExp, allowedData?: Record<string, any>): string => {
-	// Example usage:
-	function replacer(match: string, p1: string) {
+let fillPayloadTemplateValues = (inputString: string, source: Record<string, any>, regex: RegExp): string => {
+	/**
+	 * The custom function for replacing values in a string data. This is created to be used with string replace function.
+	 *
+	 * @async
+	 * @function
+	 * @name handleHTTPAction
+	 * @param {string} match - The matched string.
+	 * @param {string} p1 - The first matched group.
+	 * @returns {string} - The string to replace the matched string.
+	 * @throws {Error}
+	 *
+	 */
+	function replacer(match: string, p1: string): string {
 		let requestedValue;
 		let values = p1.split(".");
-		if (allowedData) {
-			if (!allowedData[values[0]]) {
-				throw new Error(`Unauthorized parameter sent: ${values[0]}! Change the payload structure!`);
-			} else if (typeof allowedData[values[0]] === "object" && !allowedData[values[0]].includes(values[1])) {
-				throw new Error(`Unauthorized parameter sent: ${values[1]}! Change the payload structure!`);
-			}
-		}
 		requestedValue = source[values[0]];
+		if (!requestedValue) {
+			throw new Error(
+				`Unavailable parameter sent: "${p1}". Either change requested detail in the template or make sure the requested detail is present in the data!`
+			);
+		}
 		values.shift();
 		for (let i of values) {
 			if (requestedValue[i]) {
@@ -656,20 +660,25 @@ let fillPayloadTemplateValues = (inputString: string, source: Record<string, any
 };
 
 /**
- * 
+ * This function retrieves data from the second object whenever a value in the first object matches the specified regular expression. It invokes an extractor function to modify how the data is stored in the result.
  *
  * @function
  * @name extractDataFromObjectTemplate
- * @param {Record<string, any>} obj1 - Primary object which is used to validate with regex
+ * @param {Record<string, any>} obj1 - The primary object used for validation against the regex.
  * @param {Record<string, any>} obj2 - The object from which the data will be extracted.
- * @param {RegExp} regex - A regular expression when matched, the extractor function will run.
- * @param {Function} extractor - The database transaction object.
- * @returns {Record<string, any>} - Result object which is modified based on the execution of extractor function. If nothing is matched, returns an empty object.
- * 
+ * @param {RegExp} regex - A regular expression; when matched, the extractor function is executed.
+ * @param {Function} extractor - The function responsible for modifying the result based on the extracted data.
+ * @returns {Record<string, any>} - The result object, modified according to the execution of the extractor function. Returns an empty object if no match is found.
+ *
  * @throws {Error} If there is an error during the base messaging policy generation.
  *
  */
-function extractDataFromObjectTemplate(obj1: Record<string, any>, obj2: Record<string, any>, regex: RegExp, extractor: Function): Record<string, any> {
+function extractDataFromObjectTemplate(
+	obj1: Record<string, any>,
+	obj2: Record<string, any>,
+	regex: RegExp,
+	extractor: Function
+): Record<string, any> {
 	const result = {};
 	const stack: any = [{ obj1, obj2 }];
 	const visited = new Set();
@@ -703,18 +712,32 @@ function extractDataFromObjectTemplate(obj1: Record<string, any>, obj2: Record<s
 }
 
 /**
- * Checks if the value follows the rules of the parameter.
+ * Asynchronously checks if a given value adheres to the rules specified by a database parameter.
  *
  * @async
  * @function
  * @name isParamValid
- * @param {Parameter} parameter - The database Parameter object.
- * @param {any} value - value being validated with parameter
- * @returns {boolean} - returns true if the value follows the parameter, else it is false.
- * 
- * @throws {Error} If there is an error during body generation, data validation, etc.
  *
+ * @param {Object} parameter - The database Parameter object with the following properties:
+ * @param {string} parameter.id - Unique identifier for the parameter.
+ * @param {string} parameter.name - Name of the parameter.
+ * @param {string | number | boolean | JsonObject | JsonArray | null} parameter.value - Value to be validated.
+ * @param {'STRING' | 'INTEGER' | 'FLOAT' | 'BOOLEAN' | 'ARRAY' | 'INTEGER_RANGE' | 'FLOAT_RANGE' | 'ENUM' | 'JSON'} parameter.type - Type of the parameter.
+ * @param {number | null} parameter.pinCount - Count of pins associated with the parameter (null if not applicable).
+ * @param {"DIGITAL" | "ANALOG" | null} parameter.pinType - Type of pins associated with the parameter (null if not applicable).
+ * @param {string} parameter.vendorId - Unique identifier for the vendor of the parameter.
+ * @param {string[]} parameter.itemTypeIds - Array of unique identifiers for item types associated with the parameter.
+ * @param {string[]} parameter.messagingPolicyIds - Array of unique identifiers for messaging policies associated with the parameter.
+ * @param {Date} parameter.createdAt - Date when the parameter was created.
+ * @param {Date} parameter.updatedAt - Date when the parameter was last updated.
+ *
+ * @param {any} value - The value to be validated against the specified parameter.
+ *
+ * @returns {boolean} - Returns true if the value adheres to the specified parameter; otherwise, it returns false.
+ *
+ * @throws {Error} If there is an error during body generation, data validation, etc.
  */
+
 const isParamValid = (parameter: Parameter, value: any) => {
 	if (
 		(parameter.type === "STRING" && typeof value === "string") ||
@@ -742,19 +765,68 @@ const isParamValid = (parameter: Parameter, value: any) => {
 };
 
 /**
- * Handles a HTTP Action.
+ * Asynchronously handles an HTTP action for a given device based on specified action specifications.
  *
  * @async
  * @function
  * @name handleHTTPAction
- * @param {Device & {Components?: Component[]; ConnectionPolicy?: ConnectionPolicy | null; CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicy[] }}} device - The database Device object which includes its connected Components, ConnectionPolicy, Communication policy and its messaging policies
- * @param {ActionSpec} actionSpec - The database ActionSpec object.
- * @param {Action} action - The database Action object.
- * @returns {Promise<Record<string, any> | boolean>} - returns the response received after http action is performed
- * 
+ *
+ * @param {Object} device - The database Device object containing details about the device, including connected Components, ConnectionPolicy, CommunicationPolicy, and messaging policies.
+ * @param {Object} actionSpec - The database ActionSpec object defining the specifications for the HTTP action.
+ * @param {Object} action - The database Action object representing details of the action to be performed.
+ *
+ * @returns {Promise<Record<string, any> | boolean>} - Returns the response received after the HTTP action is performed.
+ *
  * @throws {Error} If there is an error during body generation, data validation, etc.
  *
+ * @param {Object} device - Database representation of a device:
+ * @param {string} device.id - Unique identifier for the device.
+ * @param {string} device.deviceName - Name of the device.
+ * @param {string} device.itemId - Unique identifier for the associated item.
+ * @param {string} device.projectId - Unique identifier for the project to which the device belongs.
+ * @param {"ACTIVE" | "INACTIVE" | ... | "SESSION"} device.deviceStatus - Current status of the device.
+ * @param {string | number | boolean | JsonObject | JsonArray | null} device.metadata - Metadata associated with the device.
+ * @param {string | number | boolean | JsonObject | JsonArray | null} device.deviceState - Current state of the device.
+ * @param {string} device.serialNumber - Serial number of the device.
+ * @param {string | null} device.locationId - Unique identifier for the location of the device (null if not applicable).
+ * @param {boolean} device.isDeleted - Indicates whether the device is deleted.
+ * @param {Date} device.createdAt - Date when the device was created.
+ * @param {Date} device.updatedAt - Date when the device was last updated.
+ * @param {Object[]} device.Components - Array of connected components with their details.
+ * @param {Object | null} device.ConnectionPolicy - Connection policy details (null if not applicable).
+ * @param {Object} device.CommunicationPolicy - Communication policy details.
+ *
+ * @param {Object} actionSpec - Database representation of an action specification:
+ * @param {number} actionSpec.id - Unique identifier for the action specification.
+ * @param {string} actionSpec.topic - Topic associated with the action.
+ * @param {string} actionSpec.topicTemplate - Template for the action topic.
+ * @param {string} actionSpec.protocol - Protocol used for communication.
+ * @param {string} actionSpec.topicType - Type of the topic.
+ * @param {string} actionSpec.topicId - Unique identifier for the topic.
+ * @param {string} actionSpec.topicName - Name of the topic.
+ * @param {Record<string, any>} actionSpec.payload - Payload associated with the action.
+ * @param {string | null} actionSpec.componentId - Unique identifier for the associated component (null if not applicable).
+ * @param {string[]} actionSpec.deviceIds - Array of unique identifiers for devices associated with the action.
+ * @param {string | null} actionSpec.action - Type of action to be performed (null if not applicable).
+ * @param {"CONTROL" | "GETDATA" | ... | "SESSION"} actionSpec.actionType - Type of action to be performed.
+ * @param {Object} actionSpec.options - Additional options for the action.
+ *
+ * @param {Object} action - Database representation of an action:
+ * @param {string} action.id - Unique identifier for the action.
+ * @param {"CONTROL" | "GETDATA" | ... | "SESSION"} action.actionType - Type of action.
+ * @param {string | null} action.accountId - Unique identifier for the associated account (null if not applicable).
+ * @param {string[]} action.transactionIds - Array of unique identifiers for transactions associated with the action.
+ * @param {string[]} action.confTransactionIds - Array of unique identifiers for confirmed transactions associated with the action.
+ * @param {boolean | null} action.status - Status of the action (null if not applicable).
+ * @param {boolean | null} action.isUserGenerated - Indicates whether the action is user-generated (null if not applicable).
+ * @param {boolean | null} action.isAutomated - Indicates whether the action is automated (null if not applicable).
+ * @param {boolean | null} action.isValid - Indicates whether the action is valid (null if not applicable).
+ * @param {string | number | boolean | JsonObject | JsonArray | null} action.metadata - Metadata associated with the action.
+ * @param {string[]} action.componentIds - Array of unique identifiers for components associated with the action.
+ * @param {Date} action.createdAt - Date when the action was created.
+ * @param {Date} action.updatedAt - Date when the action was last updated.
  */
+
 const handleHTTPAction = async (
 	device: Device & {
 		Components?: Component[];
@@ -773,36 +845,47 @@ const handleHTTPAction = async (
 	if (isPayloadValid.status && isPayloadValid.messagingPolicy.payloadFormat && isPayloadValid.messagingPolicy.confPayloadFormat) {
 		const data = {
 			// Data to be used for replacing values in the payload template
-			device: device,
-			action: action,
-			actionSpec: actionSpec,
+			device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
+			action: { id: action.id, actionType: action.actionType, status: action.status },
+			actionSpec: { topic: actionSpec.topic },
 			deviceId: device.id,
 			componentIds: device.Components?.map((e) => e.id),
 			topics: device.CommunicationPolicy?.Messages.map((e) => e.topic),
 			state: device.deviceState,
 		};
 
-		const allowedData = {
-			// Used to Check if the data being accessed is allowed or not. If value is object, You can use array to specify what objects can be accessed from the array.
-			device: ["id", "deviceName", "metadata"],
-			action: ["id", "actionType", "status"],
-			actionSpec: ["topic"],
-			deviceId: true,
-			state: true,
-		};
-
 		// Preparing to send http request
-		let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat, data, /\@\{([^}]+)\}/g, allowedData); // Filling the payload data
+		let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat, data, /\@\{([^}]+)\}/g); // Filling the payload data
 		body = fillPayloadTemplateValues(body, actionSpec.payload, /\$\{([^}]+)\}/g);
 
+		let response: Record<string, any>;
 		// Sending HTTP request
-		let response = await axios["post"](actionSpec.topicName, JSON.parse(body)); // Sending HTTP request
+		if (isPayloadValid.messagingPolicy.commandType === "POST") {
+			response = await axios["post"](actionSpec.topicName, JSON.parse(body));
+		} else {
+			response = await axios["get"](actionSpec.topicName);
+		}
 
 		//Processing the response
 		let regex = /\$\{([^}]+)\}/g;
 		let newTemplateObject = JSON.parse(isPayloadValid.messagingPolicy.confPayloadFormat.replace(regex, (match, group) => `"${match}"`));
 
-		let extractData = (valueInTemplate: string, valueInObject: any, currentKey: any, regex: RegExp, result: Record<string, any>) => {
+		/**
+		 * The custom function for extracting data. this is created to be used with extractDataFromObjectTemplate function.
+		 *
+		 * @async
+		 * @function
+		 * @name handleHTTPAction
+		 * @param {string} valueInTemplate - The string that matched in the object that is being checked with regex.
+		 * @param {any} valueInObject - Value present in the object from which the data is to be extracted.
+		 * @param {any} currentKey - The key which contains the value matched by the regex.
+		 * @param {RegExp} regex - The regex that matched the valueInTemplate.
+		 * @param {Record<string, any>} result - The result object that is returned in the extractDataFromObjectTemplate Function.
+		 *
+		 * @throws {Error}
+		 *
+		 */
+		let extractData = (valueInTemplate: string, valueInObject: any, currentKey: any, regex: RegExp, result: Record<string, any>): void => {
 			result[valueInTemplate.replace(regex, "$1")] = [currentKey, valueInObject];
 		};
 		let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, response.data, regex, extractData);

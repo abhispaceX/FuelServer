@@ -243,6 +243,7 @@ router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())
 		let parameters = await Promise.allSettled(
 			req.body.data.map(async (e: any) => {
 				let parameter = await srvcParameterReadById(e.id);
+				e.id = undefined
 				if(parameter) return await handleParameterUpdate(parameter, e);
 			})
 		);

@@ -38,7 +38,7 @@ const router = express.Router();
  * @function
  * @name createActionHandler
  * @memberof router
- * @param {{action: {topic: string, payload: Record<string, any>, options?: {qos?: number, retain?: boolean, messageExpiry?: number;}}[], isUserGenerated: boolean, isAutomated: boolean, accountId?: string, actionType?: "CONTROL" | "GETDATA" | "SENSING" | "SECURITY" | "READ" | "WRITE" | "SUBSCRIBE" | "COMMAND" | "CONFIGURE" | "FIRMWARE" | "STATUS" | "AUTHENTICATE" | "DIAGNOSTIC" | "SESSION", metadata?: Record<string, any>}} req - Express Request object containing client request information.
+ * @param {Request} req - Express Request object containing client request information.
  * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  * @throws {Error} If there is an error while handling the action routing.
@@ -54,19 +54,6 @@ router.post("/create", [sanitizeAndValidate(validateActionCreate())], async (req
 	}
 });
 
-/**
- * This is a router function for handling the retrieval of a single Action based on the provided actionId.
- *
- * @function
- * @name readOneActionAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- *
- * @throws {Error} If there is an error while handling the action routing.
- *
- */
 router.get("/read/:actionId", [sanitizeAndValidate(validateActionRead()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(req.item), 30);
@@ -76,20 +63,6 @@ router.get("/read/:actionId", [sanitizeAndValidate(validateActionRead()), cacheR
 		res.status(400).json({ error: err, data: null });
 	}
 });
-
-/**
- * This is a router function for handling the update of a single Action based on the provided actionId.
- *
- * @function
- * @name updateOneActionAPIHandler
- * @memberof router
- * @param {{status?: boolean, isUserGenerated?: boolean, isAutomated?: boolean, isValid?: boolean, metadata?: Record<string, any>}} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- *
- * @throws {Error} If there is an error while handling the action routing.
- *
- */
 
 router.post("/update/:actionId", [sanitizeAndValidate(validateActionUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -114,20 +87,6 @@ router.post("/update/:actionId", [sanitizeAndValidate(validateActionUpdate())], 
  * Protected Delete Routes
  */
 
-/**
- * This is a router function for handling the deletion of a single Action based on the provided actionId.
- *
- * @function
- * @name deleteOneActionAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- *
- * @throws {Error} If there is an error while handling the action routing.
- *
- */
-
 router.post("/delete/:actionId", [sanitizeAndValidate(validateActionDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let action = await srvcActionDelete({ where: { id: req.action?.id } });
@@ -138,20 +97,6 @@ router.post("/delete/:actionId", [sanitizeAndValidate(validateActionDelete())], 
 	}
 });
 
-/**
- * This is a router function for handling the creation of multiple Actions.
- *
- * @function
- * @name createManyActionsAPIHandler
- * @memberof router
- * @param {{action: {topic: string, payload: Record<string, any>, options?: {qos?: number, retain?: boolean, messageExpiry?: number;}}[], isUserGenerated: boolean, isAutomated: boolean, accountId?: string, actionType?: "CONTROL" | "GETDATA" | "SENSING" | "SECURITY" | "READ" | "WRITE" | "SUBSCRIBE" | "COMMAND" | "CONFIGURE" | "FIRMWARE" | "STATUS" | "AUTHENTICATE" | "DIAGNOSTIC" | "SESSION", metadata?: Record<string, any>}[]} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- *
- * @throws {Error} If there is an error while handling the action routing.
- *
- */
-
 router.post("/createMany", [sanitizeAndValidate(validateActionsCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let actions = await handleMultipleActionRouting(req.body.actions);
@@ -161,20 +106,6 @@ router.post("/createMany", [sanitizeAndValidate(validateActionsCreateMany())], a
 		res.status(400).json({ error: err, data: null });
 	}
 });
-
-/**
- * This is a router function for handling the retrieval of multiple Actions.
- *
- * @function
- * @name readManyActionsAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- *
- * @throws {Error} If there is an error while handling the action routing.
- *
- */
 
 router.post("/readMany", [sanitizeAndValidate(validateActionsReadMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -190,20 +121,6 @@ router.post("/readMany", [sanitizeAndValidate(validateActionsReadMany())], async
 		res.status(400).json({ error: err, data: null });
 	}
 });
-
-/**
- * This is a router function for handling the update of multiple Actions.
- *
- * @function
- * @name updateManyActionsAPIHandler
- * @memberof router
- * @param {{id: string, status?: boolean, isUserGenerated?: boolean, isAutomated?: boolean, isValid?: boolean, metadata?: Record<string, any>}[]} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- *
- * @throws {Error} If there is an error while handling the action routing.
- *
- */
 
 router.post("/updateMany", [sanitizeAndValidate(validateActionsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -228,20 +145,6 @@ router.post("/updateMany", [sanitizeAndValidate(validateActionsUpdateMany())], a
 	}
 });
 
-/**
- * This is a router function for handling the deletion of multiple Actions.
- *
- * @function
- * @name deleteManyActionsAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- *
- * @throws {Error} If there is an error while handling the action routing.
- *
- */
-
 router.post("/deleteMany", [sanitizeAndValidate(validateActionsDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let action = await srvcActionDeleteMany({ where: { id: { in: req.body.data.ids }, ...req.body.data.where } });
@@ -251,20 +154,6 @@ router.post("/deleteMany", [sanitizeAndValidate(validateActionsDeleteMany())], a
 		res.status(400).json({ error: err, data: null });
 	}
 });
-
-/**
- * This is a middleware to retrieve a Action by ID and attach it to the request object.
- *
- * @function
- * @name actionIdMiddleware
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- *
- * @throws {Error} If the specified Action is not found.
- *
- */
 
 router.param("actionId", async (req, res, next) => {
 	try {

@@ -179,7 +179,7 @@ export async function handleItemUpdate(
 						return e.value;
 				  })
 				: item.tags;
-			let modData: any = {
+			let modData = {
 				...data,
 				tags: modTags,
 				componentCount: undefined,

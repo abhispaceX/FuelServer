@@ -5,7 +5,7 @@ import { min } from "lodash";
 import { mongo } from "../../data/prisma";
 import { objectFieldCheck } from ".";
 
-const isS3Url = (value: string) => {
+const isS3Url = (value) => {
 	// S3 URL format: https://s3.amazonaws.com/bucket/key
 	const s3UrlRegex = /^https:\/\/s3\.amazonaws\.com\/[\w-]+\/[\w-]+$/;
 	if (!s3UrlRegex.test(value)) {
@@ -73,7 +73,7 @@ export const validateItemUpdate = () => {
 		body("description").optional().isString().withMessage("Invalid Item Description").trim(),
 		body("itemCode").optional().isString().notEmpty().withMessage("Item Code Name must be a non-empty string").trim(),
 		body("image")
-			.optional()	
+			.optional()
 			.isString()
 			.notEmpty()
 			.withMessage("Image URL must be a non-empty string")

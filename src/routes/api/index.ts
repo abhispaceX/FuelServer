@@ -8,7 +8,6 @@ import actionRouter from './rtr-action';
 import communicationPolicyRouter from './rtr-communicationPolicy';
 import firmwareRouter from './rtr-firmware';
 import itemTypeRouter from './rtr-itemType';
-import itemRouter from './rtr-item';
 import parameterRouter from './rtr-parameter';
 import protectedRouter from './protected';
 
@@ -20,7 +19,6 @@ router.use('/action', actionRouter)
 router.use('/parameter', parameterRouter)
 router.use('/itemType', itemTypeRouter)
 router.use('/communicationPolicy', communicationPolicyRouter)
-router.use('/item', itemRouter)
 
 
 export default router;

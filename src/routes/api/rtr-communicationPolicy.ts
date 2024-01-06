@@ -21,7 +21,6 @@ import {
 	srvcCommunicationPolicyUpdateMany,
 	srvcMessagingPolicyDelete,
 	srvcMessagingPolicyDeleteMany,
-	srvcMessagingPolicyReadById,
 	srvcMessagingPolicyUpdate,
 	srvcMessagingPolicyUpdateMany,
 } from "../../data/services";
@@ -43,6 +42,8 @@ import {
 	validateMessagingPolicyUpdate,
 } from "../../middleware/route-validations/rvs-communicationPolicy";
 
+import { cacheRoute } from "../../middleware/caching/mw-cache";
+import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -59,7 +60,7 @@ const router = express.Router();
  * @name createOneCommunicationPolicyAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -84,7 +85,7 @@ router.post("/create", [sanitizeAndValidate(validateCommunicationPolicyCreate())
  * @name readOneCommunicationPolicyAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -112,7 +113,7 @@ router.get(
  * @name updateOneCommunicationPolicyAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -154,7 +155,7 @@ router.patch(
  * @name deleteOneCommunicationPolicyAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -189,7 +190,7 @@ router.delete(
  * @name createMessagingPolicyAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, parameterIds: string[], topic: string, QOS?: number | null, retain?: boolean | null, messageExpiry?: number | null, correlationData?: string | null, payloadFormat?: string | null, confPayloadFormat?: string | null, frequency?: number | null, accessToken?: string | null, isLoggedMessage: boolean, messageType: MessageType, commandType: "SUBSCRIBE" | "PUBLISH" | "POST" | "GET", policyType: "QUERY" | "BOOT" | "SYNC" | "EXECUTE", communicationPolicyId: string, CommunicationPolicy: CommunicationPolicy, Parameters: Parameter[], Transactions: Transaction[], ActionTemplate: ActionTemplate[], createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while creating the Messaging Policy.
@@ -227,7 +228,7 @@ router.post(
  * @name readMessagingPolicyAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while retrieving the Messaging Policy.
@@ -259,7 +260,7 @@ router.get(
  * @name updateMessagingPolicyAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while updating the Messaging Policy.
@@ -295,7 +296,7 @@ router.patch(
  * @name deleteMessagingPolicyAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while deleting the Messaging Policy.
@@ -325,7 +326,7 @@ router.delete(
  * @name createManyCommunicationPolicysAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -358,7 +359,7 @@ router.post(
  * @name readManyCommunicationPolicysAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -392,7 +393,7 @@ router.get(
  * @name updateManyCommunicationPolicysAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -427,7 +428,7 @@ router.patch(
  * @name deleteManyCommunicationPolicysAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -456,7 +457,7 @@ router.delete(
  * @name createManyMessagingPoliciesAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while creating the Messaging Policies.
@@ -492,7 +493,7 @@ router.post(
  * @name updateManyMessagingPoliciesAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while updating the Messaging Policies.
@@ -526,7 +527,7 @@ router.patch(
  * @name deleteManyMessagingPoliciesAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If there is an error while deleting the Messaging Policies.
@@ -561,7 +562,7 @@ router.delete(
  * @name communicationPolicyIdMiddleware
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If the specified CommunicationPolicy is not found.
@@ -599,7 +600,7 @@ router.param("communicationPolicyId", async (req, res, next) => {
 
 router.param("messagingPolicyId", async (req, res, next) => {
 	try {
-		let messagingPolicy = await srvcMessagingPolicyReadById(req.params.messagingPolicyId);
+		let messagingPolicy = await srvcCommunicationPolicyReadById(req.params.messagingPolicyId);
 		if (!messagingPolicy) throw new Error("Could not find the specified MessagingPolicy. Check your url parameters.");
 		else {
 			req.messagingPolicy = messagingPolicy;

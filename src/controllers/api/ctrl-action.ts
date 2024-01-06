@@ -314,7 +314,7 @@ export async function handleActionRouting(data: CreateActionRequest) {
 						actionType: data.actionType || "COMMAND",
 						isAutomated: (data.isAutomated as boolean) || false,
 						isUserGenerated: (data.isUserGenerated as boolean) || false,
-						accountId: data.accountId || null,
+						account: data.accountId || null,
 						isValid: false,
 						metadata: {
 							components: components,

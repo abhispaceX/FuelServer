@@ -22,20 +22,30 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
+/**
+ * @typedef {Object} ParameterAndVendorResult
+ * @property {Parameter} parameter - The Parameter object.
+ * @property {Vendor} vendor - The Vendor object.
+ */
 
 /**
- * This is a router which is used to perform a create one operation on Item and return it in response.
+ * This is a router which is used to perform a create operation on Parameter and return Parameter and Vendor in response.
  *
  * @function
- * @name createOneParameterAPIHandler
- * @memberof router
- * @param {{ name: string, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", vendorId: string, value?: JSON, pinCount?: number, pinType?: "DIGITAL" | "ANALOG" }} req - Express Request object containing client request information.
- * @param {{ id: string, name: string, value?: any | null, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", pinCount?: number | null, pinType?: "DIGITAL" | "ANALOG" | null, vendorId: string, itemTypeIds: string[], messagingPolicyIds: string[], MessagingPolicies: MessagingPolicy[], ItemTypes: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date}[], ItemConfigParameters: ItemConfigParameter[], createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/parameter/create
+ * 
+ * @property {string} name - The name of the parameter. Must be a non-empty string.
+ * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} type - The variable type of the parameter.
+ * @property {string} vendorId - The vendor ID associated with the parameter. Must be a non-empty string.
+ * @property {JSON | undefined} [value] - (Optional) The value associated with item parameter.
+ * @property {number | undefined} [pinCount] - (Optional) The pin count for the parameter. Must be a number.
+ * @property {("DIGITAL" | "ANALOG" | undefined)} [pinType] - (Optional) The pin type for the parameter.
+ *
+ * @return {ParameterAndVendorResult} - Express Response object includes Parameter and Vendor for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
+
 router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameter = await handleParameterCreate(req.body);
@@ -48,17 +58,15 @@ router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (
 
 
 /**
- * This is a router function for handling the retrieval of a single Parameter based on the provided parameterId.
+ * This is a router which is used to perform a read operation on Parameter and return it in response.
+ * :parameterId should be replaced with the Id of the Parameter.
  *
  * @function
- * @name readOneParameterAPIHandler
- * @memberof router
- * @param {} req - Express Request object containing client request information.
- * @param {{ id: string, name: string, value?: any | null, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", pinCount?: number | null, pinType?: "DIGITAL" | "ANALOG" | null, vendorId: string, itemTypeIds: string[], messagingPolicyIds: string[], MessagingPolicies: MessagingPolicy[], ItemTypes: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date}[], ItemConfigParameters: ItemConfigParameter[], createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name GET /api/parameter/read/:parameterId
+ *
+ * @return {Parameter} - Express Response object includes Parameter for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.get(
@@ -76,17 +84,21 @@ router.get(
 
 
 /**
- * This is a router function for handling the update of a single Parameter based on the provided parameterId.
- *
+ * This is a router which is used to perform a update operation on Parameter and return it in response.
+ * :parameterId should be replaced with the Id of the Parameter.
+ * 
  * @function
- * @name updateOneParameterAPIHandler
- * @memberof router
- * @param {{name?: string, type?: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", vendorId?: string, value?: any, pinCount?: number, pinType?: "DIGITAL" | "ANALOG"}} req - Express Request object containing client request information.
- * @param {{ id: string, name: string, value?: any | null, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", pinCount?: number | null, pinType?: "DIGITAL" | "ANALOG" | null, vendorId: string, itemTypeIds: string[], messagingPolicyIds: string[], MessagingPolicies: MessagingPolicy[], ItemTypes: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date}[], ItemConfigParameters: ItemConfigParameter[], createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name PATCH /api/parameter/update/:parameterId
+ * 
+ * @property {string} [name] - The name of the parameter. Must be a non-empty string.
+ * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} [type] - The variable type of the parameter.
+ * @property {JSON | undefined} [value] - (Optional) The value associated with item parameter.
+ * @property {number | undefined} [pinCount] - (Optional) The pin count for the parameter. Must be a number.
+ * @property {("DIGITAL" | "ANALOG" | undefined)} [pinType] - (Optional) The pin type for the parameter.
+ *
+ * @return {Parameter} - Express Response object includes Parameter for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.patch("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdate())], async (req: Request, res: Response, next: NextFunction) => {
@@ -108,17 +120,15 @@ router.patch("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdat
 
 
 /**
- * This is a router function for handling the deletion of a single Parameter based on the provided parameterId.
+ * This is a router which is used to perform a delete operation on Parameter and return it in response.
+ * :parameterId should be replaced with the Id of the Parameter.
  *
  * @function
- * @name deleteOneParameterAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {{ id: string, name: string, value?: any | null, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", pinCount?: number | null, pinType?: "DIGITAL" | "ANALOG" | null, vendorId: string, itemTypeIds: string[], messagingPolicyIds: string[], MessagingPolicies: MessagingPolicy[], ItemTypes: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date}[], ItemConfigParameters: ItemConfigParameter[], createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name DELETE /api/parameter/delete/:parameterId
+ *
+ * @return {Parameter} - Express Response object includes Parameter for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDelete())], async (req: Request, res: Response, next: NextFunction) => {
@@ -137,17 +147,22 @@ router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDele
 
 
 /**
- * This is a router function for handling the creation of multiple Parameters.
+ * This is a router which is used to perform a create operation on multiple Parameter and return Parameter and Vendor in response.
  *
  * @function
- * @name createManyParametersAPIHandler
- * @memberof router
- * @param {{name: string, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", vendorId: string, value?: JSON, pinCount?: number, pinType?: "DIGITAL" | "ANALOG"}[]} req - Express Request object containing client request information.
- * @param {{ id: string, name: string, value?: any | null, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", pinCount?: number | null, pinType?: "DIGITAL" | "ANALOG" | null, vendorId: string, itemTypeIds: string[], messagingPolicyIds: string[], MessagingPolicies: MessagingPolicy[], ItemTypes: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date}[], ItemConfigParameters: ItemConfigParameter[], createdAt: Date, updatedAt: Date}[]} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/parameter/createMany
+ * 
+ * @property {object[]} body - The array of parameter input object.
+ * @property {string} body[].name - The name of the parameter. Must be a non-empty string.
+ * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} body[].type - The variable type of the parameter.
+ * @property {string} body[].vendorId - The vendor ID associated with the parameter. Must be a non-empty string.
+ * @property {JSON | undefined} [body[].value] - (Optional) The value associated with item parameter.
+ * @property {number | undefined} [body[].pinCount] - (Optional) The pin count for the parameter. Must be a number.
+ * @property {("DIGITAL" | "ANALOG" | undefined)} [body[].pinType] - (Optional) The pin type for the parameter.
+ *
+ * @return {ParameterAndVendorResult[]} - Express Response object includes Parameter and Vendor for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
@@ -166,20 +181,23 @@ router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())]
 
 
 /**
- * This is a router function for handling the retrieval of multiple Parameters.
+ * This is a router which is used to perform a read operation on multiple Parameter and return it in response.
  *
  * @function
- * @name readManyParametersAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {{ id: string, name: string, value?: any | null, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", pinCount?: number | null, pinType?: "DIGITAL" | "ANALOG" | null, vendorId: string, itemTypeIds: string[], messagingPolicyIds: string[], MessagingPolicies: MessagingPolicy[], ItemTypes: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date}[], ItemConfigParameters: ItemConfigParameter[], createdAt: Date, updatedAt: Date}[]} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/parameter/readMany
+ * 
+ * @property {parameterWhere} where - condition
+ * @property {parameterorderBy} [orderBy] - condition
+ * @property {parameterselect} [select] - condition
+ * @property {number} [skip] - condition
+ * @property {number} [take] - condition
+ * 
+ * @return {Parameter[]} - Express Response object includes Parameter for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
-router.get(
+router.post(
 	"/readMany",
 	[sanitizeAndValidate(validateParametersReadMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -201,17 +219,23 @@ router.get(
 
 
 /**
- * This is a router function for handling the update of multiple Parameters.
+ * This is a router which is used to perform a update operation on multiple Parameter and return Parameter in response.
  *
  * @function
- * @name updateManyParametersAPIHandler
- * @memberof router
- * @param {{name?: string, type?: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", vendorId?: string, value?: any, pinCount?: number, pinType?: "DIGITAL" | "ANALOG"}[]} req - Express Request object containing client request information.
- * @param {{ id: string, name: string, value?: any | null, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", pinCount?: number | null, pinType?: "DIGITAL" | "ANALOG" | null, vendorId: string, itemTypeIds: string[], messagingPolicyIds: string[], MessagingPolicies: MessagingPolicy[], ItemTypes: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date}[], ItemConfigParameters: ItemConfigParameter[], createdAt: Date, updatedAt: Date}[]} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/parameter/updateMany
+ * 
+ * @property {object[]} body - The array of parameter input object.
+ * @property {string} body[].id - The id of the parameter. Must be a non-empty string.
+ * @property {string} [body[].name] - (Optional) The name of the parameter. Must be a non-empty string.
+ * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} [body[].type] - (Optional) The variable type of the parameter.
+ * @property {string} [body[].vendorId] - (Optional) The vendor ID associated with the parameter. Must be a non-empty string.
+ * @property {JSON | undefined} [body[].value] - (Optional) The value associated with item parameter.
+ * @property {number | undefined} [body[].pinCount] - (Optional) The pin count for the parameter. Must be a number.
+ * @property {("DIGITAL" | "ANALOG" | undefined)} [body[].pinType] - (Optional) The pin type for the parameter.
+ *
+ * @return {Parameter[]} - Express Response object includes Parameter for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
@@ -231,17 +255,14 @@ router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())
 
 
 /**
- * This is a router function for handling the deletion of multiple Parameters.
+ * This is a router which is used to perform a delete operation on multiple Parameter and return it in response.
  *
  * @function
- * @name deleteManyParametersAPIHandler
- * @memberof router
- * @param {{}} req - Express Request object containing client request information.
- * @param {{ id: string, name: string, value?: any | null, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", pinCount?: number | null, pinType?: "DIGITAL" | "ANALOG" | null, vendorId: string, itemTypeIds: string[], messagingPolicyIds: string[], MessagingPolicies: MessagingPolicy[], ItemTypes: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date}[], ItemConfigParameters: ItemConfigParameter[], createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name DELETE /api/parameter/deleteMany
+ *
+ * @return {Parameter} - Express Response object includes Parameter for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.delete("/deleteMany", [sanitizeAndValidate(validateParametersDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
@@ -263,20 +284,6 @@ router.delete("/deleteMany", [sanitizeAndValidate(validateParametersDeleteMany()
 	}
 });
 
-
-/**
- * This is a middleware to retrieve a Parameter by ID and attach it to the request object.
- *
- * @function
- * @name parameterIdMiddleware
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {{ id: string, name: string, value?: any | null, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", pinCount?: number | null, pinType?: "DIGITAL" | "ANALOG" | null, vendorId: string, itemTypeIds: string[], messagingPolicyIds: string[], MessagingPolicies: MessagingPolicy[], ItemTypes: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date}[], ItemConfigParameters: ItemConfigParameter[], createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- *
- * @throws {Error} If the specified Parameter is not found.
- *
- */
 
 router.param("parameterId", async (req, res, next) => {
 	try {

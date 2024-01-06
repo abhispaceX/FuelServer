@@ -1,16 +1,11 @@
 import { $Enums, Parameter } from "../../data/prisma/generated/mongoClient";
-import {
-	srvcParameterCreate,
-	srvcParameterReadFirst,
-	srvcParameterUpdate,
-	srvcVendorReadById,
-} from "../../data/services";
+import { srvcParameterCreate, srvcParameterReadFirst, srvcParameterUpdate, srvcVendorReadById } from "../../data/services";
 
 import { mongo } from "../../data/prisma";
 
 type handleParameterData = {
 	name: string;
-	type: $Enums.VariableType
+	type: $Enums.VariableType;
 	vendorId: string;
 	value?: any;
 	pinCount?: number;
@@ -126,8 +121,6 @@ type handleParameterData = {
  * @property {Date} vendor.updatedAt - The last update date of the vendor.
  */
 
-
-
 /**
  * Function to handle the creation of a parameter based on the provided data.
  *
@@ -142,7 +135,7 @@ type handleParameterData = {
  * @property {number | undefined} [data.pinCount] - (Optional) The pin count for the item parameter. Must be a number.
  * @property {("DIGITAL" | "ANALOG" | undefined)} [data.pinType] - (Optional) The pin type for the item parameter.
  * @returns {parameterCreateReturnDef} - A promise that resolves to an object containing the created parameter and its associated vendor.
- * 
+ *
  * @throws {Error} If an error occurs during the parameter creation process.
  *
  */
@@ -163,7 +156,6 @@ export async function handleParameterCreate(data: handleParameterData) {
 		throw err;
 	}
 }
-
 
 /**
  * @typedef {Object} parameterUpdateReturnDef
@@ -205,14 +197,14 @@ export async function handleParameterCreate(data: handleParameterData) {
  * @property {Date} ItemTypes[].createdAt - The creation date of the item type.
  * @property {Date} ItemTypes[].updatedAt - The last update date of the item type.
  * @property {Object[]} ItemConfigParameters - An array of associated item config parameters.
- * @property {string} ItemConfigParameters[].id - The unique identifier for the item config 
- * @property {string} ItemConfigParameters[].itemConfigurationId - The unique identifier for the item configuration associated with the item config 
- * @property {string} ItemConfigParameters[].parameterId - The unique identifier for the parameter associated with the item config 
- * @property {string[]} ItemConfigParameters[].pins - An array of pins associated with the item config 
- * @property {'DEVICE' | 'COMPONENT'} ItemConfigParameters[].type - The type of the item config 
+ * @property {string} ItemConfigParameters[].id - The unique identifier for the item config
+ * @property {string} ItemConfigParameters[].itemConfigurationId - The unique identifier for the item configuration associated with the item config
+ * @property {string} ItemConfigParameters[].parameterId - The unique identifier for the parameter associated with the item config
+ * @property {string[]} ItemConfigParameters[].pins - An array of pins associated with the item config
+ * @property {'DEVICE' | 'COMPONENT'} ItemConfigParameters[].type - The type of the item config
  * @property {number | null} ItemConfigParameters[].componentNumber - The component number associated with the item config parameter, or null if not applicable.
- * @property {Date} ItemConfigParameters[].createdAt - The creation date of the item config 
- * @property {Date} ItemConfigParameters[].updatedAt - The last update date of the item config 
+ * @property {Date} ItemConfigParameters[].createdAt - The creation date of the item config
+ * @property {Date} ItemConfigParameters[].updatedAt - The last update date of the item config
  * @property {DateTime} createdAt - The creation date of the parameter.
  * @property {DateTime} updatedAt - The last update date of the parameter.
  */
@@ -279,13 +271,12 @@ export async function handleParameterCreate(data: handleParameterData) {
  * @property {JSON | undefined} [data.value] - (Optional) The value associated with the item parameter.
  * @property {number | undefined} [data.pinCount] - (Optional) The pin count for the item parameter. Must be a number.
  * @property {("DIGITAL" | "ANALOG" | undefined)} [data.pinType] - (Optional) The pin type for the item parameter.
- * 
+ *
  * @returns {parameterUpdateReturnDef} - A promise that resolves to the updated parameter.
- * 
+ *
  * @throws {Error} If an error occurs during the parameter update process.
  *
  */
-
 
 export async function handleParameterUpdate(parameter: Parameter, data: handleParameterData) {
 	try {
@@ -297,12 +288,19 @@ export async function handleParameterUpdate(parameter: Parameter, data: handlePa
 			if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
 		}
 		let modData;
-		if(!data.value) data.value = parameter.value
-		if(!data.type) data.type = parameter.type
-		if ((data.value !== parameter.value) || (data.type !== parameter.type)) {
+		if (data.value && data.value !== parameter.value) {
+			if (!data.type) data.type = parameter.type;
 			modData = validateParameterTypes(data);
 		}
-		const updatedParameter = await srvcParameterUpdate({where: {id: parameter.id}, data: { ...modData } });
+		if (data.type && data.type !== parameter.type) {
+			if (["INTEGER", "FLOAT", "BOOLEAN", "STRING"].includes(data.type)) {
+				data.value = null;
+			} else if (!data.value) {
+				data.value = parameter.value;
+			}
+			modData = validateParameterTypes(data);
+		}
+		const updatedParameter = await srvcParameterUpdate({ where: { id: parameter.id }, data: { ...modData } });
 		return updatedParameter;
 	} catch (err) {
 		throw err;
@@ -319,7 +317,6 @@ export async function handleParameterUpdate(parameter: Parameter, data: handlePa
  * @property {("DIGITAL" | "ANALOG" | undefined)} [pinType] - (Optional) The pin type for the item parameter.
  */
 
-
 /**
  * Validates and modifies the provided data for parameter types.
  *
@@ -333,11 +330,10 @@ export async function handleParameterUpdate(parameter: Parameter, data: handlePa
  * @property {number | undefined} [data.pinCount] - (Optional) The pin count for the item parameter. Must be a number.
  * @property {("DIGITAL" | "ANALOG" | undefined)} [data.pinType] - (Optional) The pin type for the item parameter.
  * @returns {validateParameterTypesReturnDef} - The modified data with validated parameter types.
- * 
+ *
  * @throws {Error} If an error occurs during the validation process.
  *
  */
-
 
 export function validateParameterTypes(data: handleParameterData) {
 	try {
@@ -345,51 +341,50 @@ export function validateParameterTypes(data: handleParameterData) {
 		let modValue: Record<string, any> = {};
 		if (!data.value && data.type !== "INTEGER_RANGE" && data.type !== "FLOAT_RANGE" && data.type !== "ENUM") {
 			modValue[data.type] = "*";
-			modData.value = modValue;
-		}
-		if (
-			data.value &&
-			((data.type === "BOOLEAN" && typeof data.value !== "boolean") ||
-			(data.type === "STRING" && typeof data.value !== "string") ||
-			(data.type === "INTEGER" && typeof data.value !== "number") ||
-			(data.type === "FLOAT" && typeof data.value !== "number") ||
-			(data.type === "JSON" && typeof data.value !== "object"))
-		) {
-			throw new Error("Invalid Value Field. Parameter Type and Value type do not match.");
-		}
-		if (data.type === "ENUM" && !(data.value && Array.isArray(data.value)))
-			throw new Error("Invalid Value Field. Parameter Type Enum needs to be sent as an Array of available variables. eg: [1,'b',true]");
-		if (
-			data.type === "FLOAT_RANGE" &&
-			!(
+		} else {
+			if (
 				data.value &&
-				typeof data.value === "object" &&
-				typeof data.value.minimumValue === "number" &&
-				typeof data.value.maximumValue === "number" &&
-				data.value.maximumValue > data.value.minimumValue
+				((data.type === "BOOLEAN" && typeof data.value !== "boolean") ||
+					(data.type === "STRING" && typeof data.value !== "string") ||
+					(data.type === "INTEGER" && typeof data.value !== "number") ||
+					(data.type === "FLOAT" && typeof data.value !== "number") ||
+					(data.type === "JSON" && typeof data.value !== "object"))
+			) {
+				throw new Error("Invalid Value Field. Parameter Type and Value type do not match.");
+			}
+			if (data.type === "ENUM" && !(data.value && Array.isArray(data.value)))
+				throw new Error("Invalid Value Field. Parameter Type Enum needs to be sent as an Array of available variables. eg: [1,'b',true]");
+			if (
+				data.type === "FLOAT_RANGE" &&
+				!(
+					data.value &&
+					typeof data.value === "object" &&
+					typeof data.value.minimumValue === "number" &&
+					typeof data.value.maximumValue === "number" &&
+					data.value.maximumValue > data.value.minimumValue
+				)
 			)
-		)
-			throw new Error(
-				"Invalid Value Field. Parameter Type Float Range needs to be sent as an Object with minimumValue and maximumValue fields. eg: {minimumValue: 0, maximumValue: 1}"
-			);
-		if (
-			data.type === "INTEGER_RANGE" &&
-			!(
-				data.value &&
-				typeof data.value === "object" &&
-				typeof data.value.minimumValue === "number" &&
-				data.value.minimumValue % 1 === 0 &&
-				typeof data.value.maximumValue === "number" &&
-				data.value.maximumValue % 1 === 0 &&
-				data.value.maximumValue > data.value.minimumValue
-
-			)
-		) {
-			throw new Error(
-				"Invalid Value Field. Parameter Type Integer Range needs to be sent as an Object with minimumValue and maximumValue fields. eg: {minimumValue: 0, maximumValue: 100}"
-			);
+				throw new Error(
+					"Invalid Value Field. Parameter Type Float Range needs to be sent as an Object with minimumValue and maximumValue fields. eg: {minimumValue: 0, maximumValue: 1}"
+				);
+			if (
+				data.type === "INTEGER_RANGE" &&
+				!(
+					data.value &&
+					typeof data.value === "object" &&
+					typeof data.value.minimumValue === "number" &&
+					data.value.minimumValue % 1 === 0 &&
+					typeof data.value.maximumValue === "number" &&
+					data.value.maximumValue % 1 === 0 &&
+					data.value.maximumValue > data.value.minimumValue
+				)
+			) {
+				throw new Error(
+					"Invalid Value Field. Parameter Type Integer Range needs to be sent as an Object with minimumValue and maximumValue fields. eg: {minimumValue: 0, maximumValue: 100}"
+				);
+			}
+			modValue[data.type] = data.value;
 		}
-		modValue[data.type] = data.value;
 		modData.value = modValue;
 		return modData;
 	} catch (err) {

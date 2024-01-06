@@ -7,8 +7,8 @@
 import * as ocpp from "./controllers/ocpp/index";
 import * as websocket from "./controllers/websockets/index";
 
-import { Account, Organization, Project } from "./data/prisma/generated/postgresClient";
-import { Action, CommunicationPolicy, Device, Item, ItemConfigParameter, ItemType, MessagingPolicy, Parameter } from "./data/prisma/generated/mongoClient";
+import { Account, Organization, Project, ApplicationRoleContext, User, ProjectType, Role, Vendor, OperatingUnit, OperatingUnitType, Address, ServiceReport, Ticket, PricingPolicy } from "./data/prisma/generated/postgresClient";
+import { Action, CommunicationPolicy, Device, Item, ItemConfigParameter, ItemType, MessagingPolicy, Parameter, AccessPolicy, Component, ConnectionPolicy, ActionTemplate, InteractionLog } from "./data/prisma/generated/mongoClient";
 import { drainRedisPool, redisPool } from "./middleware/caching/redisConnectionHandler";
 import express, { Application, NextFunction, Request, Response } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
@@ -36,17 +36,17 @@ declare global {
 	namespace Express {
 		interface Request {
 			isCached?: Boolean;
-			account?: Account;
-			organization?: Organization;
-			device?: Device;
+			account?: Account & {Organization: Organization} & {Projects: Project[]} & {Role: ApplicationRoleContext} & {User: User};
+			organization?: Organization & {Accounts: Account[]} & {Projects: Project[]} & {ProjectTypes: ProjectType[]} & {Roles: Role[]} & {Vendors: Vendor[]};
+			device?: Device & {AccessPolicy: AccessPolicy | null} & {Components: Component[]} & {ConnectionPolicy: ConnectionPolicy | null} & {InteractionLogs: InteractionLog[]} & {Item: Item | null} & {ActionTemplates: ActionTemplate[]};
 			item?: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter };
-			itemType: ItemType;
-			parameter: Parameter;
-			project?: Project;
+			itemType: ItemType & { Parameters: Parameter[] } & { CommunicationPolicies: CommunicationPolicy[] } & { Items: Item[] };
+			parameter: Parameter & {ItemTypes: ItemType[]} & {MessagingPolicies: MessagingPolicy[]} & {ItemConfigParameters: ItemConfigParameter[]};
+			project?: Project & {Accounts: Account[]} & {Address: Address | null} & {Documents: Document[]} & {OperatingUnits: OperatingUnit[]} & {OperatingUnitTypes: OperatingUnitType[]} & {Organization: Organization | null} & {ProjectType: ProjectType | null} & {ServiceReports: ServiceReport[]} & {Tickets: Ticket[]} & {PricingPolicy: PricingPolicy | null};
 			auth?: any;
-			action?: Action;
-			communicationPolicy?: CommunicationPolicy;
-			messagingPolicy: MessagingPolicy;
+			action?: Action & {Notifications: Notification[]};
+			communicationPolicy?: CommunicationPolicy & {ItemType: ItemType | null} & {Messages: MessagingPolicy[]} & {ConnectionPolicies: ConnectionPolicy[]} & {Items: Item[]};
+			messagingPolicy: MessagingPolicy & {CommunicationPolicy: CommunicationPolicy} & {Parameters: Parameter[]};
 		}
 	}
 }

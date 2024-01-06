@@ -362,7 +362,8 @@ export function validateParameterTypes(data: handleParameterData) {
 				data.value &&
 				typeof data.value === "object" &&
 				typeof data.value.minimumValue === "number" &&
-				typeof data.value.maximumValue === "number"
+				typeof data.value.maximumValue === "number" &&
+				data.value.maximumValue > data.value.minimumValue
 			)
 		)
 			throw new Error(
@@ -376,7 +377,9 @@ export function validateParameterTypes(data: handleParameterData) {
 				typeof data.value.minimumValue === "number" &&
 				data.value.minimumValue % 1 === 0 &&
 				typeof data.value.maximumValue === "number" &&
-				data.value.maximumValue % 1 === 0
+				data.value.maximumValue % 1 === 0 &&
+				data.value.maximumValue > data.value.minimumValue
+
 			)
 		) {
 			throw new Error(

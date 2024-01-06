@@ -96,7 +96,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 
 export async function handleCommunicationPolicyUpdate(communicationPolicy: CommunicationPolicy&{Messages?: MessagingPolicy[]}, data: handleCommunicationPolicyData) {
 	if (data.itemTypeId) {
-		const itemType: ItemType = await srvcItemTypeReadById(data.itemTypeId);
+		const itemType = await srvcItemTypeReadById(data.itemTypeId);
 		if (!itemType) {
 			throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 		}
@@ -112,8 +112,8 @@ export async function handleCommunicationPolicyUpdate(communicationPolicy: Commu
 		  let invalidParameters: Parameter[] = []
           for (let i = 0; i < commPolParams.length; i++) {
             if (!itemTypeParams.includes(commPolParams[i])) {
-				let parameter: Parameter = await srvcParameterReadById(commPolParams[i]);
-				invalidParameters.push(parameter);
+				let parameter = await srvcParameterReadById(commPolParams[i]);
+				if(parameter) invalidParameters.push(parameter);
             }
           }
           return invalidParameters;

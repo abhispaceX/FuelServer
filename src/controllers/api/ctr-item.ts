@@ -1,6 +1,7 @@
 import {
 	$Enums,
 	CommunicationPolicy,
+	ConnectionPolicy,
 	Device,
 	Item,
 	ItemConfigParameter,
@@ -54,7 +55,7 @@ export async function handleItemCreate(data: {
 }) {
 	try {
 		const { item, itemConfiguration, itemParamConfigurations } = await mongo.$transaction(async (transaction) => {
-			const communicationPolicy: (CommunicationPolicy & { ItemType?: ItemType; Messages?: MessagingPolicy[] }) | null =
+			const communicationPolicy: (CommunicationPolicy & {ItemType?: ItemType | null} & {Messages?: MessagingPolicy[]} & {ConnectionPolicies?: ConnectionPolicy[]} & {Items?: Item[]}) | null =
 				await srvcCommunicationPolicyReadFirst({
 					where: { id: data.communicationPolicyId },
 					include: { ItemType: true, Messages: true },
@@ -95,7 +96,8 @@ export async function handleItemCreate(data: {
 			let { itemConfiguration, itemParamConfigurations } = await handleItemConfigCreate({item, communicationPolicy, data, transaction});
 			return { item, itemConfiguration, itemParamConfigurations };
 		});
-		const vendor: Vendor = await srvcVendorReadById(item.vendorId);
+		const vendor = await srvcVendorReadById(item.vendorId);
+		if(!vendor) throw new Error("Invalid Vendor Id Found, Problem when creating Item.")
 		const modTags = data.tags
 			? data.tags.map((e, i) => {
 					return { Key: `${e.key}`, Value: `${e.value}` };
@@ -120,7 +122,7 @@ export async function handleItemCreate(data: {
 
 export async function handleItemConfigCreate(params: {
 	item: Item,
-	communicationPolicy: CommunicationPolicy & { ItemType?: ItemType; Messages?: MessagingPolicy[] },
+	communicationPolicy: CommunicationPolicy & { ItemType?: ItemType | null; Messages?: MessagingPolicy[] },
 	data: {
 		componentCount?: number;
 		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
@@ -265,6 +267,7 @@ async function handleItemCommunicationPolicyUpdate(params: {
 		});
 		let newVendor = await srvcVendorReadById(newVendorId);
 		let oldVendor = await srvcVendorReadById(params.item.ItemType.vendorId);
+		if(!oldVendor || !newVendor) throw new Error('Invalid Vendor Id Found, Problem When Updating Items Communication Policy')
 		await deleteThingGroup(`Item-${oldVendor.organizationId}-${oldVendor?.id}-${params.item.id}`);
 		const itemThingGroup = await createThingGroup({
 			thingGroupName: `Item-${newVendor.organizationId}-${newVendor?.id}-${params.item.id}`,
@@ -328,11 +331,11 @@ async function handleItemComponentCountUpdate(params: {
 	if (params.item.Devices && params.item.Devices.length > 0) {
 		const itemConfigurationComponentCount: number = params.itemConfiguration.componentCount ? params.itemConfiguration.componentCount : 1;
 		if (params.data.componentCount > itemConfigurationComponentCount) {
-			let newComponentData: { deviceId: string; itemConfigurationId: string; componentNumber: number }[] = [];
+			let newComponentData: { deviceId: string; componentNumber: number }[] = [];
 			params.item.Devices.forEach((e) => {
 				if (params.itemConfiguration && params.data.componentCount) {
 					for (let i = itemConfigurationComponentCount + 1; i <= params.data.componentCount; i++) {
-						newComponentData.push({ deviceId: e.id, itemConfigurationId: params.itemConfiguration.id, componentNumber: i });
+						newComponentData.push({ deviceId: e.id, componentNumber: i });
 					}
 				}
 			});

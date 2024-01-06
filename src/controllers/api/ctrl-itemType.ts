@@ -46,7 +46,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData) {
 			if (!vendor || !organization) throw new Error("Invalid VendorId or OrganizationId, review Ids");
 			if (data.parameterIds && data.parameterIds.length > 0) {
 				const parameters = await srvcParameterReadManyById(data.parameterIds);
-				if (parameters.includes(null || undefined)) throw new Error("One or More of the Parameters does not exist.");
+				if (parameters.includes(null)) throw new Error("One or More of the Parameters does not exist.");
 				const isCorrectVendor = parameters.every((val: any) => (val.vendorId === data.vendorId || val.vendorId === 'WAVEFUEL'));
 				if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
 			}
@@ -99,10 +99,9 @@ export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPoli
 	if (data.vendorId) throw new Error("Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.");
 	if (data.parameterIds && data.parameterIds.length > 0) {
 		const parameters = await srvcParameterReadManyById(data.parameterIds);
-		if (parameters.includes(null) || parameters.includes(undefined)) throw new Error("One or More of the Parameters does not exist.");
+		if (parameters.includes(null)) throw new Error("One or More of the Parameters does not exist.");
 		const isCorrectVendor = parameters.every((val: any) => (val.vendorId === itemType.vendorId || val.vendorId === 'WAVEFUEL'));
 		if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
-
 		if(itemType.CommunicationPolicies?.length || 0 > 0){
 			let messagingPolicies = await srvcMessagingPolicyReadMany({
 				where: {
@@ -111,18 +110,21 @@ export async function handleItemTypeUpdate(itemType: ItemType&{CommunicationPoli
 					}
 				}
 			});
+
 			let messagingPoliciesParameterIds: string[] = [];
-			messagingPolicies.forEach((e: any) => {
-				if(e.parameterIds) messagingPoliciesParameterIds = [...messagingPoliciesParameterIds, ...e.parameterIds];
-			})
+			if(messagingPolicies) {
+				messagingPolicies.forEach((e: any) => {
+					if(e.parameterIds) messagingPoliciesParameterIds = [...messagingPoliciesParameterIds, ...e.parameterIds];
+				})
+			}
 			messagingPoliciesParameterIds = [...new Set(messagingPoliciesParameterIds)]
 
 			const validateParameterSet = async (itemTypeParams: string[], msgPolParams: string[]) => {
 				let invalidParameters: Parameter[] = []
 				for (let i = 0; i < msgPolParams.length; i++) {
 				if (!itemTypeParams.includes(msgPolParams[i])) {
-					let parameter: Parameter = await srvcParameterReadById(msgPolParams[i]);
-					invalidParameters.push(parameter);
+					let parameter = await srvcParameterReadById(msgPolParams[i]);
+					if(parameter) invalidParameters.push(parameter);
 				}
 				}
 				return invalidParameters;

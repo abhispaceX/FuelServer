@@ -23,6 +23,7 @@ import {
 	srvcCommunicationPolicyReadById,
 	srvcDeviceReadMany,
 	srvcDeviceReadManyById,
+	srvcDeviceUpdate,
 	srvcMessagingPolicyReadFirst,
 	srvcTransactionCreate,
 } from "../../data/services";
@@ -600,15 +601,33 @@ const handleWEBSOCKETAction = async (
 	}
 };
 
-let fillTemplateValues = (inputString: string, allowedDocs: Record<string, any>, data: Record<string, any>) => {
+/**
+ * This function replaces values in a given input string with data obtained from a source object.
+ *
+ * @function
+ * @name fillPayloadTemplateValues
+ * @param {string} inputString - The string in which values are to be replaced.
+ * @param {Record<string, any>} source - The source object providing data for replacement in the template.
+ * @param {RegExp} regex - A regular expression used to identify variables for replacement.
+ * @param {Record<string, any>} allowedData - An object specifying the accessible data from the source object.
+ * @returns {Record<string, any>} - The resulting object modified based on the execution of the extraction function. Returns an empty object if no match is found.
+ * 
+ * @throws {Error} If there is an error during the base messaging policy generation.
+ *
+ */
+let fillPayloadTemplateValues = (inputString: string, source: Record<string, any>, regex: RegExp, allowedData?: Record<string, any>): string => {
 	// Example usage:
 	function replacer(match: string, p1: string) {
 		let requestedValue;
 		let values = p1.split(".");
-		if (!allowedDocs[values[0]] || !allowedDocs[values[0]].includes(values[1])) {
-			throw new Error(`Unauthorized parameter sent: ${values[1]}! Change the payload structure!`);
+		if (allowedData) {
+			if (!allowedData[values[0]]) {
+				throw new Error(`Unauthorized parameter sent: ${values[0]}! Change the payload structure!`);
+			} else if (typeof allowedData[values[0]] === "object" && !allowedData[values[0]].includes(values[1])) {
+				throw new Error(`Unauthorized parameter sent: ${values[1]}! Change the payload structure!`);
+			}
 		}
-		requestedValue = data[values[0]];
+		requestedValue = source[values[0]];
 		values.shift();
 		for (let i of values) {
 			if (requestedValue[i]) {
@@ -620,7 +639,7 @@ let fillTemplateValues = (inputString: string, allowedDocs: Record<string, any>,
 			}
 		}
 		if (typeof requestedValue === "object") requestedValue = JSON.stringify(requestedValue);
-		if (typeof requestedValue === "string") requestedValue = `"${requestedValue}"`;
+		else if (typeof requestedValue === "string") requestedValue = `"${requestedValue}"`;
 		return requestedValue;
 	}
 
@@ -630,31 +649,35 @@ let fillTemplateValues = (inputString: string, allowedDocs: Record<string, any>,
 
 	do {
 		previousResult = result;
-		result = result.replace(/\$\{([^}]+)\}/g, replacer);
+		result = result.replace(regex, replacer);
 	} while (result !== previousResult);
 
-	do {
-		previousResult = result;
-		result = result.replace(/\@\{([^}]+)\}/g, replacer);
-	} while (result !== previousResult);
 	return result;
 };
 
-// // ExtractFromTemplate
-function extractDataFromObjectTemplate(obj1: Record<string, any>, obj2: Record<string, any>, regex: RegExp, customLogic: Function) {
+/**
+ * 
+ *
+ * @function
+ * @name extractDataFromObjectTemplate
+ * @param {Record<string, any>} obj1 - Primary object which is used to validate with regex
+ * @param {Record<string, any>} obj2 - The object from which the data will be extracted.
+ * @param {RegExp} regex - A regular expression when matched, the extractor function will run.
+ * @param {Function} extractor - The database transaction object.
+ * @returns {Record<string, any>} - Result object which is modified based on the execution of extractor function. If nothing is matched, returns an empty object.
+ * 
+ * @throws {Error} If there is an error during the base messaging policy generation.
+ *
+ */
+function extractDataFromObjectTemplate(obj1: Record<string, any>, obj2: Record<string, any>, regex: RegExp, extractor: Function): Record<string, any> {
 	const result = {};
-	const stack: any = [{ obj1, obj2, currentKey: null }];
+	const stack: any = [{ obj1, obj2 }];
 	const visited = new Set();
 
 	while (stack.length > 0) {
-		const { obj1, obj2, currentKey } = stack.pop();
+		const { obj1, obj2 } = stack.pop();
 
-		if (typeof obj1 !== "object" || obj1 === null) {
-			// Run custom logic for values matching the regex
-			if (regex && regex.test(obj1)) {
-				customLogic(obj1, obj2, currentKey,result);
-			}
-		} else if (!visited.has(obj1)) {
+		if (obj1 && obj2 && !visited.has(obj1)) {
 			// Mark the object as visited
 			visited.add(obj1);
 
@@ -665,11 +688,13 @@ function extractDataFromObjectTemplate(obj1: Record<string, any>, obj2: Record<s
 				const childObj2 = obj2[key];
 
 				// Run custom logic for values matching the regex
-				if (regex && regex.test(childObj1)) {
-					customLogic(childObj1, childObj2, result);
+				if (typeof childObj1 === "string") {
+					if (regex && childObj1.match(regex)) {
+						extractor(childObj1, childObj2, key, regex, result);
+					}
+				} else {
+					stack.push({ obj1: childObj1, obj2: childObj2 });
 				}
-
-				stack.push({ obj1: childObj1, obj2: childObj2, currentKey: key });
 			}
 		}
 	}
@@ -677,112 +702,132 @@ function extractDataFromObjectTemplate(obj1: Record<string, any>, obj2: Record<s
 	return result;
 }
 
-function getValuesWithTemplate(
-	template: string,
-	object: Record<string, any>,
-	regex: RegExp,
-	allowedDocs: Record<string, string[]>,
-	data: Record<string, any>
-) {
-	let newTemplateObject = JSON.parse(template.replace(regex, (match, group) => `"${match}"`));
+/**
+ * Checks if the value follows the rules of the parameter.
+ *
+ * @async
+ * @function
+ * @name isParamValid
+ * @param {Parameter} parameter - The database Parameter object.
+ * @param {any} value - value being validated with parameter
+ * @returns {boolean} - returns true if the value follows the parameter, else it is false.
+ * 
+ * @throws {Error} If there is an error during body generation, data validation, etc.
+ *
+ */
+const isParamValid = (parameter: Parameter, value: any) => {
+	if (
+		(parameter.type === "STRING" && typeof value === "string") ||
+		(parameter.type === "BOOLEAN" && typeof value === "boolean") ||
+		(parameter.type === "FLOAT" && typeof value === "number" && value % 1 !== 0) ||
+		(parameter.type === "INTEGER" && typeof value === "number" && value % 1 === 0) ||
+		(parameter.type === "JSON" && typeof value === "object") ||
+		(parameter.type === "ENUM" && (parameter.value as Record<string, any[]>)[parameter.type]?.includes(value)) ||
+		(parameter.type === "FLOAT_RANGE" &&
+			typeof value === "number" &&
+			value % 1 !== 0 &&
+			(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= value &&
+			(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= value) ||
+		(parameter.type === "INTEGER_RANGE" &&
+			typeof value === "number" &&
+			value % 1 === 0 &&
+			(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= value &&
+			(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= value) ||
+		(parameter.type === "ARRAY" && Array.isArray(value))
+	) {
+		return true;
+	} else {
+		return false;
+	}
+};
 
-	let extractData = (valueInTemplate: any, valueInObject: any, currentKey: any, obj: any) => {
-		obj[currentKey] = valueInObject;
-	};
-
-	// function convertAndAssign(obj, target, allowedDocs) {
-	// 	for (var key in obj) {
-	// 		var keys = key.split(".");
-	// 		var current = target;
-
-	// 		for (var i = 0; i < keys.length - 1; i++) {
-	// 			if (!current[keys[i]]) {
-	// 				current[keys[i]] = {};
-	// 			}
-	// 			current = current[keys[i]];
-	// 		}
-
-	// 		current[keys[keys.length - 1]] = obj[key];
-	// 	}
-	// }
-
-	let extractedData = extractDataFromObjectTemplate(newTemplateObject, object, regex, extractData);
-
-	
-	
-	// let keys = Object.keys(extractedData);
-	// for (let key of keys) {
-	// 	let values = key.split(".");
-	// }
-
-	let modData = { ...data };
-
-	return extractedData;
-}
-
-// const object1 = {
-//     a: 'value1',
-//     b: {
-//         c: '${dynamicValue}',
-//         d: {
-//             e: 'value2'
-//         }
-//     }
-// };
-
-// const object2 = {
-//     a: 'value1',
-//     b: {
-//         c: 'customLogicShouldRunHere',
-//         d: {
-//             e: 'value2'
-//         }
-//     }
-// };
-
-// const regex = /\$\{([^}]+)\}/g;
-
-// function customLogic(value1, value2, result) {
-//     result[value1] = value2
-//     console.log(`Custom logic executed for values: ${value1} and ${value2}`);
-//     // Add your custom logic here
-// }
-// const result = {}
-// deepCompareWithRegex(object1, object2, regex, customLogic, result);9	ww2rcr
-// console.log(result);  // This will log true and execute custom logic
-
+/**
+ * Handles a HTTP Action.
+ *
+ * @async
+ * @function
+ * @name handleHTTPAction
+ * @param {Device & {Components?: Component[]; ConnectionPolicy?: ConnectionPolicy | null; CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicy[] }}} device - The database Device object which includes its connected Components, ConnectionPolicy, Communication policy and its messaging policies
+ * @param {ActionSpec} actionSpec - The database ActionSpec object.
+ * @param {Action} action - The database Action object.
+ * @returns {Promise<Record<string, any> | boolean>} - returns the response received after http action is performed
+ * 
+ * @throws {Error} If there is an error during body generation, data validation, etc.
+ *
+ */
 const handleHTTPAction = async (
-	device: Device & { Components?: Component[], ConnectionPolicy?: ConnectionPolicy | null, CommunicationPolicy?: CommunicationPolicy & {Messages: MessagingPolicy[]} },
+	device: Device & {
+		Components?: Component[];
+		ConnectionPolicy?: ConnectionPolicy | null;
+		CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicy[] };
+	},
 	actionSpec: ActionSpec,
 	action: Action
-) => {
+): Promise<Record<string, any> | boolean> => {
 	const isPayloadValid: PayloadValidation = await isValidMessage(device, {
+		// Validate the payload to be sent!
 		topic: actionSpec.topicTemplate,
 		payload: actionSpec.payload,
 	});
 
 	if (isPayloadValid.status && isPayloadValid.messagingPolicy.payloadFormat && isPayloadValid.messagingPolicy.confPayloadFormat) {
 		const data = {
+			// Data to be used for replacing values in the payload template
 			device: device,
 			action: action,
 			actionSpec: actionSpec,
 			deviceId: device.id,
-			componentIds: device.Components?.map(e => e.id),
-			topics: device.CommunicationPolicy?.Messages.map(e => e.topic),
+			componentIds: device.Components?.map((e) => e.id),
+			topics: device.CommunicationPolicy?.Messages.map((e) => e.topic),
+			state: device.deviceState,
 		};
 
-		const allowedDocs = {
+		const allowedData = {
+			// Used to Check if the data being accessed is allowed or not. If value is object, You can use array to specify what objects can be accessed from the array.
 			device: ["id", "deviceName", "metadata"],
 			action: ["id", "actionType", "status"],
 			actionSpec: ["topic"],
+			deviceId: true,
+			state: true,
 		};
 
-		let body = fillTemplateValues(isPayloadValid.messagingPolicy.payloadFormat, allowedDocs, data);
+		// Preparing to send http request
+		let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat, data, /\@\{([^}]+)\}/g, allowedData); // Filling the payload data
+		body = fillPayloadTemplateValues(body, actionSpec.payload, /\$\{([^}]+)\}/g);
 
-		let response = await axios["post"](actionSpec.topicName, JSON.parse(body));
-		
-		// let value = getValuesWithTemplate(isPayloadValid.messagingPolicy.confPayloadFormats, response.data, /\$\{([^}]+)\}/g, allowedDocs, data);
-		// console.log();
+		// Sending HTTP request
+		let response = await axios["post"](actionSpec.topicName, JSON.parse(body)); // Sending HTTP request
+
+		//Processing the response
+		let regex = /\$\{([^}]+)\}/g;
+		let newTemplateObject = JSON.parse(isPayloadValid.messagingPolicy.confPayloadFormat.replace(regex, (match, group) => `"${match}"`));
+
+		let extractData = (valueInTemplate: string, valueInObject: any, currentKey: any, regex: RegExp, result: Record<string, any>) => {
+			result[valueInTemplate.replace(regex, "$1")] = [currentKey, valueInObject];
+		};
+		let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, response.data, regex, extractData);
+
+		if (Object.keys(extractedData).length) {
+			if (!device.deviceState) {
+				device.deviceState = {};
+			}
+			isPayloadValid.parameters.forEach((parameter) => {
+				if (device.deviceState && extractedData[parameter.name] && isParamValid(parameter, extractedData[parameter.name][1])) {
+					(device.deviceState as Record<string, any>)[extractedData[parameter.name][0]] = extractedData[parameter.name][1];
+				}
+			});
+
+			await srvcDeviceUpdate({
+				where: {
+					id: device.id,
+				},
+				data: {
+					deviceState: {
+						...(device.deviceState as Record<string, any>),
+					},
+				},
+			});
+		}
 		return response.data;
 	}
 	return false;

@@ -343,7 +343,10 @@ export function validateParameterTypes(data: handleParameterData) {
 	try {
 		let modData = data;
 		let modValue: Record<string, any> = {};
-		if (!data.value && data.type !== "INTEGER_RANGE" && data.type !== "FLOAT_RANGE" && data.type !== "ENUM") modValue[data.type] = "*";
+		if (!data.value && data.type !== "INTEGER_RANGE" && data.type !== "FLOAT_RANGE" && data.type !== "ENUM") {
+			modValue[data.type] = "*";
+			modData.value = modValue;
+		}
 		if (
 			data.value &&
 			((data.type === "BOOLEAN" && typeof data.value !== "boolean") ||

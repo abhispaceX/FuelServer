@@ -111,14 +111,14 @@ router.get(
 
 router.patch("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let parameter = await handleParameterUpdate(req.parameter, {
+		let parameter = await handleParameterUpdate({parameter: req.parameter, data: {
 			name: req.body.name,
 			type: req.body.type,
 			vendorId: req.body.vendorId,
 			value: req.body.value,
 			pinCount: req.body.pinCount,
 			pinType: req.body.pinType,
-		});
+		}});
 		res.status(200).json({ data: parameter, message: "Parameter Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -258,7 +258,7 @@ router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())
 			req.body.data.map(async (e: any) => {
 				let parameter = await srvcParameterReadById(e.id);
 				e.id = undefined
-				if(parameter) return await handleParameterUpdate(parameter, e);
+				if(parameter) return await handleParameterUpdate({parameter: parameter, data: e});
 			})
 		)).map(parameter => {
 			if(parameter.status === "rejected" && parameter.reason){

@@ -278,29 +278,31 @@ export async function handleParameterCreate(data: handleParameterData) {
  *
  */
 
-export async function handleParameterUpdate(parameter: Parameter, data: handleParameterData) {
+export async function handleParameterUpdate(params: {
+	parameter: Parameter; data: handleParameterData
+}) {
 	try {
-		if (data.vendorId) {
+		if (params.data.vendorId) {
 			throw new Error("VendorId Cannot be changed once Parameter is created, delete the Parameter if required.");
 		}
-		if (data.name && data.name !== parameter.name) {
-			const isValidParamName = await srvcParameterReadFirst({ where: { name: data.name, vendorId: parameter.vendorId } });
+		if (params.data.name && params.data.name !== params.parameter.name) {
+			const isValidParamName = await srvcParameterReadFirst({ where: { name: params.data.name, vendorId: params.parameter.vendorId } });
 			if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
 		}
 		let modData;
-		if (data.value && data.value !== parameter.value) {
-			if (!data.type) data.type = parameter.type;
-			modData = validateParameterTypes(data);
+		if (params.data.value && params.data.value !== params.parameter.value) {
+			if (!params.data.type) params.data.type = params.parameter.type;
+			modData = validateParameterTypes(params.data);
 		}
-		if (data.type && data.type !== parameter.type) {
-			if (["INTEGER", "FLOAT", "BOOLEAN", "STRING"].includes(data.type)) {
-				data.value = null;
-			} else if (!data.value) {
-				data.value = parameter.value;
+		if (params.data.type && params.data.type !== params.parameter.type) {
+			if (["INTEGER", "FLOAT", "BOOLEAN", "STRING"].includes(params.data.type)) {
+				params.data.value = null;
+			} else if (!params.data.value) {
+				params.data.value = params.parameter.value;
 			}
-			modData = validateParameterTypes(data);
+			modData = validateParameterTypes(params.data);
 		}
-		const updatedParameter = await srvcParameterUpdate({ where: { id: parameter.id }, data: { ...modData } });
+		const updatedParameter = await srvcParameterUpdate({ where: { id: params.parameter.id }, data: { ...modData } });
 		return updatedParameter;
 	} catch (err) {
 		throw err;

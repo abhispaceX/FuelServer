@@ -163,7 +163,7 @@ export async function handleItemConfigCreate(params: {
 }
 
 export async function handleItemUpdate(params: {
-	item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter },
+	item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfiguration },
 	data: {
 		name?: string;
 		communicationPolicyId?: string;
@@ -235,7 +235,7 @@ export async function handleItemUpdate(params: {
 }
 
 async function handleItemCommunicationPolicyUpdate(params: {
-	item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter };
+	item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfiguration };
 	itemConfiguration: ItemConfiguration;
 	data: {
 		communicationPolicyId: string;
@@ -283,7 +283,7 @@ async function handleItemCommunicationPolicyUpdate(params: {
 }
 
 async function handleItemParameterConfigurationUpdate(params: {
-	item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter },
+	item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfiguration },
 	itemConfiguration: ItemConfiguration,
 	communicationPolicy: CommunicationPolicy,
 	data: {
@@ -312,7 +312,7 @@ async function handleItemParameterConfigurationUpdate(params: {
 }
 
 async function handleItemComponentCountUpdate(params: {
-	item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter },
+	item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfiguration },
 	itemConfiguration: ItemConfiguration & { ItemConfigParameters?: ItemConfigParameter[] },
 	data: {
 		componentCount?: number;

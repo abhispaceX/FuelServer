@@ -1,4 +1,4 @@
-import { CommunicationPolicy, Device, Item, ItemConfigParameter, ItemType } from "../../data/prisma/generated/mongoClient";
+import { CommunicationPolicy, Device, Item, ItemConfigParameter, ItemConfiguration, ItemType } from "../../data/prisma/generated/mongoClient";
 /**
  * This file contains routes related to Item API router
  */
@@ -271,7 +271,7 @@ router.post(
 
 router.param("itemId", async (req, res, next) => {
 	try {
-		let item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter } = await srvcItemReadById(req.params.itemId);
+		let item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfiguration } = await srvcItemReadById(req.params.itemId);
 		if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
 		else {
 			req.item = item;

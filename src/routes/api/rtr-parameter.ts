@@ -167,7 +167,7 @@ router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDele
 
 router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let parameters = await Promise.all(
+		let parameters = await Promise.allSettled(
 			req.body.data.map(async (e: any) => {
 				return await handleParameterCreate(e);
 			})
@@ -240,7 +240,7 @@ router.post(
 
 router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let parameters = await Promise.all(
+		let parameters = await Promise.allSettled(
 			req.body.data.map(async (e: any) => {
 				let parameter = await srvcParameterReadById(e.id);
 				if(parameter) return await handleParameterUpdate(parameter, e);
@@ -269,7 +269,7 @@ router.delete("/deleteMany", [sanitizeAndValidate(validateParametersDeleteMany()
 	try {
 		let parameters = await mongo.parameter.findMany({ where: { ...req.body.where }, include: {ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true} });
 		if(parameters && parameters.length > 0) {
-			await Promise.all(parameters.map(async (e) => {
+			await Promise.allSettled(parameters.map(async (e) => {
 				if(e.ItemConfigParameters.length > 0 || e.ItemTypes.length > 0 || e.MessagingPolicies.length > 0) {
 					throw new Error(`Parameter: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter.`)
 				}

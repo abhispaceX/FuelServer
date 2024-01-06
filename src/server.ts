@@ -7,8 +7,8 @@
 import * as ocpp from "./controllers/ocpp/index";
 import * as websocket from "./controllers/websockets/index";
 
-import { Account, Organization, Project, ApplicationRoleContext, User, ProjectType, Role, Vendor, OperatingUnit, OperatingUnitType, Address, ServiceReport, Ticket, PricingPolicy } from "./data/prisma/generated/postgresClient";
-import { Action, CommunicationPolicy, Device, Item, ItemConfigParameter, ItemType, MessagingPolicy, Parameter, AccessPolicy, Component, ConnectionPolicy, ActionTemplate, InteractionLog } from "./data/prisma/generated/mongoClient";
+import { Account, Organization, Project, ApplicationRoleContext, User, ProjectType, Role, Vendor, OperatingUnit, OperatingUnitType, Address, ServiceReport, Ticket, PricingPolicy, Document } from "./data/prisma/generated/postgresClient";
+import { Action, CommunicationPolicy, Device, Item, ItemConfigParameter, ItemType, MessagingPolicy, Parameter, AccessPolicy, Component, ConnectionPolicy, ActionTemplate, InteractionLog, Notification } from "./data/prisma/generated/mongoClient";
 import { drainRedisPool, redisPool } from "./middleware/caching/redisConnectionHandler";
 import express, { Application, NextFunction, Request, Response } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";

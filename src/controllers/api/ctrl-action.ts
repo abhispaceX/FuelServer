@@ -1,4 +1,5 @@
-import * as ocppController from "../../controllers/ocpp/messageHandler";
+// import * as ocppController from "../../controllers/ocpp/messageHandler";
+
 import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
 
 import {
@@ -90,18 +91,72 @@ type PayloadValidation = {
 };
 
 /**
- * Checks whether the payload format matches its respective Device's messaging policy parameters.
+ * Checks whether the payload format matches the messaging policy parameters of the respective Device.
  *
  * @function
  * @name isValidMessage
- * @param {Device} device - The device object.
- * @param { topicName: string; payload: Record<string, any> } message - message - The message to be validated, including the topic name and payload.
- * @returns {Promise<{ messagingPolicy: (MessagingPolicy & {Parameters?: Parameter[]}); payload: Record<string, any>; parameters: Parameter[] }>} - A promise that resolves to an object containing messaging policy, payload, and parameters if the message is valid.
+ *
+ * @param {Object} device - The device object with details about its configuration and status.
+ * @param {Object} message - The message to be validated, including the topic name and payload.
+ *
+ * @returns {Promise<{
+ *   messagingPolicy: {
+ *     id: string;
+ *     parameterIds: string[];
+ *     topic: string;
+ *     QOS: number | null;
+ *     retain: boolean | null;
+ *     messageExpiry: number | null;
+ *     correlationData: string | null;
+ *     payloadFormat: string | null;
+ *     confPayloadFormat: string | null;
+ *     frequency: number | null;
+ *     accessToken: string | null;
+ *     isLoggedMessage: boolean;
+ *     messageType: 'ON_OFF' | 'SET_ADJUST' | ... | 'SESSION';
+ *     commandType: "SUBSCRIBE" | "PUBLISH" | "POST" | "GET";
+ *     policyType: "BOOT" | "SYNC" | "QUERY" | "EXECUTE";
+ *     communicationPolicyId: string;
+ *     createdAt: Date;
+ *     updatedAt: Date;
+ *   }[];
+ *   payload: Record<string, any>;
+ *   parameters: {
+ *     id: string;
+ *     name: string;
+ *     value: string | number | boolean | JsonObject | JsonArray | null;
+ *     type: 'STRING' | 'INTEGER' | 'FLOAT' | 'BOOLEAN' | 'ARRAY' | 'INTEGER_RANGE' | 'FLOAT_RANGE' | 'ENUM' | 'JSON';
+ *     pinCount: number | null;
+ *     pinType: "DIGITAL" | "ANALOG" | null;
+ *     vendorId: string;
+ *     itemTypeIds: string[];
+ *     messagingPolicyIds: string[];
+ *     createdAt: Date;
+ *     updatedAt: Date;
+ *   }[];
+ * }>} - A promise that resolves to an object containing messaging policy, payload, and parameters if the message is valid.
  *
  * @throws {Error} Throws an error with a descriptive message in case of validation failure.
  *   The error message indicates the invalid parameter, expected rules, and received value.
  *   Example: `Error: Invalid Parameter Value sent! Parameter Name: paramName. Expected parameter rules: Parameter Type: STRING. Parameter Value: "receivedValue".`
  *
+ * @param {Object} device - The device object.
+ * @param {string} device.id - Unique identifier for the device.
+ * @param {string} device.deviceName - Name of the device.
+ * @param {string} device.itemId - Unique identifier for the associated item.
+ * @param {string} device.projectId - Unique identifier for the project to which the device belongs.
+ * @param {"ACTIVE" | "INACTIVE" | ... | "SESSION"} device.deviceStatus - Current status of the device.
+ * @param {string | number | boolean | JsonObject | JsonArray | null} device.metadata - Metadata associated with the device.
+ * @param {string | number | boolean | JsonObject | JsonArray | null} device.deviceState - Current state of the device.
+ * @param {string} device.serialNumber - Serial number of the device.
+ * @param {string | null} device.locationId - Unique identifier for the location of the device (null if not applicable).
+ * @param {boolean} device.isDeleted - Indicates whether the device is deleted.
+ * @param {Date} device.createdAt - Date when the device was created.
+ * @param {Date} device.updatedAt - Date when the device was last updated.
+ *
+ * @param {Object} message - The message to be validated.
+ * @param {string} message.topicName - The name of the topic.
+ * @param {Record<string, any>} message.payload - Payload associated with the message.
  */
 
 export async function isValidMessage(
@@ -127,13 +182,16 @@ export async function isValidMessage(
 					!(
 						(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
 						(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
-						(parameter.type === "FLOAT" && typeof message.payload[parameter.name] === "number" && message.payload[parameter.name] % 1 !== 0) ||
-						(parameter.type === "INTEGER" && typeof message.payload[parameter.name] === "number" && message.payload[parameter.name] % 1 === 0) ||
+						(parameter.type === "FLOAT" &&
+							typeof message.payload[parameter.name] === "number") ||
+						(parameter.type === "INTEGER" &&
+							typeof message.payload[parameter.name] === "number" &&
+							message.payload[parameter.name] % 1 === 0) ||
 						(parameter.type === "JSON" && typeof message.payload[parameter.name] === "object") ||
-						(parameter.type === "ENUM" && (parameter.value as Record<string, any[]>)[parameter.type]?.includes(message.payload[parameter.name])) ||
+						(parameter.type === "ENUM" &&
+							(parameter.value as Record<string, any[]>)[parameter.type]?.includes(message.payload[parameter.name])) ||
 						(parameter.type === "FLOAT_RANGE" &&
 							typeof message.payload[parameter.name] === "number" &&
-							message.payload[parameter.name] % 1 !== 0 &&
 							(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= message.payload[parameter.name] &&
 							(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= message.payload[parameter.name]) ||
 						(parameter.type === "INTEGER_RANGE" &&
@@ -333,7 +391,7 @@ export async function handleActionRouting(data: CreateActionRequest) {
 								publishedMessage = await handleMQTTAction(device, e, action);
 							}
 							if (communicationType === "OCPP" && e) {
-								publishedMessage = await handleOCPPAction(device, e, action);
+								// publishedMessage = await handleOCPPAction(device, e, action);
 							}
 							if (communicationType === "WEBSOCKET" && e) {
 								publishedMessage = await handleWEBSOCKETAction(device, e, action);
@@ -516,48 +574,48 @@ const createWEBSOCKETTransaction = async (
 	}
 };
 
-const handleOCPPAction = async (
-	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
-	actionSpec: ActionSpec,
-	action: Action
-) => {
-	if (actionSpec.topicName) {
-		const ocppAction: string | undefined = SERVER_INIT_ACTIONS.find((e: string) => {
-			return actionSpec.topicName.toUpperCase() === e.toUpperCase();
-		});
-		if (ocppAction && device) {
-			let sessionAction: Action;
-			let componentIdFilter = {};
-			if (actionSpec.componentId) {
-				componentIdFilter = { has: actionSpec.componentId };
-			} else if (device.Components && device.Components.length > 0) {
-				componentIdFilter = { hasSome: device.Components?.map((e) => e.id) };
-			}
-			if (ocppAction === "RemoteStopTransaction") {
-				sessionAction = await srvcActionReadFirstorThrow({
-					where: {
-						actionType: "SESSION",
-						componentIds: componentIdFilter,
-						createdAt: new Date(actionSpec.payload.transactionId),
-					},
-				});
-			}
-			const message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, actionSpec.payload];
-			const ocppClients = getWebsocketClients();
-			const publishedMessage = await new Promise((resolve, reject) => {
-				if (sessionAction) ocppController.messageHandler(device, message, ocppClients, null, { resolve, reject }, sessionAction);
-				else {
-					ocppController.messageHandler(device, message, ocppClients, null, { resolve, reject }, action);
-				}
-			});
-			return { publishedMessage, actionSpec };
-		} else {
-			throw new Error(ocppAction ? "OCPP Action sent is invalid" : "Device sent is invalid!");
-		}
-	} else {
-		throw new Error('Payload does not include an "action" parameter. Please include an action parameter in your request.');
-	}
-};
+// const handleOCPPAction = async (
+// 	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
+// 	actionSpec: ActionSpec,
+// 	action: Action
+// ) => {
+// 	if (actionSpec.topicName) {
+// 		const ocppAction: string | undefined = SERVER_INIT_ACTIONS.find((e: string) => {
+// 			return actionSpec.topicName.toUpperCase() === e.toUpperCase();
+// 		});
+// 		if (ocppAction && device) {
+// 			let sessionAction: Action;
+// 			let componentIdFilter = {};
+// 			if (actionSpec.componentId) {
+// 				componentIdFilter = { has: actionSpec.componentId };
+// 			} else if (device.Components && device.Components.length > 0) {
+// 				componentIdFilter = { hasSome: device.Components?.map((e) => e.id) };
+// 			}
+// 			if (ocppAction === "RemoteStopTransaction") {
+// 				sessionAction = await srvcActionReadFirstorThrow({
+// 					where: {
+// 						actionType: "SESSION",
+// 						componentIds: componentIdFilter,
+// 						createdAt: new Date(actionSpec.payload.transactionId),
+// 					},
+// 				});
+// 			}
+// 			const message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, actionSpec.payload];
+// 			const ocppClients = getWebsocketClients();
+// 			const publishedMessage = await new Promise((resolve, reject) => {
+// 				if (sessionAction) ocppController.messageHandler(device, message, ocppClients, null, { resolve, reject }, sessionAction);
+// 				else {
+// 					ocppController.messageHandler(device, message, ocppClients, null, { resolve, reject }, action);
+// 				}
+// 			});
+// 			return { publishedMessage, actionSpec };
+// 		} else {
+// 			throw new Error(ocppAction ? "OCPP Action sent is invalid" : "Device sent is invalid!");
+// 		}
+// 	} else {
+// 		throw new Error('Payload does not include an "action" parameter. Please include an action parameter in your request.');
+// 	}
+// };
 
 const handleWEBSOCKETAction = async (
 	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
@@ -742,13 +800,12 @@ const isParamValid = (parameter: Parameter, value: any) => {
 	if (
 		(parameter.type === "STRING" && typeof value === "string") ||
 		(parameter.type === "BOOLEAN" && typeof value === "boolean") ||
-		(parameter.type === "FLOAT" && typeof value === "number" && value % 1 !== 0) ||
+		(parameter.type === "FLOAT" && typeof value === "number") ||
 		(parameter.type === "INTEGER" && typeof value === "number" && value % 1 === 0) ||
 		(parameter.type === "JSON" && typeof value === "object") ||
 		(parameter.type === "ENUM" && (parameter.value as Record<string, any[]>)[parameter.type]?.includes(value)) ||
 		(parameter.type === "FLOAT_RANGE" &&
 			typeof value === "number" &&
-			value % 1 !== 0 &&
 			(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= value &&
 			(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= value) ||
 		(parameter.type === "INTEGER_RANGE" &&

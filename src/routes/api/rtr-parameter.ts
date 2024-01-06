@@ -16,6 +16,7 @@ import {
 	validateParametersUpdateMany,
 } from "../../middleware/route-validations/rvs-parameter";
 
+import { cacheRoute } from "../../middleware/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
@@ -174,11 +175,16 @@ router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDele
 
 router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let parameters = await Promise.allSettled(
+		let parameters = (await Promise.allSettled(
 			req.body.data.map(async (e: any) => {
 				return await handleParameterCreate(e);
 			})
-		);
+		)).map(parameter => {
+			if(parameter.status === "rejected" && parameter.reason){
+				parameter.reason = {message: parameter.reason.message, stack: parameter.reason.stack}
+			}
+			return parameter
+		});
 		res.status(200).json({ data: parameters, message: "Parameters Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -206,7 +212,7 @@ router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())]
 
 router.post(
 	"/readMany",
-	[sanitizeAndValidate(validateParametersReadMany())],
+	[sanitizeAndValidate(validateParametersReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let parameters = await srvcParameterReadMany({
@@ -216,6 +222,7 @@ router.post(
 				take: req.body.take,
 				select: req.body.select,
 			});
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(parameters));
 			res.status(200).json({ data: parameters, message: "Parameters Read Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -247,13 +254,18 @@ router.post(
 
 router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let parameters = await Promise.allSettled(
+		let parameters = (await Promise.allSettled(
 			req.body.data.map(async (e: any) => {
 				let parameter = await srvcParameterReadById(e.id);
 				e.id = undefined
 				if(parameter) return await handleParameterUpdate(parameter, e);
 			})
-		);
+		)).map(parameter => {
+			if(parameter.status === "rejected" && parameter.reason){
+				parameter.reason = {message: parameter.reason.message, stack: parameter.reason.stack}
+			}
+			return parameter
+		});
 		res.status(200).json({ data: parameters, message: "Parameters Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -283,7 +295,7 @@ router.delete("/deleteMany", [sanitizeAndValidate(validateParametersDeleteMany()
 				}
 				else return e;
 			}));
-			await srvcParameterDeleteMany({ where: { ...req.body.where } });
+			await srvcParameterDeleteMany({ where: { id: { in: req.body.data.ids} } });
 		}
 		res.status(200).json({ data: parameters, message: "Parameters Deleted Successfully" });
 	} catch (err) {

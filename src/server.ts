@@ -4,9 +4,6 @@
  * Module dependencies.
  */
 
-import * as ocpp from "./controllers/ocpp/index";
-import * as websocket from "./controllers/websockets/index";
-
 import { AccessPolicy, Action, ActionTemplate, CommunicationPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item, ItemConfigParameter, ItemType, MessagingPolicy, Notification, Parameter } from "./data/prisma/generated/mongoClient";
 import { Account, Address, ApplicationRoleContext, Document, OperatingUnit, OperatingUnitType, Organization, PricingPolicy, Project, ProjectType, Role, ServiceReport, Ticket, User, Vendor } from "./data/prisma/generated/postgresClient";
 import { drainRedisPool, redisPool } from "./middleware/caching/redisConnectionHandler";
@@ -22,7 +19,6 @@ import cors from "cors";
 import dotenv from "dotenv";
 import { extendResponseJSON } from "./middleware/communication/mw-response";
 import logRequestsAndResponse from "./middleware/logger/requestResponseLogger";
-import { logger } from "wavefuel-utils";
 import path from "path";
 import rateLimit from "express-rate-limit";
 import readline from "readline";

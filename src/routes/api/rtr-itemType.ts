@@ -243,7 +243,16 @@ router.patch("/updateMany", [sanitizeAndValidate(validateItemTypesUpdateMany())]
 				req.body.data.map(async (e: any) => {
 					let itemType = await srvcItemTypeReadById(e.id);
 					if (!itemType) throw new Error("Could not find the specified ItemType. Check your url parameters.");
-					return await handleItemTypeUpdate({ itemType: itemType, data: e });
+					return await handleItemTypeUpdate({
+						itemType: itemType,
+						data: {
+							name: e.name,
+							organizationId: e.organizationId,
+							vendorId: e.vendorId,
+							description: e.description,
+							parameterIds: e.parameterIds,
+						},
+					});
 				})
 			)
 		).map((itemType) => {
@@ -276,7 +285,7 @@ router.patch("/updateMany", [sanitizeAndValidate(validateItemTypesUpdateMany())]
 router.delete("/deleteMany", [sanitizeAndValidate(validateItemTypesDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let itemTypes = await mongo.itemType.findMany({
-			where: { id: { in: req.body.data.ids }},
+			where: { id: { in: req.body.data.ids } },
 			include: { CommunicationPolicies: true, Items: true },
 		});
 		if (itemTypes && itemTypes.length > 0) {

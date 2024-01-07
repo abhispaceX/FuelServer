@@ -10,6 +10,7 @@ export const validateItemTypeCreate = () => {
 		body("vendorId").isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
 		body("description").optional().isString().withMessage("Invalid Item Type Description").trim(),
 		body("parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
+		body("parameterIds.*").optional().isString().notEmpty().trim().withMessage("The values in Parameter Ids must be a string containing the Parameter Id"),
 	];
 };
 
@@ -30,6 +31,7 @@ export const validateItemTypeUpdate = () => {
 		body("name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("description").optional().isString().withMessage("Invalid Item Type Description").trim(),
 		body("parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
+		body("parameterIds.*").optional().isString().notEmpty().trim().withMessage("The values in Parameter Ids must be a string containing the Parameter Id"),
 	];
 };
 
@@ -53,6 +55,7 @@ export const validateItemTypesCreateMany = () => {
 		body("data.*.vendorId").isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
 		body("data.*.description").optional().isString().withMessage("Invalid Item Type Description").trim(),
 		body("data.*.parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
+		body("data.*.parameterIds.*").optional().isString().notEmpty().trim().withMessage("The values in Parameter Ids must be a string containing the Parameter Id"),
 	];
 };
 
@@ -103,6 +106,8 @@ export const validateItemTypesUpdateMany = () => {
 		body("data.*.id").isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("data.*.name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("data.*.description").optional().isString().withMessage("Invalid Item Type Description").trim(),
+		body("data.*.parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
+		body("data.*.parameterIds.*").optional().isString().notEmpty().trim().withMessage("The values in Parameter Ids must be a string containing the Parameter Id"),
 	];
 };
 
@@ -110,7 +115,7 @@ export const validateItemTypesDeleteMany = () => {
 	let itemTypeFields = mongo.itemType.fields;
 	let validFields = Object.keys(itemTypeFields);
 	return [
-		body("data.ids").isArray().notEmpty().withMessage("Where needs to be an array and cannot be empty"),
+		body("data.ids").isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
 		body("data.ids.*").isString().notEmpty().isMongoId().withMessage("Invalid Item Id in Ids Array"),
 	];
 };

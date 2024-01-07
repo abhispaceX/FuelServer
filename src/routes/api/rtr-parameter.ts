@@ -266,7 +266,14 @@ router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())
 				req.body.data.map(async (e: any) => {
 					let parameter = await srvcParameterReadById(e.id);
 					e.id = undefined;
-					if (parameter) return await handleParameterUpdate({ parameter: parameter, data: e });
+					if (parameter) return await handleParameterUpdate({ parameter: parameter, data: {
+						name: e.name,
+						type: e.type,
+						vendorId: e.vendorId,
+						value: e.value,
+						pinCount: e.pinCount,
+						pinType: e.pinType,
+					} });
 				})
 			)
 		).map((parameter) => {

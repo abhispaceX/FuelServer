@@ -126,7 +126,7 @@ export const validateParametersDeleteMany = () => {
 	let parameterFields = mongo.parameter.fields;
 	let validFields = Object.keys(parameterFields);
 	return [
-		body("data.ids").isArray().notEmpty().withMessage("Where needs to be an array and cannot be empty"),
+		body("data.ids").isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
 		body("data.ids.*").isString().notEmpty().isMongoId().withMessage("Invalid Item Id in Ids Array"),
 	];
 };

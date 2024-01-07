@@ -45,7 +45,7 @@ type handleMessagingPolicyData = {
  * @name handleCommunicationPolicyCreate
  * @param {handleCommunicationPolicyData} data - The data needed to create the communication policy.
  * @returns {Promise<Object>} - A promise that resolves to an object containing the created communication policy and base messaging policies.
- * 
+ *
  * @throws {Error} If there is an error during the communication policy creation.
  *
  */
@@ -79,6 +79,38 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 	}
 }
 
+/**
+ * Handles the creation of a communication policy with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleCommunicationPolicyCreate
+ * @param {handleCommunicationPolicyData} data - The data needed to create the communication policy.
+ * @returns {Promise<Object>} - A promise that resolves to an object containing the created communication policy and base messaging policies.
+ *
+ * @throws {Error} If there is an error during the communication policy creation.
+ *
+ */
+
+export async function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData, transaction: any) {
+	try {
+		const _itemType = await srvcItemTypeReadById(data.itemTypeId);
+		if (!_itemType) {
+			throw new Error("Invalid Item Type Id, This Item Type does not exist.");
+		}
+		const communicationPolicy = await srvcCommunicationPolicyCreate({ data: { ...data, version: 1.0 } }, transaction);
+		let baseMessagingPolicies;
+		if (communicationPolicy.isFirmwareControlled) {
+			baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
+		}
+		return {
+			communicationPolicy,
+			baseMessagingPolicies,
+		};;
+	} catch (err) {
+		throw err;
+	}
+}
 
 /**
  * Handles the update of a communication policy with the provided data.
@@ -89,38 +121,41 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
  * @param {CommunicationPolicy&{Messages?: MessagingPolicy[]}} communicationPolicy - The existing communication policy object.
  * @param {handleCommunicationPolicyData} data - The data to update the communication policy.
  * @returns {Promise<Object>} - A promise that resolves to the updated communication policy.
- * 
+ *
  * @throws {Error} If there is an error during the communication policy update.
  *
  */
 
-export async function handleCommunicationPolicyUpdate(communicationPolicy: CommunicationPolicy&{Messages?: MessagingPolicy[]}, data: handleCommunicationPolicyData) {
+export async function handleCommunicationPolicyUpdate(
+	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
+	data: handleCommunicationPolicyData
+) {
 	if (data.itemTypeId) {
 		const itemType = await srvcItemTypeReadById(data.itemTypeId);
 		if (!itemType) {
 			throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 		}
-		//Retrieve parameters from messaging policies and validate if itemType supports these parameters. 
+		//Retrieve parameters from messaging policies and validate if itemType supports these parameters.
 		let communicationPolicyParameterIds: string[] = [];
-		if(communicationPolicy?.Messages){
+		if (communicationPolicy?.Messages) {
 			communicationPolicy?.Messages.forEach((e: any) => {
-				if(e.parameterIds) communicationPolicyParameterIds = [...communicationPolicyParameterIds, ...e.parameterIds];
-			})
+				if (e.parameterIds) communicationPolicyParameterIds = [...communicationPolicyParameterIds, ...e.parameterIds];
+			});
 		}
-		communicationPolicyParameterIds = [...new Set(communicationPolicyParameterIds)]
+		communicationPolicyParameterIds = [...new Set(communicationPolicyParameterIds)];
 		const validateParameterSet = async (itemTypeParams: string[], commPolParams: string[]) => {
-		  let invalidParameters: Parameter[] = []
-          for (let i = 0; i < commPolParams.length; i++) {
-            if (!itemTypeParams.includes(commPolParams[i])) {
-				let parameter = await srvcParameterReadById(commPolParams[i]);
-				if(parameter) invalidParameters.push(parameter);
-            }
-          }
-          return invalidParameters;
-        } 
+			let invalidParameters: Parameter[] = [];
+			for (let i = 0; i < commPolParams.length; i++) {
+				if (!itemTypeParams.includes(commPolParams[i])) {
+					let parameter = await srvcParameterReadById(commPolParams[i]);
+					if (parameter) invalidParameters.push(parameter);
+				}
+			}
+			return invalidParameters;
+		};
 		let invalidParameters: Parameter[] = await validateParameterSet(itemType.parameterIds, communicationPolicyParameterIds);
-    	if(invalidParameters.length > 0) {
-			let invalidParamNames = invalidParameters.map(e => e?.name? e?.name : null)
+		if (invalidParameters.length > 0) {
+			let invalidParamNames = invalidParameters.map((e) => (e?.name ? e?.name : null));
 			throw new Error(`Item Type does not support some of the parameters included in the Messaging Policies: ${invalidParamNames}`);
 		}
 	}
@@ -130,7 +165,6 @@ export async function handleCommunicationPolicyUpdate(communicationPolicy: Commu
 	});
 	return updatedCommunicationPolicy;
 }
-
 
 /**
  * Handles the creation of a messaging policy for a communication policy with the provided data.
@@ -143,17 +177,21 @@ export async function handleCommunicationPolicyUpdate(communicationPolicy: Commu
  * @returns {Promise<Object>} - A promise that resolves to the created messaging policy.
  *
  * @throws {Error} If there is an error during the messaging policy creation.
- * 
+ *
  */
 
-export async function handleMessagingPolicyCreate(communicationPolicy: CommunicationPolicy&{Messages?: MessagingPolicy[]}, data: handleMessagingPolicyData) {
-	let protocol = communicationPolicy?.protocol.toLowerCase()
+export async function handleMessagingPolicyCreate(
+	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
+	data: handleMessagingPolicyData
+) {
+	let protocol = communicationPolicy?.protocol.toLowerCase();
 	try {
 		if (!data.topic.startsWith(`${protocol}/device/@{deviceId}/`)) {
 			data.topic = `${protocol}/device/@{deviceId}/` + data.topic;
 		}
 		if (
-			communicationPolicy.Messages && communicationPolicy.Messages.filter((e: any) => {
+			communicationPolicy.Messages &&
+			communicationPolicy.Messages.filter((e: any) => {
 				return e.topic === data.topic;
 			}).length > 0
 		)
@@ -163,7 +201,7 @@ export async function handleMessagingPolicyCreate(communicationPolicy: Communica
 		}
 		if (data.parameterIds) {
 			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
-			if(!itemType) throw new Error("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
+			if (!itemType) throw new Error("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
 			const allIncluded = data.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {
 				throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
@@ -179,7 +217,6 @@ export async function handleMessagingPolicyCreate(communicationPolicy: Communica
 	}
 }
 
-
 /**
  * Handles the update of a messaging policy for a communication policy with the provided data.
  *
@@ -190,19 +227,24 @@ export async function handleMessagingPolicyCreate(communicationPolicy: Communica
  * @param {CommunicationPolicy&{Messages?: MessagingPolicy[]}} communicationPolicy - The existing communication policy object.
  * @param {handleMessagingPolicyData} data - The data for updating the messaging policy.
  * @returns {Promise<Object>} - A promise that resolves to the updated messaging policy.
- * 
+ *
  * @throws {Error} If there is an error during the messaging policy update.
  *
  */
 
-export async function handleMessagingPolicyUpdate(messagingPolicy: MessagingPolicy | null, communicationPolicy: CommunicationPolicy&{Messages?: MessagingPolicy[]}, data: handleMessagingPolicyData) {
+export async function handleMessagingPolicyUpdate(
+	messagingPolicy: MessagingPolicy | null,
+	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
+	data: handleMessagingPolicyData
+) {
 	try {
-		let protocol = communicationPolicy?.protocol.toLowerCase()
+		let protocol = communicationPolicy?.protocol.toLowerCase();
 		if (data.topic && !data.topic.startsWith(`${protocol}/device/@{deviceId}/`)) {
 			data.topic = `${protocol}/device/@{deviceId}/` + data.topic;
 		}
 		if (
-			communicationPolicy.Messages && communicationPolicy.Messages.filter((e: any) => {
+			communicationPolicy.Messages &&
+			communicationPolicy.Messages.filter((e: any) => {
 				return e.topic === data.topic;
 			}).length > 0
 		)
@@ -212,7 +254,7 @@ export async function handleMessagingPolicyUpdate(messagingPolicy: MessagingPoli
 		}
 		if (data.parameterIds) {
 			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
-			if(!itemType) throw new Error("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
+			if (!itemType) throw new Error("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
 			const allIncluded = data.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {
 				throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
@@ -228,7 +270,6 @@ export async function handleMessagingPolicyUpdate(messagingPolicy: MessagingPoli
 	}
 }
 
-
 /**
  * Generates and creates base messaging policies for a communication policy.
  *
@@ -238,7 +279,7 @@ export async function handleMessagingPolicyUpdate(messagingPolicy: MessagingPoli
  * @param {CommunicationPolicy} communicationPolicy - The communication policy for which to generate base messaging policies.
  * @param {MongoPrismaTransaction} transaction - The database transaction object.
  * @returns {Promise<Object>} - A promise that resolves to an object containing the generated base messaging policies.
- * 
+ *
  * @throws {Error} If there is an error during the base messaging policy generation.
  *
  */
@@ -246,7 +287,7 @@ export async function handleMessagingPolicyUpdate(messagingPolicy: MessagingPoli
 export async function generateBaseMessagingPolicies(communicationPolicy: CommunicationPolicy, transaction: MongoPrismaTransaction) {
 	try {
 		let baseParams = await generateBaseParameters(communicationPolicy, transaction);
-		let protocol = communicationPolicy.protocol.toLowerCase()
+		let protocol = communicationPolicy.protocol.toLowerCase();
 		if (baseParams) {
 			const syncMessagePolicy = await srvcMessagingPolicyCreate(
 				{
@@ -258,8 +299,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						communicationPolicyId: communicationPolicy.id,
 						Parameters: {
 							connect: {
-								id: baseParams.statusParam.id
-							}
+								id: baseParams.statusParam.id,
+							},
 						},
 						QOS: 3,
 						retain: true,
@@ -279,8 +320,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						communicationPolicyId: communicationPolicy.id,
 						Parameters: {
 							connect: {
-								id: baseParams.statusParam.id
-							}
+								id: baseParams.statusParam.id,
+							},
 						},
 						QOS: 3,
 						retain: true,
@@ -317,8 +358,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						communicationPolicyId: communicationPolicy.id,
 						Parameters: {
 							connect: {
-								id: baseParams.otaRequestActionId.id
-							}
+								id: baseParams.otaRequestActionId.id,
+							},
 						},
 						QOS: 3,
 						retain: true,
@@ -355,8 +396,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 						communicationPolicyId: communicationPolicy.id,
 						Parameters: {
 							connect: {
-								id: baseParams.dataParam.id
-							}
+								id: baseParams.dataParam.id,
+							},
 						},
 						QOS: 1,
 						retain: true,
@@ -369,17 +410,15 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 			const bootMessagePolicy = await srvcMessagingPolicyCreate(
 				{
 					data: {
-						topic: `${protocol}/device/@{deviceId}/publish/${
-							communicationPolicy.protocol !== "OCPP" ? "boot" : "BootNotification"
-						}`,
+						topic: `${protocol}/device/@{deviceId}/publish/${communicationPolicy.protocol !== "OCPP" ? "boot" : "BootNotification"}`,
 						policyType: "BOOT",
 						commandType: "PUBLISH",
 						messageType: "CONNECTION",
 						communicationPolicyId: communicationPolicy.id,
 						Parameters: {
 							connect: {
-								id: baseParams.dataParam.id
-							}
+								id: baseParams.dataParam.id,
+							},
 						},
 						QOS: 1,
 						retain: true,
@@ -413,7 +452,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
  * @param {CommunicationPolicy} communicationPolicy - The communication policy for which to generate base parameters.
  * @param {MongoPrismaTransaction} transaction - The database transaction object.
  * @returns {Promise<?Object>} - A promise that resolves to an object containing the generated base parameters, or `null` if any base parameter is not found.
- * 
+ *
  * @throws {Error} If there is an error during the base parameter generation.
  *
  */

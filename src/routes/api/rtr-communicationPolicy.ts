@@ -2,28 +2,22 @@
  * This file contains routes related to Communication Policy API router
  */
 
-import { CommunicationPolicy, Item, MessagingPolicy } from "../../data/prisma/generated/mongoClient";
 import express, { NextFunction, Request, Response } from "express";
 import {
 	handleCommunicationPolicyCreate,
+	handleCommunicationPolicyCreateMany,
 	handleCommunicationPolicyUpdate,
 	handleMessagingPolicyCreate,
 	handleMessagingPolicyUpdate,
 } from "../../controllers/api/ctrl-communicationPolicy";
 import {
-	srvcCommunicationPolicyCreateMany,
 	srvcCommunicationPolicyDelete,
 	srvcCommunicationPolicyDeleteMany,
-	srvcCommunicationPolicyRead,
 	srvcCommunicationPolicyReadById,
 	srvcCommunicationPolicyReadMany,
-	srvcCommunicationPolicyUpdate,
-	srvcCommunicationPolicyUpdateMany,
 	srvcMessagingPolicyDelete,
 	srvcMessagingPolicyDeleteMany,
 	srvcMessagingPolicyReadById,
-	srvcMessagingPolicyUpdate,
-	srvcMessagingPolicyUpdateMany,
 } from "../../data/services";
 import {
 	validateCommunicationPoliciesCreateMany,
@@ -43,6 +37,8 @@ import {
 	validateMessagingPolicyUpdate,
 } from "../../middleware/route-validations/rvs-communicationPolicy";
 
+import { cacheRoute } from "../../middleware/caching/mw-cache";
+import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -68,14 +64,18 @@ const router = express.Router();
 
 router.post("/create", [sanitizeAndValidate(validateCommunicationPolicyCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let { communicationPolicy, baseMessagingPolicies } = await handleCommunicationPolicyCreate(req.body);
+		let { communicationPolicy, baseMessagingPolicies } = await handleCommunicationPolicyCreate({
+			isFirmareControlled: req.body.isFirmareControlled,
+			itemTypeId: req.body.itemTypeId,
+			name: req.body.name,
+			protocol: req.body.protocol,
+		});
 		res.status(200).json({ data: { communicationPolicy, baseMessagingPolicies }, message: "Communication Policy Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
 	}
 });
-
 
 /**
  * This is a router function for handling the retrieval of a single CommunicationPolicy based on the provided communicationPolicyId.
@@ -104,7 +104,6 @@ router.get(
 	}
 );
 
-
 /**
  * This is a router function for handling the update of a single CommunicationPolicy based on the provided communicationPolicyId.
  *
@@ -125,11 +124,15 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let communicationPolicy;
-			if(req.communicationPolicy){
-				communicationPolicy = await handleCommunicationPolicyUpdate(req.communicationPolicy, req.body);
+			if (req.communicationPolicy) {
+				communicationPolicy = await handleCommunicationPolicyUpdate(req.communicationPolicy, {
+					isFirmareControlled: req.body.isFirmareControlled,
+					itemTypeId: req.body.itemTypeId,
+					name: req.body.name,
+					protocol: req.body.protocol,
+				});
 				res.status(200).json({ data: communicationPolicy, message: "Communication Policy Updated Successfully" });
-			}
-			else {
+			} else {
 				throw new Error("Could not find the specified CommunicationPolicy. Check your url parameters.");
 			}
 		} catch (err: any) {
@@ -166,9 +169,13 @@ router.delete(
 	[sanitizeAndValidate(validateCommunicationPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (req.communicationPolicy?.Items.length !== 0) {
+				throw new Error(
+					"This Communication Policy has Dependencies that need to be removed before it can be deleted. Delete or update the Items associated with this Communication Policy."
+				);
+			}
 			let communicationPolicy = await srvcCommunicationPolicyDelete({
 				where: { id: req.communicationPolicy?.id },
-				select: { ...req.body.select },
 			});
 			res.status(200).json({ data: communicationPolicy, message: "Communication Policy Deleted Successfully" });
 		} catch (err) {
@@ -202,14 +209,13 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicy;
-			if(req.communicationPolicy){
+			if (req.communicationPolicy) {
 				messagingPolicy = await handleMessagingPolicyCreate(req.communicationPolicy, req.body);
 				res.status(200).json({
 					data: { communicationPolicy: req.communicationPolicy, messagingPolicy },
 					message: "MessagingPolicy Created Successfully",
 				});
-			}
-			else {
+			} else {
 				throw new Error("Could not find the specified CommunicationPolicy. Check your url parameters.");
 			}
 		} catch (err) {
@@ -218,7 +224,6 @@ router.post(
 		}
 	}
 );
-
 
 /**
  * This is a router to retrieve a Messaging Policy associated with a Communication Policy and return the result in the response.
@@ -251,7 +256,6 @@ router.get(
 	}
 );
 
-
 /**
  * This is a router to update a Messaging Policy associated with a Communication Policy and return the updated result in the response.
  *
@@ -272,7 +276,7 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicy;
-			if(req.communicationPolicy){
+			if (req.communicationPolicy) {
 				messagingPolicy = await handleMessagingPolicyUpdate(req.messagingPolicy, req.communicationPolicy, req.body);
 				res.status(200).json({
 					data: { communicationPolicy: req.communicationPolicy, messagingPolicy },
@@ -286,7 +290,6 @@ router.patch(
 		}
 	}
 );
-
 
 /**
  * This is a router to delete a Messaging Policy associated with a Communication Policy and return the updated Communication Policy in the response.
@@ -337,11 +340,35 @@ router.post(
 	[sanitizeAndValidate(validateCommunicationPoliciesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let communicationPolicies = await Promise.allSettled(
-				req.body.data.map(async (e:any) => {
-					return await handleCommunicationPolicyCreate(e);
-				})
+			if (req.body.data.length > 20) {
+				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+			}
+
+			let communicationPolicies = await mongo.$transaction(
+				async (transaction) => {
+					let resp = await Promise.allSettled(
+						req.body.data.map(async (e: any) => {
+							return await handleCommunicationPolicyCreateMany(
+								{
+									isFirmareControlled: e.isFirmareControlled,
+									itemTypeId: e.itemTypeId,
+									name: e.name,
+									protocol: e.protocol,
+								},
+								transaction
+							);
+						})
+					);
+					return resp.map((itemType) => {
+						if (itemType.status === "rejected" && itemType.reason) {
+							itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
+						}
+						return itemType;
+					});
+				},
+				{ maxWait: 3000, timeout: 20000 }
 			);
+
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Created Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -349,7 +376,6 @@ router.post(
 		}
 	}
 );
-
 
 /**
  * This is a router function for handling the retrieval of multiple CommunicationPolicys.
@@ -367,15 +393,17 @@ router.post(
 
 router.get(
 	"/readMany",
-	[sanitizeAndValidate(validateCommunicationPoliciesReadMany())],
+	[sanitizeAndValidate(validateCommunicationPoliciesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let communicationPolicies = await srvcCommunicationPolicyReadMany({
 				where: req.body.where,
+				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
 				take: req.body.take,
 			});
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(communicationPolicies), 90);
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Read Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -383,7 +411,6 @@ router.get(
 		}
 	}
 );
-
 
 /**
  * This is a router function for handling the update of multiple CommunicationPolicys.
@@ -404,13 +431,25 @@ router.patch(
 	[sanitizeAndValidate(validateCommunicationPoliciesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let communicationPolicies = await Promise.allSettled(
-				req.body.data.map(async (e:any) => {
-					let communicationPolicy = await srvcCommunicationPolicyReadById(e.id);
-					if (!communicationPolicy) throw new Error("Could not find the specified CommunicationPolicy. Check your url parameters.");
-					return await handleCommunicationPolicyUpdate(communicationPolicy, e);
-				})
-			);
+			let communicationPolicies = (
+				await Promise.allSettled(
+					req.body.data.map(async (e: any) => {
+						let communicationPolicy = await srvcCommunicationPolicyReadById(e.id);
+						if (!communicationPolicy) throw new Error("Could not find the specified CommunicationPolicy. Check your url parameters.");
+						return await handleCommunicationPolicyUpdate(communicationPolicy, {
+							isFirmareControlled: e.isFirmareControlled,
+							itemTypeId: e.itemTypeId,
+							name: e.name,
+							protocol: e.protocol,
+						});
+					})
+				)
+			).map((communicationPolicy) => {
+				if (communicationPolicy.status === "rejected" && communicationPolicy.reason) {
+					communicationPolicy.reason = { message: communicationPolicy.reason.message, stack: communicationPolicy.reason.stack };
+				}
+				return communicationPolicy;
+			});
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Updated Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -418,7 +457,6 @@ router.patch(
 		}
 	}
 );
-
 
 /**
  * This is a router function for handling the deletion of multiple CommunicationPolicys.
@@ -439,15 +477,27 @@ router.delete(
 	[sanitizeAndValidate(validateCommunicationPoliciesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let communicationPolicy = await srvcCommunicationPolicyDeleteMany({ where: { ...req.body.where } });
-			res.status(200).json({ data: communicationPolicy, message: "CommunicationPolicies Deleted Successfully" });
+			let communicationPolicies = await mongo.communicationPolicy.findMany({
+				where: { id: { in: req.body.data.ids } },
+				include: { Items: true },
+			});
+			if (communicationPolicies && communicationPolicies.length > 0) {
+				communicationPolicies.map((e) => {
+					if (e.Items.length !== 0) {
+						throw new Error(
+							`Communication Policy: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Items associated with this Communication Policy.`
+						);
+					} else return e;
+				});
+				await srvcCommunicationPolicyDeleteMany({ where: { id: { in: req.body.data.ids } } });
+			}
+			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });
 		}
 	}
 );
-
 
 /**
  * This is a router to create multiple Messaging Policies associated with a Communication Policy and return information about the created policies in the response.
@@ -469,8 +519,8 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicies = await Promise.allSettled(
-				req.body.data.map(async (e:any) => {
-					if(req.communicationPolicy) return await handleMessagingPolicyCreate(req.communicationPolicy, e);
+				req.body.data.map(async (e: any) => {
+					if (req.communicationPolicy) return await handleMessagingPolicyCreate(req.communicationPolicy, e);
 				})
 			);
 			res.status(200).json({
@@ -483,7 +533,6 @@ router.post(
 		}
 	}
 );
-
 
 /**
  * This is a router to update multiple Messaging Policies associated with a Communication Policy and return information about the updated policies in the response.
@@ -505,8 +554,8 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicies = await Promise.allSettled(
-				req.body.data.map(async (e:any) => {
-					if(req.communicationPolicy) return await handleMessagingPolicyUpdate(e.id, req.communicationPolicy, req.body);
+				req.body.data.map(async (e: any) => {
+					if (req.communicationPolicy) return await handleMessagingPolicyUpdate(e.id, req.communicationPolicy, req.body);
 				})
 			);
 			// let messagingPolicies = await srvcMessagingPolicyUpdateMany({ where: {communicationPolicyId: req.communicationPolicy, ...req.body.where}, data: req.body.data });
@@ -517,7 +566,6 @@ router.patch(
 		}
 	}
 );
-
 
 /**
  * This is a router to delete multiple Messaging Policies associated with a Communication Policy and return information about the deleted policies in the response.
@@ -581,7 +629,6 @@ router.param("communicationPolicyId", async (req, res, next) => {
 		res.status(400).json({ err: err, message: "Could not find the specified CommunicationPolicy. Check your url parameters." });
 	}
 });
-
 
 /**
  * This is a middleware to handle the retrieval of a Messaging Policy based on the provided messagingPolicyId parameter and attach it to the request object.

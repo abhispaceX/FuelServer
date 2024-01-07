@@ -3,7 +3,7 @@
  */
 
 import express, { NextFunction, Request, Response } from "express";
-import { handleItemTypeCreate, handleItemTypeUpdate } from "../../controllers/api/ctrl-itemType";
+import { handleItemTypeCreate, handleItemTypeCreateMany, handleItemTypeUpdate } from "../../controllers/api/ctrl-itemType";
 import {
 	srvcItemTypeCreateMany,
 	srvcItemTypeDelete,
@@ -178,25 +178,21 @@ router.delete("/delete/:itemTypeId", [sanitizeAndValidate(validateItemTypeDelete
 
 router.post("/createMany", [sanitizeAndValidate(validateItemTypesCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let itemTypes = (
-			await Promise.allSettled(
+		if(req.body.data.length > 20) throw new Error('Max Limit Breach: No More than 20 Documents can be created at one time.') 
+		let itemTypes = await mongo.$transaction(async transaction => {
+			return await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
-					return await handleItemTypeCreate({
+					return await handleItemTypeCreateMany({
 						name: e.name,
 						organizationId: e.organizationId,
 						vendorId: e.vendorId,
 						description: e.description,
 						parameterIds: e.parameterIds,
-					});
+					}, transaction);
 				})
 			)
-		).map((itemType) => {
-			if (itemType.status === "rejected" && itemType.reason) {
-				itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
-			}
-			return itemType;
-		});
-		res.status(200).json({ data: itemTypes, message: "ItemTypes Created Successfully" });
+		}, {maxWait: 3000, timeout: 20000});
+		res.status(200).json({ data: itemTypes, message: "ItemTypes Create Request Sent Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });

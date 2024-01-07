@@ -22,8 +22,12 @@ import {
 	srvcActionReadFirstorThrow,
 	srvcActionUpdate,
 	srvcCommunicationPolicyReadById,
+	srvcDeviceReadByIdType,
 	srvcDeviceReadMany,
 	srvcDeviceReadManyById,
+	srvcDeviceReadManyByIdType,
+	srvcDeviceReadManyType,
+	srvcDeviceReadType,
 	srvcDeviceUpdate,
 	srvcMessagingPolicyReadFirst,
 	srvcTransactionCreate,
@@ -182,8 +186,7 @@ export async function isValidMessage(
 					!(
 						(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
 						(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
-						(parameter.type === "FLOAT" &&
-							typeof message.payload[parameter.name] === "number") ||
+						(parameter.type === "FLOAT" && typeof message.payload[parameter.name] === "number") ||
 						(parameter.type === "INTEGER" &&
 							typeof message.payload[parameter.name] === "number" &&
 							message.payload[parameter.name] % 1 === 0) ||
@@ -251,7 +254,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			});
 		}
 		let components: (Component & { Device?: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null } })[] = [],
-			devices: (Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null })[] = [],
+			devices: srvcDeviceReadManyByIdType = [],
 			connectionPolicies: (ConnectionPolicy | null | undefined)[] = [];
 		const actionContext = data.action.map((e, i) => {
 			const id = i;
@@ -299,25 +302,16 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 		const deviceIds: string[] = removeDuplicatesFromStringArray(
 			retrieveDeviceIds.flat().filter((element) => element !== undefined || element !== "")
 		);
-		devices = await srvcDeviceReadMany({
-			where: {
-				id: {
-					in: deviceIds,
-				},
-			},
-			include: {
-				Components: true,
-				ConnectionPolicy: true,
-			},
-		});
+		devices = await srvcDeviceReadManyById(deviceIds);
+		devices = devices.filter(e => e);
 		devices.forEach((device) => {
-			if (device.ConnectionPolicy) {
-				connectionPolicies.push(device.ConnectionPolicy);
+			if (device!.ConnectionPolicy) {
+				connectionPolicies.push(device!.ConnectionPolicy);
 			}
-			const actionSpecs = actionContext.filter((e) => e.topicId === device.id || e.topicType === "group");
+			const actionSpecs = actionContext.filter((e) => e.topicId === device!.id || e.topicType === "group");
 			actionSpecs.map((e) => {
-				if (device.Components && device.Components.length > 0) {
-					for (const component of device.Components) {
+				if (device!.Components && device!.Components.length > 0) {
+					for (const component of device!.Components) {
 						if (!e?.componentId) {
 							components.push(component);
 						}
@@ -381,23 +375,23 @@ export async function handleActionRouting(data: CreateActionRequest) {
 					},
 				});
 				const publishedMessages = devices.map(async (device) => {
-					const CommunicationPolicy = await srvcCommunicationPolicyReadById(device.ConnectionPolicy?.communicationPolicyId || "");
+					const CommunicationPolicy = await srvcCommunicationPolicyReadById(device!.ConnectionPolicy?.communicationPolicyId || "");
 					const communicationType = device?.ConnectionPolicy?.communicationType;
-					const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device.id));
+					const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device!.id));
 					if (actionSpecs.length > 0) {
 						const protocolHandler = actionSpecs.map(async (e, i) => {
 							let publishedMessage;
 							if (communicationType === "MQTT" && e) {
-								publishedMessage = await handleMQTTAction(device, e, action);
+								publishedMessage = await handleMQTTAction(device!, e, action);
 							}
 							if (communicationType === "OCPP" && e) {
 								// publishedMessage = await handleOCPPAction(device, e, action);
 							}
 							if (communicationType === "WEBSOCKET" && e) {
-								publishedMessage = await handleWEBSOCKETAction(device, e, action);
+								publishedMessage = await handleWEBSOCKETAction(device!, e, action);
 							}
 							if (communicationType === "HTTP" && e) {
-								publishedMessage = await handleHTTPAction(device, e, action);
+								publishedMessage = await handleHTTPAction(device!, e, action);
 							}
 							return publishedMessage;
 						});

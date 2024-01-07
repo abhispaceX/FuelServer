@@ -111,7 +111,7 @@ router.get("/read/:itemTypeId", [sanitizeAndValidate(validateItemTypeRead())], a
 router.patch("/update/:itemTypeId", [sanitizeAndValidate(validateItemTypeUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let itemType = await handleItemTypeUpdate({
-			itemType: req.itemType,
+			itemType: req.itemType!,
 			data: {
 				name: req.body.name,
 				organizationId: req.body.organizationId,
@@ -142,7 +142,7 @@ router.patch("/update/:itemTypeId", [sanitizeAndValidate(validateItemTypeUpdate(
 router.delete("/delete/:itemTypeId", [sanitizeAndValidate(validateItemTypeDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let _itemType = await mongo.itemType.findFirstOrThrow({
-			where: { id: req.itemType.id },
+			where: { id: req.itemType!.id },
 			select: { CommunicationPolicies: true, Items: true },
 		});
 		if (_itemType.CommunicationPolicies.length > 0 || _itemType.Items.length > 0) {

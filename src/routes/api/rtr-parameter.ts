@@ -108,7 +108,7 @@ router.get("/read/:parameterId", [sanitizeAndValidate(validateParameterRead())],
 router.patch("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameter = await handleParameterUpdate({
-			parameter: req.parameter,
+			parameter: req.parameter!,
 			data: {
 				name: req.body.name,
 				type: req.body.type,
@@ -141,7 +141,7 @@ router.patch("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdat
 router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let _parameter = await mongo.parameter.findFirstOrThrow({
-			where: { id: req.parameter.id },
+			where: { id: req.parameter!.id },
 			select: { ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
 		});
 		if (_parameter.ItemConfigParameters.length > 0 || _parameter.ItemTypes.length > 0 || _parameter.MessagingPolicies.length > 0) {

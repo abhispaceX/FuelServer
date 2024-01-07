@@ -195,7 +195,7 @@ export async function handleMessagingPolicyCreate(communicationPolicy: Communica
  *
  */
 
-export async function handleMessagingPolicyUpdate(messagingPolicy: MessagingPolicy, communicationPolicy: CommunicationPolicy&{Messages?: MessagingPolicy[]}, data: handleMessagingPolicyData) {
+export async function handleMessagingPolicyUpdate(messagingPolicy: MessagingPolicy | null, communicationPolicy: CommunicationPolicy&{Messages?: MessagingPolicy[]}, data: handleMessagingPolicyData) {
 	try {
 		let protocol = communicationPolicy?.protocol.toLowerCase()
 		if (data.topic && !data.topic.startsWith(`${protocol}/device/@{deviceId}/`)) {

@@ -94,7 +94,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData) {
  * 
  */
 
-export async function handleItemTypeUpdate(params: {itemType: ItemType&{CommunicationPolicies?: CommunicationPolicy[]}, data: handleItemTypeData & {Parameters?: {connect: {id: string}[], disconnect: {id: string}[]}}}) {
+export async function handleItemTypeUpdate(params: {itemType: ItemType & {CommunicationPolicies?: CommunicationPolicy[]}, data: handleItemTypeData & {Parameters?: {connect: {id: string}[], disconnect: {id: string}[]}}}) {
 	if (params.data.organizationId) throw new Error("Cannot change the Organization Id once created.");
 	if (params.data.vendorId) throw new Error("Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.");
 	if (params.data.parameterIds && params.data.parameterIds.length > 0) {

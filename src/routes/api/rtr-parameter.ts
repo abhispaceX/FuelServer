@@ -34,7 +34,7 @@ const router = express.Router();
  *
  * @function
  * @name POST /api/parameter/create
- * 
+ *
  * @property {string} name - The name of the parameter. Must be a non-empty string.
  * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} type - The variable type of the parameter.
  * @property {string} vendorId - The vendor ID associated with the parameter. Must be a non-empty string.
@@ -55,7 +55,7 @@ router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (
 			vendorId: req.body.vendorId,
 			value: req.body.value,
 			pinCount: req.body.pinCount,
-			pinType: req.body.pinType
+			pinType: req.body.pinType,
 		});
 		res.status(200).json({ data: parameter, message: "Parameter Created Successfully" });
 	} catch (err) {
@@ -63,7 +63,6 @@ router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (
 		res.status(400).json({ error: err, data: null });
 	}
 });
-
 
 /**
  * This is a router which is used to perform a read operation on Parameter and return it in response.
@@ -77,27 +76,22 @@ router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.get(
-	"/read/:parameterId",
-	[sanitizeAndValidate(validateParameterRead())],
-	async (req: Request, res: Response, next: NextFunction) => {
-		try {
-			res.status(200).json({ data: req.parameter, message: "Parameter Retrieved Successfully" });
-		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
-		}
+router.get("/read/:parameterId", [sanitizeAndValidate(validateParameterRead())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		res.status(200).json({ data: req.parameter, message: "Parameter Retrieved Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
 	}
-);
-
+});
 
 /**
  * This is a router which is used to perform a update operation on Parameter and return it in response.
  * :parameterId should be replaced with the Id of the Parameter.
- * 
+ *
  * @function
  * @name PATCH /api/parameter/update/:parameterId
- * 
+ *
  * @property {string} [name] - The name of the parameter. Must be a non-empty string.
  * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} [type] - The variable type of the parameter.
  * @property {JSON | undefined} [value] - (Optional) The value associated with item parameter.
@@ -111,21 +105,23 @@ router.get(
 
 router.patch("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let parameter = await handleParameterUpdate({parameter: req.parameter, data: {
-			name: req.body.name,
-			type: req.body.type,
-			vendorId: req.body.vendorId,
-			value: req.body.value,
-			pinCount: req.body.pinCount,
-			pinType: req.body.pinType,
-		}});
+		let parameter = await handleParameterUpdate({
+			parameter: req.parameter,
+			data: {
+				name: req.body.name,
+				type: req.body.type,
+				vendorId: req.body.vendorId,
+				value: req.body.value,
+				pinCount: req.body.pinCount,
+				pinType: req.body.pinType,
+			},
+		});
 		res.status(200).json({ data: parameter, message: "Parameter Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
 	}
 });
-
 
 /**
  * This is a router which is used to perform a delete operation on Parameter and return it in response.
@@ -141,9 +137,14 @@ router.patch("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdat
 
 router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let _parameter = await mongo.parameter.findFirstOrThrow({where: {id: req.parameter.id}, select: {ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true}});
-		if(_parameter.ItemConfigParameters.length > 0 || _parameter.ItemTypes.length > 0 || _parameter.MessagingPolicies.length > 0) {
-			throw new Error("This Parameter has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter.")
+		let _parameter = await mongo.parameter.findFirstOrThrow({
+			where: { id: req.parameter.id },
+			select: { ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
+		});
+		if (_parameter.ItemConfigParameters.length > 0 || _parameter.ItemTypes.length > 0 || _parameter.MessagingPolicies.length > 0) {
+			throw new Error(
+				"This Parameter has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter."
+			);
 		}
 		let parameter = await srvcParameterDelete({ where: { id: req.parameter?.id } });
 		res.status(200).json({ data: parameter, message: "Parameter Deleted Successfully" });
@@ -153,13 +154,12 @@ router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDele
 	}
 });
 
-
 /**
  * This is a router which is used to perform a create operation on multiple Parameter and return Parameter and Vendor in response.
  *
  * @function
  * @name POST /api/parameter/createMany
- * 
+ *
  * @property {object[]} body - The array of parameter input object.
  * @property {string} body[].name - The name of the parameter. Must be a non-empty string.
  * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} body[].type - The variable type of the parameter.
@@ -175,15 +175,24 @@ router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDele
 
 router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let parameters = (await Promise.allSettled(
-			req.body.data.map(async (e: any) => {
-				return await handleParameterCreate(e);
-			})
-		)).map(parameter => {
-			if(parameter.status === "rejected" && parameter.reason){
-				parameter.reason = {message: parameter.reason.message, stack: parameter.reason.stack}
+		let parameters = (
+			await Promise.allSettled(
+				req.body.data.map(async (e: any) => {
+					return await handleParameterCreate({
+						name: e.name,
+						type: e.type,
+						vendorId: e.vendorId,
+						value: e.value,
+						pinCount: e.pinCount,
+						pinType: e.pinType,
+					});
+				})
+			)
+		).map((parameter) => {
+			if (parameter.status === "rejected" && parameter.reason) {
+				parameter.reason = { message: parameter.reason.message, stack: parameter.reason.stack };
 			}
-			return parameter
+			return parameter;
 		});
 		res.status(200).json({ data: parameters, message: "Parameters Created Successfully" });
 	} catch (err) {
@@ -192,19 +201,18 @@ router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())]
 	}
 });
 
-
 /**
  * This is a router which is used to perform a read operation on multiple Parameter and return it in response.
  *
  * @function
  * @name POST /api/parameter/readMany
- * 
+ *
  * @property {parameterWhere} where - condition
  * @property {parameterorderBy} [orderBy] - condition
  * @property {parameterselect} [select] - condition
  * @property {number} [skip] - condition
  * @property {number} [take] - condition
- * 
+ *
  * @return {Parameter[]} - Express Response object includes Parameter for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -217,10 +225,10 @@ router.post(
 		try {
 			let parameters = await srvcParameterReadMany({
 				where: req.body.where,
+				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
 				take: req.body.take,
-				select: req.body.select,
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(parameters));
 			res.status(200).json({ data: parameters, message: "Parameters Read Successfully" });
@@ -231,13 +239,12 @@ router.post(
 	}
 );
 
-
 /**
  * This is a router which is used to perform a update operation on multiple Parameter and return Parameter in response.
  *
  * @function
  * @name POST /api/parameter/updateMany
- * 
+ *
  * @property {object[]} body - The array of parameter input object.
  * @property {string} body[].id - The id of the parameter. Must be a non-empty string.
  * @property {string} [body[].name] - (Optional) The name of the parameter. Must be a non-empty string.
@@ -254,17 +261,19 @@ router.post(
 
 router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let parameters = (await Promise.allSettled(
-			req.body.data.map(async (e: any) => {
-				let parameter = await srvcParameterReadById(e.id);
-				e.id = undefined
-				if(parameter) return await handleParameterUpdate({parameter: parameter, data: e});
-			})
-		)).map(parameter => {
-			if(parameter.status === "rejected" && parameter.reason){
-				parameter.reason = {message: parameter.reason.message, stack: parameter.reason.stack}
+		let parameters = (
+			await Promise.allSettled(
+				req.body.data.map(async (e: any) => {
+					let parameter = await srvcParameterReadById(e.id);
+					e.id = undefined;
+					if (parameter) return await handleParameterUpdate({ parameter: parameter, data: e });
+				})
+			)
+		).map((parameter) => {
+			if (parameter.status === "rejected" && parameter.reason) {
+				parameter.reason = { message: parameter.reason.message, stack: parameter.reason.stack };
 			}
-			return parameter
+			return parameter;
 		});
 		res.status(200).json({ data: parameters, message: "Parameters Updated Successfully" });
 	} catch (err) {
@@ -272,7 +281,6 @@ router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())
 		res.status(400).json({ error: err, data: null });
 	}
 });
-
 
 /**
  * This is a router which is used to perform a delete operation on multiple Parameter and return it in response.
@@ -287,15 +295,19 @@ router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())
 
 router.delete("/deleteMany", [sanitizeAndValidate(validateParametersDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let parameters = await mongo.parameter.findMany({ where: { ...req.body.where }, include: {ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true} });
-		if(parameters && parameters.length > 0) {
-			await Promise.allSettled(parameters.map(async (e) => {
-				if(e.ItemConfigParameters.length > 0 || e.ItemTypes.length > 0 || e.MessagingPolicies.length > 0) {
-					throw new Error(`Parameter: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter.`)
-				}
-				else return e;
-			}));
-			await srvcParameterDeleteMany({ where: { id: { in: req.body.data.ids} } });
+		let parameters = await mongo.parameter.findMany({
+			where: { id: { in: req.body.data.ids } },
+			include: { ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
+		});
+		if (parameters && parameters.length > 0) {
+			parameters.map((e) => {
+				if (e.ItemConfigParameters.length > 0 || e.ItemTypes.length > 0 || e.MessagingPolicies.length > 0) {
+					throw new Error(
+						`Parameter: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter.`
+					);
+				} else return e;
+			});
+			await srvcParameterDeleteMany({ where: { id: { in: req.body.data.ids } } });
 		}
 		res.status(200).json({ data: parameters, message: "Parameters Deleted Successfully" });
 	} catch (err) {
@@ -303,7 +315,6 @@ router.delete("/deleteMany", [sanitizeAndValidate(validateParametersDeleteMany()
 		res.status(400).json({ error: err, data: null });
 	}
 });
-
 
 router.param("parameterId", async (req, res, next) => {
 	try {

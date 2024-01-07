@@ -34,7 +34,7 @@ const router = express.Router();
  *
  * @function
  * @name POST /api/parameter/create
- *
+ * 
  * @property {string} name - The name of the parameter. Must be a non-empty string.
  * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} type - The variable type of the parameter.
  * @property {string} vendorId - The vendor ID associated with the parameter. Must be a non-empty string.
@@ -66,6 +66,7 @@ router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (
 
 /**
  * This is a router which is used to perform a read operation on Parameter and return it in response.
+ * 
  * :parameterId should be replaced with the Id of the Parameter.
  *
  * @function
@@ -73,7 +74,7 @@ router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (
  *
  * @return {Parameter} - Express Response object includes Parameter for sending the server response.
  *
- * @throws {Error} If there is an error while handling the action routing.
+ * @throws {Error} If there is an error while h andling the action routing.
  */
 
 router.get("/read/:parameterId", [sanitizeAndValidate(validateParameterRead())], async (req: Request, res: Response, next: NextFunction) => {
@@ -87,11 +88,12 @@ router.get("/read/:parameterId", [sanitizeAndValidate(validateParameterRead())],
 
 /**
  * This is a router which is used to perform a update operation on Parameter and return it in response.
+ * 
  * :parameterId should be replaced with the Id of the Parameter.
- *
+ * 
  * @function
  * @name PATCH /api/parameter/update/:parameterId
- *
+ * 
  * @property {string} [name] - The name of the parameter. Must be a non-empty string.
  * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} [type] - The variable type of the parameter.
  * @property {JSON | undefined} [value] - (Optional) The value associated with item parameter.
@@ -125,6 +127,7 @@ router.patch("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdat
 
 /**
  * This is a router which is used to perform a delete operation on Parameter and return it in response.
+ * 
  * :parameterId should be replaced with the Id of the Parameter.
  *
  * @function
@@ -159,7 +162,7 @@ router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDele
  *
  * @function
  * @name POST /api/parameter/createMany
- *
+ * 
  * @property {object[]} body - The array of parameter input object.
  * @property {string} body[].name - The name of the parameter. Must be a non-empty string.
  * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} body[].type - The variable type of the parameter.
@@ -206,13 +209,13 @@ router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())]
  *
  * @function
  * @name POST /api/parameter/readMany
- *
- * @property {parameterWhere} where - condition
- * @property {parameterorderBy} [orderBy] - condition
- * @property {parameterselect} [select] - condition
- * @property {number} [skip] - condition
- * @property {number} [take] - condition
- *
+ * 
+ * @property {object} where - The condition object for querying records with parameter fields.
+ * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
+ * @property {object} [select] - Use select to return specific fields by assigning true to it.
+ * @property {number} [skip] - uses skip to skip a certain number of results.
+ * @property {number} [take] - uses take to  select a limited range.
+ * 
  * @return {Parameter[]} - Express Response object includes Parameter for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -243,8 +246,8 @@ router.post(
  * This is a router which is used to perform a update operation on multiple Parameter and return Parameter in response.
  *
  * @function
- * @name POST /api/parameter/updateMany
- *
+ * @name PATCH /api/parameter/updateMany
+ * 
  * @property {object[]} body - The array of parameter input object.
  * @property {string} body[].id - The id of the parameter. Must be a non-empty string.
  * @property {string} [body[].name] - (Optional) The name of the parameter. Must be a non-empty string.
@@ -294,6 +297,8 @@ router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())
  *
  * @function
  * @name DELETE /api/parameter/deleteMany
+ * 
+ * @property {string[]} ids - Array of Parameter Ids to be deleted.
  *
  * @return {Parameter} - Express Response object includes Parameter for sending the server response.
  *

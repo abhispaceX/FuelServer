@@ -662,7 +662,7 @@ const handleWEBSOCKETAction = async (
  * @throws {Error} If there is an error during the base messaging policy generation.
  *
  */
-let fillPayloadTemplateValues = (inputString: string, source: Record<string, any>, regex: RegExp): string => {
+export const fillPayloadTemplateValues = (inputString: string, source: Record<string, any>, regex: RegExp): string => {
 	/**
 	 * The custom function for replacing values in a string data. This is created to be used with string replace function.
 	 *

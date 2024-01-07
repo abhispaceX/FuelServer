@@ -180,7 +180,7 @@ router.post("/createMany", [sanitizeAndValidate(validateItemTypesCreateMany())],
 	try {
 		if(req.body.data.length > 20) throw new Error('Max Limit Breach: No More than 20 Documents can be created at one time.') 
 		let itemTypes = await mongo.$transaction(async transaction => {
-			return await Promise.allSettled(
+			let resp = await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
 					return await handleItemTypeCreateMany({
 						name: e.name,
@@ -191,6 +191,12 @@ router.post("/createMany", [sanitizeAndValidate(validateItemTypesCreateMany())],
 					}, transaction);
 				})
 			)
+			return resp.map((itemType) => {
+				if (itemType.status === "rejected" && itemType.reason) {
+					itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
+				}
+				return itemType;
+			});
 		}, {maxWait: 3000, timeout: 20000});
 		res.status(200).json({ data: itemTypes, message: "ItemTypes Create Request Sent Successfully" });
 	} catch (err) {

@@ -161,11 +161,11 @@ router.delete("/delete/:itemTypeId", [sanitizeAndValidate(validateItemTypeDelete
  * @name POST /api/itemType/createMany
  *
  * @property {object[]} body - The array of itemType input object.
- * @property {string} body[].name - The name of the itemType. Must be a non-empty string.
- * @property {string} body[].organizationId - The Organization ID associated with the itemType. Must be a non-empty string.
- * @property {string} body[].vendorId - The vendor ID associated with the itemType. Must be a non-empty string.
- * @property {string} [body[].description] - (Optional) Description of the itemType.
- * @property {string[]} [body[].parameterIds] - (Optional) Parameter IDs associated with the itemType.
+ * @property {string} data[].name - The name of the itemType. Must be a non-empty string.
+ * @property {string} data[].organizationId - The Organization ID associated with the itemType. Must be a non-empty string.
+ * @property {string} data[].vendorId - The vendor ID associated with the itemType. Must be a non-empty string.
+ * @property {string} [data[].description] - (Optional) Description of the itemType.
+ * @property {string[]} [data[].parameterIds] - (Optional) Parameter IDs associated with the itemType.
  *
  * @return {ItemTypeAndThingTypeResult[]} - Express Response object includes Parameter and Vendor for sending the server response.
  *
@@ -245,12 +245,10 @@ router.post("/readMany", [sanitizeAndValidate(validateItemTypesReadMany()), cach
  * @name PATCH /api/itemType/updateMany
  * 
  * @property {object[]} body - The array of itemType input object.	
- * @property {string} body[].id - The id of the itemType. Must be a non-empty string.
- * @property {string} body[].name - The name of the itemType. Must be a non-empty string.
- * @property {string} body[].organizationId - The Organization ID associated with the itemType. Must be a non-empty string.
- * @property {string} body[].vendorId - The vendor ID associated with the itemType. Must be a non-empty string.
- * @property {string} [body[].description] - (Optional) Description of the itemType.
- * @property {string[]} [body[].parameterIds] - (Optional) Parameter IDs associated with the itemType.
+ * @property {string} data[].id - The id of the itemType. Must be a non-empty string.
+ * @property {string} data[].name - The name of the itemType. Must be a non-empty string.
+ * @property {string} [data[].description] - (Optional) Description of the itemType.
+ * @property {string[]} [data[].parameterIds] - (Optional) Parameter IDs associated with the itemType.
  *
  * @return {ItemType[]} - Express Response object includes itemType for sending the server response.
  *

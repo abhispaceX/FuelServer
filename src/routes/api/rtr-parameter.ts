@@ -163,13 +163,13 @@ router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDele
  * @function
  * @name POST /api/parameter/createMany
  * 
- * @property {object[]} body - The array of parameter input object.
- * @property {string} body[].name - The name of the parameter. Must be a non-empty string.
- * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} body[].type - The variable type of the parameter.
- * @property {string} body[].vendorId - The vendor ID associated with the parameter. Must be a non-empty string.
- * @property {JSON | undefined} [body[].value] - (Optional) The value associated with item parameter.
- * @property {number | undefined} [body[].pinCount] - (Optional) The pin count for the parameter. Must be a number.
- * @property {("DIGITAL" | "ANALOG" | undefined)} [body[].pinType] - (Optional) The pin type for the parameter.
+ * @property {object[]} data - The array of parameter input object.
+ * @property {string} data[].name - The name of the parameter. Must be a non-empty string.
+ * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} data[].type - The variable type of the parameter.
+ * @property {string} data[].vendorId - The vendor ID associated with the parameter. Must be a non-empty string.
+ * @property {JSON | undefined} [data[].value] - (Optional) The value associated with item parameter.
+ * @property {number | undefined} [data[].pinCount] - (Optional) The pin count for the parameter. Must be a number.
+ * @property {("DIGITAL" | "ANALOG" | undefined)} [data[].pinType] - (Optional) The pin type for the parameter.
  *
  * @return {ParameterAndVendorResult[]} - Express Response object includes Parameter and Vendor for sending the server response.
  *
@@ -248,14 +248,14 @@ router.post(
  * @function
  * @name PATCH /api/parameter/updateMany
  * 
- * @property {object[]} body - The array of parameter input object.
- * @property {string} body[].id - The id of the parameter. Must be a non-empty string.
- * @property {string} [body[].name] - (Optional) The name of the parameter. Must be a non-empty string.
- * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} [body[].type] - (Optional) The variable type of the parameter.
- * @property {string} [body[].vendorId] - (Optional) The vendor ID associated with the parameter. Must be a non-empty string.
- * @property {JSON | undefined} [body[].value] - (Optional) The value associated with item parameter.
- * @property {number | undefined} [body[].pinCount] - (Optional) The pin count for the parameter. Must be a number.
- * @property {("DIGITAL" | "ANALOG" | undefined)} [body[].pinType] - (Optional) The pin type for the parameter.
+ * @property {object[]} data - The array of parameter input object.
+ * @property {string} data[].id - The id of the parameter. Must be a non-empty string.
+ * @property {string} [data[].name] - (Optional) The name of the parameter. Must be a non-empty string.
+ * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} [data[].type] - (Optional) The variable type of the parameter.
+ * @property {string} [data[].vendorId] - (Optional) The vendor ID associated with the parameter. Must be a non-empty string.
+ * @property {JSON | undefined} [data[].value] - (Optional) The value associated with item parameter.
+ * @property {number | undefined} [data[].pinCount] - (Optional) The pin count for the parameter. Must be a number.
+ * @property {("DIGITAL" | "ANALOG" | undefined)} [data[].pinType] - (Optional) The pin type for the parameter.
  *
  * @return {Parameter[]} - Express Response object includes Parameter for sending the server response.
  *

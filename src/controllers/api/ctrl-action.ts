@@ -360,7 +360,7 @@ export async function handleActionRouting(data: CreateActionRequest) {
 					data: {
 						componentIds: componentIds,
 						status: true,
-						actionType: data.actionType || "COMMAND",
+						actionType: data.actionType || "CONTROL",
 						isAutomated: (data.isAutomated as boolean) || false,
 						isUserGenerated: (data.isUserGenerated as boolean) || false,
 						accountId: data.accountId || null,

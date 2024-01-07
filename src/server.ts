@@ -25,6 +25,7 @@ import readline from "readline";
 import { serverLogger } from "./middleware/logger/serverLogger";
 import setRoutes from "./routes/index";
 import url from "url";
+import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcCommunicationPolicyReadByIdType, srvcDeviceReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType } from "./data/services";
 
 dotenv.config();
 
@@ -32,17 +33,17 @@ declare global {
 	namespace Express {
 		interface Request {
 			isCached?: Boolean;
-			account?: Account & {Organization: Organization} & {Projects: Project[]} & {Role: ApplicationRoleContext} & {User: User};
-			organization?: Organization & {Accounts: Account[]} & {Projects: Project[]} & {ProjectTypes: ProjectType[]} & {Roles: Role[]} & {Vendors: Vendor[]};
-			device?: Device & {AccessPolicy: AccessPolicy | null} & {Components: Component[]} & {ConnectionPolicy: ConnectionPolicy | null} & {InteractionLogs: InteractionLog[]} & {Item: Item | null} & {ActionTemplates: ActionTemplate[]};
-			item?: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfigParameter };
-			itemType: ItemType & { Parameters?: Parameter[] } & { CommunicationPolicies: CommunicationPolicy[] } & { Items: Item[] };
-			parameter: Parameter & {ItemTypes: ItemType[]} & {MessagingPolicies: MessagingPolicy[]} & {ItemConfigParameters: ItemConfigParameter[]};
-			project?: Project & {Accounts: Account[]} & {Address: Address | null} & {Documents: Document[]} & {OperatingUnits: OperatingUnit[]} & {OperatingUnitTypes: OperatingUnitType[]} & {Organization: Organization | null} & {ProjectType: ProjectType | null} & {ServiceReports: ServiceReport[]} & {Tickets: Ticket[]} & {PricingPolicy: PricingPolicy | null};
+			account?: srvcAccountReadByIdType
+			organization?: srvcOrganizationReadByIdType
+			device?: srvcDeviceReadByIdType
+			item?: srvcItemReadByIdType
+			itemType: srvcItemTypeReadByIdType
+			parameter: srvcParameterReadByIdType
+			project?: srvcProjectReadByIdType
 			auth?: any;
-			action?: Action & {Notifications: Notification[]};
-			communicationPolicy?: CommunicationPolicy & {ItemType: ItemType | null} & {Messages: MessagingPolicy[]} & {ConnectionPolicies: ConnectionPolicy[]} & {Items: Item[]};
-			messagingPolicy: MessagingPolicy & {CommunicationPolicy: CommunicationPolicy} & {Parameters: Parameter[]};
+			action?: srvcActionReadByIdType
+			communicationPolicy?: srvcCommunicationPolicyReadByIdType
+			messagingPolicy: srvcMessagingPolicyReadByIdType
 		}
 	}
 }

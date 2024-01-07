@@ -33,7 +33,7 @@ export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: Fet
 					res.json({ data: JSON.parse(cachedData[0]), cache: true });
 				} else {
 					res.locals.cacheModule = redisModule;
-					res.locals.cacheKey = key;
+					res.locals.cacheKey = _key;
 					next();
 				}
 			}

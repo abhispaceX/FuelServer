@@ -233,7 +233,7 @@ router.post(
 				skip: req.body.skip,
 				take: req.body.take,
 			});
-			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(parameters));
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(parameters), 90);
 			res.status(200).json({ data: parameters, message: "Parameters Read Successfully" });
 		} catch (err) {
 			serverLogger.error(err);

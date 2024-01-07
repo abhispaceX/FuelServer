@@ -13,6 +13,10 @@ export const objectFieldCheck = (object: any, validFields: any) => {
 	return true;
 };
 
+export const isPostgresId = (value: string) => {
+	return value.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/g);
+};
+
 export const sanitizeAndValidate = (validations: ValidationChain[]) => {
 	return async (req: Request, res: Response, next: NextFunction) => {
 		for (let validation of validations) {

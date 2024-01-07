@@ -142,7 +142,7 @@ router.patch("/update/:itemTypeId", [sanitizeAndValidate(validateItemTypeUpdate(
 router.delete("/delete/:itemTypeId", [sanitizeAndValidate(validateItemTypeDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let _itemType = await mongo.itemType.findFirstOrThrow({
-			where: { id: req.parameter.id },
+			where: { id: req.itemType.id },
 			select: { CommunicationPolicies: true, Items: true },
 		});
 		if (_itemType.CommunicationPolicies.length > 0 || _itemType.Items.length > 0) {
@@ -221,7 +221,7 @@ router.post("/createMany", [sanitizeAndValidate(validateItemTypesCreateMany())],
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.get("/readMany", [sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/readMany", [sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let itemTypes = await srvcItemTypeReadMany({
 			where: req.body.where,
@@ -230,7 +230,7 @@ router.get("/readMany", [sanitizeAndValidate(validateItemTypesReadMany()), cache
 			skip: req.body.skip,
 			take: req.body.take,
 		});
-		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemTypes));
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemTypes), 90);
 		res.status(200).json({ data: itemTypes, message: "ItemTypes Read Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

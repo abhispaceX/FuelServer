@@ -303,7 +303,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			retrieveDeviceIds.flat().filter((element) => element !== undefined || element !== "")
 		);
 		devices = await srvcDeviceReadManyById(deviceIds);
-		devices = devices.filter(e => e);
+		devices = devices.filter((e) => e);
 		devices.forEach((device) => {
 			if (device!.ConnectionPolicy) {
 				connectionPolicies.push(device!.ConnectionPolicy);
@@ -680,18 +680,14 @@ export const fillPayloadTemplateValues = (inputString: string, source: Record<st
 		let values = p1.split(".");
 		requestedValue = source[values[0]];
 		if (!requestedValue) {
-			throw new Error(
-				`Unavailable parameter sent: "${p1}". Either change requested detail in the template or make sure the requested detail is present in the data!`
-			);
+			return "null";
 		}
 		values.shift();
 		for (let i of values) {
 			if (requestedValue[i]) {
 				requestedValue = requestedValue[i];
 			} else {
-				throw new Error(
-					`Unavailable parameter sent: "${p1}". Either change requested detail in the template or make sure the requested detail is present in the data!`
-				);
+				return "null";
 			}
 		}
 		if (typeof requestedValue === "object") requestedValue = JSON.stringify(requestedValue);

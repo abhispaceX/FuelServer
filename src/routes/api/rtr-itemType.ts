@@ -5,13 +5,10 @@
 import express, { NextFunction, Request, Response } from "express";
 import { handleItemTypeCreate, handleItemTypeCreateMany, handleItemTypeUpdate } from "../../controllers/api/ctrl-itemType";
 import {
-	srvcItemTypeCreateMany,
 	srvcItemTypeDelete,
 	srvcItemTypeDeleteMany,
-	srvcItemTypeRead,
 	srvcItemTypeReadById,
 	srvcItemTypeReadMany,
-	srvcItemTypeUpdateMany,
 } from "../../data/services";
 import {
 	validateItemTypeCreate,
@@ -24,7 +21,6 @@ import {
 	validateItemTypesUpdateMany,
 } from "../../middleware/route-validations/rvs-itemType";
 
-import { cacheResponse } from "wavefuel-utils/dist/mjs/types/lib/wf-api";
 import { cacheRoute } from "../../middleware/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
@@ -178,7 +174,9 @@ router.delete("/delete/:itemTypeId", [sanitizeAndValidate(validateItemTypeDelete
 
 router.post("/createMany", [sanitizeAndValidate(validateItemTypesCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if(req.body.data.length > 20) throw new Error('Max Limit Breach: No More than 20 Documents can be created at one time.') 
+		if(req.body.data.length > 20) {
+			throw new Error('Max Limit Breach: No More than 20 Documents can be created at one time.') 
+		}
 		let itemTypes = await mongo.$transaction(async transaction => {
 			let resp = await Promise.allSettled(
 				req.body.data.map(async (e: any) => {

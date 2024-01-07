@@ -19,7 +19,7 @@ export const validateActionCreate = () => {
 		body("isUserGenerated").isBoolean().withMessage("isUserGenerated must be a boolean"),
 		body("isAutomated").isBoolean().withMessage("isAutomated must be a boolean"),
 		body("accountId").optional().isString().withMessage("AccountId must be a string").trim(),
-		body("actionType").optional().isIn(Object.keys($Enums.ActionType)).withMessage("Invalid ActionType"),
+		body("actionType").optional().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid ActionType"),
 		body("metadata").optional().isObject().withMessage("Invalid Meta Data for Action."),
 	];
 };
@@ -40,7 +40,7 @@ export const validateActionsCreateMany = () => {
 		body("data.*.isUserGenerated").isBoolean().withMessage("isUserGenerated must be a boolean"),
 		body("data.*.isAutomated").isBoolean().withMessage("isAutomated must be a boolean"),
 		body("data.*.accountId").optional().isString().withMessage("AccountId must be a string").trim(),
-		body("data.*.actionType").optional().isIn(Object.keys($Enums.ActionType)).withMessage("Invalid ActionType"),
+		body("data.*.actionType").optional().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid ActionType"),
 		body("data.*.metadata").optional().isObject().withMessage("Invalid Meta Data for Action."),
 	];
 };

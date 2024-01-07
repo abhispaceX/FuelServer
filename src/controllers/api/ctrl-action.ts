@@ -59,7 +59,7 @@ type CreateActionRequest = {
 	isUserGenerated: Boolean;
 	isAutomated: Boolean;
 	accountId?: string;
-	actionType?: $Enums.ActionType;
+	actionType?: $Enums.MessageType;
 	metadata?: Record<string, any>;
 };
 
@@ -75,7 +75,7 @@ type ActionSpec = {
 	componentId?: string;
 	deviceIds: string[];
 	action?: string;
-	actionType?: $Enums.ActionType;
+	actionType?: $Enums.MessageType;
 	options?: {
 		qos?: number;
 		retain?: boolean;

@@ -4,7 +4,7 @@ import { CommunicationPolicy, Device, Item, ItemConfigParameter, ItemConfigurati
  */
 import express, { NextFunction, Request, Response } from "express";
 import { handleItemCreate, handleItemUpdate } from "../../controllers/api/ctr-item";
-import { srvcCommunicationPolicyReadById, srvcItemCreateMany, srvcItemDelete, srvcItemDeleteMany, srvcItemRead, srvcItemReadById, srvcItemReadMany, srvcItemUpdateMany } from "../../data/services";
+import { srvcCommunicationPolicyReadById, srvcItemCreateMany, srvcItemDelete, srvcItemDeleteMany, srvcItemRead, srvcItemReadById, srvcItemReadByIdType, srvcItemReadMany, srvcItemUpdateMany } from "../../data/services";
 import { validateItemCreate, validateItemDelete, validateItemRead, validateItemUpdate, validateItemsCreateMany, validateItemsDeleteMany, validateItemsReadMany, validateItemsUpdateMany } from "../../middleware/route-validations/rvs-item";
 
 import { cacheRoute } from "../../middleware/caching/mw-cache";
@@ -271,7 +271,7 @@ router.post(
 
 router.param("itemId", async (req, res, next) => {
 	try {
-		let item: Item & { ItemType: ItemType; CommunicationPolicy: CommunicationPolicy; Devices: Device[]; ItemConfiguration: ItemConfiguration } = await srvcItemReadById(req.params.itemId);
+		let item: srvcItemReadByIdType = await srvcItemReadById(req.params.itemId);
 		if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
 		else {
 			req.item = item;

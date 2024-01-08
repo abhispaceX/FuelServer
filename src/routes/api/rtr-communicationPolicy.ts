@@ -299,6 +299,11 @@ router.delete(
 	[sanitizeAndValidate(validateMessagingPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (req.messagingPolicy?.ActionTemplates) {
+				throw new Error(
+					`MessagingPolicy: ${req.messagingPolicy.topic} has Dependencies that need to be removed before it can be deleted. Delete or update the Items or Communication Policies associated with this ItemType.`
+				);
+			}
 			let communicationPolicy = await srvcMessagingPolicyDelete({ where: { id: req.messagingPolicy?.id } });
 			res.status(200).json({ data: communicationPolicy, message: "MessagingPolicy Deleted Successfully" });
 		} catch (err) {
@@ -583,14 +588,27 @@ router.delete(
 	[sanitizeAndValidate(validateMessagingPoliciesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let messagingPolicies = await srvcMessagingPolicyDeleteMany({
-				where: {
-					communicationPolicyId: req.communicationPolicy!.id,
-					id: {
-						in: [...req.body.data.ids],
-					},
-				},
+			let messagingPolicies = await mongo.messagingPolicy.findMany({
+				where: { id: { in: req.body.data.ids } },
+				include: { ActionTemplates: true },
 			});
+			if (messagingPolicies && messagingPolicies.length > 0) {
+				messagingPolicies.map((e) => {
+					if (e.ActionTemplates) {
+						throw new Error(
+							`MessagingPolicy: ${e.topic} has Dependencies that need to be removed before it can be deleted. Delete or update the Items or Communication Policies associated with this ItemType.`
+						);
+					}
+				});
+				await srvcMessagingPolicyDeleteMany({
+					where: {
+						communicationPolicyId: req.communicationPolicy!.id,
+						id: {
+							in: [...req.body.data.ids],
+						},
+					},
+				});
+			}
 			res.status(200).json({ data: messagingPolicies, message: "MessagingPolicies Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);

@@ -10,7 +10,7 @@ import {
 	MessagingPolicy,
 	Parameter,
 } from "../../data/prisma/generated/mongoClient";
-import { createThing, createThingGroup, deleteThingGroup, updateThingGroup } from "../mqtt/ctr-iot-thing";
+import { createThingGroup, deleteThingGroup } from "../mqtt/ctr-iot-thing";
 import {
 	srvcCommunicationPolicyReadById,
 	srvcCommunicationPolicyReadFirst,
@@ -93,7 +93,7 @@ export async function handleItemCreate(data: {
 			  })
 			: [];
 		const itemThingGroup = await createThingGroup({
-			thingGroupName: `Item-${vendor.organizationId}-${vendor?.id}-${item.id}`,
+			thingGroupName: `${item.id}`,
 			description: item.description || "",
 			tags: modTags,
 			attributes: {
@@ -237,6 +237,10 @@ async function handleItemCommunicationPolicyUpdate(params: {
 	transaction?: any;
 }) {
 	try {
+		if (params.item!.Devices && params.item!.Devices.length > 0)
+			throw new Error(
+				"Item has Devices associated with it, cannot update the Communication Policy. Delete these devices or Create a new Item for the required specifications."
+			);
 		const communicationPolicy = await srvcCommunicationPolicyReadById(params.data.communicationPolicyId);
 		if (
 			!communicationPolicy ||
@@ -257,9 +261,9 @@ async function handleItemCommunicationPolicyUpdate(params: {
 		let newVendor = await srvcVendorReadById(newVendorId);
 		let oldVendor = await srvcVendorReadById(params.item!.ItemType.vendorId);
 		if(!oldVendor || !newVendor) throw new Error('Invalid Vendor Id Found, Problem When Updating Items Communication Policy')
-		await deleteThingGroup(`Item-${oldVendor.organizationId}-${oldVendor?.id}-${params.item!.id}`);
+		await deleteThingGroup(`${params.item?.id}`);
 		const itemThingGroup = await createThingGroup({
-			thingGroupName: `Item-${newVendor.organizationId}-${newVendor?.id}-${params.item!.id}`,
+			thingGroupName: `${params.item?.id}`,
 			description: params.item?.description || "",
 			tags: params.tags ? params.tags : [{ Key: "name", Value: params.item!.name }],
 			attributes: {

@@ -100,67 +100,17 @@ type PayloadValidation = {
  * @function
  * @name isValidMessage
  *
- * @param {Object} device - The device object with details about its configuration and status.
- * @param {Object} message - The message to be validated, including the topic name and payload.
  *
- * @returns {Promise<{
- *   messagingPolicy: {
- *     id: string;
- *     parameterIds: string[];
- *     topic: string;
- *     QOS: number | null;
- *     retain: boolean | null;
- *     messageExpiry: number | null;
- *     correlationData: string | null;
- *     payloadFormat: string | null;
- *     confPayloadFormat: string | null;
- *     frequency: number | null;
- *     accessToken: string | null;
- *     isLoggedMessage: boolean;
- *     messageType: 'ON_OFF' | 'SET_ADJUST' | ... | 'SESSION';
- *     commandType: "SUBSCRIBE" | "PUBLISH" | "POST" | "GET";
- *     policyType: "BOOT" | "SYNC" | "QUERY" | "EXECUTE";
- *     communicationPolicyId: string;
- *     createdAt: Date;
- *     updatedAt: Date;
- *   }[];
- *   payload: Record<string, any>;
- *   parameters: {
- *     id: string;
- *     name: string;
- *     value: string | number | boolean | JsonObject | JsonArray | null;
- *     type: 'STRING' | 'INTEGER' | 'FLOAT' | 'BOOLEAN' | 'ARRAY' | 'INTEGER_RANGE' | 'FLOAT_RANGE' | 'ENUM' | 'JSON';
- *     pinCount: number | null;
- *     pinType: "DIGITAL" | "ANALOG" | null;
- *     vendorId: string;
- *     itemTypeIds: string[];
- *     messagingPolicyIds: string[];
- *     createdAt: Date;
- *     updatedAt: Date;
- *   }[];
- * }>} - A promise that resolves to an object containing messaging policy, payload, and parameters if the message is valid.
+ * @param {Device} device - The device object.
+ * @param {Object} message - The message to be validated.
+ * @param {string} message.topicName - The name of the topic.
+ * @param {Record<string, any>} message.payload - Payload associated with the message.
+ *
+ * @returns {Promise<PayloadValidation>} - A promise that resolves to an object containing messaging policy, payload, and parameters if the message is valid.
  *
  * @throws {Error} Throws an error with a descriptive message in case of validation failure.
  *   The error message indicates the invalid parameter, expected rules, and received value.
  *   Example: `Error: Invalid Parameter Value sent! Parameter Name: paramName. Expected parameter rules: Parameter Type: STRING. Parameter Value: "receivedValue".`
- *
- * @param {Object} device - The device object.
- * @param {string} device.id - Unique identifier for the device.
- * @param {string} device.deviceName - Name of the device.
- * @param {string} device.itemId - Unique identifier for the associated item.
- * @param {string} device.projectId - Unique identifier for the project to which the device belongs.
- * @param {"ACTIVE" | "INACTIVE" | ... | "SESSION"} device.deviceStatus - Current status of the device.
- * @param {string | number | boolean | JsonObject | JsonArray | null} device.metadata - Metadata associated with the device.
- * @param {string | number | boolean | JsonObject | JsonArray | null} device.deviceState - Current state of the device.
- * @param {string} device.serialNumber - Serial number of the device.
- * @param {string | null} device.locationId - Unique identifier for the location of the device (null if not applicable).
- * @param {boolean} device.isDeleted - Indicates whether the device is deleted.
- * @param {Date} device.createdAt - Date when the device was created.
- * @param {Date} device.updatedAt - Date when the device was last updated.
- *
- * @param {Object} message - The message to be validated.
- * @param {string} message.topicName - The name of the topic.
- * @param {Record<string, any>} message.payload - Payload associated with the message.
  */
 
 export async function isValidMessage(
@@ -230,7 +180,7 @@ export async function isValidMessage(
  * @async
  * @function
  * @name retrieveActionContextData
- * @param {Request} req - The request object containing information about the devices, components, or group topic.
+ * @param {CreateActionRequest} data - The data object containing information about Action creation.
  * @returns {Promise<{ components: (Component & { Device?: Device })[]; connectionPolicies: ConnectionPolicy[]; devices: (Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null })[] }>} - A promise that resolves to an object containing components, connection policies, and devices relevant to the action.
  * @throws {Error} Throws an error with a descriptive message in case of invalid request structures or unavailable data.
  *   Example: `Error: Request Body Invalid Structure, please add Component or Device Ids, to create an Action.`
@@ -337,10 +287,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
  * @async
  * @function
  * @name handleActionRouting
- * @param {Request} req - The request object containing information about the devices, components, or group topic.
- * @param {Response} res - The response object to send back to the client.
- * @param {NextFunction} next - The next middleware function in the request-response cycle.
- * @returns {Promise<void>} - A promise that resolves once the action routing and processing are compconsted.
+ * @param {CreateActionRequest} data - The data object containing information about the action.
  * @throws {Error} Throws an error with a descriptive message in case of failures during action routing or processing.
  *   Example: `Error: Request Body Invalid Structure, please add Component or Device Ids, to create an Action.`
  *   Example: `Error: Thing Groups Not Available.`
@@ -766,18 +713,7 @@ function extractDataFromObjectTemplate(
  * @function
  * @name isParamValid
  *
- * @param {Object} parameter - The database Parameter object with the following properties:
- * @param {string} parameter.id - Unique identifier for the parameter.
- * @param {string} parameter.name - Name of the parameter.
- * @param {string | number | boolean | JsonObject | JsonArray | null} parameter.value - Value to be validated.
- * @param {'STRING' | 'INTEGER' | 'FLOAT' | 'BOOLEAN' | 'ARRAY' | 'INTEGER_RANGE' | 'FLOAT_RANGE' | 'ENUM' | 'JSON'} parameter.type - Type of the parameter.
- * @param {number | null} parameter.pinCount - Count of pins associated with the parameter (null if not applicable).
- * @param {"DIGITAL" | "ANALOG" | null} parameter.pinType - Type of pins associated with the parameter (null if not applicable).
- * @param {string} parameter.vendorId - Unique identifier for the vendor of the parameter.
- * @param {string[]} parameter.itemTypeIds - Array of unique identifiers for item types associated with the parameter.
- * @param {string[]} parameter.messagingPolicyIds - Array of unique identifiers for messaging policies associated with the parameter.
- * @param {Date} parameter.createdAt - Date when the parameter was created.
- * @param {Date} parameter.updatedAt - Date when the parameter was last updated.
+ * @param {Parameter} parameter - The database Parameter object.
  *
  * @param {any} value - The value to be validated against the specified parameter.
  *
@@ -818,60 +754,13 @@ const isParamValid = (parameter: Parameter, value: any) => {
  * @function
  * @name handleHTTPAction
  *
- * @param {Object} device - The database Device object containing details about the device, including connected Components, ConnectionPolicy, CommunicationPolicy, and messaging policies.
- * @param {Object} actionSpec - The database ActionSpec object defining the specifications for the HTTP action.
- * @param {Object} action - The database Action object representing details of the action to be performed.
+ * @param {Device & {Components?: Component[]; ConnectionPolicy?: ConnectionPolicy | null; CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicy[] }}} device - The Device object.
+ * @param {ActionSpec} actionSpec - The ActionSpec object.
+ * @param {Action} action - The Action object.
  *
  * @returns {Promise<Record<string, any> | boolean>} - Returns the response received after the HTTP action is performed.
  *
  * @throws {Error} If there is an error during body generation, data validation, etc.
- *
- * @param {Object} device - Database representation of a device:
- * @param {string} device.id - Unique identifier for the device.
- * @param {string} device.deviceName - Name of the device.
- * @param {string} device.itemId - Unique identifier for the associated item.
- * @param {string} device.projectId - Unique identifier for the project to which the device belongs.
- * @param {"ACTIVE" | "INACTIVE" | ... | "SESSION"} device.deviceStatus - Current status of the device.
- * @param {string | number | boolean | JsonObject | JsonArray | null} device.metadata - Metadata associated with the device.
- * @param {string | number | boolean | JsonObject | JsonArray | null} device.deviceState - Current state of the device.
- * @param {string} device.serialNumber - Serial number of the device.
- * @param {string | null} device.locationId - Unique identifier for the location of the device (null if not applicable).
- * @param {boolean} device.isDeleted - Indicates whether the device is deleted.
- * @param {Date} device.createdAt - Date when the device was created.
- * @param {Date} device.updatedAt - Date when the device was last updated.
- * @param {Object[]} device.Components - Array of connected components with their details.
- * @param {Object | null} device.ConnectionPolicy - Connection policy details (null if not applicable).
- * @param {Object} device.CommunicationPolicy - Communication policy details.
- *
- * @param {Object} actionSpec - Database representation of an action specification:
- * @param {number} actionSpec.id - Unique identifier for the action specification.
- * @param {string} actionSpec.topic - Topic associated with the action.
- * @param {string} actionSpec.topicTemplate - Template for the action topic.
- * @param {string} actionSpec.protocol - Protocol used for communication.
- * @param {string} actionSpec.topicType - Type of the topic.
- * @param {string} actionSpec.topicId - Unique identifier for the topic.
- * @param {string} actionSpec.topicName - Name of the topic.
- * @param {Record<string, any>} actionSpec.payload - Payload associated with the action.
- * @param {string | null} actionSpec.componentId - Unique identifier for the associated component (null if not applicable).
- * @param {string[]} actionSpec.deviceIds - Array of unique identifiers for devices associated with the action.
- * @param {string | null} actionSpec.action - Type of action to be performed (null if not applicable).
- * @param {"CONTROL" | "GETDATA" | ... | "SESSION"} actionSpec.actionType - Type of action to be performed.
- * @param {Object} actionSpec.options - Additional options for the action.
- *
- * @param {Object} action - Database representation of an action:
- * @param {string} action.id - Unique identifier for the action.
- * @param {"CONTROL" | "GETDATA" | ... | "SESSION"} action.actionType - Type of action.
- * @param {string | null} action.accountId - Unique identifier for the associated account (null if not applicable).
- * @param {string[]} action.transactionIds - Array of unique identifiers for transactions associated with the action.
- * @param {string[]} action.confTransactionIds - Array of unique identifiers for confirmed transactions associated with the action.
- * @param {boolean | null} action.status - Status of the action (null if not applicable).
- * @param {boolean | null} action.isUserGenerated - Indicates whether the action is user-generated (null if not applicable).
- * @param {boolean | null} action.isAutomated - Indicates whether the action is automated (null if not applicable).
- * @param {boolean | null} action.isValid - Indicates whether the action is valid (null if not applicable).
- * @param {string | number | boolean | JsonObject | JsonArray | null} action.metadata - Metadata associated with the action.
- * @param {string[]} action.componentIds - Array of unique identifiers for components associated with the action.
- * @param {Date} action.createdAt - Date when the action was created.
- * @param {Date} action.updatedAt - Date when the action was last updated.
  */
 
 const handleHTTPAction = async (

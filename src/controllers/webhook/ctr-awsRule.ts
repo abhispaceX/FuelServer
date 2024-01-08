@@ -65,17 +65,7 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 				messagingPolicyId: messagingPolicy?.id || "",
 				actionId: actionId,
 				componentId: componentId,
-			},
-		});
-
-		await srvcActionUpdate({
-			where: {
-				id: actionId || undefined,
-			},
-			data: {
-				confTransactionIds: {
-					push: confTransaction.id,
-				},
+				isConfirmation: true,
 			},
 		});
 	} else {

@@ -37,6 +37,7 @@ import {
 	validateMessagingPolicyUpdate,
 } from "../../middleware/route-validations/rvs-communicationPolicy";
 
+import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { cacheRoute } from "../../middleware/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
@@ -64,12 +65,7 @@ const router = express.Router();
 
 router.post("/create", [sanitizeAndValidate(validateCommunicationPolicyCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let { communicationPolicy, baseMessagingPolicies } = await handleCommunicationPolicyCreate({
-			isFirmareControlled: req.body.isFirmareControlled,
-			itemTypeId: req.body.itemTypeId,
-			name: req.body.name,
-			protocol: req.body.protocol,
-		});
+		let { communicationPolicy, baseMessagingPolicies } = await handleCommunicationPolicyCreate(req.body);
 		res.status(200).json({ data: { communicationPolicy, baseMessagingPolicies }, message: "Communication Policy Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -125,12 +121,7 @@ router.patch(
 		try {
 			let communicationPolicy;
 			if (req.communicationPolicy) {
-				communicationPolicy = await handleCommunicationPolicyUpdate(req.communicationPolicy, {
-					isFirmareControlled: req.body.isFirmareControlled,
-					itemTypeId: req.body.itemTypeId,
-					name: req.body.name,
-					protocol: req.body.protocol,
-				});
+				communicationPolicy = await handleCommunicationPolicyUpdate(req.communicationPolicy, req.body);
 				res.status(200).json({ data: communicationPolicy, message: "Communication Policy Updated Successfully" });
 			} else {
 				throw new Error("Could not find the specified CommunicationPolicy. Check your url parameters.");
@@ -340,23 +331,15 @@ router.post(
 	[sanitizeAndValidate(validateCommunicationPoliciesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (req.body.data.length > 20) {
-				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+			if (req.body.data.length > 10) {
+				throw new Error("Max Limit Breach: No More than 10 Documents can be created at one time.");
 			}
 
 			let communicationPolicies = await mongo.$transaction(
 				async (transaction) => {
 					let resp = await Promise.allSettled(
 						req.body.data.map(async (e: any) => {
-							return await handleCommunicationPolicyCreateMany(
-								{
-									isFirmareControlled: e.isFirmareControlled,
-									itemTypeId: e.itemTypeId,
-									name: e.name,
-									protocol: e.protocol,
-								},
-								transaction
-							);
+							return await handleCommunicationPolicyCreateMany(e, transaction);
 						})
 					);
 					return resp.map((itemType) => {
@@ -366,10 +349,13 @@ router.post(
 						return itemType;
 					});
 				},
-				{ maxWait: 3000, timeout: 20000 }
+				{ maxWait: 3000, timeout: 40000 }
 			);
 
-			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Created Successfully" });
+			res.status(200).json({
+				data: communicationPolicies,
+				message: "CommunicationPolicies Created Successfully",
+			});
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });
@@ -391,7 +377,7 @@ router.post(
  *
  */
 
-router.get(
+router.post(
 	"/readMany",
 	[sanitizeAndValidate(validateCommunicationPoliciesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -436,12 +422,7 @@ router.patch(
 					req.body.data.map(async (e: any) => {
 						let communicationPolicy = await srvcCommunicationPolicyReadById(e.id);
 						if (!communicationPolicy) throw new Error("Could not find the specified CommunicationPolicy. Check your url parameters.");
-						return await handleCommunicationPolicyUpdate(communicationPolicy, {
-							isFirmareControlled: e.isFirmareControlled,
-							itemTypeId: e.itemTypeId,
-							name: e.name,
-							protocol: e.protocol,
-						});
+						return await handleCommunicationPolicyUpdate(communicationPolicy, e);
 					})
 				)
 			).map((communicationPolicy) => {
@@ -518,10 +499,24 @@ router.post(
 	[sanitizeAndValidate(validateMessagingPolicyCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let messagingPolicies = await Promise.allSettled(
-				req.body.data.map(async (e: any) => {
-					if (req.communicationPolicy) return await handleMessagingPolicyCreate(req.communicationPolicy, e);
-				})
+			if (req.body.data.length > 20) {
+				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+			}
+			let messagingPolicies = await mongo.$transaction(
+				async (transaction) => {
+					let resp = await Promise.allSettled(
+						req.body.data.map(async (e: any) => {
+							if (req.communicationPolicy) return await handleMessagingPolicyCreate(req.communicationPolicy, e, transaction);
+						})
+					);
+					return resp.map((messagingPolicy) => {
+						if (messagingPolicy.status === "rejected" && messagingPolicy.reason) {
+							messagingPolicy.reason = { message: messagingPolicy.reason.message, stack: messagingPolicy.reason.stack };
+						}
+						return messagingPolicy;
+					});
+				},
+				{ maxWait: 3000, timeout: 20000 }
 			);
 			res.status(200).json({
 				data: { messagingPolicies },
@@ -555,7 +550,9 @@ router.patch(
 		try {
 			let messagingPolicies = await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
-					if (req.communicationPolicy) return await handleMessagingPolicyUpdate(e.id, req.communicationPolicy, req.body);
+					if (req.communicationPolicy) {
+						return await handleMessagingPolicyUpdate(e.id, req.communicationPolicy, e);
+					}
 				})
 			);
 			// let messagingPolicies = await srvcMessagingPolicyUpdateMany({ where: {communicationPolicyId: req.communicationPolicy, ...req.body.where}, data: req.body.data });
@@ -587,7 +584,12 @@ router.delete(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicies = await srvcMessagingPolicyDeleteMany({
-				where: { communicationPolicyId: req.communicationPolicy, ...req.body.where },
+				where: {
+					communicationPolicyId: req.communicationPolicy!.id,
+					id: {
+						in: [...req.body.data.ids],
+					},
+				},
 			});
 			res.status(200).json({ data: messagingPolicies, message: "MessagingPolicies Deleted Successfully" });
 		} catch (err) {

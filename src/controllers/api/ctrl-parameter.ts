@@ -20,12 +20,20 @@ type handleParameterData = {
  * @name handleParameterCreate
  * @param {handleParameterData} data - Data containing information for parameter creation.
  * @returns {Promise<Object>} - A promise that resolves to an object containing the created parameter and its associated vendor.
- * 
+ *
  * @throws {Error} If an error occurs during the parameter creation process.
  *
  */
 export async function handleParameterCreate(data: handleParameterData) {
 	try {
+		data = {
+			name: data.name,
+			type: data.type,
+			vendorId: data.vendorId,
+			value: data.value,
+			pinCount: data.pinCount,
+			pinType: data.pinType,
+		}
 		const vendor = await srvcVendorReadById(data.vendorId);
 		if (!vendor) throw new Error("Invalid VendorId, review if Vendor Exists");
 		const parameter = await mongo.$transaction(async (transaction) => {
@@ -41,7 +49,6 @@ export async function handleParameterCreate(data: handleParameterData) {
 	}
 }
 
-
 /**
  * Function to handle the update of a parameter based on the provided data.
  *
@@ -51,14 +58,21 @@ export async function handleParameterCreate(data: handleParameterData) {
  * @param {Parameter} parameter - The parameter to be updated.
  * @param {handleParameterData} data - Data containing information for parameter update.
  * @returns {Promise<Parameter>} - A promise that resolves to the updated parameter.
- * 
+ *
  * @throws {Error} If an error occurs during the parameter update process.
  *
  */
-export async function handleParameterUpdate(params: {
-	parameter: Parameter; data: handleParameterData
-}) {
+export async function handleParameterUpdate(params: { parameter: Parameter; data: handleParameterData }) {
 	try {
+		params.data = {
+			name: params.data.name,
+			type: params.data.type,
+			vendorId: params.data.vendorId,
+			value: params.data.value,
+			pinCount: params.data.pinCount,
+			pinType: params.data.pinType,
+		};
+
 		if (params.data.vendorId) {
 			throw new Error("VendorId Cannot be changed once Parameter is created, delete the Parameter if required.");
 		}
@@ -93,13 +107,21 @@ export async function handleParameterUpdate(params: {
  * @name validateParameterTypes
  * @param {handleParameterData} data - The data to be validated and modified.
  * @returns {Record<string, any>} - The modified data with validated parameter types.
- * 
+ *
  * @throws {Error} If an error occurs during the validation process.
  *
  */
 
 export function validateParameterTypes(data: handleParameterData) {
 	try {
+		data = {
+			name: data.name,
+			type: data.type,
+			vendorId: data.vendorId,
+			value: data.value,
+			pinCount: data.pinCount,
+			pinType: data.pinType,
+		}
 		let modData = data;
 		let modValue: Record<string, any> = {};
 		if (!data.value && data.type !== "INTEGER_RANGE" && data.type !== "FLOAT_RANGE" && data.type !== "ENUM") {

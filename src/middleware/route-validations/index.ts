@@ -17,6 +17,17 @@ export const isPostgresId = (value: string) => {
 	return value.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/g);
 };
 
+export const isValidPayload = (string: string) => {
+	try {
+		string = string.replace(/\$\{([^}]+)\}/g, (match: string) => `"${match}"`);
+		string = string.replace(/\@\{([^}]+)\}/g, (match: string) => `"${match}"`);
+		JSON.parse(string);
+		return true;
+	} catch (err) {
+		return false;
+	}
+};
+
 export const sanitizeAndValidate = (validations: ValidationChain[]) => {
 	return async (req: Request, res: Response, next: NextFunction) => {
 		for (let validation of validations) {

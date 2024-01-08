@@ -53,13 +53,7 @@ const router = express.Router();
 
 router.post("/create", [sanitizeAndValidate(validateItemTypeCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let { itemType, thingType } = await handleItemTypeCreate({
-			name: req.body.name,
-			organizationId: req.body.organizationId,
-			vendorId: req.body.vendorId,
-			description: req.body.description,
-			parameterIds: req.body.parameterIds,
-		});
+		let { itemType, thingType } = await handleItemTypeCreate(req.body);
 		res.status(200).json({ data: { itemType, thingType }, message: "Item Type Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -108,13 +102,7 @@ router.patch("/update/:itemTypeId", [sanitizeAndValidate(validateItemTypeUpdate(
 	try {
 		let itemType = await handleItemTypeUpdate({
 			itemType: req.itemType!,
-			data: {
-				name: req.body.name,
-				organizationId: req.body.organizationId,
-				vendorId: req.body.vendorId,
-				description: req.body.description,
-				parameterIds: req.body.parameterIds,
-			},
+			data: req.body,
 		});
 		res.status(200).json({ data: itemType, message: "Item Type Updated Successfully" });
 	} catch (err) {
@@ -180,13 +168,7 @@ router.post("/createMany", [sanitizeAndValidate(validateItemTypesCreateMany())],
 		let itemTypes = await mongo.$transaction(async transaction => {
 			let resp = await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
-					return await handleItemTypeCreateMany({
-						name: e.name,
-						organizationId: e.organizationId,
-						vendorId: e.vendorId,
-						description: e.description,
-						parameterIds: e.parameterIds,
-					}, transaction);
+					return await handleItemTypeCreateMany(e, transaction);
 				})
 			)
 			return resp.map((itemType) => {
@@ -264,13 +246,7 @@ router.patch("/updateMany", [sanitizeAndValidate(validateItemTypesUpdateMany())]
 					if (!itemType) throw new Error("Could not find the specified ItemType. Check your url parameters.");
 					return await handleItemTypeUpdate({
 						itemType: itemType,
-						data: {
-							name: e.name,
-							organizationId: e.organizationId,
-							vendorId: e.vendorId,
-							description: e.description,
-							parameterIds: e.parameterIds,
-						},
+						data: e,
 					});
 				})
 			)

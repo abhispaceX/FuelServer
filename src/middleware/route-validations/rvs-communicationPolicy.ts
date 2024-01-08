@@ -1,14 +1,14 @@
 import { body, param } from "express-validator";
+import { isValidPayload, objectFieldCheck } from ".";
 
 import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { mongo } from "../../data/prisma";
-import { objectFieldCheck } from ".";
 
 export const validateCommunicationPolicyCreate = () => {
 	return [
-		body("name").isString().notEmpty().withMessage("CommunicationPolicy array must not be empty").trim(),
-		body("protocol").isString().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
-		body("itemTypeId").isString().notEmpty().withMessage("Invalid ItemType Id").trim(),
+		body("name").isString().trim().notEmpty().withMessage("CommunicationPolicy array must not be empty"),
+		body("protocol").isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
+		body("itemTypeId").isString().trim().notEmpty().isMongoId().withMessage("Invalid ItemType Id"),
 		body("isFirmwareControlled").optional().isBoolean().withMessage("Invalid isFirmwareControl Value"),
 	];
 };
@@ -16,9 +16,9 @@ export const validateCommunicationPolicyCreate = () => {
 export const validateCommunicationPoliciesCreateMany = () => {
 	return [
 		body("data").isArray().notEmpty().withMessage("CommunicationPolicies Array must not be Empty"),
-		body("data.*.name").isString().notEmpty().withMessage("CommunicationPolicy Name must not be Empty").trim(),
-		body("data.*.protocol").isString().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
-		body("data.*.itemTypeId").isString().notEmpty().withMessage("Invalid ItemType Id").trim(),
+		body("data.*.name").isString().trim().notEmpty().withMessage("CommunicationPolicy Name must not be Empty"),
+		body("data.*.protocol").isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
+		body("data.*.itemTypeId").isString().trim().notEmpty().isMongoId().withMessage("Invalid ItemType Id"),
 		body("data.*.isFirmwareControlled").optional().isBoolean().withMessage("Invalid isFirmwareControl Value"),
 	];
 };
@@ -27,10 +27,11 @@ export const validateCommunicationPolicyRead = () => {
 	return [
 		param("communicationPolicyId")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("CommunicationPolicy Id needs to be a Database ID Key").trim(),
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key"),
 	];
 };
 
@@ -81,18 +82,14 @@ export const validateCommunicationPolicyUpdate = () => {
 	return [
 		param("communicationPolicyId")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("CommunicationPolicy Id needs to be a Database ID Key").trim(),
-		body("name").optional().isString().notEmpty().withMessage("Name needs to be a string and not empty.").trim(),
-		body("protocol")
-			.optional()
-			.isString()
-			.notEmpty()
-			.isIn(Object.keys($Enums.ProtocolType))
-			.withMessage("Name needs to be a string and not empty."),
-		body("itemTypeId").optional().isString().notEmpty().withMessage("Invalid ItemType Id").trim(),
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key"),
+		body("name").optional().isString().trim().notEmpty().withMessage("Name needs to be a string and not empty."),
+		body("protocol").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol sent!"),
+		body("itemTypeId").optional().isString().trim().notEmpty().isMongoId().withMessage("Invalid ItemType Id is Sent!"),
 		body("version").optional().isFloat().notEmpty().withMessage("Version needs to be a Float Variable and cannot be Empty."),
 	];
 };
@@ -104,20 +101,21 @@ export const validateCommunicationPoliciesUpdateMany = () => {
 		body("data").isArray().notEmpty().withMessage("CommunicationPolicies Array must not be Empty"),
 		body("data.*.id")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("CommunicationPolicy Id needs to be a Database ID Key").trim(),
-		body("data.*.name").optional().isString().notEmpty().withMessage("Name needs to be a string and not empty.").trim(),
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key"),
+		body("data.*.name").optional().isString().trim().notEmpty().withMessage("Name needs to be a string and not empty."),
 		body("data.*.protocol")
 			.optional()
 			.isString()
+			.trim()
 			.notEmpty()
 			.isIn(Object.keys($Enums.ProtocolType))
 			.withMessage("Name needs to be a string and not empty."),
-		body("data.*.itemTypeId").optional().isString().notEmpty().withMessage("Invalid ItemType Id").trim(),
+		body("data.*.itemTypeId").optional().isString().trim().notEmpty().isMongoId().withMessage("Invalid ItemType Id"),
 		body("data.*.version").optional().isFloat().notEmpty().withMessage("Version needs to be a Float Variable and cannot be Empty."),
-
 	];
 };
 
@@ -127,6 +125,7 @@ export const validateCommunicationPolicyDelete = () => {
 	return [
 		param("communicationPolicyId")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
@@ -138,7 +137,8 @@ export const validateCommunicationPoliciesDeleteMany = () => {
 	let communicationPolicyFields = mongo.communicationPolicy.fields;
 	let validFields = Object.keys(communicationPolicyFields);
 	return [
-		body("ids").isArray().withMessage("Ids Array must not be Empty"),
+		body("data.ids").isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
+		body("data.ids.*").isString().trim().notEmpty().isMongoId().withMessage("Invalid Item Id in Ids Array"),
 	];
 };
 
@@ -146,18 +146,37 @@ export const validateMessagingPolicyCreate = () => {
 	return [
 		param("communicationPolicyId")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("CommunicationPolicy Id needs to be a Database ID Key").trim(),
-		body("topic").isString().notEmpty().withMessage("Topic Name is required").trim(),
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key"),
+		body("topic").isString().trim().notEmpty().withMessage("Topic Name is required"),
 		body("QOS").isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
-		body("messageType").isString().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
-		body("policyType").isString().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
-		body("parameterIds").isArray(),
-		body("payloadFormat").isString().trim(),
-		body("confPayloadFormat").isString().trim(),
-		body("commandType").optional().isString().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
+		body("messageType").isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
+		body("policyType").isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
+		body("parameterIds").isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
+		body("parameterIds.*")
+			.isString()
+			.trim()
+			.notEmpty()
+			.isMongoId()
+			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id"),
+		body("payloadFormat")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Payload format is sent Empty!")
+			.custom(isValidPayload)
+			.withMessage("Payload format is Invalid!"),
+		body("confPayloadFormat")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Payload format is sent Empty!")
+			.custom(isValidPayload)
+			.withMessage("Payload format is Invalid!"),
+		body("commandType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("retain").optional().isBoolean(),
 		body("messageExpiry").optional().isInt(),
 		body("correlationData").optional().isString().trim(),
@@ -170,19 +189,38 @@ export const validateMessagingPolicyCreateMany = () => {
 	return [
 		param("communicationPolicyId")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("CommunicationPolicy Id needs to be a Database ID Key").trim(),
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key"),
 		body("data").isArray().notEmpty().withMessage("CommunicationPolicies Array must not be Empty"),
-		body("data.*.topic").isString().notEmpty().withMessage("Topic Name is required").trim(),
+		body("data.*.topic").isString().trim().notEmpty().withMessage("Topic Name is required"),
 		body("data.*.QOS").isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
-		body("data.*.messageType").isString().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
-		body("data.*.policyType").isString().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
-		body("data.*.parameterIds").isArray(),
-		body("data.*.payloadFormat").isString().trim(),
-		body("data.*.confPayloadFormat").isString().trim(),
-		body("data.*.commandType").optional().isString().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
+		body("data.*.messageType").isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
+		body("data.*.policyType").isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
+		body("data.*.parameterIds").isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
+		body("data.*.parameterIds.*")
+			.isString()
+			.trim()
+			.notEmpty()
+			.isMongoId()
+			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id"),
+		body("data.*.payloadFormat")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Payload format is sent Empty!")
+			.custom(isValidPayload)
+			.withMessage("Payload format is Invalid!"),
+		body("data.*.confPayloadFormat")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Payload format is sent Empty!")
+			.custom(isValidPayload)
+			.withMessage("Payload format is Invalid!"),
+		body("data.*.commandType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("data.*.retain").optional().isBoolean(),
 		body("data.*.messageExpiry").optional().isInt(),
 		body("data.*.correlationData").optional().isString().trim(),
@@ -191,21 +229,22 @@ export const validateMessagingPolicyCreateMany = () => {
 	];
 };
 
-
 export const validateMessagingPolicyRead = () => {
 	return [
 		param("communicationPolicyId")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("CommunicationPolicy Id needs to be a Database ID Key").trim(),
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key"),
 		param("messagingPolicyId")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("MessagingPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("MessagingPolicy Id needs to be a Database ID Key").trim(),
+			.withMessage("MessagingPolicy Id needs to be a Database ID Key"),
 	];
 };
 
@@ -213,24 +252,46 @@ export const validateMessagingPolicyUpdate = () => {
 	return [
 		param("communicationPolicyId")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("CommunicationPolicy Id needs to be a Database ID Key").trim(),
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key"),
 		param("messagingPolicyId")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("MessagingPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("MessagingPolicy Id needs to be a Database ID Key").trim(),
-		body("topic").optional().isString().notEmpty().withMessage("Topic Name is required").trim(),
+			.withMessage("MessagingPolicy Id needs to be a Database ID Key"),
+		body("topic").optional().isString().trim().notEmpty().withMessage("Topic Name is required"),
 		body("QOS").optional().isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
-		body("messageType").optional().isString().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
-		body("policyType").optional().isString().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
-		body("parameterIds").optional().isArray().not().isEmpty(),
-		body("payloadFormat").optional().isString().trim(),
-		body("confPayloadFormat").optional().isString().trim(),
-		body("commandType").optional().isString().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
+		body("messageType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
+		body("policyType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
+		body("parameterIds").optional().isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
+		body("parameterIds.*")
+			.isString()
+			.trim()
+			.notEmpty()
+			.isMongoId()
+			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id"),
+		body("payloadFormat")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Payload format is sent Empty!")
+			.custom(isValidPayload)
+			.withMessage("Payload format is Invalid!"),
+		body("confPayloadFormat")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Payload format is sent Empty!")
+			.custom(isValidPayload)
+			.withMessage("Payload format is Invalid!"),
+		body("commandType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("retain").optional().isBoolean(),
 		body("messageExpiry").optional().isInt(),
 		body("correlationData").optional().isString().trim(),
@@ -245,10 +306,11 @@ export const validateMessagingPolicyDelete = () => {
 	return [
 		param("messagingPolicyId")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("Messaging Policy Id cannot be empty")
 			.isMongoId()
-			.withMessage("Messaging Policy Id needs to be a Database ID Key").trim(),
+			.withMessage("Messaging Policy Id needs to be a Database ID Key"),
 	];
 };
 
@@ -256,25 +318,47 @@ export const validateMessagingPoliciesUpdateMany = () => {
 	return [
 		param("communicationPolicyId")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("CommunicationPolicy Id needs to be a Database ID Key").trim(),
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key"),
 		body("data").isArray().notEmpty().withMessage("CommunicationPolicies Array must not be Empty"),
 		body("data.*.id")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("MessagingPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("MessagingPolicy Id needs to be a Database ID Key").trim(),
-		body("data.*.topic").optional().isString().notEmpty().withMessage("Topic Name is required").trim(),
+			.withMessage("MessagingPolicy Id needs to be a Database ID Key"),
+		body("data.*.topic").optional().isString().trim().notEmpty().withMessage("Topic Name is required"),
 		body("data.*.QOS").optional().isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
-		body("data.*.messageType").optional().isString().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
-		body("data.*.policyType").optional().isString().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
-		body("data.*.parameterIds").optional().isArray().not().isEmpty(),
-		body("data.*.payloadFormat").optional().isString().trim(),
-		body("data.*.confPayloadFormat").optional().isString().trim(),
-		body("data.*.commandType").optional().isString().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
+		body("data.*.messageType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
+		body("data.*.policyType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
+		body("data.*.parameterIds").optional().isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
+		body("data.*.parameterIds.*")
+			.isString()
+			.trim()
+			.notEmpty()
+			.isMongoId()
+			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id"),
+		body("data.*.payloadFormat")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Payload format is sent Empty!")
+			.custom(isValidPayload)
+			.withMessage("Payload format is Invalid!"),
+		body("data.*.confPayloadFormat")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Payload format is sent Empty!")
+			.custom(isValidPayload)
+			.withMessage("Payload format is Invalid!"),
+		body("data.*.commandType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("data.*.retain").optional().isBoolean(),
 		body("data.*.messageExpiry").optional().isInt(),
 		body("data.*.correlationData").optional().isString().trim(),
@@ -289,19 +373,12 @@ export const validateMessagingPoliciesDeleteMany = () => {
 	return [
 		param("communicationPolicyId")
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key"),
-		body("where")
-			.isObject()
-			.withMessage("Where needs to be an object and cannot be empty")
-			.custom((object) => {
-				if (Object.keys(object).length === 0) {
-					return false;
-				}
-				return objectFieldCheck(object, validFields);
-			})
-			.withMessage("Invalid Fields in Where clause, please review schema."),
+		body("data.ids").isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
+		body("data.ids.*").isString().isMongoId().notEmpty().isMongoId().withMessage("Invalid Item Id in Ids Array"),
 	];
 };

@@ -39,37 +39,43 @@ type handleItemTypeData = {
 
 export async function handleItemTypeCreate(data: handleItemTypeData) {
 	try {
-		const { vendor, organization, itemType } = await mongo.$transaction(
-			async (transaction) => {
-				const vendor = await srvcVendorReadById(data.vendorId);
-				const organization = await srvcOrganizationReadById(data.organizationId);
-				if (!vendor || !organization) throw new Error("Invalid VendorId or OrganizationId, review Ids");
-				if (data.parameterIds && data.parameterIds.length > 0) {
-					const parameters = await srvcParameterReadManyById(data.parameterIds);
-					if (parameters.includes(null)) throw new Error("One or More of the Parameters does not exist.");
-					const isCorrectVendor = parameters.every((val: any) => val.vendorId === data.vendorId || val.vendorId === "WAVEFUEL");
-					if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
-				}
-				const modParameterIds: string[] = await addBaseParameters({ parameterIds: data.parameterIds, transaction: transaction });
-				let modParameterObject: any = { connect: [] };
-				modParameterIds.forEach((e: string) => {
-					modParameterObject.connect.push({ id: e });
-				});
-				const itemType = await srvcItemTypeCreate(
-					{
-						data: {
-							name: data.name,
-							organizationId: data.organizationId,
-							vendorId: data.vendorId,
-							description: data.description ? data.description : "",
-							Parameters: modParameterObject,
-						},
-					},
-					transaction
-				);
-				return { vendor, organization, itemType };
+		data = {
+			name: data.name,
+			organizationId: data.organizationId,
+			vendorId: data.vendorId,
+			description: data.description,
+			parameterIds: data.parameterIds,
+		};
+
+		const { vendor, organization, itemType } = await mongo.$transaction(async (transaction) => {
+			const vendor = await srvcVendorReadById(data.vendorId);
+			const organization = await srvcOrganizationReadById(data.organizationId);
+			if (!vendor || !organization) throw new Error("Invalid VendorId or OrganizationId, review Ids");
+			if (data.parameterIds && data.parameterIds.length > 0) {
+				const parameters = await srvcParameterReadManyById(data.parameterIds);
+				if (parameters.includes(null)) throw new Error("One or More of the Parameters does not exist.");
+				const isCorrectVendor = parameters.every((val: any) => val.vendorId === data.vendorId || val.vendorId === "WAVEFUEL");
+				if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
 			}
-		);
+			const modParameterIds: string[] = await addBaseParameters({ parameterIds: data.parameterIds, transaction: transaction });
+			let modParameterObject: any = { connect: [] };
+			modParameterIds.forEach((e: string) => {
+				modParameterObject.connect.push({ id: e });
+			});
+			const itemType = await srvcItemTypeCreate(
+				{
+					data: {
+						name: data.name,
+						organizationId: data.organizationId,
+						vendorId: data.vendorId,
+						description: data.description ? data.description : "",
+						Parameters: modParameterObject,
+					},
+				},
+				transaction
+			);
+			return { vendor, organization, itemType };
+		});
 		const thingType = await createThingType({
 			thingTypeName: itemType.id,
 			description: itemType.description || "",
@@ -83,6 +89,14 @@ export async function handleItemTypeCreate(data: handleItemTypeData) {
 
 export async function handleItemTypeCreateMany(data: handleItemTypeData, transaction: any) {
 	try {
+		data = {
+			name: data.name,
+			organizationId: data.organizationId,
+			vendorId: data.vendorId,
+			description: data.description,
+			parameterIds: data.parameterIds,
+		};
+
 		const vendor = await srvcVendorReadById(data.vendorId);
 		const organization = await srvcOrganizationReadById(data.organizationId);
 		if (!vendor || !organization) throw new Error("Invalid VendorId or OrganizationId, review Ids");
@@ -138,6 +152,13 @@ export async function handleItemTypeUpdate(params: {
 	itemType: ItemType & { CommunicationPolicies?: CommunicationPolicy[] };
 	data: handleItemTypeData & { Parameters?: { connect: { id: string }[]; disconnect: { id: string }[] } };
 }) {
+	params.data = {
+		name: params.data.name,
+		organizationId: params.data.organizationId,
+		vendorId: params.data.vendorId,
+		description: params.data.description,
+		parameterIds: params.data.parameterIds,
+	};
 	if (params.data.organizationId) throw new Error("Cannot change the Organization Id once created.");
 	if (params.data.vendorId) throw new Error("Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.");
 	if (params.data.parameterIds && params.data.parameterIds.length > 0) {

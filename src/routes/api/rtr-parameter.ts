@@ -49,14 +49,7 @@ const router = express.Router();
 
 router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let parameter = await handleParameterCreate({
-			name: req.body.name,
-			type: req.body.type,
-			vendorId: req.body.vendorId,
-			value: req.body.value,
-			pinCount: req.body.pinCount,
-			pinType: req.body.pinType,
-		});
+		let parameter = await handleParameterCreate(req.body);
 		res.status(200).json({ data: parameter, message: "Parameter Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -109,14 +102,7 @@ router.patch("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdat
 	try {
 		let parameter = await handleParameterUpdate({
 			parameter: req.parameter!,
-			data: {
-				name: req.body.name,
-				type: req.body.type,
-				vendorId: req.body.vendorId,
-				value: req.body.value,
-				pinCount: req.body.pinCount,
-				pinType: req.body.pinType,
-			},
+			data: req.body,
 		});
 		res.status(200).json({ data: parameter, message: "Parameter Updated Successfully" });
 	} catch (err) {
@@ -181,14 +167,7 @@ router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())]
 		let parameters = (
 			await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
-					return await handleParameterCreate({
-						name: e.name,
-						type: e.type,
-						vendorId: e.vendorId,
-						value: e.value,
-						pinCount: e.pinCount,
-						pinType: e.pinType,
-					});
+					return await handleParameterCreate(e);
 				})
 			)
 		).map((parameter) => {
@@ -269,14 +248,7 @@ router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())
 				req.body.data.map(async (e: any) => {
 					let parameter = await srvcParameterReadById(e.id);
 					e.id = undefined;
-					if (parameter) return await handleParameterUpdate({ parameter: parameter, data: {
-						name: e.name,
-						type: e.type,
-						vendorId: e.vendorId,
-						value: e.value,
-						pinCount: e.pinCount,
-						pinType: e.pinType,
-					} });
+					if (parameter) return await handleParameterUpdate({ parameter: parameter, data: e });
 				})
 			)
 		).map((parameter) => {

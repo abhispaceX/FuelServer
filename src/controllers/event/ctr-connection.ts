@@ -6,8 +6,10 @@ import { Application } from "express";
 import { Server } from "http";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { spawnOcppClient } from "../ocpp";
 import { srvcDeviceUpdate } from "../../data/services";
+
+// import { spawnOcppClient } from "../ocpp";
+
 
 /**
  * It initiates websocket server based on the port specified in the environment variable OCPPPORT. Else, it is defaulted to port 3080.
@@ -76,13 +78,13 @@ export async function generateDeviceSyncLink(device: Device & { ConnectionPolicy
 	if (device.ConnectionPolicy?.connectionString) {
 		let name: string = device.ConnectionPolicy?.connectionString;
 		if (device.ConnectionPolicy.communicationType === "OCPP" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-			let wss: WsServer = spawnOcppClient(
-				device.ConnectionPolicy?.connectionString,
-				device as Device & { ConnectionPolicy: ConnectionPolicy },
-				pushWebsocketClient,
-				popWebsocketClient
-			);
-			global.wssDict[name] = wss;
+			// let wss: WsServer = spawnOcppClient(
+			// 	device.ConnectionPolicy?.connectionString,
+			// 	device as Device & { ConnectionPolicy: ConnectionPolicy },
+			// 	pushWebsocketClient,
+			// 	popWebsocketClient
+			// );
+			// global.wssDict[name] = wss;
 		} else if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
 			let wss: WsServer = spawnWebsocketClient(
 				device.ConnectionPolicy?.connectionString,

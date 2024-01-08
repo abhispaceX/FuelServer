@@ -488,7 +488,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 				srvcMessagingPolicyCreate(
 					{
 						data: {
-							topic: `${protocol}/device/@{deviceId}/publish/${communicationPolicy.protocol !== "OCPP" ? "boot" : "BootNotification"}`,
+							topic: `${protocol}/device/@{deviceId}/publish/boot`,
 							policyType: "BOOT",
 							commandType: "PUBLISH",
 							messageType: "CONNECTION",

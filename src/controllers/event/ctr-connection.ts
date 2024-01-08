@@ -77,15 +77,7 @@ export function initiateWebsocketServer(server: Application) {
 export async function generateDeviceSyncLink(device: Device & { ConnectionPolicy: ConnectionPolicy }) {
 	if (device.ConnectionPolicy?.connectionString) {
 		let name: string = device.ConnectionPolicy?.connectionString;
-		if (device.ConnectionPolicy.communicationType === "OCPP" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-			// let wss: WsServer = spawnOcppClient(
-			// 	device.ConnectionPolicy?.connectionString,
-			// 	device as Device & { ConnectionPolicy: ConnectionPolicy },
-			// 	pushWebsocketClient,
-			// 	popWebsocketClient
-			// );
-			// global.wssDict[name] = wss;
-		} else if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
+		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
 			let wss: WsServer = spawnWebsocketClient(
 				device.ConnectionPolicy?.connectionString,
 				device as Device & { ConnectionPolicy: ConnectionPolicy },

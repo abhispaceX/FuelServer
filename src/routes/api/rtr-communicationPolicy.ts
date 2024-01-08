@@ -262,7 +262,7 @@ router.get(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			res.status(200).json({
-				data: { communicationPolicy: req.communicationPolicy, messagingPolicy: req.messagingPolicy },
+				data: { messagingPolicy: req.messagingPolicy },
 				message: "MessagingPolicy Retrieved Successfully",
 				cache: true,
 			});

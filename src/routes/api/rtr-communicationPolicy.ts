@@ -299,9 +299,9 @@ router.delete(
 	[sanitizeAndValidate(validateMessagingPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (req.messagingPolicy?.ActionTemplates) {
+			if ((req?.messagingPolicy!.ActionTemplates.length || 0) > 0) {
 				throw new Error(
-					`MessagingPolicy: ${req.messagingPolicy.topic} has Dependencies that need to be removed before it can be deleted. Delete or update the Items or Communication Policies associated with this ItemType.`
+					`MessagingPolicy: ${req.messagingPolicy!.topic} has Dependencies that need to be removed before it can be deleted. Delete or update the Items or Communication Policies associated with this ItemType.`
 				);
 			}
 			let communicationPolicy = await srvcMessagingPolicyDelete({ where: { id: req.messagingPolicy?.id } });
@@ -594,7 +594,7 @@ router.delete(
 			});
 			if (messagingPolicies && messagingPolicies.length > 0) {
 				messagingPolicies.map((e) => {
-					if (e.ActionTemplates) {
+					if ((e.ActionTemplates.length || 0) > 0) {
 						throw new Error(
 							`MessagingPolicy: ${e.topic} has Dependencies that need to be removed before it can be deleted. Delete or update the Items or Communication Policies associated with this ItemType.`
 						);

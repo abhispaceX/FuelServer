@@ -12,33 +12,21 @@ import {
 	MessagingPolicy,
 	Parameter,
 	Prisma,
-	Transaction,
 } from "../../data/prisma/generated/mongoClient";
-import { NextFunction, Request, Response, response } from "express";
-import { findWebsocketClient, getWebsocketClients, sendWEBSOCKETMessage } from "../websockets";
-import { listThingGroups, listThingsInThingGroup } from "../mqtt/ctr-iot-thing";
+import { findWebsocketClient, sendWEBSOCKETMessage } from "../websockets";
 import {
 	srvcActionCreate,
-	srvcActionReadFirstorThrow,
 	srvcActionUpdate,
 	srvcCommunicationPolicyReadById,
-	srvcDeviceReadByIdType,
-	srvcDeviceReadMany,
 	srvcDeviceReadManyById,
 	srvcDeviceReadManyByIdType,
-	srvcDeviceReadManyType,
-	srvcDeviceReadType,
 	srvcDeviceUpdate,
 	srvcMessagingPolicyReadFirst,
 	srvcTransactionCreate,
 } from "../../data/services";
 
-import { Account } from "../../data/prisma/generated/postgresClient";
-import { SERVER_INIT_ACTIONS } from "../../controllers/ocpp/ocpp";
 import axios from "axios";
-import { error } from "console";
-import { handleCacheData } from "../../middleware/caching/mw-cache";
-import { mongo } from "../../data/prisma";
+import { listThingsInThingGroup } from "../mqtt/ctr-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type CreateActionRequest = {
@@ -173,6 +161,58 @@ export async function isValidMessage(
 		throw err;
 	}
 }
+
+/**
+ * Asynchronously checks if a given value adheres to the rules specified by a database parameter.
+ *
+ * @async
+ * @function
+ * @name isParamValid
+ *
+ * @param {Object} parameter - The database Parameter object with the following properties:
+ * @param {string} parameter.id - Unique identifier for the parameter.
+ * @param {string} parameter.name - Name of the parameter.
+ * @param {string | number | boolean | JsonObject | JsonArray | null} parameter.value - Value to be validated.
+ * @param {'STRING' | 'INTEGER' | 'FLOAT' | 'BOOLEAN' | 'ARRAY' | 'INTEGER_RANGE' | 'FLOAT_RANGE' | 'ENUM' | 'JSON'} parameter.type - Type of the parameter.
+ * @param {number | null} parameter.pinCount - Count of pins associated with the parameter (null if not applicable).
+ * @param {"DIGITAL" | "ANALOG" | null} parameter.pinType - Type of pins associated with the parameter (null if not applicable).
+ * @param {string} parameter.vendorId - Unique identifier for the vendor of the parameter.
+ * @param {string[]} parameter.itemTypeIds - Array of unique identifiers for item types associated with the parameter.
+ * @param {string[]} parameter.messagingPolicyIds - Array of unique identifiers for messaging policies associated with the parameter.
+ * @param {Date} parameter.createdAt - Date when the parameter was created.
+ * @param {Date} parameter.updatedAt - Date when the parameter was last updated.
+ *
+ * @param {any} value - The value to be validated against the specified parameter.
+ *
+ * @returns {boolean} - Returns true if the value adheres to the specified parameter; otherwise, it returns false.
+ *
+ * @throws {Error} If there is an error during body generation, data validation, etc.
+ */
+
+const isValidParam = (parameter: Parameter, value: any) => {
+	if (
+		(parameter.type === "STRING" && typeof value === "string") ||
+		(parameter.type === "BOOLEAN" && typeof value === "boolean") ||
+		(parameter.type === "FLOAT" && typeof value === "number") ||
+		(parameter.type === "INTEGER" && typeof value === "number" && value % 1 === 0) ||
+		(parameter.type === "JSON" && typeof value === "object") ||
+		(parameter.type === "ENUM" && (parameter.value as Record<string, any[]>)[parameter.type]?.includes(value)) ||
+		(parameter.type === "FLOAT_RANGE" &&
+			typeof value === "number" &&
+			(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= value &&
+			(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= value) ||
+		(parameter.type === "INTEGER_RANGE" &&
+			typeof value === "number" &&
+			value % 1 === 0 &&
+			(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= value &&
+			(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= value) ||
+		(parameter.type === "ARRAY" && Array.isArray(value))
+	) {
+		return true;
+	} else {
+		return false;
+	}
+};
 
 /**
  * Retrieves context data for performing an action based on the provided request.
@@ -321,31 +361,32 @@ export async function handleActionRouting(data: CreateActionRequest) {
 						},
 					},
 				});
-				const publishedMessages = devices.map(async (device) => {
+				const publishResponses = devices.map(async (device) => {
 					const CommunicationPolicy = await srvcCommunicationPolicyReadById(device!.ConnectionPolicy?.communicationPolicyId || "");
 					const communicationType = device?.ConnectionPolicy?.communicationType;
 					const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device!.id));
 					if (actionSpecs.length > 0) {
 						const protocolHandler = actionSpecs.map(async (e, i) => {
-							let publishedMessage;
+							let publishResponse;
 							if (communicationType === "MQTT" && e) {
-								publishedMessage = await handleMQTTAction(device!, e, action);
+								publishResponse = await handleMQTTAction(device!, e, action);
 							}
 							if (communicationType === "OCPP" && e) {
-								// publishedMessage = await handleOCPPAction(device, e, action);
+								// publishResponse = await handleOCPPAction(device, e, action);
 							}
 							if (communicationType === "WEBSOCKET" && e) {
-								publishedMessage = await handleWEBSOCKETAction(device!, e, action);
+								publishResponse = await handleWEBSOCKETAction(device!, e, action);
 							}
 							if (communicationType === "HTTP" && e) {
-								publishedMessage = await handleHTTPAction(device!, e, action);
+								publishResponse = await handleHTTPAction(device!, e, action);
 							}
-							return publishedMessage;
+							const updatedAction = await srvcActionUpdate({where: {id: action.id}, data: {isValid: true}});
+							return publishResponse;
 						});
 						return await Promise.allSettled(protocolHandler);
 					}
 				});
-				return await Promise.allSettled(publishedMessages);
+				return await Promise.allSettled(publishResponses);
 			}
 		}
 	} catch (err) {
@@ -398,8 +439,8 @@ const handleMQTTAction = async (
 			}
 			desiredPayload["state"]["desired"]["shadowMismatchCount"] = 0;
 			await shadowController.updateThingShadow(device.id, desiredPayload);
-			const publishedMessage = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
-			const transactions = await createMQTTTransaction(
+			const publishResponse = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
+			const {transactions} = await createMQTTTransaction(
 				action.id,
 				actionSpec.topic,
 				modPayload,
@@ -407,9 +448,10 @@ const handleMQTTAction = async (
 				componentList,
 				actionSpec.options?.qos || 1
 			);
-			return { transactions, publishedMessage, actionSpec };
+			return { transactions, publishResponse: {status: true, payload: actionSpec.payload, ...publishResponse}, actionSpec };
 		} else {
-			serverLogger.error("Invalid Payload, check the request body.");
+			serverLogger.error(`Invalid Payload ${{topicId: actionSpec.topicId, payload: actionSpec.payload}}, Review the Request Body.`);
+			throw new Error(`Invalid Payload ${{topicId: actionSpec.topicId, payload: actionSpec.payload}}, Review the Request Body.`)
 		}
 	} catch (err) {
 		throw err;
@@ -425,7 +467,7 @@ const handleMQTTAction = async (
  * @param {string} actionId - The ID of the action for which transactions are created. (required)
  * @param {string} topic - The MQTT topic for the transactions. (required)
  * @param {Object} payload - The payload for the transactions, including componentId (optional) and execution data. (required)
- * @param {Record<string, any>} payload.execution - The execution data for the transaction. (required)
+ * @param {Record<string, any>} payload - The execution data for the transaction. (required)
  * @param {string} messagingPolicyId - The ID of the messaging policy associated with the transactions. (required)
  * @param {Component[]} componentIds - An array of components for which transactions are created. (required)
  * @param {number} [qos] - The Quality of Service (QoS) level for the transactions. (optional)
@@ -442,48 +484,7 @@ const createMQTTTransaction = async (
 	qos?: number | undefined
 ): Promise<any> => {
 	try {
-		const transactions: string[] = await Promise.all(
-			componentIds.map(async (e) => {
-				const transaction = await srvcTransactionCreate({
-					data: {
-						topic: topic,
-						payload: payload.execution,
-						QOS: qos,
-						messagingPolicyId: messagingPolicyId,
-						actionId: actionId,
-						componentId: e,
-					},
-				});
-				return transaction.id;
-			})
-		);
-		const action = await srvcActionUpdate({
-			where: {
-				id: actionId,
-			},
-			data: {
-				transactionIds: {
-					push: transactions,
-				},
-				isValid: true,
-			},
-		});
-		return { transactions, action };
-	} catch (err) {
-		throw err;
-	}
-};
-
-const createWEBSOCKETTransaction = async (
-	actionId: string,
-	topic: string,
-	payload: Record<string, any>,
-	messagingPolicyId: string,
-	componentIds: string[],
-	qos?: number | undefined
-): Promise<any> => {
-	try {
-		const transactions: string[] = await Promise.all(
+		const transactions = await Promise.all(
 			componentIds.map(async (e) => {
 				const transaction = await srvcTransactionCreate({
 					data: {
@@ -495,21 +496,10 @@ const createWEBSOCKETTransaction = async (
 						componentId: e,
 					},
 				});
-				return transaction.id;
+				return transaction;
 			})
 		);
-		const action = await srvcActionUpdate({
-			where: {
-				id: actionId,
-			},
-			data: {
-				transactionIds: {
-					push: transactions,
-				},
-				isValid: true,
-			},
-		});
-		return { transactions, action };
+		return { transactions };
 	} catch (err) {
 		throw err;
 	}
@@ -543,13 +533,13 @@ const createWEBSOCKETTransaction = async (
 // 			}
 // 			const message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, actionSpec.payload];
 // 			const ocppClients = getWebsocketClients();
-// 			const publishedMessage = await new Promise((resolve, reject) => {
+// 			const publishResponse = await new Promise((resolve, reject) => {
 // 				if (sessionAction) ocppController.messageHandler(device, message, ocppClients, null, { resolve, reject }, sessionAction);
 // 				else {
 // 					ocppController.messageHandler(device, message, ocppClients, null, { resolve, reject }, action);
 // 				}
 // 			});
-// 			return { publishedMessage, actionSpec };
+// 			return { publishResponse, actionSpec };
 // 		} else {
 // 			throw new Error(ocppAction ? "OCPP Action sent is invalid" : "Device sent is invalid!");
 // 		}
@@ -577,7 +567,9 @@ const handleWEBSOCKETAction = async (
 					return e.id;
 				});
 			}
-			const transactions = await createWEBSOCKETTransaction(
+			const wsClient = findWebsocketClient(device);
+			const publishResponse = await sendWEBSOCKETMessage(wsClient, actionSpec.payload, device);
+			const {transactions} = await createWEBSOCKETTransaction(
 				action.id,
 				actionSpec.topic,
 				actionSpec.payload,
@@ -585,12 +577,41 @@ const handleWEBSOCKETAction = async (
 				componentList,
 				actionSpec.options?.qos || 1
 			);
-			const wsClient = findWebsocketClient(device);
-			const publishedMessage = await sendWEBSOCKETMessage(wsClient, actionSpec.payload, device);
-			return { transactions, publishedMessage, actionSpec };
+			return { transactions, publishResponse, actionSpec };
 		} else {
-			serverLogger.error("Invalid Payload, check the request body.");
+			serverLogger.error(`Invalid Payload ${{topicId: actionSpec.topicId, payload: actionSpec.payload}}, Review the Request Body.`);
+			throw new Error(`Invalid Payload ${{topicId: actionSpec.topicId, payload: actionSpec.payload}}, Review the Request Body.`)
 		}
+	} catch (err) {
+		throw err;
+	}
+};
+
+const createWEBSOCKETTransaction = async (
+	actionId: string,
+	topic: string,
+	payload: Record<string, any>,
+	messagingPolicyId: string,
+	componentIds: string[],
+	qos?: number | undefined
+): Promise<any> => {
+	try {
+		const transactions: Record<string, any> = await Promise.all(
+			componentIds.map(async (e) => {
+				const transaction = await srvcTransactionCreate({
+					data: {
+						topic: topic,
+						payload: payload,
+						QOS: qos,
+						messagingPolicyId: messagingPolicyId,
+						actionId: actionId,
+						componentId: e,
+					},
+				});
+				return transaction;
+			})
+		);
+		return { transactions };
 	} catch (err) {
 		throw err;
 	}
@@ -707,44 +728,22 @@ function extractDataFromObjectTemplate(
 }
 
 /**
- * Asynchronously checks if a given value adheres to the rules specified by a database parameter.
+ * The custom function for extracting data. this is created to be used with extractDataFromObjectTemplate function.
  *
  * @async
  * @function
- * @name isParamValid
+ * @name handleHTTPAction
+ * @param {string} valueInTemplate - The string that matched in the object that is being checked with regex.
+ * @param {any} valueInObject - Value present in the object from which the data is to be extracted.
+ * @param {any} currentKey - The key which contains the value matched by the regex.
+ * @param {RegExp} regex - The regex that matched the valueInTemplate.
+ * @param {Record<string, any>} result - The result object that is returned in the extractDataFromObjectTemplate Function.
  *
- * @param {Parameter} parameter - The database Parameter object.
+ * @throws {Error}
  *
- * @param {any} value - The value to be validated against the specified parameter.
- *
- * @returns {boolean} - Returns true if the value adheres to the specified parameter; otherwise, it returns false.
- *
- * @throws {Error} If there is an error during body generation, data validation, etc.
  */
-
-const isParamValid = (parameter: Parameter, value: any) => {
-	if (
-		(parameter.type === "STRING" && typeof value === "string") ||
-		(parameter.type === "BOOLEAN" && typeof value === "boolean") ||
-		(parameter.type === "FLOAT" && typeof value === "number") ||
-		(parameter.type === "INTEGER" && typeof value === "number" && value % 1 === 0) ||
-		(parameter.type === "JSON" && typeof value === "object") ||
-		(parameter.type === "ENUM" && (parameter.value as Record<string, any[]>)[parameter.type]?.includes(value)) ||
-		(parameter.type === "FLOAT_RANGE" &&
-			typeof value === "number" &&
-			(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= value &&
-			(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= value) ||
-		(parameter.type === "INTEGER_RANGE" &&
-			typeof value === "number" &&
-			value % 1 === 0 &&
-			(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= value &&
-			(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= value) ||
-		(parameter.type === "ARRAY" && Array.isArray(value))
-	) {
-		return true;
-	} else {
-		return false;
-	}
+let extractData = (valueInTemplate: string, valueInObject: any, currentKey: any, regex: RegExp, result: Record<string, any>): void => {
+	result[valueInTemplate.replace(regex, "$1")] = [currentKey, valueInObject];
 };
 
 /**
@@ -771,85 +770,161 @@ const handleHTTPAction = async (
 	},
 	actionSpec: ActionSpec,
 	action: Action
-): Promise<Record<string, any> | boolean> => {
-	const isPayloadValid: PayloadValidation = await isValidMessage(device, {
-		// Validate the payload to be sent!
-		topic: actionSpec.topicTemplate,
-		payload: actionSpec.payload,
-	});
+) => {
+	try {
+		const isPayloadValid: PayloadValidation = await isValidMessage(device, {
+			// Validate the payload to be sent!
+			topic: actionSpec.topicTemplate,
+			payload: actionSpec.payload,
+		});
+		if (isPayloadValid.status && isPayloadValid.messagingPolicy.payloadFormat && isPayloadValid.messagingPolicy.confPayloadFormat) {
+			const data = {
+				// Data to be used for replacing values in the payload template
+				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
+				action: { id: action.id, actionType: action.actionType, status: action.status },
+				actionSpec: { topic: actionSpec.topic },
+				deviceId: device.id,
+				componentIds: device.Components?.map((e) => e.id),
+				topics: device.CommunicationPolicy?.Messages.map((e) => e.topic),
+				state: device.deviceState,
+			};
 
-	if (isPayloadValid.status && isPayloadValid.messagingPolicy.payloadFormat && isPayloadValid.messagingPolicy.confPayloadFormat) {
-		const data = {
-			// Data to be used for replacing values in the payload template
-			device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
-			action: { id: action.id, actionType: action.actionType, status: action.status },
-			actionSpec: { topic: actionSpec.topic },
-			deviceId: device.id,
-			componentIds: device.Components?.map((e) => e.id),
-			topics: device.CommunicationPolicy?.Messages.map((e) => e.topic),
-			state: device.deviceState,
-		};
+			// Preparing to send http request
+			let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat, data, /\@\{([^}]+)\}/g); // Filling the payload data
+			body = fillPayloadTemplateValues(body, actionSpec.payload, /\$\{([^}]+)\}/g);
 
-		// Preparing to send http request
-		let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat, data, /\@\{([^}]+)\}/g); // Filling the payload data
-		body = fillPayloadTemplateValues(body, actionSpec.payload, /\$\{([^}]+)\}/g);
+			let response: Record<string, any> | null = null;
 
-		let response: Record<string, any>;
-		// Sending HTTP request
-		if (isPayloadValid.messagingPolicy.commandType === "POST") {
-			response = await axios["post"](actionSpec.topicName, JSON.parse(body));
-		} else {
-			response = await axios["get"](actionSpec.topicName);
-		}
-
-		//Processing the response
-		let regex = /\$\{([^}]+)\}/g;
-		let newTemplateObject = JSON.parse(isPayloadValid.messagingPolicy.confPayloadFormat.replace(regex, (match, group) => `"${match}"`));
-
-		/**
-		 * The custom function for extracting data. this is created to be used with extractDataFromObjectTemplate function.
-		 *
-		 * @async
-		 * @function
-		 * @name handleHTTPAction
-		 * @param {string} valueInTemplate - The string that matched in the object that is being checked with regex.
-		 * @param {any} valueInObject - Value present in the object from which the data is to be extracted.
-		 * @param {any} currentKey - The key which contains the value matched by the regex.
-		 * @param {RegExp} regex - The regex that matched the valueInTemplate.
-		 * @param {Record<string, any>} result - The result object that is returned in the extractDataFromObjectTemplate Function.
-		 *
-		 * @throws {Error}
-		 *
-		 */
-		let extractData = (valueInTemplate: string, valueInObject: any, currentKey: any, regex: RegExp, result: Record<string, any>): void => {
-			result[valueInTemplate.replace(regex, "$1")] = [currentKey, valueInObject];
-		};
-		let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, response.data, regex, extractData);
-
-		if (Object.keys(extractedData).length) {
-			if (!device.deviceState) {
-				device.deviceState = {};
-			}
-			isPayloadValid.parameters.forEach((parameter) => {
-				if (device.deviceState && extractedData[parameter.name] && isParamValid(parameter, extractedData[parameter.name][1])) {
-					(device.deviceState as Record<string, any>)[extractedData[parameter.name][0]] = extractedData[parameter.name][1];
-				}
-			});
-
-			await srvcDeviceUpdate({
-				where: {
-					id: device.id,
-				},
-				data: {
-					deviceState: {
-						...(device.deviceState as Record<string, any>),
+			const defaultHeaders = {
+				"Content-Type": "application/json",
+				Accept: "application/json",
+				"X-Requested-With": "XMLHttpRequest", // Identify AJAX requests
+				"Referrer-Policy": "no-referrer-when-downgrade", // Control referrer information
+				"X-Content-Type-Options": "nosniff", // Prevent browsers from MIME-sniffing a response away from the declared content type
+				"X-Frame-Options": "DENY", // Avoid clickjacking attacks
+				"X-XSS-Protection": "1; mode=block", // Enable browser's XSS protection
+				"Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload", // Enforce HTTPS for a specified duration
+				"Content-Security-Policy": "default-src 'self'", // Define the allowed sources for content
+				"Feature-Policy": "geolocation 'self'; microphone 'self'; camera 'self'", // Define policies for browser features
+			};
+			// Sending HTTP request
+			if (isPayloadValid.messagingPolicy.commandType === "POST") {
+				response = await axios.post(actionSpec.topicName, JSON.parse(body), {
+					headers: { ...defaultHeaders },
+					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)
+					maxRedirects: 5, // Maximum number of redirects allowed
+					validateStatus: (status) => {
+						return status >= 200 && status < 300; // Reject only if the status code is outside this range
 					},
-				},
-			});
+				});
+			}
+			if (isPayloadValid.messagingPolicy.commandType === "GET") {
+				response = await axios.get(actionSpec.topicName, {
+					headers: defaultHeaders,
+					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)
+					maxRedirects: 5, // Maximum number of redirects allowed
+					validateStatus: (status) => {
+						return status >= 200 && status < 300; // Reject only if the status code is outside this range
+					},
+				});
+			}
+			let transactions;
+			if (response) {
+				let componentList: string[] = [];
+				if (actionSpec.componentId && typeof actionSpec.componentId === "string") {
+					componentList = [actionSpec.componentId];
+				} else if (device.Components && device.Components.length > 0) {
+					componentList = device?.Components?.map((e) => {
+						return e.id;
+					});
+				}
+				transactions = await createHTTPTransaction(
+					action.id,
+					actionSpec.topic,
+					actionSpec.payload,
+					response,
+					isPayloadValid.messagingPolicy.id,
+					componentList,
+					actionSpec.options?.qos || 1
+				);
+				//Processing the response
+				let regex = /\$\{([^}]+)\}/g;
+				let newTemplateObject = JSON.parse(isPayloadValid.messagingPolicy.confPayloadFormat.replace(regex, (match, group) => `"${match}"`));
+				let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, response.data, regex, extractData);
+
+				if (Object.keys(extractedData).length) {
+					if (!device.deviceState) {
+						device.deviceState = {};
+					}
+					isPayloadValid.parameters.forEach((parameter) => {
+						if (device.deviceState && extractedData[parameter.name] && isValidParam(parameter, extractedData[parameter.name][1])) {
+							(device.deviceState as Record<string, any>)[extractedData[parameter.name][0]] = extractedData[parameter.name][1];
+						}
+					});
+
+					await srvcDeviceUpdate({
+						where: {
+							id: device.id,
+						},
+						data: {
+							deviceState: {
+								...(device.deviceState as Record<string, any>),
+							},
+						},
+					});
+				}
+			}
+			return { transactions, publishResponse: {url: actionSpec.topicName, payload: actionSpec.payload, response: response, status: true}, actionSpec };
 		}
-		return response.data;
+		else {
+			serverLogger.error(`Invalid Payload ${{topicId: actionSpec.topicId, payload: actionSpec.payload}}, Review the Request Body.`);
+			throw new Error(`Invalid Payload ${{topicId: actionSpec.topicId, payload: actionSpec.payload}}, Review the Request Body.`)
+		}
+	} catch (err) {
+		throw err;
 	}
-	return false;
+};
+
+const createHTTPTransaction = async (
+	actionId: string,
+	topic: string,
+	payload: Record<string, any>,
+	confPayload: Record<string, any>,
+	messagingPolicyId: string,
+	componentIds: string[],
+	qos?: number | undefined
+): Promise<any> => {
+	try {
+		const transactions: Record<string, any> = await Promise.all(
+			componentIds.map(async (e) => {
+				const transaction = await srvcTransactionCreate({
+					data: {
+						topic: topic,
+						payload: payload,
+						QOS: qos,
+						messagingPolicyId: messagingPolicyId,
+						actionId: actionId,
+						componentId: e,
+					},
+				});
+				const confTransaction = await srvcTransactionCreate({
+					data: {
+						topic: topic,
+						payload: confPayload,
+						QOS: qos,
+						messagingPolicyId: messagingPolicyId,
+						actionId: actionId,
+						componentId: e,
+						isConfirmation: true,
+					}
+				})
+				return {transaction: transaction, confTransaction: confTransaction};
+			})
+		);
+		return { transactions };
+	} catch (err) {
+		throw err;
+	}
 };
 
 export async function handleMultipleActionRouting(actions: CreateActionRequest[]) {

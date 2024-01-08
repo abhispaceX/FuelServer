@@ -75,16 +75,17 @@ export const validateItemUpdate = () => {
 			.withMessage("Item Id must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("Item Id needs to be a Database ID Key"),
-		body("name").isString().trim().notEmpty().withMessage("Item Name must be a non-empty string"),
+		body("name").optional().isString().trim().notEmpty().withMessage("Item Name must be a non-empty string"),
 		body("communicationPolicyId")
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
 			.isMongoId()
 			.withMessage("Invalid Communication Policy Id"),
-		body("description").optional().isString().trim().withMessage("Invalid Item Description"),
-		body("itemCode").optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
+		body("description").optional().optional().isString().trim().withMessage("Invalid Item Description"),
+		body("itemCode").optional().optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("image")
 			.optional()
 			.isString()
@@ -266,17 +267,23 @@ export const validateItemsReadMany = () => {
 export const validateItemsUpdateMany = () => {
 	return [
 		body("data").isArray().isEmpty().withMessage("Item Type Array must not be Empty"),
-		body("data.*.id").isString().notEmpty().withMessage("Item Name must be a non-empty string").trim(),
-		body("data.*.name").optional().isString().notEmpty().withMessage("Item Name must be a non-empty string").trim(),
-		body("data.*.communicationPolicyId").optional().isString().notEmpty().withMessage("CommunicationPolicy Id must be a non-empty string").trim(),
-		body("data.*.description").optional().isString().withMessage("Invalid Item Description").trim(),
-		body("data.*.itemCode").optional().isString().notEmpty().withMessage("Item Code Name must be a non-empty string").trim(),
+		body("data.*.name").optional().isString().trim().notEmpty().withMessage("Item Name must be a non-empty string"),
+		body("data.*.communicationPolicyId")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("CommunicationPolicy Id must be a non-empty string")
+			.isMongoId()
+			.withMessage("Invalid Communication Policy Id"),
+		body("data.*.description").optional().isString().trim().withMessage("Invalid Item Description"),
+		body("data.*.itemCode").optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("data.*.image")
 			.optional()
 			.isString()
+			.trim()
 			.notEmpty()
 			.withMessage("Image URL must be a non-empty string")
-			.trim()
 			.isURL()
 			.withMessage("Image URL is Invalid")
 			.custom(isS3Url)
@@ -288,19 +295,30 @@ export const validateItemsUpdateMany = () => {
 			.isArray()
 			.withMessage("Tags Field needs be an Array of objects like so: [{key: string, value: string}, {key: string, value: string}]"),
 		body("data.*.tags.*").isObject().withMessage("Tag needs to be an Object in the format of {key: string, value: string}"),
-		body("data.*.tags.*.key").isString().notEmpty().withMessage("Tag Key cannot be empty").trim(),
-		body("data.*.tags.*.value").isString().notEmpty().withMessage("Tag Value cannot be empty").trim(),
+		body("data.*.tags.*.key").isString().trim().notEmpty().withMessage("Tag Key cannot be empty"),
+		body("data.*.tags.*.value").isString().trim().notEmpty().withMessage("Tag Value cannot be empty"),
 		body("data.*.componentCount")
 			.optional()
 			.isNumeric()
 			.withMessage("Component Count must be a number")
 			.isInt({ min: 1, max: 20 })
 			.withMessage("Count must be between 1 and 20"),
-		body("data.*.parameterConfiguration").optional().isArray(),
-		body("data.*.parameterConfiguration.*.parameterId").isString(),
-		body("data.*.parameterConfiguration.*.pins").optional().isArray(),
-		body("data.*.parameterConfiguration.*.pins.*").isNumeric(),
-		body("data.*.parameterConfiguration.*.type").optional().isString().notEmpty().isIn(Object.keys($Enums.ParameterType)),
+		body("data.*.parameterConfiguration").optional().isArray().withMessage("Parameter Configuration should be an array"),
+		body("data.*.parameterConfiguration.*.parameterId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.isMongoId()
+			.withMessage("Invalid Parameter Id in Parameter Configuration"),
+		body("data.*.parameterConfiguration.*.pins").optional().isArray().withMessage("Pins should be an array in Parameter Configuration."),
+		body("data.*.parameterConfiguration.*.pins.*").isNumeric().withMessage("All values inside pins array should be number."),
+		body("data.*.parameterConfiguration.*.type")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.isIn(Object.keys($Enums.ParameterType))
+			.withMessage("Type sent is invalid, in parameter configuration."),
 		body("data.*.parameterConfiguration.*.componentNumber")
 			.optional()
 			.isNumeric()
@@ -316,17 +334,5 @@ export const validateItemsDeleteMany = () => {
 	return [
 		body("data.ids").isArray().notEmpty().withMessage("Where needs to be an array and cannot be empty"),
 		body("data.ids.*").isString().notEmpty().isMongoId().withMessage("Invalid Item Id in Ids Array"),
-		body("data.where")
-			.optional()
-			.isObject()
-			.notEmpty()
-			.withMessage("Where needs to be an object and cannot be empty")
-			.custom((object) => {
-				if (Object.keys(object).length === 0) {
-					return false;
-				}
-				return objectFieldCheck(object, validFields);
-			})
-			.withMessage("Invalid Fields in Where clause, please review schema."),
 	];
 };

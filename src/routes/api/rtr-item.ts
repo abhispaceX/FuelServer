@@ -1,17 +1,6 @@
-import { CommunicationPolicy, Device, Item, ItemConfigParameter, ItemConfiguration, ItemType } from "../../data/prisma/generated/mongoClient";
 import express, { NextFunction, Request, Response } from "express";
-import { handleItemCreate, handleItemUpdate } from "../../controllers/api/ctr-item";
-import {
-	srvcCommunicationPolicyReadById,
-	srvcItemCreateMany,
-	srvcItemDelete,
-	srvcItemDeleteMany,
-	srvcItemRead,
-	srvcItemReadById,
-	srvcItemReadByIdType,
-	srvcItemReadMany,
-	srvcItemUpdateMany,
-} from "../../data/services";
+import { handleItemCreate, handleItemCreateMany, handleItemUpdate, handleItemUpdateMany } from "../../controllers/api/ctrl-item";
+import { srvcItemDelete, srvcItemDeleteMany, srvcItemReadById, srvcItemReadByIdType, srvcItemReadMany } from "../../data/services";
 import {
 	validateItemCreate,
 	validateItemDelete,
@@ -214,10 +203,9 @@ router.post("/createMany", [sanitizeAndValidate(validateItemsCreateMany())], asy
 		}
 		let items = await mongo.$transaction(
 			async (transaction) => {
-				//!
 				let resp = await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
-						return await handleItemCreate(e);
+						return await handleItemCreateMany(e, transaction);
 					})
 				);
 				return resp.map((itemType) => {
@@ -302,20 +290,27 @@ router.post("/readMany", [sanitizeAndValidate(validateItemsReadMany()), cacheRou
 
 router.post("/updateMany", [sanitizeAndValidate(validateItemsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let items = (
-			await Promise.allSettled(
-				req.body.data.map(async (e: any) => {
-					let item = await srvcItemReadById(e.id);
-					if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
-					return await handleItemUpdate({ item: item, data: e });
-				})
-			)
-		).map((item) => {
-			if (item.status === "rejected" && item.reason) {
-				item.reason = { message: item.reason.message, stack: item.reason.stack };
-			}
-			return item;
-		});
+		if(req.body.data.length > 20) {
+			throw new Error('Max Limit Breach: No More than 20 Documents can be created at one time.') 
+		}
+		let items = await mongo.$transaction(
+			async (transaction) => {
+				let resp = await Promise.allSettled(
+					req.body.data.map(async (e: any) => {
+						let item = await srvcItemReadById(e.id);
+						if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
+						return await handleItemUpdateMany({ item: item, data: e, transaction: transaction });
+					})
+				);
+				return resp.map((item) => {
+					if (item.status === "rejected" && item.reason) {
+						item.reason = { message: item.reason.message, stack: item.reason.stack };
+					}
+					return item;
+				});
+			},
+			{ maxWait: 3000, timeout: 20000 }
+		);
 		res.status(200).json({ data: items, message: "Items Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

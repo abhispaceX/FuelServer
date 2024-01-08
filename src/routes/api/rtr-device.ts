@@ -1,17 +1,35 @@
+import { CommunicationPolicy, Device } from "../../data/prisma/generated/mongoClient";
+import { deProvisionDevice, handleDeviceCreate, handleDeviceUpdate, provisionDevice } from "../../controllers/api/ctrl-device";
 /**
  * This file contains routes related to Device API router
  */
-
-import * as controller from "../../controllers/mqtt/ctr-iot-firmware";
-
 import express, { NextFunction, Request, Response } from "express";
+import {
+	srvcCommunicationPolicyReadById,
+	srvcDeviceCreateMany,
+	srvcDeviceDelete,
+	srvcDeviceDeleteMany,
+	srvcDeviceRead,
+	srvcDeviceReadById,
+	srvcDeviceReadByIdType,
+	srvcDeviceReadMany,
+	srvcDeviceUpdateMany,
+} from "../../data/services";
+import {
+	validateDeviceCreate,
+	validateDeviceDelete,
+	validateDeviceRead,
+	validateDeviceUpdate,
+	validateDevicesCreateMany,
+	validateDevicesDeleteMany,
+	validateDevicesReadMany,
+	validateDevicesUpdateMany,
+} from "../../middleware/route-validations/rvs-device";
 
 import { cacheRoute } from "../../middleware/caching/mw-cache";
-import { handleActionRouting } from "../../controllers/api/ctrl-action";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { validateCreateDevice } from "../../middleware/route-validations/rvs-device";
 
 const router = express.Router();
 
@@ -19,7 +37,33 @@ const router = express.Router();
  * This is a router which is used to perform a create one operation on Device and return it in response.
  *
  * @function
- * @name createOneCommunicationPolicyAPIHandler
+ * @name createOneDeviceAPIHandler
+ * @memberof router
+ * @param {{ name: string, communicationPolicyId: string, description?: string, deviceCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+router.post("/create", [sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let { device, components, actionTemplates, connectionPolicy, certificate } = await handleDeviceCreate(req.body);
+		res.status(200).json({
+			data: { device, components, actionTemplates, connectionPolicy, certificate },
+			message: "Device Created Successfully",
+		});
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+/**
+ * This is a router function for handling the retrieval of a single Device based on the provided deviceId.
+ *
+ * @function
+ * @name readOneDeviceAPIHandler
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
  * @param {Response} res - Express Response object for sending the server response.
@@ -28,9 +72,253 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.post("/action/create", [sanitizeAndValidate(validateCreateDevice())], async (req: Request, res: Response, next: NextFunction) => {
 
+router.get("/read/:deviceId", [sanitizeAndValidate(validateDeviceRead())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		res.status(200).json({ data: req.device, message: "Device Retrieved Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
 });
 
+/**
+ * This is a router function for handling the update of a single Device based on the provided deviceId.
+ *
+ * @function
+ * @name updateOneDeviceAPIHandler
+ * @memberof router
+ * @param {{ name?: string, communicationPolicyId?: string, description?: string, deviceCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
+router.patch("/update/:deviceId", [sanitizeAndValidate(validateDeviceUpdate())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let device = await handleDeviceUpdate({ device: req.device, data: req.body });
+		res.status(200).json({ data: device, message: "Device Updated Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+router.patch("/provision/:deviceId", [sanitizeAndValidate(validateDeviceProvision())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let device = await provisionDevice(req.device);
+		res.status(200).json({ data: device, message: "Device Provisioned Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+router.patch(
+	"/deprovision/:deviceId",
+	[sanitizeAndValidate(validateDeviceDeProvision())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let device = await deProvisionDevice(req.device);
+			res.status(200).json({ data: device, message: "Device De-Provisioned Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+/*
+ * Protected Delete Route
+ */
+
+/**
+ * This is a router function for handling the deletion of a single Device based on the provided deviceId.
+ *
+ * @function
+ * @name deleteOneDeviceAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
+router.post("/delete/:deviceId", [sanitizeAndValidate(validateDeviceDelete())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		if (req.device.provisionState !== "COMPLETED" || req.device.provisionState !== "IN_PROGRESS") {
+			let device = await srvcDeviceDelete({ where: { id: req.device?.id } });
+			res.status(200).json({ data: device, message: "Device Deleted Successfully" });
+		} else {
+			res.status(400).json({ data: null, message: "Device Could not be Deleted, de-provision this device before running a delete operation." });
+		}
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+/**
+ * This is a router function for handling the retrieval of multiple Devices.
+ *
+ * @function
+ * @name readManyDevicesAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
+router.post("/readMany", [sanitizeAndValidate(validateDevicesReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let devices = await srvcDeviceReadMany({
+			where: req.body.where,
+			select: req.body.select,
+			orderBy: req.body.orderBy,
+			skip: req.body.skip,
+			take: req.body.take,
+		});
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(devices), 120);
+		res.status(200).json({ data: devices, message: "Devices Read Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+/**
+ * This is a router function for handling the creation of multiple Devices.
+ *
+ * @function
+ * @name createManyDevicesAPIHandler
+ * @memberof router
+ * @param {{ name: string, communicationPolicyId: string, description?: string, deviceCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }[]} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
+router.post("/createMany", [sanitizeAndValidate(validateDevicesCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let devices = mongo.$transaction(async (transaction) => {
+			let resp = await Promise.allSettled(
+				req.body.data.map(async (e: any) => {
+					return await handleDeviceCreate(e);
+				})
+			);
+			return resp.map((device) => {
+				if (device.status === "rejected" && device.reason) {
+					device.reason = { message: device.reason.message, stack: device.reason.stack };
+				}
+				return device;
+			});
+		}, {maxWait: 3000, timeout: 20000});
+		res.status(200).json({ data: devices, message: "Devices Created Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+/**
+ * This is a router function for handling the update of multiple Devices.
+ *
+ * @function
+ * @name updateManyDevicesAPIHandler
+ * @memberof router
+ * @param {{ name?: string, communicationPolicyId?: string, description?: string, deviceCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }[]} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
+router.post("/updateMany", [sanitizeAndValidate(validateDevicesUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let devices = mongo.$transaction(async (transaction) => {
+			let resp = await Promise.allSettled(
+				req.body.data.map(async (e: any) => {
+					let device = await srvcDeviceReadById(e.id);
+					if (!device) throw new Error("Could not find the specified Device. Check your url parameters.");
+					return await handleDeviceUpdate({device, data: e});
+				})
+			);
+			return resp.map((device) => {
+				if (device.status === "rejected" && device.reason) {
+					device.reason = { message: device.reason.message, stack: device.reason.stack };
+				}
+				return device;
+			});
+		}, {maxWait: 3000, timeout: 20000});
+		res.status(200).json({ data: devices, message: "Devices Updated Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+/**
+ * This is a router function for handling the deletion of multiple Devices.
+ *
+ * @function
+ * @name deleteManyDevicesAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
+router.post("/deleteMany", [sanitizeAndValidate(validateDevicesDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let _devices = await srvcDeviceReadMany({where: {id: {in: req.body.data.ids}}});
+		if(!_devices.every(e => e.provisionState !== "COMPLETED" && e.provisionState !== "IN_PROGRESS")) throw new Error("Cannot run this operation, One or more of the devices, are provisioned. DeProvision these devices first.")
+		let devices = await srvcDeviceDeleteMany({ where: { id: { in: req.body.data.ids }, provisionState: {notIn: ["COMPLETED", "IN_PROGRESS"]}}});
+		res.status(200).json({ data: devices, message: "Devices Deleted Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+/**
+ * This is a middleware to retrieve a Device by ID and attach it to the request object.
+ *
+ * @function
+ * @name deviceIdMiddleware
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If the specified Device is not found.
+ *
+ */
+
+router.param("deviceId", async (req, res, next) => {
+	try {
+		let device: srvcDeviceReadByIdType = await srvcDeviceReadById(req.params.deviceId);
+		if (!device) throw new Error("Could not find the specified Device. Check your url parameters.");
+		else {
+			req.device = device;
+			next();
+		}
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ err: err, message: "Could not find the specified Device. Check your url parameters." });
+	}
+});
 
 export default router;

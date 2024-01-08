@@ -28,6 +28,15 @@ export const isValidPayload = (string: string) => {
 	}
 };
 
+export const isS3Url = (value: string) => {
+	// S3 URL format: https://s3.amazonaws.com/bucket/key
+	const s3UrlRegex = /^https:\/\/s3\.amazonaws\.com\/[\w-]+\/[\w-]+$/;
+	if (!s3UrlRegex.test(value)) {
+		return false;
+	}
+	return true;
+};
+
 export const sanitizeAndValidate = (validations: ValidationChain[]) => {
 	return async (req: Request, res: Response, next: NextFunction) => {
 		for (let validation of validations) {

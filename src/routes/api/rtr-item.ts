@@ -1,16 +1,36 @@
 import { CommunicationPolicy, Device, Item, ItemConfigParameter, ItemConfiguration, ItemType } from "../../data/prisma/generated/mongoClient";
-/**
- * This file contains routes related to Item API router
- */
 import express, { NextFunction, Request, Response } from "express";
 import { handleItemCreate, handleItemUpdate } from "../../controllers/api/ctr-item";
-import { srvcCommunicationPolicyReadById, srvcItemCreateMany, srvcItemDelete, srvcItemDeleteMany, srvcItemRead, srvcItemReadById, srvcItemReadByIdType, srvcItemReadMany, srvcItemUpdateMany } from "../../data/services";
-import { validateItemCreate, validateItemDelete, validateItemRead, validateItemUpdate, validateItemsCreateMany, validateItemsDeleteMany, validateItemsReadMany, validateItemsUpdateMany } from "../../middleware/route-validations/rvs-item";
+import {
+	srvcCommunicationPolicyReadById,
+	srvcItemCreateMany,
+	srvcItemDelete,
+	srvcItemDeleteMany,
+	srvcItemRead,
+	srvcItemReadById,
+	srvcItemReadByIdType,
+	srvcItemReadMany,
+	srvcItemUpdateMany,
+} from "../../data/services";
+import {
+	validateItemCreate,
+	validateItemDelete,
+	validateItemRead,
+	validateItemUpdate,
+	validateItemsCreateMany,
+	validateItemsDeleteMany,
+	validateItemsReadMany,
+	validateItemsUpdateMany,
+} from "../../middleware/route-validations/rvs-item";
 
 import { cacheRoute } from "../../middleware/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+
+/**
+ * This file contains routes related to Item API router
+ */
 
 const router = express.Router();
 
@@ -25,7 +45,7 @@ const router = express.Router();
  *
  * @function
  * @name POST /api/item/create
- * 
+ *
  * @property {string} name - The name of the item. Must be a non-empty string.
  * @property {string} communicationPolicyId - The communication policy ID. Must be a non-empty string.
  * @property {string | undefined} [description] - (Optional) The description of the item. Must be a string.
@@ -60,7 +80,7 @@ router.post("/create", [sanitizeAndValidate(validateItemCreate())], async (req: 
 
 /**
  * This is a router which is used to perform a read operation on Item and return it in response.
- * 
+ *
  * :itemId should be replaced with the Id of the Item.
  *
  * @function
@@ -71,28 +91,23 @@ router.post("/create", [sanitizeAndValidate(validateItemCreate())], async (req: 
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.get(
-	"/read/:itemId",
-	[sanitizeAndValidate(validateItemRead())],
-	async (req: Request, res: Response, next: NextFunction) => {
-		try {
-			res.status(200).json({ data: req.item, message: "Item Type Policy Retrieved Successfully" });
-		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
-		}
+router.get("/read/:itemId", [sanitizeAndValidate(validateItemRead())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		res.status(200).json({ data: req.item, message: "Item Type Policy Retrieved Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
 	}
-);
-
+});
 
 /**
  * This is a router which is used to perform a update operation on Item and return it in response.
- * 
+ *
  * :itemId should be replaced with the Id of the Item.
- * 
+ *
  * @function
  * @name PATCH /api/item/update/:itemId
- * 
+ *
  * @property {string | undefined} [name] - (Optional) The name of the item. Must be a non-empty string.
  * @property {string | undefined} [communicationPolicyId] - (Optional) The communication policy ID. Must be a non-empty string.
  * @property {string | undefined} [description] - (Optional) The description of the item. Must be a string.
@@ -115,66 +130,60 @@ router.get(
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-
-router.post(
-	"/update/:itemId",
-	[sanitizeAndValidate(validateItemUpdate())],
-	async (req: Request, res: Response, next: NextFunction) => {
-		try {
-			if(!req.item) throw new Error("Invalid Item Id")
-			let item = await handleItemUpdate({item: req.item, data: req.body})
-			res.status(200).json({ data: item, message: "Item Type Updated Successfully" });
-		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
-		}
+router.post("/update/:itemId", [sanitizeAndValidate(validateItemUpdate())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		if (!req.item) throw new Error("Invalid Item Id");
+		let item = await handleItemUpdate({ item: req.item, data: req.body });
+		res.status(200).json({ data: item, message: "Item Type Updated Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
 	}
-);
+});
 
-/**
- * This is a router which is used to perform a read operation on multiple Item and return it in response.
- *
- * @function
- * @name POST /api/item/readMany
- * 
- * @property {object} where - The condition object for querying records with item fields.
- * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
- * @property {object} [select] - Use select to return specific fields by assigning true to it.
- * @property {number} [skip] - uses skip to skip a certain number of results.
- * @property {number} [take] - uses take to  select a limited range.
- * 
- * @return {Item[]} - Express Response array of objects includes Item for sending the server response.
- *
- * @throws {Error} If there is an error while handling the action routing.
+/*
+ * Protected Delete Route
  */
 
-router.post(
-	"/readMany",
-	[sanitizeAndValidate(validateItemsReadMany()), cacheRoute()],
-	async (req: Request, res: Response, next: NextFunction) => {
-		try {
-			let items = await srvcItemReadMany({
-				where: req.body.where,
-				select: req.body.select,
-				orderBy: req.body.orderBy,
-				skip: req.body.skip,
-				take: req.body.take,
-			});
-			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items), 90);
-			res.status(200).json({ data: items, message: "Items Read Successfully" });
-		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+/**
+ * This is a router function for handling the deletion of a single Item based on the provided itemId.
+ *
+ * @function
+ * @name deleteOneItemAPIHandler
+ * @memberof router
+ * @param {Request} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
+router.post("/delete/:itemId", [sanitizeAndValidate(validateItemDelete())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let _item = await mongo.item.findFirstOrThrow({
+			where: { id: req.item!.id },
+			select: { Devices: true },
+		});
+		if (_item.Devices.length > 0) {
+			throw new Error(
+				"This Item has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item."
+			);
 		}
+		let item = await srvcItemDelete({ where: { id: req.item?.id } });
+		res.status(200).json({ data: item, message: "Item Type Deleted Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
 	}
-);
+});
 
 /**
  * This is a router which is used to perform a create operation on multiple Items and return array of Item and Item Thing Group in response.
  *
  * @function
  * @name POST /api/item/createMany
- * 
+ *
  * @property {object[]} data - The array of item input object.
  * @property {string} data[].name - The name of the item. Must be a non-empty string.
  * @property {string} data[].communicationPolicyId - The communication policy ID. Must be a non-empty string.
@@ -198,30 +207,75 @@ router.post(
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post(
-	"/createMany",
-	[sanitizeAndValidate(validateItemsCreateMany())],
-	async (req: Request, res: Response, next: NextFunction) => {
-		try {
-            let items = await Promise.allSettled(
-				req.body.data.map(async (e:any) => {
-					return await handleItemCreate(e);
-				})
-			);
-			res.status(200).json({ data: items, message: "Items Created Successfully" });
-		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+router.post("/createMany", [sanitizeAndValidate(validateItemsCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		if (req.body.data.length > 20) {
+			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 		}
+		let items = await mongo.$transaction(
+			async (transaction) => {
+				//!
+				let resp = await Promise.allSettled(
+					req.body.data.map(async (e: any) => {
+						return await handleItemCreate(e);
+					})
+				);
+				return resp.map((itemType) => {
+					if (itemType.status === "rejected" && itemType.reason) {
+						itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
+					}
+					return itemType;
+				});
+			},
+			{ maxWait: 3000, timeout: 20000 }
+		);
+		res.status(200).json({ data: items, message: "Items Created Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
 	}
-);
+});
+
+/**
+ * This is a router which is used to perform a read operation on multiple Item and return it in response.
+ *
+ * @function
+ * @name POST /api/item/readMany
+ *
+ * @property {object} where - The condition object for querying records with item fields.
+ * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
+ * @property {object} [select] - Use select to return specific fields by assigning true to it.
+ * @property {number} [skip] - uses skip to skip a certain number of results.
+ * @property {number} [take] - uses take to  select a limited range.
+ *
+ * @return {Item[]} - Express Response array of objects includes Item for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ */
+
+router.post("/readMany", [sanitizeAndValidate(validateItemsReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let items = await srvcItemReadMany({
+			where: req.body.where,
+			select: req.body.select,
+			orderBy: req.body.orderBy,
+			skip: req.body.skip,
+			take: req.body.take,
+		});
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items), 90);
+		res.status(200).json({ data: items, message: "Items Read Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
 
 /**
  * This is a router which is used to perform a update operation on multiple Items and return array of Items in response.
- * 
+ *
  * @function
  * @name PATCH /api/item/updateMany
- * 
+ *
  * @property {object[]} data - The array of item input object.
  * @property {string} data[].id - The Id of the item. Must be a non-empty string.
  * @property {string} [data[].name] - The name of the item. Must be a non-empty string.
@@ -246,63 +300,35 @@ router.post(
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post(
-	"/updateMany",
-	[sanitizeAndValidate(validateItemsUpdateMany())],
-	async (req: Request, res: Response, next: NextFunction) => {
-		try {
-            let items = await Promise.allSettled(
-				req.body.data.map(async (e:any) => {
-                    let item = await srvcItemReadById(e.id);
-                    if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
-                    return await handleItemUpdate({item, data: e});
+router.post("/updateMany", [sanitizeAndValidate(validateItemsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let items = (
+			await Promise.allSettled(
+				req.body.data.map(async (e: any) => {
+					let item = await srvcItemReadById(e.id);
+					if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
+					return await handleItemUpdate({ item: item, data: e });
 				})
-			);
-			res.status(200).json({ data: items, message: "Items Updated Successfully" });
-		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
-		}
+			)
+		).map((item) => {
+			if (item.status === "rejected" && item.reason) {
+				item.reason = { message: item.reason.message, stack: item.reason.stack };
+			}
+			return item;
+		});
+		res.status(200).json({ data: items, message: "Items Updated Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
 	}
-);
-
-/*
-* Protected Delete Route
-*/
-
-/**
- * This is a router which is used to perform a delete operation on Item and return it in response.
- * 
- * :itemId should be replaced with the Id of the Item.
- *
- * @function
- * @name DELETE /api/item/delete/:itemId
- *
- * @return {Item} - Express Response object includes Item for sending the server response.
- *
- * @throws {Error} If there is an error while handling the action routing.
- */
-
-router.post(
-	"/delete/:itemId",
-	[sanitizeAndValidate(validateItemDelete())],
-	async (req: Request, res: Response, next: NextFunction) => {
-        try {
-			let item = await srvcItemDelete({ where: { id: req.item?.id }});
-			res.status(200).json({ data: item, message: "Item Type Deleted Successfully" });
-		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
-		}
-	}
-);
+});
 
 /**
  * This is a router which is used to perform a delete operation on multiple Items and return array of Items in response.
  *
  * @function
  * @name DELETE /api/item/deleteMany
- * 
+ *
  * @property {string[]} ids - Array of Item Ids to be deleted.
  *
  * @return {Item[]} - Express Response array of objects includes Item for sending the server response.
@@ -310,19 +336,28 @@ router.post(
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post(
-	"/deleteMany",
-	[sanitizeAndValidate(validateItemsDeleteMany())],
-	async (req: Request, res: Response, next: NextFunction) => {
-		try {
-			let items = await srvcItemDeleteMany({ where: { id: {in: req.body.data.ids }, ...req.body.data.where } });
-			res.status(200).json({ data: items, message: "Items Deleted Successfully" });
-		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+router.post("/deleteMany", [sanitizeAndValidate(validateItemsDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let items = await mongo.item.findMany({
+			where: { id: { in: req.body.data.ids } },
+			include: { Devices: true },
+		});
+		if (items && items.length > 0) {
+			items.forEach((e) => {
+				if (e.Devices.length > 0) {
+					throw new Error(
+						`Item: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item.`
+					);
+				}
+			});
+			await srvcItemDeleteMany({ where: { id: { in: req.body.data.ids } } });
 		}
+		res.status(200).json({ data: items, message: "Items Deleted Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
 	}
-);
+});
 
 /**
  * This is a middleware to retrieve a Item by ID and attach it to the request object.
@@ -351,6 +386,5 @@ router.param("itemId", async (req, res, next) => {
 		res.status(400).json({ err: err, message: "Could not find the specified Item. Check your url parameters." });
 	}
 });
-
 
 export default router;

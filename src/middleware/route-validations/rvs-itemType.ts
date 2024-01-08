@@ -31,7 +31,7 @@ export const validateItemTypeUpdate = () => {
 		body("name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("description").optional().isString().withMessage("Invalid Item Type Description").trim(),
 		body("parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
-		body("parameterIds.*").optional().isString().isMongoId().notEmpty().trim().withMessage("The values in Parameter Ids must be a string containing the Parameter Id"),
+		body("parameterIds.*").optional().isString().trim().notEmpty().isMongoId().withMessage("The values in Parameter Ids must be a string containing the Parameter Id"),
 	];
 };
 

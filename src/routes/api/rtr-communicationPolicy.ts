@@ -268,7 +268,7 @@ router.patch(
 		try {
 			let messagingPolicy;
 			if (req.communicationPolicy) {
-				messagingPolicy = await handleMessagingPolicyUpdate(req.messagingPolicy, req.communicationPolicy, req.body);
+				messagingPolicy = await handleMessagingPolicyUpdate(req.messagingPolicy?.id, req.communicationPolicy, req.body);
 				res.status(200).json({
 					data: { communicationPolicy: req.communicationPolicy, messagingPolicy },
 					message: "MessagingPolicy Updated Successfully",
@@ -553,13 +553,18 @@ router.patch(
 	[sanitizeAndValidate(validateMessagingPoliciesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let messagingPolicies = await Promise.allSettled(
+			let messagingPolicies = (await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
 					if (req.communicationPolicy) {
 						return await handleMessagingPolicyUpdate(e.id, req.communicationPolicy, e);
 					}
 				})
-			);
+			)).map((messagingPolicy) => {
+				if (messagingPolicy.status === "rejected" && messagingPolicy.reason) {
+					messagingPolicy.reason = { message: messagingPolicy.reason.message, stack: messagingPolicy.reason.stack };
+				}
+				return messagingPolicy;
+			});
 			// let messagingPolicies = await srvcMessagingPolicyUpdateMany({ where: {communicationPolicyId: req.communicationPolicy, ...req.body.where}, data: req.body.data });
 			res.status(200).json({ data: messagingPolicies, message: "MessagingPolicies Updated Successfully" });
 		} catch (err) {

@@ -294,10 +294,27 @@ export async function handleMessagingPolicyCreate(
  */
 
 export async function handleMessagingPolicyUpdate(
-	messagingPolicy: MessagingPolicy | null,
+	messagingPolicyId: string | undefined,
 	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
 	data: handleMessagingPolicyData
 ) {
+	data = {
+		topic: data.topic,
+		parameterIds: data.parameterIds,
+		communicationPolicyId: data.communicationPolicyId,
+		payloadFormat: data.payloadFormat,
+		confPayloadFormat: data.confPayloadFormat,
+		QOS: data.QOS,
+		retain: data.retain,
+		messageExpiry: data.messageExpiry,
+		correlationData: data.correlationData,
+		frequency: data.frequency,
+		isLoggedMessage: data.isLoggedMessage,
+		messageType: data.messageType,
+		commandType: data.commandType,
+		policyType: data.policyType,
+	};
+
 	try {
 		let protocol = communicationPolicy?.protocol.toLowerCase();
 		if (data.topic && !data.topic.startsWith(`${protocol}/device/@{deviceId}/`)) {
@@ -322,7 +339,7 @@ export async function handleMessagingPolicyUpdate(
 			}
 		}
 		const updatedMessagingPolicy = await srvcMessagingPolicyUpdate({
-			where: { id: messagingPolicy?.id, communicationPolicyId: communicationPolicy?.id },
+			where: { id: messagingPolicyId, communicationPolicyId: communicationPolicy?.id },
 			data: { ...data },
 		});
 		return updatedMessagingPolicy;

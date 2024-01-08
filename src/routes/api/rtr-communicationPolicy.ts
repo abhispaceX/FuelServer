@@ -50,17 +50,25 @@ const router = express.Router();
  */
 
 /**
- * This is a router which is used to perform a create one operation on Item and return it in response.
+ * @typedef {Object} communicationPolicyAndBaseMessagingPoliciesResult
+ * @property {communicationPolicy} communicationPolicy - The Parameter object.
+ * @property {baseMessagingPolicies} baseMessagingPolicies - The Vendor object.
+ */
+
+/**
+ * This is a router which is used to perform a create operation on Communication Policy and return Communication Policy and Base Messaging Policies in response.
  *
  * @function
- * @name createOneCommunicationPolicyAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/communicationPolicy/create
+ *
+ * @property {string} name - The name of the communication policy. Must be a non-empty string.
+ * @property {string} protocol - The communication protocol. Must be a non-empty string and one of the valid protocol types.
+ * @property {string} itemTypeId - The ID of the associated item type. Must be a non-empty string.
+ * @property {boolean | undefined} [isFirmwareControlled] - (Optional) Indicates whether firmware is controlled. Must be a boolean value (optional).
+ *
+ * @return {communicationPolicyAndBaseMessagingPoliciesResult} - Express Response object includes communication policy and Base Messaging policies for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.post("/create", [sanitizeAndValidate(validateCommunicationPolicyCreate())], async (req: Request, res: Response, next: NextFunction) => {
@@ -74,17 +82,16 @@ router.post("/create", [sanitizeAndValidate(validateCommunicationPolicyCreate())
 });
 
 /**
- * This is a router function for handling the retrieval of a single CommunicationPolicy based on the provided communicationPolicyId.
+ * This is a router which is used to perform a read operation on Communication Policy and return it in response.
+ * 
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name readOneCommunicationPolicyAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name GET /api/communicationPolicy/read/:communicationPolicyId
+ *
+ * @return {CommunicationPolicy} - Express Response object includes Communication Policy for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.get(
@@ -101,17 +108,21 @@ router.get(
 );
 
 /**
- * This is a router function for handling the update of a single CommunicationPolicy based on the provided communicationPolicyId.
- *
+ * This is a router which is used to perform an update operation on Communication Policy and return it in response.
+ * 
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
+ * 
  * @function
- * @name updateOneCommunicationPolicyAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name PATCH /api/communicationPolicy/update/:communicationPolicyId
+ * 
+ * @property {string} [name] - (Optional) The name of the communication policy. Must be a non-empty string.
+ * @property {string} [protocol] - (Optional) The communication protocol. Must be a non-empty string and one of the valid protocol types.
+ * @property {string} [itemTypeId] - (Optional) The ID of the associated item type. Must be a non-empty string.
+ * @property {boolean | undefined} [isFirmwareControlled] - (Optional) Indicates whether firmware is controlled. Must be a boolean value (optional).
+ *
+ * @return {CommunicationPolicy} - Express Response object includes Communication Policy for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.patch(
@@ -142,17 +153,16 @@ router.patch(
  */
 
 /**
- * This is a router function for handling the deletion of a single CommunicationPolicy based on the provided communicationPolicyId.
+ * This is a router which is used to perform a delete operation on Communication Policy and return it in response.
+ * 
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name deleteOneCommunicationPolicyAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name DELETE /api/communicationPolicy/delete/:communicationPolicyId
+ *
+ * @return {CommunicationPolicy} - Express Response object includes Communication Policy for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.delete(
@@ -181,17 +191,32 @@ router.delete(
  */
 
 /**
- * This is a router to create a Messaging Policy associated with a Communication Policy and return the result in the response.
+ * This is a router which is used to perform a create operation on Messaging Policy and return it in response.
+ * 
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name createMessagingPolicyAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, parameterIds: string[], topic: string, QOS?: number | null, retain?: boolean | null, messageExpiry?: number | null, correlationData?: string | null, payloadFormat?: string | null, confPayloadFormat?: string | null, frequency?: number | null, accessToken?: string | null, isLoggedMessage: boolean, messageType: MessageType, commandType: "SUBSCRIBE" | "PUBLISH" | "POST" | "GET", policyType: "QUERY" | "BOOT" | "SYNC" | "EXECUTE", communicationPolicyId: string, CommunicationPolicy: CommunicationPolicy, Parameters: Parameter[], Transactions: Transaction[], ActionTemplate: ActionTemplate[], createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/communicationPolicy/create/:communicationPolicyId/messagingPolicy
  *
- * @throws {Error} If there is an error while creating the Messaging Policy.
+ * @property {string} topic - The topic name. Must be a non-empty string.
+ * @property {number} QOS - The Quality of Service (QOS) level. Must be an integer in the range 0-3, and is required.
+ * @property {("ON_OFF" | "SET_ADJUST" | "GETDATA" | "TOGGLE" | "CONTROL" | "CONNECTION" | "START_STOP" |
+*   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
+*   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} messageType - The message type. Must be a non-empty string and one of the valid message types.
+ * @property {("BOOT" | "SYNC" | "QUERY" | "EXECUTE")} policyType - The policy type. Must be a non-empty string and one of the valid policy types.
+ * @property {string[]} parameterIds - An array of parameter IDs.
+ * @property {string} payloadFormat - The payload format. Must be a string.
+ * @property {string} confPayloadFormat - The confirmation payload format. Must be a string.
+ * @property {("SUBSCRIBE" | "PUBLISH" | "POST" | "GET")} [commandType] - (Optional) The command type. Must be a string and one of the valid command types.
+ * @property {boolean} [retain] - (Optional) Indicates whether the message should be retained.
+ * @property {number} [messageExpiry] - (Optional) The message expiry. Must be an integer.
+ * @property {string} [correlationData] - (Optional) The correlation data. Must be a string.
+ * @property {number} [frequency] - (Optional) The frequency. Must be an integer.
+ * @property {boolean} [isLoggedMessage] - (Optional) The frequency. Must be an integer.
  *
+ * @return {MessagingPolicy} - Express Response object includes Messaging policy for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
  */
 
 router.post(
@@ -217,17 +242,18 @@ router.post(
 );
 
 /**
- * This is a router to retrieve a Messaging Policy associated with a Communication Policy and return the result in the response.
+ * This is a router which is used to perform a read operation on Messaging Policy and return it in response.
+ * 
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
+ * 
+ * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
  *
  * @function
- * @name readMessagingPolicyAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name GET /api/communicationPolicy/read/:communicationPolicyId/:messagingPolicyId
  *
- * @throws {Error} If there is an error while retrieving the Messaging Policy.
+ * @return {MessagingPolicy} - Express Response of object includes Messaging Policy for sending the server response.
  *
+ * @throws {Error} If there is an error while handling the action routing.
  */
 
 router.get(
@@ -248,17 +274,34 @@ router.get(
 );
 
 /**
- * This is a router to update a Messaging Policy associated with a Communication Policy and return the updated result in the response.
+ * This is a router which is used to perform a update operation on Messaging Policy and return it in response.
+ * 
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
+ * 
+ * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
  *
  * @function
- * @name updateMessagingPolicyAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name PATCH /api/communicationPolicy/update/:communicationPolicyId/:messagingPolicyId
  *
- * @throws {Error} If there is an error while updating the Messaging Policy.
+ * @property {string} [topic] - (Optional) The topic name. Must be a non-empty string.
+ * @property {number} [QOS] - (Optional) The Quality of Service (QOS) level. Must be an integer in the range 0-3, and is required.
+ * @property {("ON_OFF" | "SET_ADJUST" | "GETDATA" | "TOGGLE" | "CONTROL" | "CONNECTION" | "START_STOP" |
+*   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
+*   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} [messageType] - (Optional) The message type. Must be a non-empty string and one of the valid message types.
+ * @property {("BOOT" | "SYNC" | "QUERY" | "EXECUTE")} [policyType] - (Optional) The policy type. Must be a non-empty string and one of the valid policy types.
+ * @property {string[]} [parameterIds] - (Optional) An array of parameter IDs.
+ * @property {string} [payloadFormat] - (Optional) The payload format. Must be a string.
+ * @property {string} [confPayloadFormat] - (Optional) The confirmation payload format. Must be a string.
+ * @property {("SUBSCRIBE" | "PUBLISH" | "POST" | "GET")} [commandType] - (Optional) The command type. Must be a string and one of the valid command types.
+ * @property {boolean} [retain] - (Optional) Indicates whether the message should be retained.
+ * @property {number} [messageExpiry] - (Optional) The message expiry. Must be an integer.
+ * @property {string} [correlationData] - (Optional) The correlation data. Must be a string.
+ * @property {number} [frequency] - (Optional) The frequency. Must be an integer.
+ * @property {boolean} [isLoggedMessage] - (Optional) The frequency. Must be an integer.
  *
+ * @return {MessagingPolicy} - Express Response object includes Messaging policy for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
  */
 
 router.patch(
@@ -283,16 +326,18 @@ router.patch(
 );
 
 /**
- * This is a router to delete a Messaging Policy associated with a Communication Policy and return the updated Communication Policy in the response.
+ * This is a router which is used to perform a delete operation on Messaging Policy and return it in response.
+ * 
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
+ * 
+ * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
  *
  * @function
- * @name deleteMessagingPolicyAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name DELETE /api/communicationPolicy/delete/:communicationPolicyId/:messagingPolicyId
  *
- * @throws {Error} If there is an error while deleting the Messaging Policy.
+ * @return {MessagingPolicy} - Express Response of object includes Messaging Policy for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
  */
 router.delete(
 	"/delete/:communicationPolicyId/:messagingPolicyId",
@@ -318,17 +363,20 @@ router.delete(
  */
 
 /**
- * This is a router function for handling the creation of multiple CommunicationPolicys.
+ * This is a router which is used to perform a create operation on multiple Communication Policies and return array of Communication Policy and Messaging Policies in response.
  *
  * @function
- * @name createManyCommunicationPolicysAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/communicationPolicy/createMany
+ * 
+ * @property {object[]} data - The array of communication policy input object.
+ * @property {string} [data[].name] - The name of the communication policy. Must be a non-empty string.
+ * @property {string} [data[].protocol] - The communication protocol. Must be a non-empty string and one of the valid protocol types.
+ * @property {string} [data[].itemTypeId] - The ID of the associated item type. Must be a non-empty string.
+ * @property {boolean | undefined} [data[].isFirmwareControlled] - (Optional) Indicates whether firmware is controlled. Must be a boolean value (optional).
+ *
+ * @return {communicationPolicyAndBaseMessagingPoliciesResult[]} - Express Response array of objects includes Communication Policy and Messaging Policies for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.post(
@@ -369,17 +417,21 @@ router.post(
 );
 
 /**
- * This is a router function for handling the retrieval of multiple CommunicationPolicys.
+ * This is a router which is used to perform a read operation on multiple Communication Policies and return Communication Policies in response.
+ * 
  *
  * @function
- * @name readManyCommunicationPolicysAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/communicationPolicy/readMany
+ * 
+ * @property {object} where - The condition object for querying records with Communication Policy fields.
+ * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
+ * @property {object} [select] - Use select to return specific fields by assigning true to it.
+ * @property {number} [skip] - uses skip to skip a certain number of results.
+ * @property {number} [take] - uses take to  select a limited range.
+ *
+ * @return {CommunicationPolicy[]} - Express Response object includes Communication Policy for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.post(
@@ -404,17 +456,21 @@ router.post(
 );
 
 /**
- * This is a router function for handling the update of multiple CommunicationPolicys.
+ * This is a router which is used to perform a update operation on multiple Communication Policies and return Communication Policies in response.
  *
  * @function
- * @name updateManyCommunicationPolicysAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name PATCH /api/communicationPolicy/updateMany
+ * 
+ * @property {object[]} data - The array of communication policy input object.
+ * @property {string} data[].id - The Id of the communication policy. Must be a non-empty string.
+ * @property {string} [data[].name] - The name of the communication policy. Must be a non-empty string.
+ * @property {string} [data[].protocol] - The communication protocol. Must be a non-empty string and one of the valid protocol types.
+ * @property {string} [data[].itemTypeId] - The ID of the associated item type. Must be a non-empty string.
+ * @property {boolean | undefined} [data[].isFirmwareControlled] - (Optional) Indicates whether firmware is controlled. Must be a boolean value (optional).
+ *
+ * @return {CommunicationPolicy[]} - Express Response array of objects includes Communication Policies for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.patch(
@@ -445,17 +501,16 @@ router.patch(
 );
 
 /**
- * This is a router function for handling the deletion of multiple CommunicationPolicys.
+ * This is a router which is used to perform a delete operation on multiple Communication Policies and return Communication Policies in response.
  *
  * @function
- * @name deleteManyCommunicationPolicysAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name DELETE /api/communicationPolicy/deleteMany
+ * 
+ * @property {string[]} ids - Array of Communication Policy Ids to be deleted.
+ *
+ * @return {CommunicationPolicy[]} - Express Response array of objects includes Communication Policy for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.delete(
@@ -486,17 +541,33 @@ router.delete(
 );
 
 /**
- * This is a router to create multiple Messaging Policies associated with a Communication Policy and return information about the created policies in the response.
+ * This is a router which is used to perform a create operation on multiple Messaging Policies and return all Messaging Policies in response.
+ * 
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name createManyMessagingPoliciesAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/communicationPolicy/createMany/:communicationPolicyId/messagingPolicy
  *
- * @throws {Error} If there is an error while creating the Messaging Policies.
+ * @property {object[]} data - The array of messaging policy input object.
+ * @property {string} data[].topic - The topic name. Must be a non-empty string.
+ * @property {number} data[].QOS - The Quality of Service (QOS) level. Must be an integer in the range 0-3, and is required.
+ * @property {("ON_OFF" | "SET_ADJUST" | "GETDATA" | "TOGGLE" | "CONTROL" | "CONNECTION" | "START_STOP" |
+*   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
+*   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} data[].messageType - The message type. Must be a non-empty string and one of the valid message types.
+ * @property {("BOOT" | "SYNC" | "QUERY" | "EXECUTE")} data[].policyType - The policy type. Must be a non-empty string and one of the valid policy types.
+ * @property {string[]} data[].parameterIds - An array of parameter IDs.
+ * @property {string} data[].payloadFormat - The payload format. Must be a string.
+ * @property {string} data[].confPayloadFormat - The confirmation payload format. Must be a string.
+ * @property {("SUBSCRIBE" | "PUBLISH" | "POST" | "GET")} [data[].commandType] - (Optional) The command type. Must be a string and one of the valid command types.
+ * @property {boolean} [data[].retain] - (Optional) Indicates whether the message should be retained.
+ * @property {number} [data[].messageExpiry] - (Optional) The message expiry. Must be an integer.
+ * @property {string} [data[].correlationData] - (Optional) The correlation data. Must be a string.
+ * @property {number} [data[].frequency] - (Optional) The frequency. Must be an integer.
+ * @property {boolean} [data[].isLoggedMessage] - (Optional) The frequency. Must be an integer.
  *
+ * @return {MessagingPolicy[]} - Express Response object includes Messaging policy for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
  */
 
 router.post(
@@ -535,17 +606,34 @@ router.post(
 );
 
 /**
- * This is a router to update multiple Messaging Policies associated with a Communication Policy and return information about the updated policies in the response.
+ * This is a router which is used to perform a update operation on multiple Messaging Policies and return all Messaging Policies in response.
+ * 
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name updateManyMessagingPoliciesAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name PATCH /api/communicationPolicy/updateMany/:communicationPolicyId/messagingPolicy
  *
- * @throws {Error} If there is an error while updating the Messaging Policies.
+ * @property {object[]} data -  - The array of messaging policy input object.
+ * @property {string} data[].id - The Id of messaging policy to be updated. Must be a non-empty string.
+ * @property {string} [data[].topic] - (Optional) The topic name. Must be a non-empty string.
+ * @property {number} [data[].QOS] - (Optional) The Quality of Service (QOS) level. Must be an integer in the range 0-3, and is required.
+ * @property {("ON_OFF" | "SET_ADJUST" | "GETDATA" | "TOGGLE" | "CONTROL" | "CONNECTION" | "START_STOP" |
+*   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
+*   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} [data[].messageType] - (Optional) The message type. Must be a non-empty string and one of the valid message types.
+ * @property {("BOOT" | "SYNC" | "QUERY" | "EXECUTE")} [data[].policyType] - (Optional) The policy type. Must be a non-empty string and one of the valid policy types.
+ * @property {string[]} [data[].parameterIds] - (Optional) An array of parameter IDs.
+ * @property {string} [data[].payloadFormat] - (Optional) The payload format. Must be a string.
+ * @property {string} [data[].confPayloadFormat] - (Optional) The confirmation payload format. Must be a string.
+ * @property {("SUBSCRIBE" | "PUBLISH" | "POST" | "GET")} [data[].commandType] - (Optional) The command type. Must be a string and one of the valid command types.
+ * @property {boolean} [data[].retain] - (Optional) Indicates whether the message should be retained.
+ * @property {number} [data[].messageExpiry] - (Optional) The message expiry. Must be an integer.
+ * @property {string} [data[].correlationData] - (Optional) The correlation data. Must be a string.
+ * @property {number} [data[].frequency] - (Optional) The frequency. Must be an integer.
+ * @property {boolean} [data[].isLoggedMessage] - (Optional) The frequency. Must be an integer.
  *
+ * @return {MessagingPolicy[]} - Express Response array object includes Messaging policy for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
  */
 
 router.patch(
@@ -575,17 +663,18 @@ router.patch(
 );
 
 /**
- * This is a router to delete multiple Messaging Policies associated with a Communication Policy and return information about the deleted policies in the response.
+ * This is a router which is used to perform a delete operation on multiple Messaging Policies and return Messaging Policies in response.
+ * 
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name deleteManyMessagingPoliciesAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name DELETE /api/communicationPolicy/deleteMany/:communicationPolicyId/messagingPolicy
+ * 
+ * @property {string[]} ids - Array of Messaging Policy Ids to be deleted.
  *
- * @throws {Error} If there is an error while deleting the Messaging Policies.
+ * @return {MessagingPolicy[]} - Express Response array of objects includes Messaging Policy for sending the server response.
  *
+ * @throws {Error} If there is an error while handling the action routing.
  */
 
 router.delete(
@@ -634,7 +723,7 @@ router.delete(
  * @name communicationPolicyIdMiddleware
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, Messages: MessagingPolicy[], ConnectionPolicies: ConnectionPolicy[], Items: Item[], ItemType?: {id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], createdAt: Date, updatedAt: Date} | null, createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
+ * @param {Response} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If the specified CommunicationPolicy is not found.

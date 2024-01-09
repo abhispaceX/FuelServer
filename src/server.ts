@@ -11,6 +11,7 @@ import express, { Application, NextFunction, Request, Response } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
 import { initiateDeviceConnections, initiateWebsocketServer } from "./controllers/event/ctr-connection";
 import { initiatePrismaConnectors, mongo, postgres } from "./data/prisma";
+import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcCommunicationPolicyReadByIdType, srvcDeviceReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType } from "./data/services";
 
 import bodyParser from "body-parser";
 import compression from "compression";
@@ -25,7 +26,6 @@ import readline from "readline";
 import { serverLogger } from "./middleware/logger/serverLogger";
 import setRoutes from "./routes/index";
 import url from "url";
-import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcCommunicationPolicyReadByIdType, srvcDeviceReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType } from "./data/services";
 
 dotenv.config();
 
@@ -37,13 +37,13 @@ declare global {
 			organization?: srvcOrganizationReadByIdType
 			device?: srvcDeviceReadByIdType
 			item?: srvcItemReadByIdType
-			itemType: srvcItemTypeReadByIdType
-			parameter: srvcParameterReadByIdType
+			itemType?: srvcItemTypeReadByIdType
+			parameter?: srvcParameterReadByIdType
 			project?: srvcProjectReadByIdType
 			auth?: any;
 			action?: srvcActionReadByIdType
 			communicationPolicy?: srvcCommunicationPolicyReadByIdType
-			messagingPolicy: srvcMessagingPolicyReadByIdType
+			messagingPolicy?: srvcMessagingPolicyReadByIdType
 		}
 	}
 }

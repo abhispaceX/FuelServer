@@ -371,9 +371,6 @@ export async function handleActionRouting(data: CreateActionRequest) {
 							if (communicationType === "MQTT" && e) {
 								publishResponse = await handleMQTTAction(device!, e, action);
 							}
-							if (communicationType === "OCPP" && e) {
-								// publishResponse = await handleOCPPAction(device, e, action);
-							}
 							if (communicationType === "WEBSOCKET" && e) {
 								publishResponse = await handleWEBSOCKETAction(device!, e, action);
 							}

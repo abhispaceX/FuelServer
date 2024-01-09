@@ -1,3 +1,4 @@
+import { $Enums, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
 import {
 	DeleteTopicRuleDestinationCommand,
 	DetachThingPrincipalCommand,
@@ -37,9 +38,9 @@ import {
 } from "../mqtt/ctr-iot-thing";
 import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctr-iot-rule";
 
-import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
 import { fillPayloadTemplateValues } from "./ctrl-action";
+import { generateDeviceSyncLink } from "../event/ctr-connection";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcActionTemplateCreateMany } from "../../data/services/srvc-actionTemplate";
@@ -114,7 +115,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 				let components = await srvcComponentCreateMany({ data: componentCreateData }, transaction);
 				let actionTemplates = await generateActionTemplates({ device, components, item, transaction });
 				let awsCertificate = await createCertificate(true);
-				let connectionString = `/${item.CommunicationPolicy.protocol.toLowerCase}/device/${device.id}`;
+				let connectionString = `/${item.CommunicationPolicy.protocol.toLowerCase()}/device/${device.id}`;
 				let connectionType = () => {
 					if (item && item.CommunicationPolicy.protocol === "MQTT") return "MQTT";
 					if (item && item.CommunicationPolicy.protocol === "WEBSOCKET") return "WEBSOCKET";
@@ -222,7 +223,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate;
 		let components = await srvcComponentCreateMany({ data: componentCreateData }, params.transaction);
 		let actionTemplates = await generateActionTemplates({ device, components, item, transaction: params.transaction });
 		let awsCertificate = await createCertificate(true);
-		let connectionString = `/${item.CommunicationPolicy.protocol.toLowerCase}/device/${device.id}`;
+		let connectionString = `/${item.CommunicationPolicy.protocol.toLowerCase()}/device/${device.id}`;
 		let connectionType = () => {
 			if (item && item.CommunicationPolicy.protocol === "MQTT") return "MQTT";
 			if (item && item.CommunicationPolicy.protocol === "WEBSOCKET") return "WEBSOCKET";
@@ -390,6 +391,21 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 			confirmationUrl: confUrl,
 			roleArn: "",
 		});
+
+		// let confUrl = process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id;
+		// await createRuleDestination(confUrl);
+		// let arn = await createIoTRuleWithHttpAction({
+		// 	ruleType: "url",
+		// 	ruleName: `https_shadow_update_${device.id}`,
+		// 	sql: `SELECT * FROM '$aws/things/${device.id}/shadow/update'`,
+		// 	url: process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id + "/reported",
+		// 	confirmationUrl: confUrl,
+		// 	roleArn: "",
+		// });
+
+		if(device.ConnectionPolicy.connectionType === "WEBSOCKET") {
+			generateDeviceSyncLink(device as Device & { ConnectionPolicy: ConnectionPolicy });
+		}
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "COMPLETED" } });
 		return { thing, updatedDevice };
 	} catch (err) {
@@ -441,6 +457,7 @@ export async function handleDeviceUpdate(params: {
 		projectId: string;
 		provisionState: $Enums.ProvisionState;
 		deviceStatus: $Enums.DeviceState;
+		serialNumber: string,
 	};
 }) {
 	params.data = {
@@ -450,6 +467,7 @@ export async function handleDeviceUpdate(params: {
 		deviceStatus: params.data.deviceStatus,
 		metadata: params.data.metadata,
 		locationId: params.data.locationId,
+		serialNumber: params.data.serialNumber,
 	};
 
 	try {

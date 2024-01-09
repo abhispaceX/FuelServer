@@ -1,8 +1,7 @@
 import { Options, Pool, createPool } from "generic-pool";
+import { RedisClientOptions, RedisClientType } from "@redis/client";
 
 import RedisCache from "./redisCacheHandler"; // Assume RedisCache class is in the same directory
-import RedisClient from "@redis/client/dist/lib/client";
-import { RedisClientType } from "@redis/client";
 import { serverLogger } from "../logger/serverLogger";
 
 /**
@@ -26,13 +25,17 @@ export const redisPool = createRedisPool({
  * @returns {RedisPool} - Redis connection pool.
  */
 export function createRedisPool(options: Options): Pool<RedisClientType> {
-	serverLogger.info(`Instantiating Redis Connection Pool...`)
+	serverLogger.info(`Instantiating Redis Connection Pool...`);
 	return createPool({
 		create: async () => {
-			const redisOptions = {
-				url: process.env.REDIS_URL || "redis://localhost:6379",
-			};
-			let redisModule = new RedisCache(redisOptions);
+			let redisOptions = ((process.env.REDIS_HOST && process.env.REDIS_PWD && process.env.REDIS_PORT) && process.env.NODE_ENV === 'production') ? {
+				password: process.env.REDIS_PWD,
+				socket: {
+					host: process.env.REDIS_HOST,
+					port: process.env.REDIS_PORT,
+				},
+			} : process.env.REDIS_URL || "redis://localhost:6379";
+			let redisModule = new RedisCache(redisOptions as RedisClientOptions);
 			const redisClient = redisModule.client;
 			await redisModule.connect();
 			return redisClient;
@@ -52,7 +55,7 @@ export function createRedisPool(options: Options): Pool<RedisClientType> {
  * @returns {Promise<void>}
  */
 export async function drainRedisPool(): Promise<void> {
-	serverLogger.info('Draining Redis Connection Pool...')
+	serverLogger.info("Draining Redis Connection Pool...");
 	await redisPool.drain();
 	await redisPool.clear();
 }

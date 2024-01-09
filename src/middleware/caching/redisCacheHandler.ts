@@ -25,30 +25,31 @@ class RedisCache {
 			else {
 				this.client = redis.createClient(options);
 			}
+
+			this.client.on("error", (err: Error) => {
+				serverLogger.error(`Redis error: ${err}`);
+			});
+	
+			this.client.on("connect", () => {
+				serverLogger.info("Successfully connected to Redis.");
+			});
+	
+			this.client.on("reconnecting", () => {
+				serverLogger.info("Reconnecting to Redis...");
+			});
+	
+			this.client.on("end", () => {
+				serverLogger.info("Disconnected from Redis...");
+			});
+	
+			this.client.on("warning", (warning: any) => {
+				serverLogger.warn(`Redis warning: ${warning}`);
+			});
+			
 		} catch (err) {
 			serverLogger.error(`Failed to create Redis client: ${err}`);
 			throw err;
 		}
-
-		// this.client.on("error", (err: Error) => {
-		// 	serverLogger.error(`Redis error: ${err}`);
-		// });
-
-		// this.client.on("connect", () => {
-		// 	serverLogger.info("Successfully connected to Redis.");
-		// });
-
-		// this.client.on("reconnecting", () => {
-		// 	serverLogger.info("Reconnecting to Redis...");
-		// });
-
-		// this.client.on("end", () => {
-		// 	serverLogger.info("Disconnected from Redis...");
-		// });
-
-		// this.client.on("warning", (warning: any) => {
-		// 	serverLogger.warn(`Redis warning: ${warning}`);
-		// });
 	}
 	
 	/**

@@ -1,4 +1,3 @@
-import { $Enums, CommunicationPolicy, Device, Item, ItemConfiguration, ItemType } from "../../data/prisma/generated/mongoClient";
 import {
 	DeleteTopicRuleDestinationCommand,
 	DetachThingPrincipalCommand,
@@ -6,26 +5,13 @@ import {
 	ListTopicRuleDestinationsCommand,
 	RemoveThingFromThingGroupCommand,
 } from "@aws-sdk/client-iot";
-import { Organization, Vendor } from "../../data/prisma/generated/postgresClient";
 import {
-	addThingToThingGroup,
-	attachThingPrincipal,
-	createCertificate,
-	createThing,
-	deleteThing,
-	listThingGroups,
-	registerCertificate,
-	updateThing,
-} from "../mqtt/ctr-iot-thing";
-import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctr-iot-rule";
-import {
+	MongoPrismaTransaction,
 	srvcCertificateCreate,
 	srvcCertificateRead,
-	srvcCertificateReadById,
 	srvcCommunicationPolicyReadById,
 	srvcComponentCreateMany,
 	srvcComponentCreateManyType,
-	srvcComponentUpdate,
 	srvcConnectionPolicyCreate,
 	srvcDeviceCreate,
 	srvcDeviceCreateType,
@@ -38,7 +24,20 @@ import {
 	srvcProjectReadByIdType,
 	srvcVendorReadById,
 } from "../../data/services";
+import { Organization, Vendor } from "../../data/prisma/generated/postgresClient";
+import {
+	addThingToThingGroup,
+	attachThingPrincipal,
+	createCertificate,
+	createThing,
+	deleteThing,
+	listThingGroups,
+	registerCertificate,
+	updateThing,
+} from "../mqtt/ctr-iot-thing";
+import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctr-iot-rule";
 
+import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
 import { fillPayloadTemplateValues } from "./ctrl-action";
 import { mongo } from "../../data/prisma";
@@ -56,6 +55,15 @@ type handleDeviceCreate = {
 
 export async function handleDeviceCreate(data: handleDeviceCreate) {
 	try {
+		data = {
+			deviceName: data.deviceName,
+			projectId: data.projectId,
+			itemId: data.itemId,
+			serialNumber: data.serialNumber,
+			metadata: data.metadata,
+			locationId: data.locationId,
+		};
+
 		const { device, item, project, vendor, components, actionTemplates, connectionPolicy, certificate } = await mongo.$transaction(
 			async (transaction) => {
 				let item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
@@ -109,8 +117,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 				let connectionString = `/${item.CommunicationPolicy.protocol.toLowerCase}/device/${device.id}`;
 				let connectionType = () => {
 					if (item && item.CommunicationPolicy.protocol === "MQTT") return "MQTT";
-					if (item && (item.CommunicationPolicy.protocol === "OCPP" || item.CommunicationPolicy.protocol === "WEBSOCKET"))
-						return "WEBSOCKET";
+					if (item && item.CommunicationPolicy.protocol === "WEBSOCKET") return "WEBSOCKET";
 					if (item && (item.CommunicationPolicy.protocol === "HTTP" || item.CommunicationPolicy.protocol === "ZIGBEE")) return "API";
 					if (item && item.CommunicationPolicy.protocol === "BLEMESH") return "BLUETOOTH";
 				};
@@ -156,23 +163,132 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 	}
 }
 
+export async function handleDeviceCreateMany(params: { data: handleDeviceCreate; transaction: MongoPrismaTransaction }) {
+	try {
+		params.data = {
+			deviceName: params.data.deviceName,
+			projectId: params.data.projectId,
+			itemId: params.data.itemId,
+			serialNumber: params.data.serialNumber,
+			metadata: params.data.metadata,
+			locationId: params.data.locationId,
+		};
+
+		let item: srvcItemReadByIdType = await srvcItemReadById(params.data.itemId);
+		if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
+			throw "Invalid Item Id, No Item Found. A Device Must be Associated with a Item.";
+		if (params.data.locationId) {
+			let location = await srvcLocationReadById(params.data.locationId);
+			if (!location) {
+				throw new Error("Invalid Location id, This Location Does not exist. Create one.");
+			}
+		}
+		let vendor: (Vendor & { Organization: Organization }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
+		let project: srvcProjectReadByIdType = await srvcProjectReadById(params.data.projectId);
+		if (!project) throw "Invalid Project Id, No Project Found. A Device Must be Associated with a Project";
+		let device: srvcDeviceCreateType = await srvcDeviceCreate(
+			{
+				data: {
+					deviceName: params.data.deviceName,
+					projectId: params.data.projectId,
+					serialNumber: params.data.serialNumber,
+					metadata: params.data.metadata,
+					deviceStatus: "INACTIVE",
+					itemId: item.id,
+					locationId: params.data.locationId,
+					deviceState: {
+						deviceName: params.data.deviceName,
+						serialNumber: params.data.serialNumber,
+						itemCode: item?.itemCode,
+						version: item.itemVersion,
+						itemName: item.name,
+						vendor: vendor?.name,
+					},
+				},
+			},
+			params.transaction
+		);
+		let componentCreateData: {
+			componentNumber: number;
+			deviceId: string;
+		}[] = [];
+		let componentCount = item.ItemConfiguration?.componentCount ? item.ItemConfiguration?.componentCount : 1;
+		for (let i = 1; i < componentCount; i++) {
+			componentCreateData.push({
+				componentNumber: i,
+				deviceId: device.id,
+			});
+		}
+		let components = await srvcComponentCreateMany({ data: componentCreateData }, params.transaction);
+		let actionTemplates = await generateActionTemplates({ device, components, item, transaction: params.transaction });
+		let awsCertificate = await createCertificate(true);
+		let connectionString = `/${item.CommunicationPolicy.protocol.toLowerCase}/device/${device.id}`;
+		let connectionType = () => {
+			if (item && item.CommunicationPolicy.protocol === "MQTT") return "MQTT";
+			if (item && item.CommunicationPolicy.protocol === "WEBSOCKET") return "WEBSOCKET";
+			if (item && (item.CommunicationPolicy.protocol === "HTTP" || item.CommunicationPolicy.protocol === "ZIGBEE")) return "API";
+			if (item && item.CommunicationPolicy.protocol === "BLEMESH") return "BLUETOOTH";
+		};
+		let connectionPolicy = await srvcConnectionPolicyCreate(
+			{
+				data: {
+					connectionString: connectionString,
+					communicationPolicyId: item.communicationPolicyId,
+					shadowName: device.id,
+					communicationType: item.CommunicationPolicy.protocol,
+					connectionType: connectionType(),
+					deviceId: device.id,
+				},
+			},
+			params.transaction
+		);
+		if (!connectionPolicy) throw new Error("Something went wrong when setting up the connection Policy.");
+		let certificate = await srvcCertificateCreate(
+			{
+				data: {
+					certificateARN: awsCertificate.certificateArn,
+					certificateId: awsCertificate.certificateId,
+					certificatePEM: awsCertificate.certificatePem,
+					privateKey: awsCertificate.keyPair?.PrivateKey,
+					publicKey: awsCertificate.keyPair?.PublicKey,
+					connectionPolicyId: connectionPolicy.id,
+				},
+			},
+			params.transaction
+		);
+		if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy)
+			throw new Error("Invalid Item, This Item is not structured appropriately to generate a Device. A Device Must be Associated with a Item.");
+		if (!device && !components) {
+			throw new Error("Problem Occured when creating a Device, Try again.");
+		}
+		serverLogger.info("Device Successfully Generated: " + device.id);
+		return { device, components, actionTemplates, connectionPolicy, certificate };
+	} catch (err) {
+		throw err;
+	}
+}
+
 export async function generateActionTemplates(params: {
 	device: srvcDeviceCreateType;
 	components: srvcComponentCreateManyType;
 	item: srvcItemReadByIdType;
 	transaction: any;
 }) {
-	if (!params.item || !params.device || !params.components) throw new Error("Invalid Device, could not create Action Templates for this Device.");
+	if (!params.item || !params.device || !params.components){
+		throw new Error("Invalid Device, could not create Action Templates for this Device.");
+	}
 	let communicationPolicy = await srvcCommunicationPolicyReadById(params.item.communicationPolicyId);
-	if (!communicationPolicy?.Messages) return;
-	let manyActionTemplateData;
+	if (!communicationPolicy?.Messages) {
+		return;
+	}
+	let manyActionTemplateData: any[] = [];
 	communicationPolicy?.Messages.forEach((e) => {
 		if (!e.topic && !e.policyType)
 			throw new Error(
 				"Invalid Messaging Policy Topic, Check the Communication Policy Attached to this Device. A Messaging Policy has no Topic assigned to it."
 			);
 		let _payloadFormat, _confPayloadFormat;
-		let _componentIds = {};
+		let _componentIds: Record<string, any> = {};
 		params.components?.forEach((e) => (_componentIds[e.componentNumber] = e.id));
 		let splitTopic = e.topic.split("/");
 		splitTopic[3] = splitTopic.slice(3).join().replace(/,/g, "/");
@@ -187,12 +303,11 @@ export async function generateActionTemplates(params: {
 			state: params.device.deviceState,
 		};
 		if (topicType === "device") {
-			if(e.commandType === "PUBLISH") {
+			if (e.commandType === "PUBLISH") {
 				if (e.confPayloadFormat) {
 					_confPayloadFormat = fillPayloadTemplateValues(e.confPayloadFormat, data, /\@\{([^}]+)\}/g); // Filling the payload data
 				}
-			}
-			else {
+			} else {
 				if (e.payloadFormat) {
 					_payloadFormat = fillPayloadTemplateValues(e.payloadFormat, data, /\@\{([^}]+)\}/g); // Filling the payload data
 				}
@@ -209,8 +324,8 @@ export async function generateActionTemplates(params: {
 			});
 		}
 	});
-	let modManyActionTemplateData = manyActionTemplateData.filter((value) => value !== null);
-	let actionTemplates;
+	let modManyActionTemplateData = manyActionTemplateData.filter((value: any) => value !== null);
+	let actionTemplates: any;
 	if (manyActionTemplateData?.length > 0) {
 		actionTemplates = await srvcActionTemplateCreateMany({
 			data: modManyActionTemplateData,
@@ -278,7 +393,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "COMPLETED" } });
 		return { thing, updatedDevice };
 	} catch (err) {
-		if(device) await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "FAILED" } });
+		if (device) await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "FAILED" } });
 		throw err;
 	}
 }
@@ -328,6 +443,15 @@ export async function handleDeviceUpdate(params: {
 		deviceStatus: $Enums.DeviceState;
 	};
 }) {
+	params.data = {
+		deviceName: params.data.deviceName,
+		projectId: params.data.projectId,
+		provisionState: params.data.provisionState,
+		deviceStatus: params.data.deviceStatus,
+		metadata: params.data.metadata,
+		locationId: params.data.locationId,
+	};
+
 	try {
 		if (!params.device) throw new Error("");
 		if (params.data.locationId && params.device.locationId !== params.data.locationId) {

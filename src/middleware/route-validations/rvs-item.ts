@@ -266,7 +266,7 @@ export const validateItemsReadMany = () => {
 
 export const validateItemsUpdateMany = () => {
 	return [
-		body("data").isArray().isEmpty().withMessage("Item Type Array must not be Empty"),
+		body("data").isArray().isEmpty().withMessage("Item Array must not be Empty"),
 		body("data.*.name").optional().isString().trim().notEmpty().withMessage("Item Name must be a non-empty string"),
 		body("data.*.communicationPolicyId")
 			.optional()

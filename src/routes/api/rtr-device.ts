@@ -1,20 +1,12 @@
-import { CommunicationPolicy, Device } from "../../data/prisma/generated/mongoClient";
-import { deProvisionDevice, handleDeviceCreate, handleDeviceUpdate, provisionDevice } from "../../controllers/api/ctrl-device";
-/**
- * This file contains routes related to Device API router
- */
-import express, { NextFunction, Request, Response } from "express";
 import {
-	srvcCommunicationPolicyReadById,
-	srvcDeviceCreateMany,
-	srvcDeviceDelete,
-	srvcDeviceDeleteMany,
-	srvcDeviceRead,
-	srvcDeviceReadById,
-	srvcDeviceReadByIdType,
-	srvcDeviceReadMany,
-	srvcDeviceUpdateMany,
-} from "../../data/services";
+	deProvisionDevice,
+	handleDeviceCreate,
+	handleDeviceCreateMany,
+	handleDeviceUpdate,
+	provisionDevice,
+} from "../../controllers/api/ctrl-device";
+import express, { NextFunction, Request, Response } from "express";
+import { srvcDeviceDelete, srvcDeviceDeleteMany, srvcDeviceReadById, srvcDeviceReadByIdType, srvcDeviceReadMany } from "../../data/services";
 import {
 	validateDeviceCreate,
 	validateDeviceDelete,
@@ -30,6 +22,10 @@ import { cacheRoute } from "../../middleware/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+
+/**
+ * This file contains routes related to Device API router
+ */
 
 const router = express.Router();
 
@@ -98,7 +94,7 @@ router.get("/read/:deviceId", [sanitizeAndValidate(validateDeviceRead())], async
 
 router.patch("/update/:deviceId", [sanitizeAndValidate(validateDeviceUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let device = await handleDeviceUpdate({ device: req.device, data: req.body });
+		let device = await handleDeviceUpdate({ device: req.device!, data: req.body });
 		res.status(200).json({ data: device, message: "Device Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -106,29 +102,29 @@ router.patch("/update/:deviceId", [sanitizeAndValidate(validateDeviceUpdate())],
 	}
 });
 
-router.patch("/provision/:deviceId", [sanitizeAndValidate(validateDeviceProvision())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let device = await provisionDevice(req.device);
-		res.status(200).json({ data: device, message: "Device Provisioned Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
-	}
-});
+// router.patch("/provision/:deviceId", [sanitizeAndValidate(validateDeviceProvision())], async (req: Request, res: Response, next: NextFunction) => {
+// 	try {
+// 		let device = await provisionDevice(req.device!);
+// 		res.status(200).json({ data: device, message: "Device Provisioned Successfully" });
+// 	} catch (err) {
+// 		serverLogger.error(err);
+// 		res.status(400).json({ error: err, data: null });
+// 	}
+// });
 
-router.patch(
-	"/deprovision/:deviceId",
-	[sanitizeAndValidate(validateDeviceDeProvision())],
-	async (req: Request, res: Response, next: NextFunction) => {
-		try {
-			let device = await deProvisionDevice(req.device);
-			res.status(200).json({ data: device, message: "Device De-Provisioned Successfully" });
-		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
-		}
-	}
-);
+// router.patch(
+// 	"/deprovision/:deviceId",
+// 	[sanitizeAndValidate(validateDeviceDeProvision())],
+// 	async (req: Request, res: Response, next: NextFunction) => {
+// 		try {
+// 			let device = await deProvisionDevice(req.device!);
+// 			res.status(200).json({ data: device, message: "Device De-Provisioned Successfully" });
+// 		} catch (err) {
+// 			serverLogger.error(err);
+// 			res.status(400).json({ error: err, data: null });
+// 		}
+// 	}
+// );
 
 /*
  * Protected Delete Route
@@ -150,12 +146,54 @@ router.patch(
 
 router.post("/delete/:deviceId", [sanitizeAndValidate(validateDeviceDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if (req.device.provisionState !== "COMPLETED" || req.device.provisionState !== "IN_PROGRESS") {
+		if (req.device!.provisionState !== "COMPLETED" && req.device!.provisionState !== "IN_PROGRESS") {
 			let device = await srvcDeviceDelete({ where: { id: req.device?.id } });
 			res.status(200).json({ data: device, message: "Device Deleted Successfully" });
 		} else {
 			res.status(400).json({ data: null, message: "Device Could not be Deleted, de-provision this device before running a delete operation." });
 		}
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+/**
+ * This is a router function for handling the creation of multiple Devices.
+ *
+ * @function
+ * @name createManyDevicesAPIHandler
+ * @memberof router
+ * @param {{ name: string, communicationPolicyId: string, description?: string, deviceCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }[]} req - Express Request object containing client request information.
+ * @param {Response} res - Express Response object for sending the server response.
+ * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ *
+ */
+
+router.post("/createMany", [sanitizeAndValidate(validateDevicesCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		if (req.body.data.length > 20) {
+			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+		}
+		let devices = mongo.$transaction(
+			async (transaction) => {
+				let resp = await Promise.allSettled(
+					req.body.data.map(async (e: any) => {
+						return await handleDeviceCreateMany({data: e, transaction: transaction});
+					})
+				);
+				return resp.map((device) => {
+					if (device.status === "rejected" && device.reason) {
+						device.reason = { message: device.reason.message, stack: device.reason.stack };
+					}
+					return device;
+				});
+			},
+			{ maxWait: 3000, timeout: 20000 }
+		);
+		res.status(200).json({ data: devices, message: "Devices Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
@@ -194,42 +232,6 @@ router.post("/readMany", [sanitizeAndValidate(validateDevicesReadMany()), cacheR
 });
 
 /**
- * This is a router function for handling the creation of multiple Devices.
- *
- * @function
- * @name createManyDevicesAPIHandler
- * @memberof router
- * @param {{ name: string, communicationPolicyId: string, description?: string, deviceCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }[]} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- *
- * @throws {Error} If there is an error while handling the action routing.
- *
- */
-
-router.post("/createMany", [sanitizeAndValidate(validateDevicesCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let devices = mongo.$transaction(async (transaction) => {
-			let resp = await Promise.allSettled(
-				req.body.data.map(async (e: any) => {
-					return await handleDeviceCreate(e);
-				})
-			);
-			return resp.map((device) => {
-				if (device.status === "rejected" && device.reason) {
-					device.reason = { message: device.reason.message, stack: device.reason.stack };
-				}
-				return device;
-			});
-		}, {maxWait: 3000, timeout: 20000});
-		res.status(200).json({ data: devices, message: "Devices Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
-	}
-});
-
-/**
  * This is a router function for handling the update of multiple Devices.
  *
  * @function
@@ -245,21 +247,20 @@ router.post("/createMany", [sanitizeAndValidate(validateDevicesCreateMany())], a
 
 router.post("/updateMany", [sanitizeAndValidate(validateDevicesUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let devices = mongo.$transaction(async (transaction) => {
-			let resp = await Promise.allSettled(
+		let devices = (
+			await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
 					let device = await srvcDeviceReadById(e.id);
 					if (!device) throw new Error("Could not find the specified Device. Check your url parameters.");
-					return await handleDeviceUpdate({device, data: e});
+					return await handleDeviceUpdate({ device, data: e });
 				})
-			);
-			return resp.map((device) => {
-				if (device.status === "rejected" && device.reason) {
-					device.reason = { message: device.reason.message, stack: device.reason.stack };
-				}
-				return device;
-			});
-		}, {maxWait: 3000, timeout: 20000});
+			)
+		).map((device) => {
+			if (device.status === "rejected" && device.reason) {
+				device.reason = { message: device.reason.message, stack: device.reason.stack };
+			}
+			return device;
+		});
 		res.status(200).json({ data: devices, message: "Devices Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -283,9 +284,12 @@ router.post("/updateMany", [sanitizeAndValidate(validateDevicesUpdateMany())], a
 
 router.post("/deleteMany", [sanitizeAndValidate(validateDevicesDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let _devices = await srvcDeviceReadMany({where: {id: {in: req.body.data.ids}}});
-		if(!_devices.every(e => e.provisionState !== "COMPLETED" && e.provisionState !== "IN_PROGRESS")) throw new Error("Cannot run this operation, One or more of the devices, are provisioned. DeProvision these devices first.")
-		let devices = await srvcDeviceDeleteMany({ where: { id: { in: req.body.data.ids }, provisionState: {notIn: ["COMPLETED", "IN_PROGRESS"]}}});
+		let _devices = await srvcDeviceReadMany({ where: { id: { in: req.body.data.ids } } });
+		if (!_devices.every((e) => e.provisionState !== "COMPLETED" && e.provisionState !== "IN_PROGRESS"))
+			throw new Error("Cannot run this operation, One or more of the devices, are provisioned. DeProvision these devices first.");
+		let devices = await srvcDeviceDeleteMany({
+			where: { id: { in: req.body.data.ids }, provisionState: { notIn: ["COMPLETED", "IN_PROGRESS"] } },
+		});
 		res.status(200).json({ data: devices, message: "Devices Deleted Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

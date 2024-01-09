@@ -119,7 +119,7 @@ router.get("/read/:itemId", [sanitizeAndValidate(validateItemRead())], async (re
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/update/:itemId", [sanitizeAndValidate(validateItemUpdate())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/update/:itemId", [sanitizeAndValidate(validateItemUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.item) throw new Error("Invalid Item Id");
 		let item = await handleItemUpdate({ item: req.item, data: req.body });
@@ -148,7 +148,7 @@ router.post("/update/:itemId", [sanitizeAndValidate(validateItemUpdate())], asyn
  *
  */
 
-router.post("/delete/:itemId", [sanitizeAndValidate(validateItemDelete())], async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/delete/:itemId", [sanitizeAndValidate(validateItemDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let _item = await mongo.item.findFirstOrThrow({
 			where: { id: req.item!.id },
@@ -201,22 +201,30 @@ router.post("/createMany", [sanitizeAndValidate(validateItemsCreateMany())], asy
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 		}
-		let items = await mongo.$transaction(
-			async (transaction) => {
-				let resp = await Promise.allSettled(
-					req.body.data.map(async (e: any) => {
-						return await handleItemCreateMany(e, transaction);
-					})
-				);
-				return resp.map((itemType) => {
-					if (itemType.status === "rejected" && itemType.reason) {
-						itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
-					}
-					return itemType;
-				});
-			},
-			{ maxWait: 3000, timeout: 20000 }
-		);
+		let items = (
+			await Promise.allSettled(
+				req.body.data.map(async (e: any) => {
+					return await handleItemCreate(e);
+				})
+			)
+		).map((itemType) => {
+			if (itemType.status === "rejected" && itemType.reason) {
+				itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
+			}
+			return itemType;
+		});
+		// await mongo.$transaction(
+		// 	async (transaction) => {
+		// 		let resp =
+		// 		return resp.map((itemType) => {
+		// 			if (itemType.status === "rejected" && itemType.reason) {
+		// 				itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
+		// 			}
+		// 			return itemType;
+		// 		});
+		// 	},
+		// 	{ maxWait: 3000, timeout: 40000 }
+		// );
 		res.status(200).json({ data: items, message: "Items Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -288,10 +296,10 @@ router.post("/readMany", [sanitizeAndValidate(validateItemsReadMany()), cacheRou
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/updateMany", [sanitizeAndValidate(validateItemsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/updateMany", [sanitizeAndValidate(validateItemsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if(req.body.data.length > 20) {
-			throw new Error('Max Limit Breach: No More than 20 Documents can be created at one time.') 
+		if (req.body.data.length > 20) {
+			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 		}
 		let items = await mongo.$transaction(
 			async (transaction) => {
@@ -331,7 +339,7 @@ router.post("/updateMany", [sanitizeAndValidate(validateItemsUpdateMany())], asy
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/deleteMany", [sanitizeAndValidate(validateItemsDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/deleteMany", [sanitizeAndValidate(validateItemsDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let items = await mongo.item.findMany({
 			where: { id: { in: req.body.data.ids } },

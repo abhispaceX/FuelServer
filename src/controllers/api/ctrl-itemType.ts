@@ -1,13 +1,19 @@
 import { CommunicationPolicy, ItemType, Parameter } from "../../data/prisma/generated/mongoClient";
 import {
+	srvcCommunicationPolicyCache,
+	srvcItemCache,
+	srvcItemTypeCache,
 	srvcItemTypeCreate,
 	srvcItemTypeUpdate,
 	srvcMessagingPolicyReadMany,
+	srvcOrganizationCache,
 	srvcOrganizationReadById,
+	srvcParameterCache,
 	srvcParameterCreate,
 	srvcParameterReadById,
 	srvcParameterReadFirst,
 	srvcParameterReadManyById,
+	srvcVendorCache,
 	srvcVendorReadById,
 } from "../../data/services";
 
@@ -80,6 +86,14 @@ export async function handleItemTypeCreate(data: handleItemTypeData) {
 			thingTypeName: itemType.id,
 			description: itemType.description || "",
 		});
+
+		srvcItemTypeCache([itemType]);
+		srvcParameterCache(itemType.Parameters);
+		srvcCommunicationPolicyCache(itemType.CommunicationPolicies);
+		srvcItemCache(itemType.Items);
+		srvcOrganizationCache([organization]);
+		srvcVendorCache([vendor]);
+
 		serverLogger.info("ItemType Successfully Generated: " + itemType.id);
 		return { itemType, thingType };
 	} catch (err) {
@@ -144,6 +158,16 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[]) {
 			},
 			{ maxWait: 3000, timeout: 20000 }
 		);
+
+		itemTypes.map((itemType) => {
+			if(itemType.status === "fulfilled") {
+				srvcItemTypeCache([itemType.value.itemType]);
+				srvcParameterCache(itemType.value.itemType.Parameters);
+				srvcCommunicationPolicyCache(itemType.value.itemType.CommunicationPolicies);
+				srvcItemCache(itemType.value.itemType.Items);
+			}
+		})
+
 		return itemTypes;
 	} catch (err) {
 		throw err;
@@ -238,6 +262,7 @@ export async function handleItemTypeUpdate(params: {
 		where: { id: params.itemType.id },
 		data: { ...params.data },
 	});
+
 	return { updatedItemType };
 }
 

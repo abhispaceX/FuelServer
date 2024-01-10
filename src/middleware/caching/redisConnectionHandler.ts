@@ -28,13 +28,16 @@ export function createRedisPool(options: Options): Pool<RedisClientType> {
 	serverLogger.info(`Instantiating Redis Connection Pool...`);
 	return createPool({
 		create: async () => {
-			let redisOptions = ((process.env.REDIS_HOST && process.env.REDIS_PWD && process.env.REDIS_PORT) && process.env.NODE_ENV === 'production') ? {
-				password: process.env.REDIS_PWD,
-				socket: {
-					host: process.env.REDIS_HOST,
-					port: process.env.REDIS_PORT,
-				},
-			} : process.env.REDIS_URL || "redis://localhost:6379";
+			let redisOptions =
+				process.env.REDIS_HOST && process.env.REDIS_PWD && process.env.REDIS_PORT && process.env.NODE_ENV === "production"
+					? {
+							password: process.env.REDIS_PWD,
+							socket: {
+								host: process.env.REDIS_HOST,
+								port: process.env.REDIS_PORT,
+							},
+					  }
+					: process.env.REDIS_URL || "redis://localhost:6379";
 			let redisModule = new RedisCache(redisOptions as RedisClientOptions);
 			const redisClient = redisModule.client;
 			await redisModule.connect();

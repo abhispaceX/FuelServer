@@ -1,6 +1,7 @@
 import express, { NextFunction, Request, Response } from "express";
 
 import RedisCache from "./redisCacheHandler"; // Assume RedisCache class is in the same directory
+import { RedisClientOptions } from "redis";
 import { redisPool } from "./redisConnectionHandler";
 import { serverLogger } from "../logger/serverLogger";
 
@@ -17,11 +18,18 @@ type WriteFunction = (data: any) => Promise<any>;
 export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: FetchFunction, writeFn?: WriteFunction) {
 	return async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			const options = {
-				url: process.env.REDIS_URL || "redis://localhost:6379",
-			};
+			let options =
+				process.env.REDIS_HOST && process.env.REDIS_PWD && process.env.REDIS_PORT && process.env.NODE_ENV === "production"
+					? {
+							password: process.env.REDIS_PWD,
+							socket: {
+								host: process.env.REDIS_HOST,
+								port: process.env.REDIS_PORT,
+							},
+					  }
+					: process.env.REDIS_URL || "redis://localhost:6379";
 			let redisClient = await redisPool.acquire();
-			let redisModule = new RedisCache(options, redisClient);
+			let redisModule = new RedisCache(options as RedisClientOptions, redisClient);
 			const _key: string = key || JSON.stringify({ url: req.originalUrl || req.url, body: req.body });
 			const score = Date.now();
 			// Cache-Aside:
@@ -75,11 +83,18 @@ export async function handleCacheData(
 	expireInSeconds?: number
 ) {
 	try {
-		const options = {
-			url: process.env.REDIS_URL || "redis://localhost:6379",
-		};
+		let options =
+			process.env.REDIS_HOST && process.env.REDIS_PWD && process.env.REDIS_PORT && process.env.NODE_ENV === "production"
+				? {
+						password: process.env.REDIS_PWD,
+						socket: {
+							host: process.env.REDIS_HOST,
+							port: process.env.REDIS_PORT,
+						},
+				  }
+				: process.env.REDIS_URL || "redis://localhost:6379";
 		let redisClient = await redisPool.acquire();
-		let redisModule = new RedisCache(options, redisClient);
+		let redisModule = new RedisCache(options as RedisClientOptions, redisClient);
 		const score = Date.now();
 		// Read:
 		// Reads Cache to see if data is available
@@ -114,11 +129,11 @@ export async function handleCacheData(
 			set.map(async ({ key, data }) => {
 				let stringifiedData = JSON.stringify(data);
 				const cachedData = await redisModule.getFromCache(key, -1, -1);
-				if(cachedData.length === 0) redisModule.addToCache(key, score, JSON.stringify(data), expireInSeconds);
+				if (cachedData.length === 0) redisModule.addToCache(key, score, JSON.stringify(data), expireInSeconds);
 				else {
-					let modCachedData = removeField(JSON.parse(cachedData[0]), 'updatedAt');
-					let modData = removeField(JSON.parse(stringifiedData), 'updatedAt');
-					if(JSON.stringify(modCachedData) !== JSON.stringify(modData)) {
+					let modCachedData = removeField(JSON.parse(cachedData[0]), "updatedAt");
+					let modData = removeField(JSON.parse(stringifiedData), "updatedAt");
+					if (JSON.stringify(modCachedData) !== JSON.stringify(modData)) {
 						redisModule.addToCache(key, score, JSON.stringify(data), expireInSeconds);
 					}
 				}
@@ -137,13 +152,13 @@ export async function handleCacheData(
 
 function removeField(obj: any, fieldName: string) {
 	for (const key in obj) {
-	  if (obj[key] !== null && typeof obj[key] === 'object') {
-		// If the current property is an object (including arrays), recursively call the function
-		removeField(obj[key], fieldName);
-	  } else if (key === fieldName) {
-		// If the property is 'updatedAt', remove it
-		delete obj[key];
-	  }
+		if (obj[key] !== null && typeof obj[key] === "object") {
+			// If the current property is an object (including arrays), recursively call the function
+			removeField(obj[key], fieldName);
+		} else if (key === fieldName) {
+			// If the property is 'updatedAt', remove it
+			delete obj[key];
+		}
 	}
 	return obj;
 }

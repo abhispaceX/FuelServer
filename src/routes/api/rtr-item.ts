@@ -301,24 +301,7 @@ router.patch("/updateMany", [sanitizeAndValidate(validateItemsUpdateMany())], as
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 		}
-		let items = await mongo.$transaction(
-			async (transaction) => {
-				let resp = await Promise.allSettled(
-					req.body.data.map(async (e: any) => {
-						let item = await srvcItemReadById(e.id);
-						if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
-						return await handleItemUpdateMany({ item: item, data: e, transaction: transaction });
-					})
-				);
-				return resp.map((item) => {
-					if (item.status === "rejected" && item.reason) {
-						item.reason = { message: item.reason.message, stack: item.reason.stack };
-					}
-					return item;
-				});
-			},
-			{ maxWait: 3000, timeout: 20000 }
-		);
+		let items = await handleItemUpdateMany({data: req.body.data});
 		res.status(200).json({ data: items, message: "Items Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

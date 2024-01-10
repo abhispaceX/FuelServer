@@ -170,8 +170,8 @@ export const validateDevicesReadMany = () => {
 export const validateDevicesUpdateMany = () => {
 	return [
 		body("data").isArray().isEmpty().withMessage("Item Array must not be Empty"),
-		body("deviceName").isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
-		body("projectId")
+		body("deviceName").optional().isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
+		body("projectId").optional()
 			.isString()
 			.trim()
 			.notEmpty()
@@ -209,6 +209,30 @@ export const validateDevicesDeleteMany = () => {
 	let validFields = Object.keys(itemFields);
 	return [
 		body("data.ids").isArray().notEmpty().withMessage("Where needs to be an array and cannot be empty"),
-		body("data.ids.*").isString().notEmpty().isMongoId().withMessage("Invalid Item Id in Ids Array"),
+		body("data.ids.*").isString().trim().notEmpty().isMongoId().withMessage("Invalid Item Id in Ids Array"),
 	];
 };
+
+export const validateDeviceProvision = () => {
+	return [
+		param("deviceId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Device Id must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("Device Id needs to be a Database ID Key"),
+	]
+}
+
+export const validateDeviceDeProvision = () => {
+	return [
+		param("deviceId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Device Id must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("Device Id needs to be a Database ID Key"),
+	]
+}

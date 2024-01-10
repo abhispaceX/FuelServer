@@ -144,7 +144,7 @@ router.patch("/update/:deviceId", [sanitizeAndValidate(validateDeviceUpdate())],
  *
  */
 
-router.post("/delete/:deviceId", [sanitizeAndValidate(validateDeviceDelete())], async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/delete/:deviceId", [sanitizeAndValidate(validateDeviceDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (req.device!.provisionState !== "COMPLETED" && req.device!.provisionState !== "IN_PROGRESS") {
 			let device = await srvcDeviceDelete({ where: { id: req.device?.id } });

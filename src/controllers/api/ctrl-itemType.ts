@@ -87,48 +87,64 @@ export async function handleItemTypeCreate(data: handleItemTypeData) {
 	}
 }
 
-export async function handleItemTypeCreateMany(data: handleItemTypeData, transaction: any) {
+export async function handleItemTypeCreateMany(data: handleItemTypeData[]) {
 	try {
-		data = {
-			name: data.name,
-			organizationId: data.organizationId,
-			vendorId: data.vendorId,
-			description: data.description,
-			parameterIds: data.parameterIds,
-		};
+		let itemTypes = await mongo.$transaction(
+			async (transaction) => {
+				let resp = await Promise.allSettled(
+					data.map(async (e: handleItemTypeData) => {
+						e = {
+							name: e.name,
+							organizationId: e.organizationId,
+							vendorId: e.vendorId,
+							description: e.description,
+							parameterIds: e.parameterIds,
+						};
 
-		const vendor = await srvcVendorReadById(data.vendorId);
-		const organization = await srvcOrganizationReadById(data.organizationId);
-		if (!vendor || !organization) throw new Error("Invalid VendorId or OrganizationId, review Ids");
-		if (data.parameterIds && data.parameterIds.length > 0) {
-			const parameters = await srvcParameterReadManyById(data.parameterIds);
-			if (parameters.includes(null)) throw new Error("One or More of the Parameters does not exist.");
-			const isCorrectVendor = parameters.every((val: any) => val.vendorId === data.vendorId || val.vendorId === "WAVEFUEL");
-			if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
-		}
-		const modParameterIds: string[] = await addBaseParameters({ parameterIds: data.parameterIds, transaction: transaction });
-		let modParameterObject: any = { connect: [] };
-		modParameterIds.forEach((e: string) => {
-			modParameterObject.connect.push({ id: e });
-		});
-		const itemType = await srvcItemTypeCreate(
-			{
-				data: {
-					name: data.name,
-					organizationId: data.organizationId,
-					vendorId: data.vendorId,
-					description: data.description ? data.description : "",
-					Parameters: modParameterObject,
-				},
+						const vendor = await srvcVendorReadById(e.vendorId);
+						const organization = await srvcOrganizationReadById(e.organizationId);
+						if (!vendor || !organization) throw new Error("Invalid VendorId or OrganizationId, review Ids");
+						if (e.parameterIds && e.parameterIds.length > 0) {
+							const parameters = await srvcParameterReadManyById(e.parameterIds);
+							if (parameters.includes(null)) throw new Error("One or More of the Parameters does not exist.");
+							const isCorrectVendor = parameters.every((val: any) => val.vendorId === e.vendorId || val.vendorId === "WAVEFUEL");
+							if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
+						}
+						const modParameterIds: string[] = await addBaseParameters({ parameterIds: e.parameterIds, transaction: transaction });
+						let modParameterObject: any = { connect: [] };
+						modParameterIds.forEach((e: string) => {
+							modParameterObject.connect.push({ id: e });
+						});
+						const itemType = await srvcItemTypeCreate(
+							{
+								data: {
+									name: e.name,
+									organizationId: e.organizationId,
+									vendorId: e.vendorId,
+									description: e.description ? e.description : "",
+									Parameters: modParameterObject,
+								},
+							},
+							transaction
+						);
+						const thingType = await createThingType({
+							thingTypeName: itemType.id,
+							description: itemType.description || "",
+						});
+						serverLogger.info("ItemType Successfully Generated: " + itemType.id);
+						return { itemType, thingType };
+					})
+				);
+				return resp.map((itemType) => {
+					if (itemType.status === "rejected" && itemType.reason) {
+						itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
+					}
+					return itemType;
+				});
 			},
-			transaction
+			{ maxWait: 3000, timeout: 20000 }
 		);
-		const thingType = await createThingType({
-			thingTypeName: itemType.id,
-			description: itemType.description || "",
-		});
-		serverLogger.info("ItemType Successfully Generated: " + itemType.id);
-		return { itemType, thingType };
+		return itemTypes;
 	} catch (err) {
 		throw err;
 	}

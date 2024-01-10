@@ -98,27 +98,43 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
  *
  */
 
-export async function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData, transaction?: any) {
+export async function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[]) {
 	try {
-		data = {
-			isFirmwareControlled: data.isFirmwareControlled,
-			itemTypeId: data.itemTypeId,
-			name: data.name,
-			protocol: data.protocol,
-		};
-		const _itemType = await srvcItemTypeReadById(data.itemTypeId);
-		if (!_itemType) {
-			throw new Error("Invalid Item Type Id, This Item Type does not exist.");
-		}
-		const communicationPolicy = await srvcCommunicationPolicyCreate({ data: { ...data, version: 1.0 } }, transaction);
-		let baseMessagingPolicies;
-		if (communicationPolicy.isFirmwareControlled) {
-			baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
-		}
-		return {
-			communicationPolicy,
-			baseMessagingPolicies,
-		};
+		let communicationPolicies = await mongo.$transaction(
+			async (transaction) => {
+				let resp = await Promise.allSettled(
+					data.map(async (e: any) => {
+						e = {
+							isFirmwareControlled: e.isFirmwareControlled,
+							itemTypeId: e.itemTypeId,
+							name: e.name,
+							protocol: e.protocol,
+						};
+						const _itemType = await srvcItemTypeReadById(e.itemTypeId);
+						if (!_itemType) {
+							throw new Error("Invalid Item Type Id, This Item Type does not exist.");
+						}
+						const communicationPolicy = await srvcCommunicationPolicyCreate({ data: { ...e, version: 1.0 } }, transaction);
+						let baseMessagingPolicies;
+						if (communicationPolicy.isFirmwareControlled) {
+							baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
+						}
+						return {
+							communicationPolicy,
+							baseMessagingPolicies,
+						};
+					})
+				);
+				return resp.map((itemType) => {
+					if (itemType.status === "rejected" && itemType.reason) {
+						itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
+					}
+					return itemType;
+				});
+			},
+			{ maxWait: 3000, timeout: 40000 }
+		);
+		return communicationPolicies;
 	} catch (err) {
 		throw err;
 	}
@@ -276,6 +292,114 @@ export async function handleMessagingPolicyCreate(
 	} catch (err) {
 		throw err;
 	}
+}
+
+/**
+ * Handles the creation of a messaging policy for a communication policy with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleMessagingPolicyCreate
+ * @param {CommunicationPolicy&{Messages?: MessagingPolicy[]}} communicationPolicy - The existing communication policy object.
+ * @param {handleMessagingPolicyData} data - The data for creating the messaging policy.
+ * @returns {Promise<Object>} - A promise that resolves to the created messaging policy.
+ *
+ * @throws {Error} If there is an error during the messaging policy creation.
+ *
+ */
+
+export async function handleMessagingPolicyCreateMany(
+	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
+	data: handleMessagingPolicyData[]
+) {
+	let messagingPolicies = await mongo.$transaction(
+		async (transaction) => {
+			let resp = await Promise.allSettled(
+				data.map(async (e: any) => {
+					e = {
+						topic: e.topic,
+						parameterIds: e.parameterIds,
+						communicationPolicyId: e.communicationPolicyId,
+						payloadFormat: e.payloadFormat,
+						confPayloadFormat: e.confPayloadFormat,
+						QOS: e.QOS,
+						retain: e.retain,
+						messageExpiry: e.messageExpiry,
+						correlationData: e.correlationData,
+						frequency: e.frequency,
+						isLoggedMessage: e.isLoggedMessage,
+						messageType: e.messageType,
+						commandType: e.commandType,
+						policyType: e.policyType,
+					};
+
+					let protocol = communicationPolicy?.protocol.toLowerCase();
+					try {
+						if (!e.topic.startsWith(`${protocol}/device/@{deviceId}/`)) {
+							e.topic = `${protocol}/device/@{deviceId}/` + e.topic;
+						}
+						if (
+							communicationPolicy.Messages &&
+							communicationPolicy.Messages.filter((message: any) => {
+								return e.topic === message.topic;
+							}).length > 0
+						)
+							throw new Error("Communication Policy already has this Messaging Policy Topic Registered");
+						if (e.policyType === "SYNC") {
+							throw new Error("Sync Messaging Type already exists in this communication Policy.");
+						}
+						if (e.parameterIds) {
+							const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
+							if (!itemType) throw new Error("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
+							const allIncluded = e.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
+							if (!allIncluded) {
+								throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
+							}
+						}
+						const modParameters =
+							e.parameterIds?.map((e: string) => {
+								return { id: e };
+							}) || [];
+						e.communicationPolicyId = communicationPolicy?.id;
+						const messagingPolicy = await srvcMessagingPolicyCreate(
+							{
+								data: {
+									topic: e.topic,
+									communicationPolicyId: e.communicationPolicyId,
+									payloadFormat: e.payloadFormat,
+									confPayloadFormat: e.confPayloadFormat,
+									QOS: e.QOS,
+									retain: e.retain,
+									messageExpiry: e.messageExpiry,
+									correlationData: e.correlationData,
+									frequency: e.frequency,
+									isLoggedMessage: e.isLoggedMessage,
+									messageType: e.messageType,
+									commandType: e.commandType,
+									policyType: e.policyType,
+									Parameters: {
+										connect: modParameters,
+									},
+								},
+							},
+							transaction
+						);
+						return messagingPolicy;
+					} catch (err) {
+						throw err;
+					}
+				})
+			);
+			return resp.map((messagingPolicy) => {
+				if (messagingPolicy.status === "rejected" && messagingPolicy.reason) {
+					messagingPolicy.reason = { message: messagingPolicy.reason.message, stack: messagingPolicy.reason.stack };
+				}
+				return messagingPolicy;
+			});
+		},
+		{ maxWait: 3000, timeout: 20000 }
+	);
+	return messagingPolicies;
 }
 
 /**

@@ -8,6 +8,7 @@ import {
 	handleCommunicationPolicyCreateMany,
 	handleCommunicationPolicyUpdate,
 	handleMessagingPolicyCreate,
+	handleMessagingPolicyCreateMany,
 	handleMessagingPolicyUpdate,
 } from "../../controllers/api/ctrl-communicationPolicy";
 import {
@@ -388,22 +389,7 @@ router.post(
 				throw new Error("Max Limit Breach: No More than 10 Documents can be created at one time.");
 			}
 
-			let communicationPolicies = await mongo.$transaction(
-				async (transaction) => {
-					let resp = await Promise.allSettled(
-						req.body.data.map(async (e: any) => {
-							return await handleCommunicationPolicyCreateMany(e, transaction);
-						})
-					);
-					return resp.map((itemType) => {
-						if (itemType.status === "rejected" && itemType.reason) {
-							itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
-						}
-						return itemType;
-					});
-				},
-				{ maxWait: 3000, timeout: 40000 }
-			);
+			let communicationPolicies = await handleCommunicationPolicyCreateMany(req.body.data);
 
 			res.status(200).json({
 				data: communicationPolicies,
@@ -578,22 +564,10 @@ router.post(
 			if (req.body.data.length > 20) {
 				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
-			let messagingPolicies = await mongo.$transaction(
-				async (transaction) => {
-					let resp = await Promise.allSettled(
-						req.body.data.map(async (e: any) => {
-							if (req.communicationPolicy) return await handleMessagingPolicyCreate(req.communicationPolicy, e, transaction);
-						})
-					);
-					return resp.map((messagingPolicy) => {
-						if (messagingPolicy.status === "rejected" && messagingPolicy.reason) {
-							messagingPolicy.reason = { message: messagingPolicy.reason.message, stack: messagingPolicy.reason.stack };
-						}
-						return messagingPolicy;
-					});
-				},
-				{ maxWait: 3000, timeout: 20000 }
-			);
+			if (!req.communicationPolicy) {
+				throw new Error("Invalid Communication Policy was sent!");
+			}
+			let messagingPolicies = await handleMessagingPolicyCreateMany(req.communicationPolicy, req.body.data)
 			res.status(200).json({
 				data: { messagingPolicies },
 				message: "MessagingPolicy Created Successfully",

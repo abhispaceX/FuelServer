@@ -27,7 +27,7 @@ export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: Fet
 								port: process.env.REDIS_PORT,
 							},
 					  }
-					: process.env.REDIS_URL || "redis://localhost:6379";
+					: {url: process.env.REDIS_URL || "redis://localhost:6379"};
 			let redisClient = await redisPool.acquire();
 			let redisModule = new RedisCache(options as RedisClientOptions, redisClient);
 			const _key: string = key || JSON.stringify({ url: req.originalUrl || req.url, body: req.body });
@@ -92,7 +92,7 @@ export async function handleCacheData(
 							port: process.env.REDIS_PORT,
 						},
 				  }
-				: process.env.REDIS_URL || "redis://localhost:6379";
+				: {url: process.env.REDIS_URL || "redis://localhost:6379"};
 		let redisClient = await redisPool.acquire();
 		let redisModule = new RedisCache(options as RedisClientOptions, redisClient);
 		const score = Date.now();

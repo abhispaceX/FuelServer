@@ -28,6 +28,7 @@
   "dependencies": {
     "@aws-sdk/client-iot": "^3.435.0",
     "@aws-sdk/client-iot-data-plane": "^3.436.0",
+    "@panva/hkdf": "^1.1.1",
     "aws-sdk": "^2.1480.0",
     "body-parser": "^1.20.0",
     "cd": "^0.3.3",
@@ -46,6 +47,8 @@
     "generate-password": "^1.7.1",
     "generic-pool": "^3.9.0",
     "handlebars": "^4.7.8",
+    "jose": "^5.2.0",
+    "jsonwebtoken": "^9.0.2",
     "kill-port": "^2.0.1",
     "lodash": "^4.17.21",
     "mqtt": "^4.3.7",

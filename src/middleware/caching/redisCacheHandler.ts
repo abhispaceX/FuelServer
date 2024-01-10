@@ -26,8 +26,11 @@ class RedisCache {
 				this.client = redis.createClient(options);
 			}
 
+			this.client.setMaxListeners(11);
+
 			this.client.on("error", (err: Error) => {
 				serverLogger.error(`Redis error: ${err}`);
+				throw err;
 			});
 	
 			this.client.on("connect", () => {
@@ -47,8 +50,8 @@ class RedisCache {
 			});
 			
 		} catch (err) {
+			this.client.quit();
 			serverLogger.error(`Failed to create Redis client: ${err}`);
-			throw err;
 		}
 	}
 	

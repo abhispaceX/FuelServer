@@ -37,7 +37,7 @@ export function createRedisPool(options: Options): Pool<RedisClientType> {
 								port: process.env.REDIS_PORT,
 							},
 					  }
-					: process.env.REDIS_URL || "redis://localhost:6379";
+					: {url: process.env.REDIS_URL || "redis://localhost:6379"};
 			let redisModule = new RedisCache(redisOptions as RedisClientOptions);
 			const redisClient = redisModule.client;
 			await redisModule.connect();

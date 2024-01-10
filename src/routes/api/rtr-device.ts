@@ -177,22 +177,8 @@ router.post("/createMany", [sanitizeAndValidate(validateDevicesCreateMany())], a
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 		}
-		let devices = mongo.$transaction(
-			async (transaction) => {
-				let resp = await Promise.allSettled(
-					req.body.data.map(async (e: any) => {
-						return await handleDeviceCreateMany({data: e, transaction: transaction});
-					})
-				);
-				return resp.map((device) => {
-					if (device.status === "rejected" && device.reason) {
-						device.reason = { message: device.reason.message, stack: device.reason.stack };
-					}
-					return device;
-				});
-			},
-			{ maxWait: 3000, timeout: 20000 }
-		);
+		let devices = await handleDeviceCreateMany({data: req.body.data});
+		
 		res.status(200).json({ data: devices, message: "Devices Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

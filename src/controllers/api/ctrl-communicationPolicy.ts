@@ -1,18 +1,25 @@
-import { $Enums, CommunicationPolicy, ItemType, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
+import { $Enums, CommunicationPolicy, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
 import {
+	srvcCommunicationPolicyCache,
 	srvcCommunicationPolicyCreate,
 	srvcCommunicationPolicyUpdate,
+	srvcConnectionPolicyCache,
+	srvcItemCache,
+	srvcItemTypeCache,
 	srvcItemTypeReadById,
-	srvcItemTypeReadFirstorThrow,
+	srvcMessagingPolicyCache,
 	srvcMessagingPolicyCreate,
 	srvcMessagingPolicyUpdate,
+	srvcParameterCache,
 	srvcParameterReadById,
 	srvcParameterReadFirst,
 	srvcParameterUpdate,
+	srvcTransactionCache,
 } from "../../data/services";
 
 import { MongoPrismaTransaction } from "../../data/services/index";
 import { mongo } from "../../data/prisma";
+import { srvcActionTemplateCache } from "../../data/services/srvc-actionTemplate";
 
 type handleCommunicationPolicyData = {
 	name: string;
@@ -59,7 +66,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 			name: data.name,
 			protocol: data.protocol,
 		};
-		const { communicationPolicy, baseMessagingPolicies } = await mongo.$transaction(
+		const { communicationPolicy, baseMessagingPolicies }: {communicationPolicy: any, baseMessagingPolicies: any} = await mongo.$transaction(
 			async (transaction) => {
 				const _itemType = await srvcItemTypeReadById(data.itemTypeId);
 				if (!_itemType) {
@@ -79,6 +86,18 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				timeout: 20000,
 			}
 		);
+
+		srvcCommunicationPolicyCache([communicationPolicy]);
+		srvcMessagingPolicyCache(communicationPolicy.Messages);
+		srvcItemTypeCache([communicationPolicy.ItemType]);
+		srvcItemCache(communicationPolicy.Items);
+		srvcConnectionPolicyCache(communicationPolicy.ConnectionPolicies);
+		Object(baseMessagingPolicies).Keys().map((messagingPolicy: string) => {
+			srvcTransactionCache(baseMessagingPolicies[messagingPolicy]?.Transactions);
+			srvcActionTemplateCache(baseMessagingPolicies[messagingPolicy]?.ActionTemplates);
+			srvcParameterCache(baseMessagingPolicies[messagingPolicy]?.Parameters);
+		})
+
 		return { communicationPolicy, baseMessagingPolicies };
 	} catch (err) {
 		throw err;
@@ -100,7 +119,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 
 export async function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[]) {
 	try {
-		let communicationPolicies = await mongo.$transaction(
+		let communicationPolicies: any[] = await mongo.$transaction(
 			async (transaction) => {
 				let resp = await Promise.allSettled(
 					data.map(async (e: any) => {
@@ -134,6 +153,26 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 			},
 			{ maxWait: 3000, timeout: 40000 }
 		);
+
+		communicationPolicies.map((communicationPolicy: any) => {
+			if(communicationPolicy.status === "fulfilled") {
+				srvcCommunicationPolicyCache([communicationPolicy.value.communicationPolicy]);
+				srvcMessagingPolicyCache(communicationPolicy.value.communicationPolicy.Messages);
+				srvcItemTypeCache([communicationPolicy.value.communicationPolicy.ItemType]);
+				srvcItemCache(communicationPolicy.value.communicationPolicy.Items);
+				srvcConnectionPolicyCache(communicationPolicy.value.communicationPolicy.ConnectionPolicies);
+				if(communicationPolicy.value.baseMessagingPolicies){
+					Object.keys(communicationPolicy.value.baseMessagingPolicies).map((messagingPolicy: string) => {
+						if(communicationPolicy.value.baseMessagingPolicies[messagingPolicy]){
+							srvcTransactionCache(communicationPolicy.value.baseMessagingPolicies[messagingPolicy].Transactions);
+							srvcActionTemplateCache(communicationPolicy.value.baseMessagingPolicies[messagingPolicy].ActionTemplates);
+							srvcParameterCache(communicationPolicy.value.baseMessagingPolicies[messagingPolicy].Parameters);
+						}
+					})
+				}
+			}
+		})
+
 		return communicationPolicies;
 	} catch (err) {
 		throw err;
@@ -288,6 +327,15 @@ export async function handleMessagingPolicyCreate(
 			},
 			transaction
 		);
+
+		if(!transaction) {
+			srvcMessagingPolicyCache([messagingPolicy]);
+			srvcTransactionCache(messagingPolicy.Transactions);
+			srvcActionTemplateCache(messagingPolicy.ActionTemplates);
+			srvcCommunicationPolicyCache([messagingPolicy.CommunicationPolicy]);
+			srvcParameterCache(messagingPolicy.Parameters);
+		}
+
 		return messagingPolicy;
 	} catch (err) {
 		throw err;
@@ -399,6 +447,17 @@ export async function handleMessagingPolicyCreateMany(
 		},
 		{ maxWait: 3000, timeout: 20000 }
 	);
+
+	messagingPolicies.map((messagingPolicy) => {
+		if(messagingPolicy.status === "fulfilled") {
+			srvcMessagingPolicyCache([messagingPolicy.value]);
+			srvcTransactionCache(messagingPolicy.value.Transactions);
+			srvcActionTemplateCache(messagingPolicy.value.ActionTemplates);
+			srvcCommunicationPolicyCache([messagingPolicy.value.CommunicationPolicy]);
+			srvcParameterCache(messagingPolicy.value.Parameters);
+		}
+	})
+
 	return messagingPolicies;
 }
 

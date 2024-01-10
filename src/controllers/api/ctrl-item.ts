@@ -59,10 +59,13 @@ export async function handleItemCreate(data: {
 				| (CommunicationPolicy & { ItemType?: ItemType | null } & { Messages?: MessagingPolicy[] } & {
 						ConnectionPolicies?: ConnectionPolicy[];
 				  } & { Items?: Item[] })
-				| null = await srvcCommunicationPolicyReadFirst({
-				where: { id: data.communicationPolicyId },
-				include: { ItemType: true, Messages: true },
-			});
+				| null = await srvcCommunicationPolicyReadFirst(
+				{
+					where: { id: data.communicationPolicyId },
+					include: { ItemType: true, Messages: true },
+				},
+				transaction
+			);
 			if (!communicationPolicy) throw new Error("Invalid CommunicationPolicy Id.");
 			const itemTypeId = communicationPolicy.itemTypeId;
 			const vendorId = communicationPolicy.ItemType?.vendorId;
@@ -155,10 +158,13 @@ export async function handleItemCreateMany(
 			| (CommunicationPolicy & { ItemType?: ItemType | null } & { Messages?: MessagingPolicy[] } & {
 					ConnectionPolicies?: ConnectionPolicy[];
 			  } & { Items?: Item[] })
-			| null = await srvcCommunicationPolicyReadFirst({
-			where: { id: data.communicationPolicyId },
-			include: { ItemType: true, Messages: true },
-		});
+			| null = await srvcCommunicationPolicyReadFirst(
+			{
+				where: { id: data.communicationPolicyId },
+				include: { ItemType: true, Messages: true },
+			},
+			transaction
+		);
 		if (!communicationPolicy) {
 			throw new Error("Invalid CommunicationPolicy Id.");
 		}
@@ -258,9 +264,12 @@ export async function handleItemConfigCreate(params: {
 					} else {
 						e.type = "DEVICE";
 					}
-					return await srvcItemConfigParameterCreate({
-						data: { ...e, itemConfigurationId: itemConfiguration.id },
-					});
+					return await srvcItemConfigParameterCreate(
+						{
+							data: { ...e, itemConfigurationId: itemConfiguration.id },
+						},
+						params.transaction
+					);
 				}
 			})
 		);
@@ -476,7 +485,7 @@ export async function handleItemUpdateMany(params: {
 			},
 			{ maxWait: 3000, timeout: 600000 }
 		);
-		return items
+		return items;
 	} catch (err) {
 		throw err;
 	}
@@ -565,7 +574,7 @@ async function handleItemParameterConfigurationUpdate(params: {
 			parameterConfiguration: params.data.parameterConfiguration,
 		};
 		if (params.itemConfiguration && params.itemConfiguration.id)
-			await srvcItemConfigurationDelete({ where: { id: params.itemConfiguration.id } });
+			await srvcItemConfigurationDelete({ where: { id: params.itemConfiguration.id } }, params.transaction);
 		const newItemConfig = await handleItemConfigCreate({
 			item: params.item!,
 			communicationPolicy: params.communicationPolicy,
@@ -607,7 +616,7 @@ async function handleItemComponentCountUpdate(params: {
 					}
 				}
 			});
-			return (components = await srvcComponentCreateMany({ data: newComponentData }, params.transaction));
+			return (components = await srvcComponentCreateMany({ data: newComponentData }, params.transaction)), params.transaction;
 		}
 		if (params.data.componentCount < itemConfigurationComponentCount) {
 			const itemConfigParameters = params.itemConfiguration.ItemConfigParameters ? params.itemConfiguration.ItemConfigParameters : [];

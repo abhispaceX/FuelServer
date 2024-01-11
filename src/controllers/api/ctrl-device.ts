@@ -8,21 +8,32 @@ import {
 } from "@aws-sdk/client-iot";
 import {
 	MongoPrismaTransaction,
+	srvcAccessPolicyCache,
+	srvcCertificateCache,
 	srvcCertificateCreate,
 	srvcCertificateRead,
+	srvcCommunicationPolicyCache,
 	srvcCommunicationPolicyReadById,
+	srvcComponentCache,
 	srvcComponentCreateMany,
 	srvcComponentCreateManyType,
+	srvcConnectionPolicyCache,
 	srvcConnectionPolicyCreate,
+	srvcDeviceCache,
 	srvcDeviceCreate,
 	srvcDeviceCreateType,
 	srvcDeviceReadByIdType,
 	srvcDeviceUpdate,
+	srvcItemCache,
 	srvcItemReadById,
 	srvcItemReadByIdType,
 	srvcLocationReadById,
+	srvcMessagingPolicyCache,
+	srvcProjectCache,
 	srvcProjectReadById,
 	srvcProjectReadByIdType,
+	srvcTransactionCache,
+	srvcVendorCache,
 	srvcVendorReadById,
 } from "../../data/services";
 import { Organization, Vendor } from "../../data/prisma/generated/postgresClient";
@@ -43,7 +54,7 @@ import { fillPayloadTemplateValues } from "./ctrl-action";
 import { generateDeviceSyncLink } from "../event/ctr-connection";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { srvcActionTemplateCreateMany } from "../../data/services/srvc-actionTemplate";
+import { srvcActionTemplateCache, srvcActionTemplateCreateMany } from "../../data/services/srvc-actionTemplate";
 
 type handleDeviceCreate = {
 	deviceName: string;
@@ -157,6 +168,28 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 		if (!device && !components) {
 			throw new Error("Problem Occured when creating a Device, Try again.");
 		}
+
+		srvcDeviceCache([device]);
+		srvcComponentCache(components);
+		srvcItemCache([device.Item]);
+		srvcConnectionPolicyCache([connectionPolicy]);
+		srvcAccessPolicyCache([device.AccessPolicy]);
+		srvcActionTemplateCache(actionTemplates);
+		srvcCommunicationPolicyCache([connectionPolicy.CommunicationPolicy]);
+		srvcCertificateCache([connectionPolicy.Certificate]);
+		srvcVendorCache(vendor);
+		srvcProjectCache(project);
+		if(components) {
+			components.map((component: any) => {
+				srvcTransactionCache(component.Transactions);
+			})
+		}
+		if(actionTemplates) {
+			actionTemplates.map((actionTemplate: any) => {
+				srvcMessagingPolicyCache([actionTemplate.MessagingPolicy]);
+			})
+		}
+
 		serverLogger.info("Device Successfully Generated: " + device.id);
 		return { device, components, actionTemplates, connectionPolicy, certificate };
 	} catch (err) {
@@ -166,7 +199,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 
 export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[] }) {
 	try {
-		let devices = mongo.$transaction(
+		let devices = await mongo.$transaction(
 			async (transaction) => {
 				let resp = await Promise.allSettled(
 					params.data.map(async (e: any) => {
@@ -282,6 +315,30 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 			},
 			{ maxWait: 3000, timeout: 20000 }
 		);
+
+		devices.map((device) => {
+			if(device.status === "fulfilled") {
+				srvcDeviceCache([device.value.device]);
+				srvcComponentCache(device.value.components);
+				srvcItemCache([device.value.device.Item]);
+				srvcConnectionPolicyCache([device.value.connectionPolicy]);
+				srvcAccessPolicyCache([device.value.device.AccessPolicy]);
+				srvcActionTemplateCache(device.value.actionTemplates);
+				srvcCommunicationPolicyCache([device.value.connectionPolicy.CommunicationPolicy]);
+				srvcCertificateCache([device.value.connectionPolicy.Certificate]);
+				if(device.value.components) {
+					device.value.components.map((component: any) => {
+						srvcTransactionCache(component.Transactions);
+					})
+				}
+				if(device.value.actionTemplates) {
+					device.value.actionTemplates.map((actionTemplate: any) => {
+						srvcMessagingPolicyCache([actionTemplate.MessagingPolicy]);
+					})
+				}
+			}
+		})
+
 		return devices;
 	} catch (err) {
 		throw err;

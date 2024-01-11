@@ -27,7 +27,16 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 import { mongo } from "../../data/prisma";
 import path from "path";
 import { sendUISocketMessage } from "./ctr-socketCommunication";
-import { srvcCommunicationPolicyReadById, srvcCommunicationPolicyReadByIdType, srvcConnectionPolicyReadById, srvcDeviceReadById, srvcDeviceUpdate, srvcDeviceUpdateMany, srvcMessagingPolicyReadById } from "../../data/services";
+import {
+	srvcCertificateReadById,
+	srvcCommunicationPolicyReadById,
+	srvcCommunicationPolicyReadByIdType,
+	srvcConnectionPolicyReadById,
+	srvcDeviceReadById,
+	srvcDeviceUpdate,
+	srvcDeviceUpdateMany,
+	srvcMessagingPolicyReadById,
+} from "../../data/services";
 import { IncomingMessage } from "http";
 const kill = require("kill-port");
 
@@ -64,35 +73,45 @@ export function setWebsocketClientState(station: Device, state: boolean) {
 	return client;
 }
 
-export async function validateCertificate(clientCert: any, device: Device & { ConnectionPolicy: ConnectionPolicy }) {
-	let connectionPolicy: ConnectionPolicy & { Certificate: Certificate } = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
-	let deviceCert = connectionPolicy.Certificate.certificatePEM;
-	if (clientCert === deviceCert) return true;
-	else return false;
-}
+// export function validateCertificate(info, connectionPolicy) {
+// 	serverLogger.info(info.req.client.authorized);
+// 	return true;
+// 	// let connectionPolicy: ConnectionPolicy & { Certificate: Certificate } = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
+// 	// let deviceCert = connectionPolicy.Certificate.certificatePEM;
+// 	// if (clientCert === deviceCert) return true;
+// 	// 	return true;
+// 	// else return false;
+// }
 
-export function spawnWebsocketClient(
+export async function spawnWebsocketClient(
 	endpoint: string,
 	device: Device & { ConnectionPolicy: ConnectionPolicy },
 	pushWebsocketClient: Function,
 	popWebsocketClient: Function
 ) {
-	const wss = new WebSocket.Server({ noServer: true });
+	const connectionPolicy = await srvcCertificateReadById(device.ConnectionPolicy.id);
+	const wss = new WebSocket.Server({
+		noServer: true,
+		verifyClient: (info: any) => {
+			serverLogger.info(info.req.client.authorized);
+			return true;
+		},
+	});
 	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
 	const _logger = logger.initiateLogger(deviceRoot);
 	wss.on("connection", async (ws: WebSocket & { isAlive: Boolean; deviceName: string }, req: IncomingMessage) => {
 		//! Add datatype here
 		try {
-			const clientCert = (req.socket as any).getPeerCertificate();
-			// Implement certificate validation and client authentication logic
-			if (await validateCertificate(clientCert, device)) {
-				// Allow the WebSocket connection
-				console.log("WebSocket connection authenticated");
-			} else {
-				// Reject the connection
-				console.error("WebSocket connection rejected");
-				ws.terminate();
-			}
+			// const clientCert = (req.socket as any).getPeerCertificate();
+			// // Implement certificate validation and client authentication logic
+			// if (await validateCertificate(clientCert, device)) {
+			// 	// Allow the WebSocket connection
+			// 	console.log("WebSocket connection authenticated");
+			// } else {
+			// 	// Reject the connection
+			// 	console.error("WebSocket connection rejected");
+			// 	ws.terminate();
+			// }
 			let wsUI;
 			const ip = req.socket.remoteAddress;
 			ws.isAlive = true;
@@ -203,16 +222,20 @@ export function spawnWebsocketClient(
 							uiMsg = "Message Received to Server by " + device.id + ": " + msg;
 							sendUISocketMessage(wsUI, uiMsg);
 							_logger.info("Message Received to Server by " + device.id + ": " + msg);
-							let freshDevice = await srvcDeviceReadById(device.id)
-							let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(freshDevice!.ConnectionPolicy!.communicationPolicyId))!;
+							let freshDevice = await srvcDeviceReadById(device.id);
+							let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
+								freshDevice!.ConnectionPolicy!.communicationPolicyId
+							))!;
 							let messagingPolicy;
-							if(!communicationPolicy){
+							if (!communicationPolicy) {
 								throw new Error("Communication Policy not found!");
 							}
-							let message = JSON.parse(msg)
-							if(communicationPolicy.topicKey){
+							let message = JSON.parse(msg);
+							if (communicationPolicy.topicKey) {
 								if (communicationPolicy.messageStructure === "JSON" && typeof message === "object") {
-									let _messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === message[communicationPolicy!.topicKey!]);
+									let _messagingPolicy = communicationPolicy.Messages.find(
+										(messagingPolicy) => messagingPolicy.topic === message[communicationPolicy!.topicKey!]
+									);
 									if (!_messagingPolicy) {
 										throw new Error("No messaging Policy was found");
 									}

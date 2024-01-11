@@ -75,7 +75,7 @@ export async function generateDeviceBootLink(device: Device & { ConnectionPolicy
 	if (device.ConnectionPolicy?.connectionString) {
 		let name: string = device.ConnectionPolicy?.connectionString;
 		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-			let wss: WsServer = spawnWebsocketClient(
+			let wss: WsServer = await spawnWebsocketClient(
 				device.ConnectionPolicy?.connectionString,
 				device as Device & { ConnectionPolicy: ConnectionPolicy },
 				pushWebsocketClient,

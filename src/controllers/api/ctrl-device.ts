@@ -397,8 +397,8 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 								ruleType: "url",
 								ruleName: `https_shadow_update_${device.id}`,
 								sql: `SELECT * FROM '${modifiedTopic}'`,
-								url: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/${e.id}/${device.id}`,
-								confirmationUrl: confUrl,
+								url: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/${device.id}/${e.id}`,
+								confirmationUrl: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/${device.id}`,
 								roleArn: "",
 							});
 						}

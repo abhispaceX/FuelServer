@@ -457,6 +457,7 @@ export async function handleItemUpdate(params: {
 
 export async function handleItemUpdateMany(params: {
 	data: {
+		id: string,
 		name?: string;
 		communicationPolicyId?: string;
 		itemCode?: string;
@@ -473,87 +474,102 @@ export async function handleItemUpdateMany(params: {
 		let items = await mongo.$transaction(
 			async (transaction) => {
 				let resp = await Promise.allSettled(
-					params.data.map(async (e: any) => {
-						let item = await srvcItemReadById(e.id);
-						if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
-						e = {
-							name: e.name,
-							communicationPolicyId: e.communicationPolicyId,
-							itemCode: e.itemCode,
-							description: e.description,
-							image: e.image,
-							isSecure: e.isSecure,
-							metadata: e.metadata,
-							tags: e.tags,
-							componentCount: e.componentCount,
-							parameterConfiguration: e.parameterConfiguration,
-						};
-						let newThingGroup: any, components: any;
-						let itemConfiguration: (ItemConfiguration & { ItemConfigParameters: ItemConfigParameter[] }) | null =
-							await srvcItemConfigurationReadById(item!.ItemConfiguration!.id);
-						if (!itemConfiguration) throw new Error("Invalid Item Configuration, Something went wrong when creating Item.");
-						const modTags = e.tags
-							? e.tags.map((e: Record<string, any>) => {
-									return e.value;
-							  })
-							: item!.tags;
-						let modData: any = {
-							...e,
-							tags: modTags,
-							componentCount: undefined,
-							parameterConfiguration: undefined,
-						};
-						if (e.communicationPolicyId && !e.parameterConfiguration)
-							throw new Error(
-								"To change the Communication Policy Id a Parameter Configuration Object Needs to be sent in the Request."
+					params.data.map(
+						async (_item: {
+							id: string,
+							name?: string;
+							communicationPolicyId?: string;
+							itemCode?: string;
+							description?: string;
+							image?: string;
+							isSecure?: boolean;
+							metadata?: Record<string, any>;
+							tags?: { key: string; value: string }[];
+							componentCount?: number;
+							parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
+						}) => {
+							let item = await srvcItemReadById(_item.id);
+							if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
+							_item = {
+								id: _item.id,
+								name: _item.name,
+								communicationPolicyId: _item.communicationPolicyId,
+								itemCode: _item.itemCode,
+								description: _item.description,
+								image: _item.image,
+								isSecure: _item.isSecure,
+								metadata: _item.metadata,
+								tags: _item.tags,
+								componentCount: _item.componentCount,
+								parameterConfiguration: _item.parameterConfiguration,
+							};
+							let newThingGroup: any, components: any;
+							let itemConfiguration: (ItemConfiguration & { ItemConfigParameters: ItemConfigParameter[] }) | null =
+								await srvcItemConfigurationReadById(item!.ItemConfiguration!.id);
+							if (!itemConfiguration) throw new Error("Invalid Item Configuration, Something went wrong when creating Item.");
+							const modTags = _item.tags
+								? _item.tags.map((e) => {
+										return e.value;
+								  })
+								: item!.tags;
+							let modData: any = {
+								..._item,
+								tags: modTags,
+								componentCount: undefined,
+								parameterConfiguration: undefined,
+							};
+							if (_item.communicationPolicyId && !_item.parameterConfiguration)
+								throw new Error(
+									"To change the Communication Policy Id a Parameter Configuration Object Needs to be sent in the Request."
+								);
+							if (!_item.communicationPolicyId && _item.parameterConfiguration) {
+								let contextData = { componentCount: _item.componentCount, parameterConfiguration: _item.parameterConfiguration };
+								let newItemConfig = await handleItemParameterConfigurationUpdate({
+									item: item,
+									itemConfiguration,
+									communicationPolicy: item!.CommunicationPolicy,
+									data: contextData,
+									transaction: transaction,
+								});
+								itemConfiguration = newItemConfig.itemConfiguration;
+							}
+							if (_item.communicationPolicyId && _item.parameterConfiguration && _item.communicationPolicyId !== item!.communicationPolicyId) {
+								let contextData = {
+									communicationPolicyId: _item.communicationPolicyId,
+									componentCount: _item.componentCount,
+									parameterConfiguration: _item.parameterConfiguration,
+								};
+								let { communicationPolicy, itemThingGroup, newItemConfiguration } = await handleItemCommunicationPolicyUpdate({
+									item: item,
+									itemConfiguration,
+									data: contextData,
+									transaction: transaction,
+								});
+								itemConfiguration = newItemConfiguration.itemConfiguration;
+								newThingGroup = itemThingGroup;
+							}
+							if (_item.componentCount && _item.componentCount !== itemConfiguration.componentCount) {
+								let contextData = {
+									componentCount: _item.componentCount,
+									parameterConfiguration: _item.parameterConfiguration,
+								};
+								components = await handleItemComponentCountUpdate({
+									item: item!,
+									itemConfiguration,
+									data: contextData,
+									transaction: transaction,
+								});
+							}
+							const updatedItem = await srvcItemUpdate(
+								{
+									where: { id: item!.id },
+									data: modData,
+								},
+								transaction
 							);
-						if (!e.communicationPolicyId && e.parameterConfiguration) {
-							let contextData = { componentCount: e.componentCount, parameterConfiguration: e.parameterConfiguration };
-							let newItemConfig = await handleItemParameterConfigurationUpdate({
-								item: item,
-								itemConfiguration,
-								communicationPolicy: item!.CommunicationPolicy,
-								data: contextData,
-								transaction: transaction,
-							});
-							itemConfiguration = newItemConfig.itemConfiguration;
+							return { updatedItem, thingGroup: newThingGroup, components, itemConfiguration };
 						}
-						if (e.communicationPolicyId && e.parameterConfiguration && e.communicationPolicyId !== item!.communicationPolicyId) {
-							let contextData = {
-								communicationPolicyId: e.communicationPolicyId,
-								componentCount: e.componentCount,
-								parameterConfiguration: e.parameterConfiguration,
-							};
-							let { communicationPolicy, itemThingGroup, newItemConfiguration } = await handleItemCommunicationPolicyUpdate({
-								item: item,
-								itemConfiguration,
-								data: contextData,
-								transaction: transaction,
-							});
-							itemConfiguration = newItemConfiguration.itemConfiguration;
-							newThingGroup = itemThingGroup;
-						}
-						if (e.componentCount && e.componentCount !== itemConfiguration.componentCount) {
-							let contextData = {
-								componentCount: e.componentCount,
-								parameterConfiguration: e.parameterConfiguration,
-							};
-							components = await handleItemComponentCountUpdate({
-								item: item!,
-								itemConfiguration,
-								data: contextData,
-								transaction: transaction,
-							});
-						}
-						const updatedItem = await srvcItemUpdate(
-							{
-								where: { id: item!.id },
-								data: modData,
-							},
-							transaction
-						);
-						return { updatedItem, thingGroup: newThingGroup, components, itemConfiguration };
-					})
+					)
 				);
 				return resp.map((item) => {
 					if (item.status === "rejected" && item.reason) {

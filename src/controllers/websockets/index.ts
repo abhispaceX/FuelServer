@@ -12,7 +12,7 @@ import {
 	Parameter,
 	Certificate,
 } from "../../data/prisma/generated/mongoClient";
-import { isValidMessage } from "../api/ctrl-action";
+import { isValidMessage, processPublishData } from "../api/ctrl-action";
 
 declare global {
 	var wssDict: Record<string, any>;
@@ -27,7 +27,7 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 import { mongo } from "../../data/prisma";
 import path from "path";
 import { sendUISocketMessage } from "./ctr-socketCommunication";
-import { srvcConnectionPolicyReadById, srvcDeviceUpdate, srvcDeviceUpdateMany } from "../../data/services";
+import { srvcCommunicationPolicyReadById, srvcCommunicationPolicyReadByIdType, srvcConnectionPolicyReadById, srvcDeviceReadById, srvcDeviceUpdate, srvcDeviceUpdateMany, srvcMessagingPolicyReadById } from "../../data/services";
 import { IncomingMessage } from "http";
 const kill = require("kill-port");
 
@@ -108,8 +108,7 @@ export function spawnWebsocketClient(
 					serverLogger.error("Logger Socket Error: " + error);
 					_logger.error("Logger Socket Error: " + error);
 				});
-			}
-			if (ws.protocol === "FUS") {
+			} else if (ws.protocol === "FUS") {
 				let wsUI: any, doc: any;
 				wss.clients.forEach((e: any) => {
 					if (e.protocol === "logger") wsUI = e;
@@ -186,7 +185,7 @@ export function spawnWebsocketClient(
 					_logger.error(error);
 					ws.close();
 				});
-				ws.on("message", (raw: any) => {
+				ws.on("message", async (raw: any) => {
 					try {
 						wss.clients.forEach((e: any) => {
 							if (e.protocol === "logger") {
@@ -200,11 +199,45 @@ export function spawnWebsocketClient(
 							msg = raw;
 						}
 						if (ws.isAlive) {
+							//! This if else is sketchy.
 							uiMsg = "Message Received to Server by " + device.id + ": " + msg;
 							sendUISocketMessage(wsUI, uiMsg);
 							_logger.info("Message Received to Server by " + device.id + ": " + msg);
-							isValidMessage(device, JSON.parse(msg))
-								.then((obj: any) => {
+							let freshDevice = await srvcDeviceReadById(device.id)
+							let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(freshDevice!.ConnectionPolicy!.communicationPolicyId))!;
+							let messagingPolicy;
+							if(!communicationPolicy){
+								throw new Error("Communication Policy not found!");
+							}
+							let message = JSON.parse(msg)
+							if(communicationPolicy.topicKey){
+								if (communicationPolicy.messageStructure === "JSON" && typeof message === "object") {
+									let _messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === message[communicationPolicy!.topicKey!]);
+									if (!_messagingPolicy) {
+										throw new Error("No messaging Policy was found");
+									}
+									messagingPolicy = await srvcMessagingPolicyReadById(_messagingPolicy.id);
+									if (!messagingPolicy) {
+										throw new Error("No messaging Policy was found");
+									}
+								} else if (communicationPolicy.messageStructure === "ARRAY" && message instanceof Array) {
+									let _messagingPolicy = communicationPolicy.Messages.find(
+										(messagingPolicy) => messagingPolicy.topic === message[parseInt(communicationPolicy!.topicKey!)]
+									);
+									if (!_messagingPolicy) {
+										throw new Error("No messaging Policy was found");
+									}
+									messagingPolicy = await srvcMessagingPolicyReadById(_messagingPolicy.id);
+									if (!messagingPolicy) {
+										throw new Error("No messaging Policy was found");
+									}
+								} else {
+									throw new Error("Invalid Message Structure! Change message structure of this communiaction policy.");
+								}
+							}
+							isValidMessage(device, message)
+								.then(async (obj: any) => {
+									await processPublishData(message, freshDevice!, messagingPolicy!);
 									ws.send(JSON.stringify(obj, null, 2));
 								})
 								.catch((err) => {

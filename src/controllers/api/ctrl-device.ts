@@ -387,7 +387,6 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 				confirmationUrl: confUrl,
 				roleArn: "",
 			});
-			await createRuleDestination(confUrl);
 			let communicationPolicy = await srvcCommunicationPolicyReadById(item.communicationPolicyId);
 			if (communicationPolicy?.Messages && communicationPolicy?.Messages.length > 0) {
 				await Promise.all(

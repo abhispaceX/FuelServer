@@ -1,4 +1,3 @@
-import * as ocppController from "../../controllers/ocpp/messageHandler";
 import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
 
 import {
@@ -25,7 +24,6 @@ import {
 	srvcTransactionCreate,
 } from "../../data/services";
 
-import { SERVER_INIT_ACTIONS } from "../ocpp/ocpp";
 import axios from "axios";
 import { listThingsInThingGroup } from "../mqtt/ctr-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
@@ -500,49 +498,6 @@ const createMQTTTransaction = async (
 		return { transactions };
 	} catch (err) {
 		throw err;
-	}
-};
-
-const handleOCPPAction = async (
-	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
-	actionSpec: ActionSpec,
-	action: Action
-) => {
-	if (actionSpec.topicName) {
-		const ocppAction: string | undefined = SERVER_INIT_ACTIONS.find((e: string) => {
-			return actionSpec.topicName.toUpperCase() === e.toUpperCase();
-		});
-		if (ocppAction && device) {
-			let sessionAction: Action;
-			let componentIdFilter = {};
-			if (actionSpec.componentId) {
-				componentIdFilter = { has: actionSpec.componentId };
-			} else if (device.Components && device.Components.length > 0) {
-				componentIdFilter = { hasSome: device.Components?.map((e) => e.id) };
-			}
-			if (ocppAction === "RemoteStopTransaction") {
-				sessionAction = await srvcActionReadFirstorThrow({
-					where: {
-						actionType: "SESSION",
-						componentIds: componentIdFilter,
-						createdAt: new Date(actionSpec.payload.transactionId),
-					},
-				});
-			}
-			const message: [number, string | null, string, Record<string, any>] = [2, null, ocppAction, actionSpec.payload];
-			const ocppClients = getWebsocketClients();
-			const publishResponse = await new Promise((resolve, reject) => {
-				if (sessionAction) ocppController.messageHandler(device, message, ocppClients, null, { resolve, reject }, sessionAction);
-				else {
-					ocppController.messageHandler(device, message, ocppClients, null, { resolve, reject }, action);
-				}
-			});
-			return { publishResponse, actionSpec };
-		} else {
-			throw new Error(ocppAction ? "OCPP Action sent is invalid" : "Device sent is invalid!");
-		}
-	} else {
-		throw new Error('Payload does not include an "action" parameter. Please include an action parameter in your request.');
 	}
 };
 

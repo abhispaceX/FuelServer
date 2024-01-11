@@ -6,7 +6,6 @@ import { Application } from "express";
 import { Server } from "http";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { spawnOcppClient } from "../ocpp";
 import { srvcDeviceUpdate } from "../../data/services";
 
 /**

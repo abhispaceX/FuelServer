@@ -133,14 +133,14 @@ export async function handleItemCreate(data: {
 
 		srvcItemCache([item]);
 		srvcItemConfigurationCache([itemConfiguration]);
-		srvcItemConfigParameterCache(itemParamConfigurations);
 		srvcItemTypeCache([item.ItemType]);
 		srvcDeviceCache(item.Devices);
 		srvcCommunicationPolicyCache([item.CommunicationPolicy]);
-		if(itemParamConfigurations) {
+		if (itemParamConfigurations) {
+			srvcItemConfigParameterCache(itemParamConfigurations);
 			itemParamConfigurations.map((itemParamConfiguration: any) => {
 				srvcParameterCache([itemParamConfiguration.Parameter]);
-			})
+			});
 		}
 
 		return { item, itemThingGroup };
@@ -161,90 +161,127 @@ export async function handleItemCreateMany(
 		tags?: { key: string; value: string }[];
 		componentCount?: number;
 		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
-	},
-	transaction?: MongoPrismaTransaction
+	}[]
 ) {
 	try {
-		data = {
-			name: data.name,
-			communicationPolicyId: data.communicationPolicyId,
-			itemCode: data.itemCode,
-			description: data.description,
-			image: data.image,
-			isSecure: data.isSecure,
-			metadata: data.metadata,
-			tags: data.tags,
-			componentCount: data.componentCount,
-			parameterConfiguration: data.parameterConfiguration,
-		};
-		const communicationPolicy:
-			| (CommunicationPolicy & { ItemType?: ItemType | null } & { Messages?: MessagingPolicy[] } & {
-					ConnectionPolicies?: ConnectionPolicy[];
-			  } & { Items?: Item[] })
-			| null = await srvcCommunicationPolicyReadFirst(
-			{
-				where: { id: data.communicationPolicyId },
-				include: { ItemType: true, Messages: true },
-			},
-			transaction
-		);
-		if (!communicationPolicy) {
-			throw new Error("Invalid CommunicationPolicy Id.");
-		}
-		const itemTypeId = communicationPolicy.itemTypeId;
-		const vendorId = communicationPolicy.ItemType?.vendorId;
-		const modTags = data.tags
-			? data.tags.map((e) => {
-					return e.value;
-			  })
-			: [];
-		if (!itemTypeId || !vendorId) {
-			throw new Error("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
-		}
-		let modData = {
-			name: data.name,
-			communicationPolicyId: data.communicationPolicyId,
-			itemCode: data.itemCode,
-			description: data.description,
-			image: data.image,
-			isSecure: data.isSecure,
-			metadata: data.metadata,
-			vendorId: vendorId,
-			itemTypeId: itemTypeId,
-			tags: modTags,
-			componentCount: undefined,
-			parameterConfiguration: undefined,
-		};
-		const item = await srvcItemCreate(
-			{
-				data: modData,
-			},
-			transaction
-		);
-		if (data.componentCount && (data.componentCount < 1 || data.componentCount > 10))
-			throw new Error("Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten.");
-		if (!data.componentCount) data["componentCount"] = 1;
-		await handleItemConfigCreate({ item, communicationPolicy, data, transaction });
+		return await mongo.$transaction(
+			async (transaction) => {
+				let resp = await Promise.allSettled(
+					data.map(
+						async (_item: {
+							name: string;
+							communicationPolicyId: string;
+							itemCode?: string;
+							description?: string;
+							image?: string;
+							isSecure?: boolean;
+							metadata?: Record<string, any>;
+							tags?: { key: string; value: string }[];
+							componentCount?: number;
+							parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
+						}) => {
+							_item = {
+								name: _item.name,
+								communicationPolicyId: _item.communicationPolicyId,
+								itemCode: _item.itemCode,
+								description: _item.description,
+								image: _item.image,
+								isSecure: _item.isSecure,
+								metadata: _item.metadata,
+								tags: _item.tags,
+								componentCount: _item.componentCount,
+								parameterConfiguration: _item.parameterConfiguration,
+							};
+							const communicationPolicy:
+								| (CommunicationPolicy & { ItemType?: ItemType | null } & { Messages?: MessagingPolicy[] } & {
+										ConnectionPolicies?: ConnectionPolicy[];
+								  } & { Items?: Item[] })
+								| null = await srvcCommunicationPolicyReadFirst(
+								{
+									where: { id: _item.communicationPolicyId },
+									include: { ItemType: true, Messages: true },
+								},
+								transaction
+							);
+							if (!communicationPolicy) {
+								throw new Error("Invalid CommunicationPolicy Id.");
+							}
+							const itemTypeId = communicationPolicy.itemTypeId;
+							const vendorId = communicationPolicy.ItemType?.vendorId;
+							const modTags = _item.tags
+								? _item.tags.map((e) => {
+										return e.value;
+								  })
+								: [];
+							if (!itemTypeId || !vendorId) {
+								throw new Error("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
+							}
+							let modData = {
+								name: _item.name,
+								communicationPolicyId: _item.communicationPolicyId,
+								itemCode: _item.itemCode,
+								description: _item.description,
+								image: _item.image,
+								isSecure: _item.isSecure,
+								metadata: _item.metadata,
+								vendorId: vendorId,
+								itemTypeId: itemTypeId,
+								tags: modTags,
+								componentCount: undefined,
+								parameterConfiguration: undefined,
+							};
+							const item = await srvcItemCreate(
+								{
+									data: modData,
+								},
+								transaction
+							);
+							if (_item.componentCount && (_item.componentCount < 1 || _item.componentCount > 10))
+								throw new Error(
+									"Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten."
+								);
+							if (!_item.componentCount) _item["componentCount"] = 1;
+							await handleItemConfigCreate({
+								item,
+								communicationPolicy,
+								data: {
+									componentCount: _item.componentCount,
+									parameterConfiguration: _item.parameterConfiguration,
+								},
+								transaction,
+							});
 
-		const vendor = await srvcVendorReadById(item.vendorId);
-		if (!vendor) throw new Error("Invalid Vendor Id Found, Problem when creating Item.");
-		const _modTags = data.tags
-			? data.tags.map((e, i) => {
-					return { Key: `${e.key}`, Value: `${e.value}` };
-			  })
-			: [];
-		const itemThingGroup = await createThingGroup({
-			thingGroupName: `${item.id}`,
-			description: item.description || "",
-			tags: _modTags,
-			attributes: {
-				communicationPolicyId: item.communicationPolicyId,
-				itemTypeId: item.itemTypeId,
-				vendorId: item.ItemType?.vendorId ? item.ItemType?.vendorId : "WAVEFUEL",
+							const vendor = await srvcVendorReadById(item.vendorId);
+							if (!vendor) throw new Error("Invalid Vendor Id Found, Problem when creating Item.");
+							const _modTags = _item.tags
+								? _item.tags.map((e, i) => {
+										return { Key: `${e.key}`, Value: `${e.value}` };
+								  })
+								: [];
+							const itemThingGroup = await createThingGroup({
+								thingGroupName: `${item.id}`,
+								description: item.description || "",
+								tags: _modTags,
+								attributes: {
+									communicationPolicyId: item.communicationPolicyId,
+									itemTypeId: item.itemTypeId,
+									vendorId: item.ItemType?.vendorId ? item.ItemType?.vendorId : "WAVEFUEL",
+								},
+							});
+							serverLogger.info("Item Successfully Generated: " + item.id);
+							return { item, itemThingGroup };
+						}
+					)
+				);
+				return resp.map((itemType) => {
+					if (itemType.status === "rejected" && itemType.reason) {
+						itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
+					}
+					return itemType;
+				});
 			},
-		});
-		serverLogger.info("Item Successfully Generated: " + item.id);
-		return { item, itemThingGroup };
+			{ maxWait: 3000, timeout: 40000 }
+		);
 	} catch (err) {
 		throw err;
 	}
@@ -328,7 +365,7 @@ export async function handleItemUpdate(params: {
 			componentCount: params.data.componentCount,
 			parameterConfiguration: params.data.parameterConfiguration,
 		};
-		const { updatedItem, newThingGroup, components,itemConfiguration } = await mongo.$transaction(async (transaction) => {
+		const { updatedItem, newThingGroup, components, itemConfiguration } = await mongo.$transaction(async (transaction) => {
 			let newThingGroup: any, components: any;
 			let itemConfiguration: (ItemConfiguration & { ItemConfigParameters: ItemConfigParameter[] }) | null = await srvcItemConfigurationReadById(
 				params.item!.ItemConfiguration!.id
@@ -401,15 +438,15 @@ export async function handleItemUpdate(params: {
 		srvcDeviceCache(updatedItem.Devices);
 		srvcCommunicationPolicyCache([updatedItem.CommunicationPolicy]);
 		srvcComponentCache(components);
-		if(components) {
+		if (components) {
 			components.map((component: any) => {
 				srvcTransactionCache(component.Transactions);
-			})
+			});
 		}
-		if(itemConfiguration.ItemConfigParameters) {
+		if (itemConfiguration.ItemConfigParameters) {
 			itemConfiguration.ItemConfigParameters.map((itemParamConfiguration: any) => {
-				srvcParameterCache([{id: itemParamConfiguration.parameterId}]);
-			})
+				srvcParameterCache([{ id: itemParamConfiguration.parameterId }]);
+			});
 		}
 
 		return { updatedItem, thingGroup: newThingGroup, components };
@@ -528,7 +565,7 @@ export async function handleItemUpdateMany(params: {
 			{ maxWait: 3000, timeout: 600000 }
 		);
 		items.map((item) => {
-			if(item.status === "fulfilled") {
+			if (item.status === "fulfilled") {
 				srvcItemCache([item.value.updatedItem]);
 				srvcItemConfigurationCache([item.value.itemConfiguration]);
 				srvcItemConfigParameterCache(item.value.itemConfiguration.ItemConfigParameters);
@@ -536,18 +573,18 @@ export async function handleItemUpdateMany(params: {
 				srvcDeviceCache(item.value.updatedItem.Devices);
 				srvcCommunicationPolicyCache([item.value.updatedItem.CommunicationPolicy]);
 				srvcComponentCache(item.value.components);
-				if(item.value.components) {
+				if (item.value.components) {
 					item.value.components.map((component: any) => {
 						srvcTransactionCache(component.Transactions);
-					})
+					});
 				}
-				if(item.value.itemConfiguration.ItemConfigParameters) {
+				if (item.value.itemConfiguration.ItemConfigParameters) {
 					item.value.itemConfiguration.ItemConfigParameters.map((itemParamConfiguration: any) => {
-						srvcParameterCache([{id: itemParamConfiguration.parameterId}]);
-					})
+						srvcParameterCache([{ id: itemParamConfiguration.parameterId }]);
+					});
 				}
 			}
-		})
+		});
 		return items;
 	} catch (err) {
 		throw err;

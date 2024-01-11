@@ -345,7 +345,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 		if (device.ConnectionPolicy.connectionType === "MQTT") {
 			let thing = await createThing({
 				thingName: device.id,
-				thingTypeName: `${vendor.organizationId}-${vendor.id}-${item.id}`,
+				thingTypeName: `${item.itemTypeId}`,
 				attributes: { projectId: device.projectId, organizationId: vendor.organizationId, itemId: item.id, vendorId: vendor.id },
 			});
 			if (!thing || !thing.thingName) throw new Error("Something went wrong when creating the Device.");

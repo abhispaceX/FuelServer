@@ -49,8 +49,9 @@ export const validateDeviceUpdate = () => {
 			.withMessage("Item Id must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("Item Id needs to be a Database ID Key"),
-		body("deviceName").isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
+		body("deviceName").optional().isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
 		body("projectId")
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()
@@ -127,8 +128,8 @@ export const validateDevicesCreateMany = () => {
 };
 
 export const validateDevicesReadMany = () => {
-	let itemFields = mongo.item.fields;
-	let validFields = Object.keys(itemFields);
+	let deviceFields = mongo.device.fields;
+	let validFields = Object.keys(deviceFields);
 	return [
 		body("where")
 			.isObject()
@@ -169,9 +170,10 @@ export const validateDevicesReadMany = () => {
 
 export const validateDevicesUpdateMany = () => {
 	return [
-		body("data").isArray().isEmpty().withMessage("Item Array must not be Empty"),
+		body("data").isArray().notEmpty().withMessage("Device Array must not be Empty"),
 		body("deviceName").optional().isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
-		body("projectId").optional()
+		body("projectId")
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()
@@ -222,8 +224,8 @@ export const validateDeviceProvision = () => {
 			.withMessage("Device Id must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("Device Id needs to be a Database ID Key"),
-	]
-}
+	];
+};
 
 export const validateDeviceDeProvision = () => {
 	return [
@@ -234,5 +236,5 @@ export const validateDeviceDeProvision = () => {
 			.withMessage("Device Id must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("Device Id needs to be a Database ID Key"),
-	]
-}
+	];
+};

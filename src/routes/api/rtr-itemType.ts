@@ -4,12 +4,7 @@
 
 import express, { NextFunction, Request, Response } from "express";
 import { handleItemTypeCreate, handleItemTypeCreateMany, handleItemTypeUpdate } from "../../controllers/api/ctrl-itemType";
-import {
-	srvcItemTypeDelete,
-	srvcItemTypeDeleteMany,
-	srvcItemTypeReadById,
-	srvcItemTypeReadMany,
-} from "../../data/services";
+import { srvcItemTypeDelete, srvcItemTypeDeleteMany, srvcItemTypeReadById, srvcItemTypeReadMany } from "../../data/services";
 import {
 	validateItemTypeCreate,
 	validateItemTypeDelete,
@@ -38,7 +33,7 @@ const router = express.Router();
  * This is a router which is used to perform a create operation on ItemType and return ItemType and ThingType in response.
  *
  * @function
- * @name POST /api/itemType/create
+ * @name POST /api/itemType/create/one
  *
  * @property {string} name - The name of the itemType. Must be a non-empty string.
  * @property {string} organizationId - The Organization ID associated with the itemType. Must be a non-empty string.
@@ -51,7 +46,7 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create", [sanitizeAndValidate(validateItemTypeCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [sanitizeAndValidate(validateItemTypeCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let { itemType, thingType } = await handleItemTypeCreate(req.body);
 		res.status(200).json({ data: { itemType, thingType }, message: "Item Type Created Successfully" });
@@ -66,14 +61,14 @@ router.post("/create", [sanitizeAndValidate(validateItemTypeCreate())], async (r
  * :itemTypeId should be replaced with the Id of the ItemType.
  *
  * @function
- * @name GET /api/itemType/read/:itemTypeId
+ * @name GET /api/itemType/read/one/:itemTypeId
  *
  * @return {ItemType} - Express Response object includes ItemType for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.get("/read/:itemTypeId", [sanitizeAndValidate(validateItemTypeRead())], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/one/:itemTypeId", [sanitizeAndValidate(validateItemTypeRead())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		res.status(200).json({ data: req.itemType, message: "Item Type Policy Retrieved Successfully" });
 	} catch (err) {
@@ -87,7 +82,7 @@ router.get("/read/:itemTypeId", [sanitizeAndValidate(validateItemTypeRead())], a
  * :itemTypeId should be replaced with the Id of the ItemType.
  *
  * @function
- * @name PATCH /api/itemType/update/:itemTypeId
+ * @name PATCH /api/itemType/update/one/:itemTypeId
  *
  * @property {string} [name] - The name of the itemType. Must be a non-empty string.
  * @property {string} [description] - (Optional) Description of the itemType.
@@ -98,7 +93,7 @@ router.get("/read/:itemTypeId", [sanitizeAndValidate(validateItemTypeRead())], a
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/update/:itemTypeId", [sanitizeAndValidate(validateItemTypeUpdate())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/update/one/:itemTypeId", [sanitizeAndValidate(validateItemTypeUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let itemType = await handleItemTypeUpdate({
 			itemType: req.itemType!,
@@ -116,14 +111,14 @@ router.patch("/update/:itemTypeId", [sanitizeAndValidate(validateItemTypeUpdate(
  * :itemTypeId should be replaced with the Id of the ItemType.
  *
  * @function
- * @name DELETE /api/itemType/delete/:itemTypeId
+ * @name DELETE /api/itemType/delete/one/:itemTypeId
  *
  * @return {ItemType} - Express Response object includes ItemType for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/delete/:itemTypeId", [sanitizeAndValidate(validateItemTypeDelete())], async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/delete/one/:itemTypeId", [sanitizeAndValidate(validateItemTypeDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let _itemType = await mongo.itemType.findFirstOrThrow({
 			where: { id: req.itemType!.id },
@@ -146,7 +141,7 @@ router.delete("/delete/:itemTypeId", [sanitizeAndValidate(validateItemTypeDelete
  * This is a router which is used to perform a create operation on multiple ItemType and return ItemType and ThingType in response.
  *
  * @function
- * @name POST /api/itemType/createMany
+ * @name POST /api/itemType/create/many
  *
  * @property {object[]} body - The array of itemType input object.
  * @property {string} data[].name - The name of the itemType. Must be a non-empty string.
@@ -160,10 +155,10 @@ router.delete("/delete/:itemTypeId", [sanitizeAndValidate(validateItemTypeDelete
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/createMany", [sanitizeAndValidate(validateItemTypesCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/many", [sanitizeAndValidate(validateItemTypesCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if(req.body.data.length > 20) {
-			throw new Error('Max Limit Breach: No More than 20 Documents can be created at one time.') 
+		if (req.body.data.length > 20) {
+			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 		}
 		let itemTypes = await handleItemTypeCreateMany(req.body.data);
 		res.status(200).json({ data: itemTypes, message: "ItemTypes Create Request Sent Successfully" });
@@ -173,48 +168,51 @@ router.post("/createMany", [sanitizeAndValidate(validateItemTypesCreateMany())],
 	}
 });
 
-
 /**
  * This is a router which is used to perform a read operation on multiple ItemType and return it in response.
  *
  * @function
- * @name POST /api/itemType/readMany
- * 
+ * @name POST /api/itemType/read/many
+ *
  * @property {object} where - The condition object for querying records with itemType fields.
  * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
  * @property {object} [select] - Use select to return specific fields by assigning true to it.
  * @property {number} [skip] - uses skip to skip a certain number of results.
  * @property {number} [take] - uses take to  select a limited range.
- * 
+ *
  * @return {ItemType[]} - Express Response object includes ItemType for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/readMany", [sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let itemTypes = await srvcItemTypeReadMany({
-			where: req.body.where,
-			select: req.body.select,
-			orderBy: req.body.orderBy,
-			skip: req.body.skip,
-			take: req.body.take,
-		});
-		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemTypes), 90);
-		res.status(200).json({ data: itemTypes, message: "ItemTypes Read Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.post(
+	"/read/many",
+	[sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let itemTypes = await srvcItemTypeReadMany({
+				where: req.body.where,
+				select: req.body.select,
+				orderBy: req.body.orderBy,
+				skip: req.body.skip,
+				take: req.body.take,
+			});
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemTypes), 90);
+			res.status(200).json({ data: itemTypes, message: "ItemTypes Read Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a update operation on multiple ItemType and return ItemType in response.
  *
  * @function
- * @name PATCH /api/itemType/updateMany
- * 
- * @property {object[]} body - The array of itemType input object.	
+ * @name PATCH /api/itemType/update/many
+ *
+ * @property {object[]} body - The array of itemType input object.
  * @property {string} data[].id - The id of the itemType. Must be a non-empty string.
  * @property {string} data[].name - The name of the itemType. Must be a non-empty string.
  * @property {string} [data[].description] - (Optional) Description of the itemType.
@@ -225,7 +223,7 @@ router.post("/readMany", [sanitizeAndValidate(validateItemTypesReadMany()), cach
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/updateMany", [sanitizeAndValidate(validateItemTypesUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/update/many", [sanitizeAndValidate(validateItemTypesUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let itemTypes = (
 			await Promise.allSettled(
@@ -255,8 +253,8 @@ router.patch("/updateMany", [sanitizeAndValidate(validateItemTypesUpdateMany())]
  * This is a router which is used to perform a delete operation on multiple ItemType and return it in response.
  *
  * @function
- * @name DELETE /api/itemType/deleteMany
- * 
+ * @name DELETE /api/itemType/delete/many
+ *
  * @property {string[]} ids - Array of ItemType Ids to be deleted.
  *
  * @return {ItemType} - Express Response object includes ItemType for sending the server response.
@@ -264,10 +262,10 @@ router.patch("/updateMany", [sanitizeAndValidate(validateItemTypesUpdateMany())]
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/deleteMany", [sanitizeAndValidate(validateItemTypesDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/delete/many", [sanitizeAndValidate(validateItemTypesDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let itemTypes = await mongo.itemType.findMany({
-			where: { id: { in: req.body.data.ids }},
+			where: { id: { in: req.body.data.ids } },
 			include: { CommunicationPolicies: true, Items: true },
 		});
 		if (itemTypes && itemTypes.length > 0) {

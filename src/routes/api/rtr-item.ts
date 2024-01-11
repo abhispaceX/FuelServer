@@ -33,7 +33,7 @@ const router = express.Router();
  * This is a router which is used to perform a create operation on Item and return Item and Item Thing Group in response.
  *
  * @function
- * @name POST /api/item/create
+ * @name POST /api/item/create/one
  *
  * @property {string} name - The name of the item. Must be a non-empty string.
  * @property {string} communicationPolicyId - The communication policy ID. Must be a non-empty string.
@@ -57,7 +57,7 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create", [sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let { item, itemThingGroup } = await handleItemCreate(req.body);
 		res.status(200).json({ data: { item, itemThingGroup }, message: "Item Created Successfully" });
@@ -73,14 +73,14 @@ router.post("/create", [sanitizeAndValidate(validateItemCreate())], async (req: 
  * :itemId should be replaced with the Id of the Item.
  *
  * @function
- * @name GET /api/item/read/:itemId
+ * @name GET /api/item/read/one/:itemId
  *
  * @return {Item} - Express Response object includes Item for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.get("/read/:itemId", [sanitizeAndValidate(validateItemRead())], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/one/:itemId", [sanitizeAndValidate(validateItemRead())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		res.status(200).json({ data: req.item, message: "Item Type Policy Retrieved Successfully" });
 	} catch (err) {
@@ -95,7 +95,7 @@ router.get("/read/:itemId", [sanitizeAndValidate(validateItemRead())], async (re
  * :itemId should be replaced with the Id of the Item.
  *
  * @function
- * @name PATCH /api/item/update/:itemId
+ * @name PATCH /api/item/update/one/:itemId
  *
  * @property {string | undefined} [name] - (Optional) The name of the item. Must be a non-empty string.
  * @property {string | undefined} [communicationPolicyId] - (Optional) The communication policy ID. Must be a non-empty string.
@@ -119,7 +119,7 @@ router.get("/read/:itemId", [sanitizeAndValidate(validateItemRead())], async (re
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/update/:itemId", [sanitizeAndValidate(validateItemUpdate())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/update/one/:itemId", [sanitizeAndValidate(validateItemUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.item) throw new Error("Invalid Item Id");
 		let item = await handleItemUpdate({ item: req.item, data: req.body });
@@ -134,21 +134,24 @@ router.patch("/update/:itemId", [sanitizeAndValidate(validateItemUpdate())], asy
  * Protected Delete Route
  */
 
-/**
- * This is a router function for handling the deletion of a single Item based on the provided itemId.
- *
- * @function
- * @name deleteOneItemAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- *
- * @throws {Error} If there is an error while handling the action routing.
- *
+/*
+ * Protected Delete Route
  */
 
-router.delete("/delete/:itemId", [sanitizeAndValidate(validateItemDelete())], async (req: Request, res: Response, next: NextFunction) => {
+/**
+ * This is a router which is used to perform a delete operation on Item and return it in response.
+ *
+ * ":itemId" should be replaced with the Id of the Item.
+ *
+ * @function
+ * @name DELETE /api/item/delete/one/:itemId
+ *
+ * @return {Item} - Express Response object includes Item for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ */
+
+router.delete("/delete/one/:itemId", [sanitizeAndValidate(validateItemDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let _item = await mongo.item.findFirstOrThrow({
 			where: { id: req.item!.id },
@@ -171,7 +174,7 @@ router.delete("/delete/:itemId", [sanitizeAndValidate(validateItemDelete())], as
  * This is a router which is used to perform a create operation on multiple Items and return array of Item and Item Thing Group in response.
  *
  * @function
- * @name POST /api/item/createMany
+ * @name POST /api/item/create/many
  *
  * @property {object[]} data - The array of item input object.
  * @property {string} data[].name - The name of the item. Must be a non-empty string.
@@ -196,7 +199,7 @@ router.delete("/delete/:itemId", [sanitizeAndValidate(validateItemDelete())], as
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/createMany", [sanitizeAndValidate(validateItemsCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/many", [sanitizeAndValidate(validateItemsCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
@@ -213,7 +216,7 @@ router.post("/createMany", [sanitizeAndValidate(validateItemsCreateMany())], asy
  * This is a router which is used to perform a read operation on multiple Item and return it in response.
  *
  * @function
- * @name POST /api/item/readMany
+ * @name POST /api/item/read/many
  *
  * @property {object} where - The condition object for querying records with item fields.
  * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
@@ -226,7 +229,7 @@ router.post("/createMany", [sanitizeAndValidate(validateItemsCreateMany())], asy
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/readMany", [sanitizeAndValidate(validateItemsReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/read/many", [sanitizeAndValidate(validateItemsReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let items = await srvcItemReadMany({
 			where: req.body.where,
@@ -247,7 +250,7 @@ router.post("/readMany", [sanitizeAndValidate(validateItemsReadMany()), cacheRou
  * This is a router which is used to perform a update operation on multiple Items and return array of Items in response.
  *
  * @function
- * @name PATCH /api/item/updateMany
+ * @name PATCH /api/item/update/many
  *
  * @property {object[]} data - The array of item input object.
  * @property {string} data[].id - The Id of the item. Must be a non-empty string.
@@ -273,12 +276,12 @@ router.post("/readMany", [sanitizeAndValidate(validateItemsReadMany()), cacheRou
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/updateMany", [sanitizeAndValidate(validateItemsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/update/many", [sanitizeAndValidate(validateItemsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 		}
-		let items = await handleItemUpdateMany({data: req.body.data});
+		let items = await handleItemUpdateMany({ data: req.body.data });
 		res.status(200).json({ data: items, message: "Items Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -290,7 +293,7 @@ router.patch("/updateMany", [sanitizeAndValidate(validateItemsUpdateMany())], as
  * This is a router which is used to perform a delete operation on multiple Items and return array of Items in response.
  *
  * @function
- * @name DELETE /api/item/deleteMany
+ * @name DELETE /api/item/delete/many
  *
  * @property {string[]} ids - Array of Item Ids to be deleted.
  *
@@ -299,7 +302,7 @@ router.patch("/updateMany", [sanitizeAndValidate(validateItemsUpdateMany())], as
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/deleteMany", [sanitizeAndValidate(validateItemsDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/delete/many", [sanitizeAndValidate(validateItemsDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let items = await mongo.item.findMany({
 			where: { id: { in: req.body.data.ids } },

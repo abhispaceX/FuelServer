@@ -33,8 +33,8 @@ const router = express.Router();
  * This is a router which is used to perform a create operation on Parameter and return Parameter and Vendor in response.
  *
  * @function
- * @name POST /api/parameter/create
- * 
+ * @name POST /api/parameter/create/one
+ *
  * @property {string} name - The name of the parameter. Must be a non-empty string.
  * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} type - The variable type of the parameter.
  * @property {string} vendorId - The vendor ID associated with the parameter. Must be a non-empty string.
@@ -47,7 +47,7 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [sanitizeAndValidate(validateParameterCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameter = await handleParameterCreate(req.body);
 		res.status(200).json({ data: parameter, message: "Parameter Created Successfully" });
@@ -59,18 +59,18 @@ router.post("/create", [sanitizeAndValidate(validateParameterCreate())], async (
 
 /**
  * This is a router which is used to perform a read operation on Parameter and return it in response.
- * 
+ *
  * :parameterId should be replaced with the Id of the Parameter.
  *
  * @function
- * @name GET /api/parameter/read/:parameterId
+ * @name GET /api/parameter/read/one/:parameterId
  *
  * @return {Parameter} - Express Response object includes Parameter for sending the server response.
  *
  * @throws {Error} If there is an error while h andling the action routing.
  */
 
-router.get("/read/:parameterId", [sanitizeAndValidate(validateParameterRead())], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/one/:parameterId", [sanitizeAndValidate(validateParameterRead())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		res.status(200).json({ data: req.parameter, message: "Parameter Retrieved Successfully" });
 	} catch (err) {
@@ -81,12 +81,12 @@ router.get("/read/:parameterId", [sanitizeAndValidate(validateParameterRead())],
 
 /**
  * This is a router which is used to perform a update operation on Parameter and return it in response.
- * 
+ *
  * :parameterId should be replaced with the Id of the Parameter.
- * 
+ *
  * @function
- * @name PATCH /api/parameter/update/:parameterId
- * 
+ * @name PATCH /api/parameter/update/one/:parameterId
+ *
  * @property {string} [name] - The name of the parameter. Must be a non-empty string.
  * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} [type] - The variable type of the parameter.
  * @property {JSON | undefined} [value] - (Optional) The value associated with item parameter.
@@ -98,57 +98,65 @@ router.get("/read/:parameterId", [sanitizeAndValidate(validateParameterRead())],
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/update/:parameterId", [sanitizeAndValidate(validateParameterUpdate())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let parameter = await handleParameterUpdate({
-			parameter: req.parameter!,
-			data: req.body,
-		});
-		res.status(200).json({ data: parameter, message: "Parameter Updated Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.patch(
+	"/update/one/:parameterId",
+	[sanitizeAndValidate(validateParameterUpdate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let parameter = await handleParameterUpdate({
+				parameter: req.parameter!,
+				data: req.body,
+			});
+			res.status(200).json({ data: parameter, message: "Parameter Updated Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a delete operation on Parameter and return it in response.
- * 
+ *
  * :parameterId should be replaced with the Id of the Parameter.
  *
  * @function
- * @name DELETE /api/parameter/delete/:parameterId
+ * @name DELETE /api/parameter/delete/one/:parameterId
  *
  * @return {Parameter} - Express Response object includes Parameter for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDelete())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let _parameter = await mongo.parameter.findFirstOrThrow({
-			where: { id: req.parameter!.id },
-			select: { ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
-		});
-		if (_parameter.ItemConfigParameters.length > 0 || _parameter.ItemTypes.length > 0 || _parameter.MessagingPolicies.length > 0) {
-			throw new Error(
-				"This Parameter has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter."
-			);
+router.delete(
+	"/delete/one/:parameterId",
+	[sanitizeAndValidate(validateParameterDelete())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let _parameter = await mongo.parameter.findFirstOrThrow({
+				where: { id: req.parameter!.id },
+				select: { ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
+			});
+			if (_parameter.ItemConfigParameters.length > 0 || _parameter.ItemTypes.length > 0 || _parameter.MessagingPolicies.length > 0) {
+				throw new Error(
+					"This Parameter has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter."
+				);
+			}
+			let parameter = await srvcParameterDelete({ where: { id: req.parameter?.id } });
+			res.status(200).json({ data: parameter, message: "Parameter Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
 		}
-		let parameter = await srvcParameterDelete({ where: { id: req.parameter?.id } });
-		res.status(200).json({ data: parameter, message: "Parameter Deleted Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a create operation on multiple Parameter and return Parameter and Vendor in response.
  *
  * @function
- * @name POST /api/parameter/createMany
- * 
+ * @name POST /api/parameter/create/many
+ *
  * @property {object[]} data - The array of parameter input object.
  * @property {string} data[].name - The name of the parameter. Must be a non-empty string.
  * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} data[].type - The variable type of the parameter.
@@ -162,7 +170,7 @@ router.delete("/delete/:parameterId", [sanitizeAndValidate(validateParameterDele
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/many", [sanitizeAndValidate(validateParametersCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameters = (
 			await Promise.allSettled(
@@ -187,21 +195,21 @@ router.post("/createMany", [sanitizeAndValidate(validateParametersCreateMany())]
  * This is a router which is used to perform a read operation on multiple Parameter and return it in response.
  *
  * @function
- * @name POST /api/parameter/readMany
- * 
+ * @name POST /api/parameter/read/many
+ *
  * @property {object} where - The condition object for querying records with parameter fields.
  * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
  * @property {object} [select] - Use select to return specific fields by assigning true to it.
  * @property {number} [skip] - uses skip to skip a certain number of results.
  * @property {number} [take] - uses take to  select a limited range.
- * 
+ *
  * @return {Parameter[]} - Express Response object includes Parameter for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
  */
 
 router.post(
-	"/readMany",
+	"/read/many",
 	[sanitizeAndValidate(validateParametersReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -225,8 +233,8 @@ router.post(
  * This is a router which is used to perform a update operation on multiple Parameter and return Parameter in response.
  *
  * @function
- * @name PATCH /api/parameter/updateMany
- * 
+ * @name PATCH /api/parameter/update/many
+ *
  * @property {object[]} data - The array of parameter input object.
  * @property {string} data[].id - The id of the parameter. Must be a non-empty string.
  * @property {string} [data[].name] - (Optional) The name of the parameter. Must be a non-empty string.
@@ -241,7 +249,7 @@ router.post(
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/update/many", [sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameters = (
 			await Promise.allSettled(
@@ -268,8 +276,8 @@ router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())
  * This is a router which is used to perform a delete operation on multiple Parameter and return it in response.
  *
  * @function
- * @name DELETE /api/parameter/deleteMany
- * 
+ * @name DELETE /api/parameter/delete/many
+ *
  * @property {string[]} ids - Array of Parameter Ids to be deleted.
  *
  * @return {Parameter} - Express Response object includes Parameter for sending the server response.
@@ -277,7 +285,7 @@ router.patch("/updateMany", [sanitizeAndValidate(validateParametersUpdateMany())
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/deleteMany", [sanitizeAndValidate(validateParametersDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/delete/many", [sanitizeAndValidate(validateParametersDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameters = await mongo.parameter.findMany({
 			where: { id: { in: req.body.data.ids } },

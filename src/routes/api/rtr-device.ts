@@ -9,7 +9,9 @@ import express, { NextFunction, Request, Response } from "express";
 import { srvcDeviceDelete, srvcDeviceDeleteMany, srvcDeviceReadById, srvcDeviceReadByIdType, srvcDeviceReadMany } from "../../data/services";
 import {
 	validateDeviceCreate,
+	validateDeviceDeProvision,
 	validateDeviceDelete,
+	validateDeviceProvision,
 	validateDeviceRead,
 	validateDeviceUpdate,
 	validateDevicesCreateMany,
@@ -102,29 +104,29 @@ router.patch("/update/one/:deviceId", [sanitizeAndValidate(validateDeviceUpdate(
 	}
 });
 
-// router.patch("/provision/:deviceId", [sanitizeAndValidate(validateDeviceProvision())], async (req: Request, res: Response, next: NextFunction) => {
-// 	try {
-// 		let device = await provisionDevice(req.device!);
-// 		res.status(200).json({ data: device, message: "Device Provisioned Successfully" });
-// 	} catch (err) {
-// 		serverLogger.error(err);
-// 		res.status(400).json({ error: err, data: null });
-// 	}
-// });
+router.patch("/provision/:deviceId", [sanitizeAndValidate(validateDeviceProvision())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		let device = await provisionDevice(req.device!);
+		res.status(200).json({ data: device, message: "Device Provisioned Successfully" });
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
 
-// router.patch(
-// 	"/deprovision/:deviceId",
-// 	[sanitizeAndValidate(validateDeviceDeProvision())],
-// 	async (req: Request, res: Response, next: NextFunction) => {
-// 		try {
-// 			let device = await deProvisionDevice(req.device!);
-// 			res.status(200).json({ data: device, message: "Device De-Provisioned Successfully" });
-// 		} catch (err) {
-// 			serverLogger.error(err);
-// 			res.status(400).json({ error: err, data: null });
-// 		}
-// 	}
-// );
+router.patch(
+	"/deprovision/:deviceId",
+	[sanitizeAndValidate(validateDeviceDeProvision())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let device = await deProvisionDevice(req.device!);
+			res.status(200).json({ data: device, message: "Device De-Provisioned Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
 
 /*
  * Protected Delete Route
@@ -177,8 +179,8 @@ router.post("/create/many", [sanitizeAndValidate(validateDevicesCreateMany())], 
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 		}
-		let devices = await handleDeviceCreateMany({data: req.body.data});
-		
+		let devices = await handleDeviceCreateMany({ data: req.body.data });
+
 		res.status(200).json({ data: devices, message: "Devices Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

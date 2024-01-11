@@ -1,6 +1,6 @@
 import express, { NextFunction, Request, Response } from "express";
 import { handleItemCreate, handleItemCreateMany, handleItemUpdate, handleItemUpdateMany } from "../../controllers/api/ctrl-item";
-import { srvcItemDelete, srvcItemDeleteMany, srvcItemReadById, srvcItemReadByIdType, srvcItemReadMany } from "../../data/services";
+import { srvcItemDelete, srvcItemDeleteMany, srvcItemReadById, srvcItemReadByIdType, srvcItemReadMany, srvcRevisionCreate, srvcRevisionCreateMany } from "../../data/services";
 import {
 	validateItemCreate,
 	validateItemDelete,
@@ -122,8 +122,18 @@ router.get("/read/one/:itemId", [sanitizeAndValidate(validateItemRead())], async
 router.patch("/update/one/:itemId", [sanitizeAndValidate(validateItemUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.item) throw new Error("Invalid Item Id");
-		let item = await handleItemUpdate({ item: req.item, data: req.body });
-		res.status(200).json({ data: item, message: "Item Type Updated Successfully" });
+		let resp = await handleItemUpdate({ item: req.item, data: req.body });
+		await srvcRevisionCreate({
+			data: {
+				documentId: resp.updatedItem.id,
+				newDocument: resp.updatedItem,
+				oldDocument: req.item,
+				requestedUpdate: req.body,
+				documentName: "ITEM",
+				accountId: req.account?.id,
+			},
+		});
+		res.status(200).json({ data: resp, message: "Item Type Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
@@ -281,8 +291,9 @@ router.patch("/update/many", [sanitizeAndValidate(validateItemsUpdateMany())], a
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 		}
-		let items = await handleItemUpdateMany({ data: req.body.data });
-		res.status(200).json({ data: items, message: "Items Updated Successfully" });
+		let updatedItems = await handleItemUpdateMany({ data: req.body.data });
+		await srvcRevisionCreateMany({ data: updatedItems.documentStore });
+		res.status(200).json({ data: updatedItems.items, message: "Items Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });

@@ -4,7 +4,7 @@
 
 import express, { NextFunction, Request, Response } from "express";
 import { handleParameterCreate, handleParameterUpdate } from "../../controllers/api/ctrl-parameter";
-import { srvcParameterDelete, srvcParameterDeleteMany, srvcParameterReadById, srvcParameterReadMany } from "../../data/services";
+import { srvcParameterDelete, srvcParameterDeleteMany, srvcParameterReadById, srvcParameterReadMany, srvcRevisionCreate, srvcRevisionCreateMany } from "../../data/services";
 import {
 	validateParameterCreate,
 	validateParameterDelete,
@@ -103,11 +103,22 @@ router.patch(
 	[sanitizeAndValidate(validateParameterUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let parameter = await handleParameterUpdate({
+			if (!req.parameter) throw new Error("Invalid Parameter Id");
+			let updatedParameter = await handleParameterUpdate({
 				parameter: req.parameter!,
 				data: req.body,
 			});
-			res.status(200).json({ data: parameter, message: "Parameter Updated Successfully" });
+			await srvcRevisionCreate({
+				data: {
+					documentId: updatedParameter.id,
+					newDocument: updatedParameter,
+					oldDocument: req.parameter,
+					requestedUpdate: req.body,
+					documentName: "PARAMETER",
+					accountId: req.account?.id,
+				},
+			});
+			res.status(200).json({ data: updatedParameter, message: "Parameter Updated Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });
@@ -251,12 +262,23 @@ router.post(
 
 router.patch("/update/many", [sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		let documentStore: any[] = [];
 		let parameters = (
 			await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
 					let parameter = await srvcParameterReadById(e.id);
 					e.id = undefined;
-					if (parameter) return await handleParameterUpdate({ parameter: parameter, data: e });
+					if (!parameter) throw new Error("Invalid Parameter Id");
+					let updatedParameter = await handleParameterUpdate({ parameter: parameter, data: e });
+					documentStore.push({
+						documentId: updatedParameter.id,
+						newDocument: updatedParameter,
+						oldDocument: parameter,
+						requestedUpdate: e,
+						documentName: "PARAMETER",
+						accountId: req.account?.id,
+					});
+					return updatedParameter
 				})
 			)
 		).map((parameter) => {
@@ -265,6 +287,7 @@ router.patch("/update/many", [sanitizeAndValidate(validateParametersUpdateMany()
 			}
 			return parameter;
 		});
+		await srvcRevisionCreateMany({ data: documentStore });
 		res.status(200).json({ data: parameters, message: "Parameters Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

@@ -4,7 +4,7 @@
 
 import express, { NextFunction, Request, Response } from "express";
 import { handleItemTypeCreate, handleItemTypeCreateMany, handleItemTypeUpdate } from "../../controllers/api/ctrl-itemType";
-import { srvcItemTypeDelete, srvcItemTypeDeleteMany, srvcItemTypeReadById, srvcItemTypeReadMany } from "../../data/services";
+import { srvcItemTypeDelete, srvcItemTypeDeleteMany, srvcItemTypeReadById, srvcItemTypeReadMany, srvcRevisionCreate, srvcRevisionCreateMany } from "../../data/services";
 import {
 	validateItemTypeCreate,
 	validateItemTypeDelete,
@@ -48,8 +48,8 @@ const router = express.Router();
 
 router.post("/create/one", [sanitizeAndValidate(validateItemTypeCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let { itemType, thingType } = await handleItemTypeCreate(req.body);
-		res.status(200).json({ data: { itemType, thingType }, message: "Item Type Created Successfully" });
+		let itemType = await handleItemTypeCreate(req.body);
+		res.status(200).json({ data: itemType, message: "Item Type Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
@@ -95,11 +95,22 @@ router.get("/read/one/:itemTypeId", [sanitizeAndValidate(validateItemTypeRead())
 
 router.patch("/update/one/:itemTypeId", [sanitizeAndValidate(validateItemTypeUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let itemType = await handleItemTypeUpdate({
+		if (!req.itemType) throw new Error("Invalid Item Type Id");
+		let updatedItemType = await handleItemTypeUpdate({
 			itemType: req.itemType!,
 			data: req.body,
 		});
-		res.status(200).json({ data: itemType, message: "Item Type Updated Successfully" });
+		await srvcRevisionCreate({
+			data: {
+				documentId: updatedItemType.id,
+				newDocument: updatedItemType,
+				oldDocument: req.itemType,
+				requestedUpdate: req.body,
+				documentName: "ITEMTYPE",
+				accountId: req.account?.id,
+			},
+		});
+		res.status(200).json({ data: updatedItemType, message: "Item Type Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
@@ -225,15 +236,25 @@ router.post(
 
 router.patch("/update/many", [sanitizeAndValidate(validateItemTypesUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		let documentStore: any[] = [];
 		let itemTypes = (
 			await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
 					let itemType = await srvcItemTypeReadById(e.id);
 					if (!itemType) throw new Error("Could not find the specified ItemType. Check your url parameters.");
-					return await handleItemTypeUpdate({
+					let updatedItemType = await handleItemTypeUpdate({
 						itemType: itemType,
 						data: e,
 					});
+					documentStore.push({
+						documentId: updatedItemType.id,
+						newDocument: updatedItemType,
+						oldDocument: itemType,
+						requestedUpdate: e,
+						documentName: "ITEMTYPE",
+						accountId: req.account?.id,
+					});
+					return updatedItemType
 				})
 			)
 		).map((itemType) => {
@@ -242,6 +263,7 @@ router.patch("/update/many", [sanitizeAndValidate(validateItemTypesUpdateMany())
 			}
 			return itemType;
 		});
+		await srvcRevisionCreateMany({ data: documentStore });
 		res.status(200).json({ data: itemTypes, message: "ItemTypes Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

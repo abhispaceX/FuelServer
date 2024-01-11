@@ -97,7 +97,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData) {
 		srvcItemTypeCache({ itemType: itemType, organization: organization, vendor: vendor }, "CREATE");
 
 		serverLogger.info("ItemType Successfully Generated: " + itemType.id);
-		return { itemType, thingType };
+		return itemType;
 	} catch (err) {
 		throw err;
 	}
@@ -262,7 +262,7 @@ export async function handleItemTypeUpdate(params: {
 		data: { ...params.data },
 	});
 
-	return { updatedItemType };
+	return updatedItemType;
 }
 
 /**

@@ -468,6 +468,7 @@ export async function handleItemUpdateMany(params: {
 	}[];
 }) {
 	try {
+		let documentStore: any[] = [];
 		let items = await mongo.$transaction(
 			async (transaction) => {
 				let resp = await Promise.allSettled(
@@ -570,6 +571,13 @@ export async function handleItemUpdateMany(params: {
 								},
 								transaction
 							);
+							documentStore.push({
+								documentId: updatedItem.id,
+								newDocument: updatedItem,
+								oldDocument: item,
+								requestedUpdate: params.data,
+								documentName: "ITEM",
+							});
 							return { updatedItem, newThingGroup, components, itemConfiguration, newItemConfig };
 						}
 					)
@@ -597,7 +605,7 @@ export async function handleItemUpdateMany(params: {
 			}
 			return item;
 		});
-		return items;
+		return { items, documentStore };
 	} catch (err) {
 		throw err;
 	}

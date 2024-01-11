@@ -1,4 +1,4 @@
-import { $Enums, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
+import { $Enums, ConnectionPolicy, Device, MessagingPolicy } from "../../data/prisma/generated/mongoClient";
 import {
 	DeleteTopicRuleDestinationCommand,
 	DetachThingPrincipalCommand,
@@ -18,12 +18,14 @@ import {
 	updateThing,
 } from "../mqtt/ctr-iot-thing";
 import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctr-iot-rule";
+import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
 import {
 	srvcAccessPolicyCacheByObject,
 	srvcCertificateCacheByObject,
 	srvcCertificateCreate,
 	srvcCertificateRead,
 	srvcCommunicationPolicyCacheByObject,
+	srvcCommunicationPolicyReadById,
 	srvcComponentCacheByObject,
 	srvcComponentCreateMany,
 	srvcConnectionPolicyCacheByObject,
@@ -46,9 +48,10 @@ import {
 	srvcVendorReadById,
 } from "../../data/services";
 
+import { WebSocketServer } from "ws";
 import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
 import { fillPayloadTemplateValues } from "./ctrl-action";
-import { generateDeviceSyncLink } from "../event/ctr-connection";
+import { generateDeviceBootLink } from "../event/ctrl-connection";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -335,74 +338,92 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 		if (!device) throw new Error("Invalid Device Id, Device Could not be found.");
 		let item = await srvcItemReadById(device.itemId);
 		if (!item) throw new Error("Invalid Device, Could not find associated Item for this Device.");
-		let vendor = await srvcVendorReadById(item?.vendorId);
 		if (!device.ConnectionPolicy) throw new Error("Invalid Device, Could not find associated Connection Policy for this Device.");
+		let vendor = await srvcVendorReadById(item?.vendorId);
+		if (!vendor) throw new Error("Invalid Vendor Id, could not create a Device Sync Link");
 		let certificate = await srvcCertificateRead({ where: { connectionPolicyId: device.ConnectionPolicy.id } });
-		await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "IN_PROGRESS" } });
-		if (!vendor || !item || !item.ItemType) throw new Error("Invalid ItemType. Something went wrong when creating this Item.");
-		let thing = await createThing({
-			thingName: device.id,
-			thingTypeName: `${vendor.organizationId}-${vendor.id}-${item.id}`,
-			attributes: { projectId: device.projectId, organizationId: vendor.organizationId, itemId: item.id, vendorId: vendor.id },
-		});
-		if (!thing || !thing.thingName) throw new Error("Something went wrong when creating the Device.");
 		if (!certificate || !certificate.certificatePEM || !certificate.certificateARN)
-			throw new Error("Something went wrong when creating the Device, Invalid Certificate Generation.");
-		await registerCertificate({
-			certificatePem: certificate.certificatePEM,
-			status: "ACTIVE",
-			caCertificatePem: process.env.CA_CERT,
-		});
-		await attachThingPrincipal({
-			thingName: thing.thingName,
-			principal: certificate.certificateARN,
-		});
-		let thingGroups = await listThingGroups({});
-		let isThingGroupExist = { project: false, item: false };
-		if (thingGroups?.thingGroups) {
-			for (let thingGroup of thingGroups?.thingGroups) {
-				if (thingGroup?.groupName === `${device.projectId}`) {
-					isThingGroupExist["project"] = true;
-				}
-				if (thingGroup?.groupName === `${item.id}`) {
-					isThingGroupExist["item"] = true;
+		throw new Error("Something went wrong when creating the Device, Invalid Certificate Generation.");
+		await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "IN_PROGRESS" } });
+		if (!item || !item.ItemType) throw new Error("Invalid ItemType. Something went wrong when creating this Item.");
+		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
+			let name: string = device.ConnectionPolicy?.connectionString;
+			let wss: WebSocketServer = spawnWebsocketClient(
+				device.ConnectionPolicy?.connectionString,
+				device as Device & { ConnectionPolicy: ConnectionPolicy },
+				pushWebsocketClient,
+				popWebsocketClient
+			);
+			global.wssDict[name] = wss;
+		}
+		if (device.ConnectionPolicy.connectionType === "MQTT") {
+			let thing = await createThing({
+				thingName: device.id,
+				thingTypeName: `${vendor.organizationId}-${vendor.id}-${item.id}`,
+				attributes: { projectId: device.projectId, organizationId: vendor.organizationId, itemId: item.id, vendorId: vendor.id },
+			});
+			if (!thing || !thing.thingName) throw new Error("Something went wrong when creating the Device.");
+			await registerCertificate({
+				certificatePem: certificate.certificatePEM,
+				status: "ACTIVE",
+				caCertificatePem: process.env.CA_CERT,
+			});
+			await attachThingPrincipal({
+				thingName: thing.thingName,
+				principal: certificate.certificateARN,
+			});
+			let thingGroups = await listThingGroups({});
+			let isThingGroupExist = { project: false, item: false };
+			if (thingGroups?.thingGroups) {
+				for (let thingGroup of thingGroups?.thingGroups) {
+					if (thingGroup?.groupName === `${device.projectId}`) {
+						isThingGroupExist["project"] = true;
+					}
+					if (thingGroup?.groupName === `${item.id}`) {
+						isThingGroupExist["item"] = true;
+					}
 				}
 			}
+			if (isThingGroupExist.item) {
+				let {} = await addThingToThingGroup(thing.thingName, `${item.id}`);
+			}
+			if (isThingGroupExist.project) {
+				await addThingToThingGroup(thing.thingName, `${device.projectId}`);
+			}
+			await attachPolicyToDevice("Test-Policy-ACS", certificate.certificateARN);
+			let confUrl = process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id;
+			await createRuleDestination(confUrl);
+			let shadowArn = await createIoTRuleWithHttpAction({
+				ruleType: "url",
+				ruleName: `https_shadow_update_${device.id}`,
+				sql: `SELECT * FROM '$aws/things/${device.id}/shadow/update'`,
+				url: process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id + "/reported",
+				confirmationUrl: confUrl,
+				roleArn: "",
+			});
+			await createRuleDestination(confUrl);
+			let communicationPolicy = await srvcCommunicationPolicyReadById(item.communicationPolicyId);
+			if (communicationPolicy?.Messages && communicationPolicy?.Messages.length > 0) {
+				await Promise.all(
+					communicationPolicy?.Messages.map(async (e: MessagingPolicy) => {
+						if (e.commandType === "PUBLISH" && e.topic) {
+							let modifiedTopic = e.topic.replace("@{deviceId}", device.id);
+							let arn = await createIoTRuleWithHttpAction({
+								ruleType: "url",
+								ruleName: `https_shadow_update_${device.id}`,
+								sql: `SELECT * FROM '${modifiedTopic}'`,
+								url: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/${e.id}/${device.id}`,
+								confirmationUrl: confUrl,
+								roleArn: "",
+							});
+						}
+					})
+				);
+			}
 		}
-		if (isThingGroupExist.item) {
-			let {} = await addThingToThingGroup(thing.thingName, `${item.id}`);
-		}
-		if (isThingGroupExist.project) {
-			await addThingToThingGroup(thing.thingName, `${device.projectId}`);
-		}
-		await attachPolicyToDevice("Test-Policy-ACS", certificate.certificateARN);
-		let confUrl = process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id;
-		await createRuleDestination(confUrl);
-		let arn = await createIoTRuleWithHttpAction({
-			ruleType: "url",
-			ruleName: `https_shadow_update_${device.id}`,
-			sql: `SELECT * FROM '$aws/things/${device.id}/shadow/update'`,
-			url: process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id + "/reported",
-			confirmationUrl: confUrl,
-			roleArn: "",
-		});
-
-		// let confUrl = process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id;
-		// await createRuleDestination(confUrl);
-		// let arn = await createIoTRuleWithHttpAction({
-		// 	ruleType: "url",
-		// 	ruleName: `https_shadow_update_${device.id}`,
-		// 	sql: `SELECT * FROM '$aws/things/${device.id}/shadow/update'`,
-		// 	url: process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id + "/reported",
-		// 	confirmationUrl: confUrl,
-		// 	roleArn: "",
-		// });
-
-		if (device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-			generateDeviceSyncLink(device as Device & { ConnectionPolicy: ConnectionPolicy });
-		}
+		// await generateDeviceBootLink(device as Device & { ConnectionPolicy: ConnectionPolicy }, item, certificate);
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "COMPLETED" } });
-		return { thing, updatedDevice };
+		return { updatedDevice };
 	} catch (err) {
 		if (device) await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "FAILED" } });
 		throw err;

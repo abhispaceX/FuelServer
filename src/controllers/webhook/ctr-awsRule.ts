@@ -112,7 +112,7 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
  * @returns {Promise<any>} A Promise that resolves with the confirmation response.
  * @throws {Error} Throws an error if there is an issue while confirming the shadow hook or updating the rule destination.
  */
-export async function confirmShadowHook(data: { arn: string; confirmationToken: string }) {
+export async function confirmHTTPRule(data: { arn: string; confirmationToken: string }) {
 	try {
 		const iotClient = new IoTClient({ region: "ap-south-1" });
 		const input = {

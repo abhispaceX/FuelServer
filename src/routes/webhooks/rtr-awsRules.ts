@@ -1,8 +1,9 @@
-import { confirmShadowHook, handleShadowUpdate } from "../../controllers/webhook/ctr-awsRule";
+import { confirmHTTPRule, handleShadowUpdate } from "../../controllers/webhook/ctr-awsRule";
 import express, { NextFunction, Request, Response } from "express";
 import { srvcDeviceReadById, srvcDeviceReadFirstorThrow, srvcMessagingPolicyReadById } from "../../data/services";
 
 import { mongo } from "../../data/prisma";
+import { processPublishData } from "../../controllers/api/ctrl-action";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
@@ -24,10 +25,10 @@ router.post("/shadow/:deviceId/reported", async (req, res, next) => {
 	}
 });
 
-router.post("/shadow/:deviceId/", async (req, res, next) => {
+router.post("/confirm/:deviceId/", async (req, res, next) => {
 	try {
 		if (req.body.confirmationToken) {
-			let resp = await confirmShadowHook(req.body);
+			let resp = await confirmHTTPRule(req.body);
 			res.status(200).json({
 				message: `Shadow Successfully Confirmed`,
 				data: resp,
@@ -43,15 +44,11 @@ router.post("/shadow/:deviceId/", async (req, res, next) => {
 
 router.post("/publish/:messagingPolicyId/:deviceId", async (req, res, next) => {
 	try {
-		if (req.body.confirmationToken) {
-			let resp = await confirmShadowHook(req.body);
-			res.status(200).json({
-				message: `Shadow Successfully Confirmed`,
-				data: resp,
-			});
-		} else {
-			throw new Error("Invalid Body Parameters");
-		}
+		let resp = await processPublishData(req.messagingPolicy, req.body);
+		res.status(200).json({
+			message: `Shadow Successfully Confirmed`,
+			data: resp,
+		});
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
@@ -78,10 +75,9 @@ router.param("messagingPolicyId", async (req, res, next) => {
 		if (!messagingPolicy) throw new Error("Could not find the Messaging Policy. Check your url parameters.");
 		else {
 			req.messagingPolicy = messagingPolicy;
-		next();
+			next();
 		}
-	}
-	catch(err) {
+	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ err: err, message: "Could not find the specified Messaging Policy. Check your url parameters." });
 	}

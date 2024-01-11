@@ -7,7 +7,7 @@
 import { drainRedisPool, redisPool } from "./middleware/caching/redisConnectionHandler";
 import express, { Application } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
-import { initiateDeviceConnections, initiateWebsocketServer } from "./controllers/event/ctr-connection";
+import { initiateDeviceConnections, initiateWebsocketServer } from "./controllers/event/ctrl-connection";
 import { initiatePrismaConnectors, mongo, postgres } from "./data/prisma";
 import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcCommunicationPolicyReadByIdType, srvcDeviceReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType } from "./data/services";
 

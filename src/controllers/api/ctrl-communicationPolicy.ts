@@ -273,8 +273,9 @@ export async function handleMessagingPolicyCreate(
 			}).length > 0
 		)
 			throw new Error("Communication Policy already has this Messaging Policy Topic Registered");
-		if (data.policyType === "SYNC") {
-			throw new Error("Sync Messaging Type already exists in this communication Policy.");
+		let messagePolicyTypes = communicationPolicy.Messages?.map(e => e.policyType)
+		if ((data.policyType === "SYNC" && messagePolicyTypes?.includes("SYNC")) || (data.policyType === "BOOT" && messagePolicyTypes?.includes("BOOT"))) {
+			throw new Error("Messaging Policy Type already exists in this Communication Policy.");
 		}
 		if (data.parameterIds) {
 			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);

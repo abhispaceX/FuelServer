@@ -25,7 +25,7 @@ class RedisCache {
 			else {
 				this.client = redis.createClient(options);
 			}
-			this.client.setMaxListeners(11);
+			this.client.setMaxListeners(100);
 
 			this.client.on("error", (err: Error) => {
 				serverLogger.error(`Redis error: ${err}`);

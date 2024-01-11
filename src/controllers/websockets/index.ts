@@ -3,7 +3,15 @@
 export {};
 import WebSocket from "ws";
 
-import { Component, CommunicationPolicy, ConnectionPolicy, Device, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
+import {
+	Component,
+	CommunicationPolicy,
+	ConnectionPolicy,
+	Device,
+	MessagingPolicy,
+	Parameter,
+	Certificate,
+} from "../../data/prisma/generated/mongoClient";
 import { isValidMessage } from "../api/ctrl-action";
 
 declare global {
@@ -19,7 +27,8 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 import { mongo } from "../../data/prisma";
 import path from "path";
 import { sendUISocketMessage } from "./ctr-socketCommunication";
-import { srvcDeviceUpdate, srvcDeviceUpdateMany } from "../../data/services";
+import { srvcConnectionPolicyReadById, srvcDeviceUpdate, srvcDeviceUpdateMany } from "../../data/services";
+import { IncomingMessage } from "http";
 const kill = require("kill-port");
 
 export function pushWebsocketClient(websocketClient: any) {
@@ -55,6 +64,13 @@ export function setWebsocketClientState(station: Device, state: boolean) {
 	return client;
 }
 
+export async function validateCertificate(clientCert: any, device: Device & { ConnectionPolicy: ConnectionPolicy }) {
+	let connectionPolicy: ConnectionPolicy & { Certificate: Certificate } = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
+	let deviceCert = connectionPolicy.Certificate.certificatePEM;
+	if (clientCert === deviceCert) return true;
+	else return false;
+}
+
 export function spawnWebsocketClient(
 	endpoint: string,
 	device: Device & { ConnectionPolicy: ConnectionPolicy },
@@ -64,9 +80,19 @@ export function spawnWebsocketClient(
 	const wss = new WebSocket.Server({ noServer: true });
 	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
 	const _logger = logger.initiateLogger(deviceRoot);
-	wss.on("connection", (ws: any, req: any) => {
+	wss.on("connection", async (ws: WebSocket & { isAlive: Boolean; deviceName: string }, req: IncomingMessage) => {
 		//! Add datatype here
 		try {
+			const clientCert = (req.socket as any).getPeerCertificate();
+			// Implement certificate validation and client authentication logic
+			if (await validateCertificate(clientCert, device)) {
+				// Allow the WebSocket connection
+				console.log("WebSocket connection authenticated");
+			} else {
+				// Reject the connection
+				console.error("WebSocket connection rejected");
+				ws.terminate();
+			}
 			let wsUI;
 			const ip = req.socket.remoteAddress;
 			ws.isAlive = true;
@@ -83,7 +109,7 @@ export function spawnWebsocketClient(
 					_logger.error("Logger Socket Error: " + error);
 				});
 			}
-			if (ws.protocol === "websocket1.6" || ws.protocol === "" || ws.protocol === "websocket2.0" || ws.protocol === "websocket2.1") {
+			if (ws.protocol === "FUS") {
 				let wsUI: any, doc: any;
 				wss.clients.forEach((e: any) => {
 					if (e.protocol === "logger") wsUI = e;

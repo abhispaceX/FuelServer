@@ -71,7 +71,7 @@ export function initiateWebsocketServer(server: Application) {
  *
  * @throws {Error} If there is an error while initiating websockets, it will throw an error.
  */
-export async function generateDeviceSyncLink(device: Device & { ConnectionPolicy: ConnectionPolicy }) {
+export async function generateDeviceBootLink(device: Device & { ConnectionPolicy: ConnectionPolicy }) {
 	if (device.ConnectionPolicy?.connectionString) {
 		let name: string = device.ConnectionPolicy?.connectionString;
 		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
@@ -108,7 +108,7 @@ export function initiateDeviceConnections() {
 		.then((devices) => {
 			Promise.all(
 				devices.map(async device => {
-					generateDeviceSyncLink(device as Device & { ConnectionPolicy: ConnectionPolicy });
+					generateDeviceBootLink(device as Device & { ConnectionPolicy: ConnectionPolicy });
 				})
 			)
 		})

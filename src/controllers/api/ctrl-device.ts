@@ -168,15 +168,6 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 		}
 
 		srvcDeviceCache({ device: device, components: components, vendor: vendor, project: project, connectionPolicy: connectionPolicy }, "CREATE");
-		srvcDeviceCacheByObject([device]);
-		srvcComponentCacheByObject(components);
-		srvcItemCacheByObject([device.Item]);
-		srvcConnectionPolicyCacheByObject([connectionPolicy]);
-		srvcAccessPolicyCacheByObject([device.AccessPolicy]);
-		srvcCommunicationPolicyCacheByObject([connectionPolicy.CommunicationPolicy]);
-		srvcCertificateCacheByObject([connectionPolicy.Certificate]);
-		srvcVendorCacheByObject([vendor]);
-		srvcProjectCacheByObject([project]);
 		if (components) {
 			components.map((component: any) => {
 				srvcTransactionCacheByObject(component.Transactions);
@@ -311,23 +302,12 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 					{ device: device.value.device, components: device.value.components, connectionPolicy: device.value.connectionPolicy },
 					"CREATE_MANY"
 				);
-				srvcDeviceCacheByObject([device.value.device]);
-				srvcComponentCacheByObject(device.value.components);
-				srvcItemCacheByObject([device.value.device.Item]);
-				srvcConnectionPolicyCacheByObject([device.value.connectionPolicy]);
-				srvcAccessPolicyCacheByObject([device.value.device.AccessPolicy]);
-				srvcCommunicationPolicyCacheByObject([device.value.connectionPolicy.CommunicationPolicy]);
-				srvcCertificateCacheByObject([device.value.connectionPolicy.Certificate]);
-				if (device.value.components) {
-					device.value.components.map((component: any) => {
-						srvcTransactionCacheByObject(component.Transactions);
-					});
-				}
 			} else if (device.status === "rejected" && device.reason) {
 				device.reason = { message: device.reason.message, stack: device.reason.stack };
 			}
 			return device;
 		});
+		return devices
 	} catch (err) {
 		throw err;
 	}

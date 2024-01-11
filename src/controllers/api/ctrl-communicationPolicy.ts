@@ -84,7 +84,8 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				};
 			},
 			{
-				timeout: 20000,
+				maxWait: 3000,
+				timeout: 10000,
 			}
 		);
 
@@ -143,7 +144,7 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 					return itemType;
 				});
 			},
-			{ maxWait: 3000, timeout: 40000 }
+			{ maxWait: 3000, timeout: 10000 }
 		);
 
 		communicationPolicies.map((communicationPolicy: any) => {
@@ -273,8 +274,11 @@ export async function handleMessagingPolicyCreate(
 			}).length > 0
 		)
 			throw new Error("Communication Policy already has this Messaging Policy Topic Registered");
-		let messagePolicyTypes = communicationPolicy.Messages?.map(e => e.policyType)
-		if ((data.policyType === "SYNC" && messagePolicyTypes?.includes("SYNC")) || (data.policyType === "BOOT" && messagePolicyTypes?.includes("BOOT"))) {
+		let messagePolicyTypes = communicationPolicy.Messages?.map((e) => e.policyType);
+		if (
+			(data.policyType === "SYNC" && messagePolicyTypes?.includes("SYNC")) ||
+			(data.policyType === "BOOT" && messagePolicyTypes?.includes("BOOT"))
+		) {
 			throw new Error("Messaging Policy Type already exists in this Communication Policy.");
 		}
 		if (data.parameterIds) {
@@ -423,7 +427,7 @@ export async function handleMessagingPolicyCreateMany(
 				return messagingPolicy;
 			});
 		},
-		{ maxWait: 3000, timeout: 20000 }
+		{ maxWait: 3000, timeout: 10000 }
 	);
 
 	messagingPolicies.map((messagingPolicy) => {

@@ -1,5 +1,14 @@
 import { $Enums, Parameter } from "../../data/prisma/generated/mongoClient";
-import { srvcItemTypeCacheById, srvcMessagingPolicyCacheById, srvcParameterCache, srvcParameterCacheByObject, srvcParameterCreate, srvcParameterReadFirst, srvcParameterUpdate, srvcVendorReadById } from "../../data/services";
+import {
+	srvcItemTypeCacheById,
+	srvcMessagingPolicyCacheById,
+	srvcParameterCache,
+	srvcParameterCacheByObject,
+	srvcParameterCreate,
+	srvcParameterReadFirst,
+	srvcParameterUpdate,
+	srvcVendorReadById,
+} from "../../data/services";
 
 import { mongo } from "../../data/prisma";
 
@@ -33,16 +42,22 @@ export async function handleParameterCreate(data: handleParameterData) {
 			value: data.value,
 			pinCount: data.pinCount,
 			pinType: data.pinType,
-		}
+		};
 		const vendor = await srvcVendorReadById(data.vendorId);
 		if (!vendor) throw new Error("Invalid VendorId, review if Vendor Exists");
-		const parameter = await mongo.$transaction(async (transaction) => {
-			const isValidParamName = await srvcParameterReadFirst({ where: { name: data.name, vendorId: data.vendorId } });
-			if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
-			const modData = validateParameterTypes(data);
-			const parameter = await srvcParameterCreate({ data: { ...modData } }, transaction);
-			return parameter;
-		});
+		const parameter = await mongo.$transaction(
+			async (transaction) => {
+				const isValidParamName = await srvcParameterReadFirst({ where: { name: data.name, vendorId: data.vendorId } });
+				if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
+				const modData = validateParameterTypes(data);
+				const parameter = await srvcParameterCreate({ data: { ...modData } }, transaction);
+				return parameter;
+			},
+			{
+				maxWait: 3000,
+				timeout: 10000,
+			}
+		);
 
 		srvcParameterCache(parameter, "CREATE");
 
@@ -124,7 +139,7 @@ export function validateParameterTypes(data: handleParameterData) {
 			value: data.value,
 			pinCount: data.pinCount,
 			pinType: data.pinType,
-		}
+		};
 		let modData = data;
 		let modValue: Record<string, any> = {};
 		if (!data.value && data.type !== "INTEGER_RANGE" && data.type !== "FLOAT_RANGE" && data.type !== "ENUM") {

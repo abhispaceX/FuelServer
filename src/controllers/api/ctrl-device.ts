@@ -349,11 +349,11 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 				attributes: { projectId: device.projectId, organizationId: vendor.organizationId, itemId: item.id, vendorId: vendor.id },
 			});
 			if (!thing || !thing.thingName) throw new Error("Something went wrong when creating the Device.");
-			await registerCertificate({
-				certificatePem: certificate.certificatePEM,
-				status: "ACTIVE",
-				caCertificatePem: process.env.CA_CERT,
-			});
+			// await registerCertificate({
+			// 	certificatePem: certificate.certificatePEM,
+			// 	status: "ACTIVE",
+			// 	caCertificatePem: process.env.CA_CERT,
+			// });
 			await attachThingPrincipal({
 				thingName: thing.thingName,
 				principal: certificate.certificateARN,
@@ -395,7 +395,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 							let modifiedTopic = e.topic.replace("@{deviceId}", device.id);
 							let arn = await createIoTRuleWithHttpAction({
 								ruleType: "url",
-								ruleName: `https_shadow_update_${device.id}`,
+								ruleName: `https_publish_${device.id}_${e.id}`,
 								sql: `SELECT * FROM '${modifiedTopic}'`,
 								url: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/${device.id}/${e.id}`,
 								confirmationUrl: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/${device.id}`,

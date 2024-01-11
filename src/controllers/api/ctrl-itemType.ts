@@ -1,19 +1,20 @@
 import { CommunicationPolicy, ItemType, Parameter } from "../../data/prisma/generated/mongoClient";
 import {
-	srvcCommunicationPolicyCache,
-	srvcItemCache,
+	srvcCommunicationPolicyCacheByObject,
+	srvcItemCacheByObject,
 	srvcItemTypeCache,
+	srvcItemTypeCacheByObject,
 	srvcItemTypeCreate,
 	srvcItemTypeUpdate,
 	srvcMessagingPolicyReadMany,
-	srvcOrganizationCache,
+	srvcOrganizationCacheByObject,
 	srvcOrganizationReadById,
-	srvcParameterCache,
+	srvcParameterCacheByObject,
 	srvcParameterCreate,
 	srvcParameterReadById,
 	srvcParameterReadFirst,
 	srvcParameterReadManyById,
-	srvcVendorCache,
+	srvcVendorCacheByObject,
 	srvcVendorReadById,
 } from "../../data/services";
 
@@ -87,12 +88,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData) {
 			description: itemType.description || "",
 		});
 
-		srvcItemTypeCache([itemType]);
-		srvcParameterCache(itemType.Parameters);
-		srvcCommunicationPolicyCache(itemType.CommunicationPolicies);
-		srvcItemCache(itemType.Items);
-		srvcOrganizationCache([organization]);
-		srvcVendorCache([vendor]);
+		srvcItemTypeCache({itemType: itemType, organization: organization, vendor: vendor}, "CREATE");
 
 		serverLogger.info("ItemType Successfully Generated: " + itemType.id);
 		return { itemType, thingType };
@@ -161,10 +157,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[]) {
 
 		itemTypes.map((itemType) => {
 			if(itemType.status === "fulfilled") {
-				srvcItemTypeCache([itemType.value.itemType]);
-				srvcParameterCache(itemType.value.itemType.Parameters);
-				srvcCommunicationPolicyCache(itemType.value.itemType.CommunicationPolicies);
-				srvcItemCache(itemType.value.itemType.Items);
+				srvcItemTypeCache({itemType: itemType.value.itemType}, "CREATE_MANY");
 			}
 		})
 

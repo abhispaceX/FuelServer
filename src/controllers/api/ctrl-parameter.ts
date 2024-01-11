@@ -1,5 +1,5 @@
 import { $Enums, Parameter } from "../../data/prisma/generated/mongoClient";
-import { srvcItemTypeCacheById, srvcMessagingPolicyCacheById, srvcParameterCache, srvcParameterCreate, srvcParameterReadFirst, srvcParameterUpdate, srvcVendorReadById } from "../../data/services";
+import { srvcItemTypeCacheById, srvcMessagingPolicyCacheById, srvcParameterCache, srvcParameterCacheByObject, srvcParameterCreate, srvcParameterReadFirst, srvcParameterUpdate, srvcVendorReadById } from "../../data/services";
 
 import { mongo } from "../../data/prisma";
 
@@ -44,9 +44,7 @@ export async function handleParameterCreate(data: handleParameterData) {
 			return parameter;
 		});
 
-		srvcParameterCache([parameter]);
-		srvcItemTypeCacheById(parameter.itemTypeIds);
-		srvcMessagingPolicyCacheById(parameter.messagingPolicyIds);
+		srvcParameterCache(parameter, "CREATE");
 
 		return { parameter, vendor };
 	} catch (err) {

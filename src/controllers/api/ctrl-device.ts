@@ -19,29 +19,29 @@ import {
 } from "../mqtt/ctr-iot-thing";
 import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctr-iot-rule";
 import {
-	srvcAccessPolicyCache,
-	srvcCertificateCache,
+	srvcAccessPolicyCacheByObject,
+	srvcCertificateCacheByObject,
 	srvcCertificateCreate,
 	srvcCertificateRead,
-	srvcCommunicationPolicyCache,
-	srvcComponentCache,
+	srvcCommunicationPolicyCacheByObject,
+	srvcComponentCacheByObject,
 	srvcComponentCreateMany,
-	srvcConnectionPolicyCache,
+	srvcConnectionPolicyCacheByObject,
 	srvcConnectionPolicyCreate,
-	srvcDeviceCache,
+	srvcDeviceCacheByObject,
 	srvcDeviceCreate,
 	srvcDeviceCreateType,
 	srvcDeviceReadByIdType,
 	srvcDeviceUpdate,
-	srvcItemCache,
+	srvcItemCacheByObject,
 	srvcItemReadById,
 	srvcItemReadByIdType,
 	srvcLocationReadById,
-	srvcProjectCache,
+	srvcProjectCacheByObject,
 	srvcProjectReadById,
 	srvcProjectReadByIdType,
-	srvcTransactionCache,
-	srvcVendorCache,
+	srvcTransactionCacheByObject,
+	srvcVendorCacheByObject,
 	srvcVendorReadById,
 } from "../../data/services";
 
@@ -163,18 +163,18 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 			throw new Error("Problem Occured when creating a Device, Try again.");
 		}
 
-		srvcDeviceCache([device]);
-		srvcComponentCache(components);
-		srvcItemCache([device.Item]);
-		srvcConnectionPolicyCache([connectionPolicy]);
-		srvcAccessPolicyCache([device.AccessPolicy]);
-		srvcCommunicationPolicyCache([connectionPolicy.CommunicationPolicy]);
-		srvcCertificateCache([connectionPolicy.Certificate]);
-		srvcVendorCache([vendor]);
-		srvcProjectCache([project]);
+		srvcDeviceCacheByObject([device]);
+		srvcComponentCacheByObject(components);
+		srvcItemCacheByObject([device.Item]);
+		srvcConnectionPolicyCacheByObject([connectionPolicy]);
+		srvcAccessPolicyCacheByObject([device.AccessPolicy]);
+		srvcCommunicationPolicyCacheByObject([connectionPolicy.CommunicationPolicy]);
+		srvcCertificateCacheByObject([connectionPolicy.Certificate]);
+		srvcVendorCacheByObject([vendor]);
+		srvcProjectCacheByObject([project]);
 		if(components) {
 			components.map((component: any) => {
-				srvcTransactionCache(component.Transactions);
+				srvcTransactionCacheByObject(component.Transactions);
 			})
 		}
 
@@ -305,16 +305,16 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 
 		devices.map((device) => {
 			if(device.status === "fulfilled") {
-				srvcDeviceCache([device.value.device]);
-				srvcComponentCache(device.value.components);
-				srvcItemCache([device.value.device.Item]);
-				srvcConnectionPolicyCache([device.value.connectionPolicy]);
-				srvcAccessPolicyCache([device.value.device.AccessPolicy]);
-				srvcCommunicationPolicyCache([device.value.connectionPolicy.CommunicationPolicy]);
-				srvcCertificateCache([device.value.connectionPolicy.Certificate]);
+				srvcDeviceCacheByObject([device.value.device]);
+				srvcComponentCacheByObject(device.value.components);
+				srvcItemCacheByObject([device.value.device.Item]);
+				srvcConnectionPolicyCacheByObject([device.value.connectionPolicy]);
+				srvcAccessPolicyCacheByObject([device.value.device.AccessPolicy]);
+				srvcCommunicationPolicyCacheByObject([device.value.connectionPolicy.CommunicationPolicy]);
+				srvcCertificateCacheByObject([device.value.connectionPolicy.Certificate]);
 				if(device.value.components) {
 					device.value.components.map((component: any) => {
-						srvcTransactionCache(component.Transactions);
+						srvcTransactionCacheByObject(component.Transactions);
 					})
 				}
 			}

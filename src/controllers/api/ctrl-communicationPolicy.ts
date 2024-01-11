@@ -1,20 +1,22 @@
 import { $Enums, CommunicationPolicy, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
 import {
 	srvcCommunicationPolicyCache,
+	srvcCommunicationPolicyCacheByObject,
 	srvcCommunicationPolicyCreate,
 	srvcCommunicationPolicyUpdate,
-	srvcConnectionPolicyCache,
-	srvcItemCache,
-	srvcItemTypeCache,
+	srvcConnectionPolicyCacheByObject,
+	srvcItemCacheByObject,
+	srvcItemTypeCacheByObject,
 	srvcItemTypeReadById,
 	srvcMessagingPolicyCache,
+	srvcMessagingPolicyCacheByObject,
 	srvcMessagingPolicyCreate,
 	srvcMessagingPolicyUpdate,
-	srvcParameterCache,
+	srvcParameterCacheByObject,
 	srvcParameterReadById,
 	srvcParameterReadFirst,
 	srvcParameterUpdate,
-	srvcTransactionCache,
+	srvcTransactionCacheByObject,
 } from "../../data/services";
 
 import { MongoPrismaTransaction } from "../../data/services/index";
@@ -86,15 +88,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 			}
 		);
 
-		srvcCommunicationPolicyCache([communicationPolicy]);
-		srvcMessagingPolicyCache(communicationPolicy.Messages);
-		srvcItemTypeCache([communicationPolicy.ItemType]);
-		srvcItemCache(communicationPolicy.Items);
-		srvcConnectionPolicyCache(communicationPolicy.ConnectionPolicies);
-		Object(baseMessagingPolicies).Keys().map((messagingPolicy: string) => {
-			srvcTransactionCache(baseMessagingPolicies[messagingPolicy]?.Transactions);
-			srvcParameterCache(baseMessagingPolicies[messagingPolicy]?.Parameters);
-		})
+		srvcCommunicationPolicyCache({communicationPolicy: communicationPolicy, baseMessagingPolicies: baseMessagingPolicies}, "CREATE");
 
 		return { communicationPolicy, baseMessagingPolicies };
 	} catch (err) {
@@ -154,19 +148,7 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 
 		communicationPolicies.map((communicationPolicy: any) => {
 			if(communicationPolicy.status === "fulfilled") {
-				srvcCommunicationPolicyCache([communicationPolicy.value.communicationPolicy]);
-				srvcMessagingPolicyCache(communicationPolicy.value.communicationPolicy.Messages);
-				srvcItemTypeCache([communicationPolicy.value.communicationPolicy.ItemType]);
-				srvcItemCache(communicationPolicy.value.communicationPolicy.Items);
-				srvcConnectionPolicyCache(communicationPolicy.value.communicationPolicy.ConnectionPolicies);
-				if(communicationPolicy.value.baseMessagingPolicies){
-					Object.keys(communicationPolicy.value.baseMessagingPolicies).map((messagingPolicy: string) => {
-						if(communicationPolicy.value.baseMessagingPolicies[messagingPolicy]){
-							srvcTransactionCache(communicationPolicy.value.baseMessagingPolicies[messagingPolicy].Transactions);
-							srvcParameterCache(communicationPolicy.value.baseMessagingPolicies[messagingPolicy].Parameters);
-						}
-					})
-				}
+				srvcCommunicationPolicyCache({communicationPolicy: communicationPolicy.value.communicationPolicy, baseMessagingPolicies: communicationPolicy.value.baseMessagingPolicies}, "CREATE_MANY");
 			}
 		})
 
@@ -326,10 +308,7 @@ export async function handleMessagingPolicyCreate(
 		);
 
 		if(!transaction) {
-			srvcMessagingPolicyCache([messagingPolicy]);
-			srvcTransactionCache(messagingPolicy.Transactions);
-			srvcCommunicationPolicyCache([messagingPolicy.CommunicationPolicy]);
-			srvcParameterCache(messagingPolicy.Parameters);
+			srvcMessagingPolicyCache({messagingPolicy: messagingPolicy}, "CREATE");
 		}
 
 		return messagingPolicy;
@@ -446,10 +425,10 @@ export async function handleMessagingPolicyCreateMany(
 
 	messagingPolicies.map((messagingPolicy) => {
 		if(messagingPolicy.status === "fulfilled") {
-			srvcMessagingPolicyCache([messagingPolicy.value]);
-			srvcTransactionCache(messagingPolicy.value.Transactions);
-			srvcCommunicationPolicyCache([messagingPolicy.value.CommunicationPolicy]);
-			srvcParameterCache(messagingPolicy.value.Parameters);
+			srvcMessagingPolicyCacheByObject([messagingPolicy.value]);
+			srvcTransactionCacheByObject(messagingPolicy.value.Transactions);
+			srvcCommunicationPolicyCacheByObject([messagingPolicy.value.CommunicationPolicy]);
+			srvcParameterCacheByObject(messagingPolicy.value.Parameters);
 		}
 	})
 

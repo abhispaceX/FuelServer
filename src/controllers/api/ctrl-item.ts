@@ -11,28 +11,28 @@ import {
 } from "../../data/prisma/generated/mongoClient";
 import {
 	MongoPrismaTransaction,
-	srvcCommunicationPolicyCache,
+	srvcCommunicationPolicyCacheByObject,
 	srvcCommunicationPolicyReadById,
 	srvcCommunicationPolicyReadFirst,
-	srvcComponentCache,
+	srvcComponentCacheByObject,
 	srvcComponentCreateMany,
 	srvcComponentDeleteMany,
-	srvcDeviceCache,
-	srvcItemCache,
-	srvcItemConfigParameterCache,
+	srvcDeviceCacheByObject,
+	srvcItemCacheByObject,
+	srvcItemConfigParameterCacheByObject,
 	srvcItemConfigParameterCreate,
-	srvcItemConfigurationCache,
+	srvcItemConfigurationCacheByObject,
 	srvcItemConfigurationCreate,
 	srvcItemConfigurationDelete,
 	srvcItemConfigurationReadById,
 	srvcItemCreate,
 	srvcItemReadById,
 	srvcItemReadByIdType,
-	srvcItemTypeCache,
+	srvcItemTypeCacheByObject,
 	srvcItemUpdate,
-	srvcParameterCache,
+	srvcParameterCacheByObject,
 	srvcParameterCacheById,
-	srvcTransactionCache,
+	srvcTransactionCacheByObject,
 	srvcVendorReadById,
 } from "../../data/services";
 import { createThingGroup, deleteThingGroup } from "../mqtt/ctr-iot-thing";
@@ -132,15 +132,15 @@ export async function handleItemCreate(data: {
 		});
 		serverLogger.info("Item Successfully Generated: " + item.id);
 
-		srvcItemCache([item]);
-		srvcItemConfigurationCache([itemConfiguration]);
-		srvcItemTypeCache([item.ItemType]);
-		srvcDeviceCache(item.Devices);
-		srvcCommunicationPolicyCache([item.CommunicationPolicy]);
+		srvcItemCacheByObject([item]);
+		srvcItemConfigurationCacheByObject([itemConfiguration]);
+		srvcItemTypeCacheByObject([item.ItemType]);
+		srvcDeviceCacheByObject(item.Devices);
+		srvcCommunicationPolicyCacheByObject([item.CommunicationPolicy]);
 		if (itemParamConfigurations) {
-			srvcItemConfigParameterCache(itemParamConfigurations);
+			srvcItemConfigParameterCacheByObject(itemParamConfigurations);
 			itemParamConfigurations.map((itemParamConfiguration: any) => {
-				srvcParameterCache([itemParamConfiguration.Parameter]);
+				srvcParameterCacheByObject([itemParamConfiguration.Parameter]);
 			});
 		}
 
@@ -286,11 +286,11 @@ export async function handleItemCreateMany(
 
 		items.map((item) => {
 			if (item.status === "fulfilled") {
-				srvcItemCache([item.value.item]);
-				srvcItemConfigurationCache([item.value.item.ItemConfiguration]);
-				srvcItemTypeCache([item.value.item.ItemType]);
-				srvcDeviceCache(item.value.item.Devices);
-				srvcCommunicationPolicyCache([item.value.item.CommunicationPolicy]);
+				srvcItemCacheByObject([item.value.item]);
+				srvcItemConfigurationCacheByObject([item.value.item.ItemConfiguration]);
+				srvcItemTypeCacheByObject([item.value.item.ItemType]);
+				srvcDeviceCacheByObject(item.value.item.Devices);
+				srvcCommunicationPolicyCacheByObject([item.value.item.CommunicationPolicy]);
 			}
 		});
 
@@ -444,16 +444,16 @@ export async function handleItemUpdate(params: {
 			return { updatedItem, newThingGroup, components, itemConfiguration };
 		});
 
-		srvcItemCache([updatedItem]);
-		srvcItemConfigurationCache([itemConfiguration]);
-		srvcItemConfigParameterCache(itemConfiguration.ItemConfigParameters);
-		srvcItemTypeCache([updatedItem.ItemType]);
-		srvcDeviceCache(updatedItem.Devices);
-		srvcCommunicationPolicyCache([updatedItem.CommunicationPolicy]);
-		srvcComponentCache(components);
+		srvcItemCacheByObject([updatedItem]);
+		srvcItemConfigurationCacheByObject([itemConfiguration]);
+		srvcItemConfigParameterCacheByObject(itemConfiguration.ItemConfigParameters);
+		srvcItemTypeCacheByObject([updatedItem.ItemType]);
+		srvcDeviceCacheByObject(updatedItem.Devices);
+		srvcCommunicationPolicyCacheByObject([updatedItem.CommunicationPolicy]);
+		srvcComponentCacheByObject(components);
 		if (components) {
 			components.map((component: any) => {
-				srvcTransactionCache(component.Transactions);
+				srvcTransactionCacheByObject(component.Transactions);
 			});
 		}
 		if (itemConfiguration.ItemConfigParameters) {
@@ -595,16 +595,16 @@ export async function handleItemUpdateMany(params: {
 		);
 		items.map((item) => {
 			if (item.status === "fulfilled") {
-				srvcItemCache([item.value.updatedItem]);
-				srvcItemConfigurationCache([item.value.itemConfiguration]);
-				srvcItemConfigParameterCache(item.value.itemConfiguration.ItemConfigParameters);
-				srvcItemTypeCache([item.value.updatedItem.ItemType]);
-				srvcDeviceCache(item.value.updatedItem.Devices);
-				srvcCommunicationPolicyCache([item.value.updatedItem.CommunicationPolicy]);
-				srvcComponentCache(item.value.components);
+				srvcItemCacheByObject([item.value.updatedItem]);
+				srvcItemConfigurationCacheByObject([item.value.itemConfiguration]);
+				srvcItemConfigParameterCacheByObject(item.value.itemConfiguration.ItemConfigParameters);
+				srvcItemTypeCacheByObject([item.value.updatedItem.ItemType]);
+				srvcDeviceCacheByObject(item.value.updatedItem.Devices);
+				srvcCommunicationPolicyCacheByObject([item.value.updatedItem.CommunicationPolicy]);
+				srvcComponentCacheByObject(item.value.components);
 				if (item.value.components) {
 					item.value.components.map((component: any) => {
-						srvcTransactionCache(component.Transactions);
+						srvcTransactionCacheByObject(component.Transactions);
 					});
 				}
 				if (item.value.itemConfiguration.ItemConfigParameters) {

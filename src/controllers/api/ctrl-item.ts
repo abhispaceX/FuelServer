@@ -7,21 +7,31 @@ import {
 	ItemConfiguration,
 	ItemType,
 	MessagingPolicy,
+	Parameter,
 } from "../../data/prisma/generated/mongoClient";
 import {
 	MongoPrismaTransaction,
+	srvcCommunicationPolicyCache,
 	srvcCommunicationPolicyReadById,
 	srvcCommunicationPolicyReadFirst,
+	srvcComponentCache,
 	srvcComponentCreateMany,
 	srvcComponentDeleteMany,
+	srvcDeviceCache,
+	srvcItemCache,
+	srvcItemConfigParameterCache,
 	srvcItemConfigParameterCreate,
+	srvcItemConfigurationCache,
 	srvcItemConfigurationCreate,
 	srvcItemConfigurationDelete,
 	srvcItemConfigurationReadById,
 	srvcItemCreate,
 	srvcItemReadById,
 	srvcItemReadByIdType,
+	srvcItemTypeCache,
 	srvcItemUpdate,
+	srvcParameterCache,
+	srvcTransactionCache,
 	srvcVendorReadById,
 } from "../../data/services";
 import { createThingGroup, deleteThingGroup } from "../mqtt/ctr-iot-thing";
@@ -120,6 +130,19 @@ export async function handleItemCreate(data: {
 			},
 		});
 		serverLogger.info("Item Successfully Generated: " + item.id);
+
+		srvcItemCache([item]);
+		srvcItemConfigurationCache([itemConfiguration]);
+		srvcItemConfigParameterCache(itemParamConfigurations);
+		srvcItemTypeCache([item.ItemType]);
+		srvcDeviceCache(item.Devices);
+		srvcCommunicationPolicyCache([item.CommunicationPolicy]);
+		if(itemParamConfigurations) {
+			itemParamConfigurations.map((itemParamConfiguration: any) => {
+				srvcParameterCache([itemParamConfiguration.Parameter]);
+			})
+		}
+
 		return { item, itemThingGroup };
 	} catch (err) {
 		throw err;
@@ -305,7 +328,7 @@ export async function handleItemUpdate(params: {
 			componentCount: params.data.componentCount,
 			parameterConfiguration: params.data.parameterConfiguration,
 		};
-		const { updatedItem, newThingGroup, components } = await mongo.$transaction(async (transaction) => {
+		const { updatedItem, newThingGroup, components,itemConfiguration } = await mongo.$transaction(async (transaction) => {
 			let newThingGroup: any, components: any;
 			let itemConfiguration: (ItemConfiguration & { ItemConfigParameters: ItemConfigParameter[] }) | null = await srvcItemConfigurationReadById(
 				params.item!.ItemConfiguration!.id
@@ -368,8 +391,27 @@ export async function handleItemUpdate(params: {
 				},
 				transaction
 			);
-			return { updatedItem, newThingGroup, components };
+			return { updatedItem, newThingGroup, components, itemConfiguration };
 		});
+
+		srvcItemCache([updatedItem]);
+		srvcItemConfigurationCache([itemConfiguration]);
+		srvcItemConfigParameterCache(itemConfiguration.ItemConfigParameters);
+		srvcItemTypeCache([updatedItem.ItemType]);
+		srvcDeviceCache(updatedItem.Devices);
+		srvcCommunicationPolicyCache([updatedItem.CommunicationPolicy]);
+		srvcComponentCache(components);
+		if(components) {
+			components.map((component: any) => {
+				srvcTransactionCache(component.Transactions);
+			})
+		}
+		if(itemConfiguration.ItemConfigParameters) {
+			itemConfiguration.ItemConfigParameters.map((itemParamConfiguration: any) => {
+				srvcParameterCache([{id: itemParamConfiguration.parameterId}]);
+			})
+		}
+
 		return { updatedItem, thingGroup: newThingGroup, components };
 	} catch (err) {
 		throw err;
@@ -473,7 +515,7 @@ export async function handleItemUpdateMany(params: {
 							},
 							transaction
 						);
-						return { updatedItem, thingGroup: newThingGroup, components };
+						return { updatedItem, thingGroup: newThingGroup, components, itemConfiguration };
 					})
 				);
 				return resp.map((item) => {
@@ -485,6 +527,27 @@ export async function handleItemUpdateMany(params: {
 			},
 			{ maxWait: 3000, timeout: 600000 }
 		);
+		items.map((item) => {
+			if(item.status === "fulfilled") {
+				srvcItemCache([item.value.updatedItem]);
+				srvcItemConfigurationCache([item.value.itemConfiguration]);
+				srvcItemConfigParameterCache(item.value.itemConfiguration.ItemConfigParameters);
+				srvcItemTypeCache([item.value.updatedItem.ItemType]);
+				srvcDeviceCache(item.value.updatedItem.Devices);
+				srvcCommunicationPolicyCache([item.value.updatedItem.CommunicationPolicy]);
+				srvcComponentCache(item.value.components);
+				if(item.value.components) {
+					item.value.components.map((component: any) => {
+						srvcTransactionCache(component.Transactions);
+					})
+				}
+				if(item.value.itemConfiguration.ItemConfigParameters) {
+					item.value.itemConfiguration.ItemConfigParameters.map((itemParamConfiguration: any) => {
+						srvcParameterCache([{id: itemParamConfiguration.parameterId}]);
+					})
+				}
+			}
+		})
 		return items;
 	} catch (err) {
 		throw err;

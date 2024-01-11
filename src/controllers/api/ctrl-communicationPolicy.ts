@@ -19,7 +19,6 @@ import {
 
 import { MongoPrismaTransaction } from "../../data/services/index";
 import { mongo } from "../../data/prisma";
-import { srvcActionTemplateCache } from "../../data/services/srvc-actionTemplate";
 
 type handleCommunicationPolicyData = {
 	name: string;
@@ -94,7 +93,6 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 		srvcConnectionPolicyCache(communicationPolicy.ConnectionPolicies);
 		Object(baseMessagingPolicies).Keys().map((messagingPolicy: string) => {
 			srvcTransactionCache(baseMessagingPolicies[messagingPolicy]?.Transactions);
-			srvcActionTemplateCache(baseMessagingPolicies[messagingPolicy]?.ActionTemplates);
 			srvcParameterCache(baseMessagingPolicies[messagingPolicy]?.Parameters);
 		})
 
@@ -165,7 +163,6 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 					Object.keys(communicationPolicy.value.baseMessagingPolicies).map((messagingPolicy: string) => {
 						if(communicationPolicy.value.baseMessagingPolicies[messagingPolicy]){
 							srvcTransactionCache(communicationPolicy.value.baseMessagingPolicies[messagingPolicy].Transactions);
-							srvcActionTemplateCache(communicationPolicy.value.baseMessagingPolicies[messagingPolicy].ActionTemplates);
 							srvcParameterCache(communicationPolicy.value.baseMessagingPolicies[messagingPolicy].Parameters);
 						}
 					})
@@ -331,7 +328,6 @@ export async function handleMessagingPolicyCreate(
 		if(!transaction) {
 			srvcMessagingPolicyCache([messagingPolicy]);
 			srvcTransactionCache(messagingPolicy.Transactions);
-			srvcActionTemplateCache(messagingPolicy.ActionTemplates);
 			srvcCommunicationPolicyCache([messagingPolicy.CommunicationPolicy]);
 			srvcParameterCache(messagingPolicy.Parameters);
 		}
@@ -452,7 +448,6 @@ export async function handleMessagingPolicyCreateMany(
 		if(messagingPolicy.status === "fulfilled") {
 			srvcMessagingPolicyCache([messagingPolicy.value]);
 			srvcTransactionCache(messagingPolicy.value.Transactions);
-			srvcActionTemplateCache(messagingPolicy.value.ActionTemplates);
 			srvcCommunicationPolicyCache([messagingPolicy.value.CommunicationPolicy]);
 			srvcParameterCache(messagingPolicy.value.Parameters);
 		}

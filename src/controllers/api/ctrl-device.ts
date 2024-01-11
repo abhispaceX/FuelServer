@@ -6,36 +6,6 @@ import {
 	ListTopicRuleDestinationsCommand,
 	RemoveThingFromThingGroupCommand,
 } from "@aws-sdk/client-iot";
-import {
-	MongoPrismaTransaction,
-	srvcAccessPolicyCache,
-	srvcCertificateCache,
-	srvcCertificateCreate,
-	srvcCertificateRead,
-	srvcCommunicationPolicyCache,
-	srvcCommunicationPolicyReadById,
-	srvcComponentCache,
-	srvcComponentCreateMany,
-	srvcComponentCreateManyType,
-	srvcConnectionPolicyCache,
-	srvcConnectionPolicyCreate,
-	srvcDeviceCache,
-	srvcDeviceCreate,
-	srvcDeviceCreateType,
-	srvcDeviceReadByIdType,
-	srvcDeviceUpdate,
-	srvcItemCache,
-	srvcItemReadById,
-	srvcItemReadByIdType,
-	srvcLocationReadById,
-	srvcMessagingPolicyCache,
-	srvcProjectCache,
-	srvcProjectReadById,
-	srvcProjectReadByIdType,
-	srvcTransactionCache,
-	srvcVendorCache,
-	srvcVendorReadById,
-} from "../../data/services";
 import { Organization, Vendor } from "../../data/prisma/generated/postgresClient";
 import {
 	addThingToThingGroup,
@@ -48,13 +18,38 @@ import {
 	updateThing,
 } from "../mqtt/ctr-iot-thing";
 import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctr-iot-rule";
+import {
+	srvcAccessPolicyCache,
+	srvcCertificateCache,
+	srvcCertificateCreate,
+	srvcCertificateRead,
+	srvcCommunicationPolicyCache,
+	srvcComponentCache,
+	srvcComponentCreateMany,
+	srvcConnectionPolicyCache,
+	srvcConnectionPolicyCreate,
+	srvcDeviceCache,
+	srvcDeviceCreate,
+	srvcDeviceCreateType,
+	srvcDeviceReadByIdType,
+	srvcDeviceUpdate,
+	srvcItemCache,
+	srvcItemReadById,
+	srvcItemReadByIdType,
+	srvcLocationReadById,
+	srvcProjectCache,
+	srvcProjectReadById,
+	srvcProjectReadByIdType,
+	srvcTransactionCache,
+	srvcVendorCache,
+	srvcVendorReadById,
+} from "../../data/services";
 
 import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
 import { fillPayloadTemplateValues } from "./ctrl-action";
 import { generateDeviceSyncLink } from "../event/ctr-connection";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { srvcActionTemplateCache, srvcActionTemplateCreateMany } from "../../data/services/srvc-actionTemplate";
 
 type handleDeviceCreate = {
 	deviceName: string;
@@ -76,7 +71,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 			locationId: data.locationId,
 		};
 
-		const { device, item, project, vendor, components, actionTemplates, connectionPolicy, certificate } = await mongo.$transaction(
+		const { device, item, project, vendor, components, connectionPolicy, certificate } = await mongo.$transaction(
 			async (transaction) => {
 				let item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
 				if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
@@ -124,7 +119,6 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 					});
 				}
 				let components = await srvcComponentCreateMany({ data: componentCreateData }, transaction);
-				let actionTemplates = await generateActionTemplates({ device, components, item, transaction });
 				let awsCertificate = await createCertificate(true);
 				let connectionString = `/${item.CommunicationPolicy.protocol.toLowerCase()}/device/${device.id}`;
 				let connectionType = () => {
@@ -160,7 +154,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 					},
 					transaction
 				);
-				return { device, item, project, vendor, components, actionTemplates, connectionPolicy, certificate };
+				return { device, item, project, vendor, components, connectionPolicy, certificate };
 			}
 		);
 		if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy)
@@ -174,7 +168,6 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 		srvcItemCache([device.Item]);
 		srvcConnectionPolicyCache([connectionPolicy]);
 		srvcAccessPolicyCache([device.AccessPolicy]);
-		srvcActionTemplateCache(actionTemplates);
 		srvcCommunicationPolicyCache([connectionPolicy.CommunicationPolicy]);
 		srvcCertificateCache([connectionPolicy.Certificate]);
 		srvcVendorCache([vendor]);
@@ -184,14 +177,9 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 				srvcTransactionCache(component.Transactions);
 			})
 		}
-		if(actionTemplates) {
-			actionTemplates.map((actionTemplate: any) => {
-				srvcMessagingPolicyCache([actionTemplate.MessagingPolicy]);
-			})
-		}
 
 		serverLogger.info("Device Successfully Generated: " + device.id);
-		return { device, components, actionTemplates, connectionPolicy, certificate };
+		return { device, components, connectionPolicy, certificate };
 	} catch (err) {
 		throw err;
 	}
@@ -258,7 +246,6 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							});
 						}
 						let components = await srvcComponentCreateMany({ data: componentCreateData }, transaction);
-						let actionTemplates = await generateActionTemplates({ device, components, item, transaction: transaction });
 						let awsCertificate = await createCertificate(true);
 						let connectionString = `/${item.CommunicationPolicy.protocol.toLowerCase()}/device/${device.id}`;
 						let connectionType = () => {
@@ -303,7 +290,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							throw new Error("Problem Occured when creating a Device, Try again.");
 						}
 						serverLogger.info("Device Successfully Generated: " + device.id);
-						return { device, components, actionTemplates, connectionPolicy, certificate };
+						return { device, components, connectionPolicy, certificate };
 					})
 				);
 				return resp.map((device) => {
@@ -323,17 +310,11 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 				srvcItemCache([device.value.device.Item]);
 				srvcConnectionPolicyCache([device.value.connectionPolicy]);
 				srvcAccessPolicyCache([device.value.device.AccessPolicy]);
-				srvcActionTemplateCache(device.value.actionTemplates);
 				srvcCommunicationPolicyCache([device.value.connectionPolicy.CommunicationPolicy]);
 				srvcCertificateCache([device.value.connectionPolicy.Certificate]);
 				if(device.value.components) {
 					device.value.components.map((component: any) => {
 						srvcTransactionCache(component.Transactions);
-					})
-				}
-				if(device.value.actionTemplates) {
-					device.value.actionTemplates.map((actionTemplate: any) => {
-						srvcMessagingPolicyCache([actionTemplate.MessagingPolicy]);
 					})
 				}
 			}
@@ -343,72 +324,6 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 	} catch (err) {
 		throw err;
 	}
-}
-
-export async function generateActionTemplates(params: {
-	device: srvcDeviceCreateType;
-	components: srvcComponentCreateManyType;
-	item: srvcItemReadByIdType;
-	transaction: any;
-}) {
-	if (!params.item || !params.device || !params.components) {
-		throw new Error("Invalid Device, could not create Action Templates for this Device.");
-	}
-	let communicationPolicy = await srvcCommunicationPolicyReadById(params.item.communicationPolicyId);
-	if (!communicationPolicy?.Messages) {
-		return;
-	}
-	let manyActionTemplateData: any[] = [];
-	communicationPolicy?.Messages.forEach((e) => {
-		if (!e.topic && !e.policyType)
-			throw new Error(
-				"Invalid Messaging Policy Topic, Check the Communication Policy Attached to this Device. A Messaging Policy has no Topic assigned to it."
-			);
-		let _payloadFormat, _confPayloadFormat;
-		let _componentIds: Record<string, any> = {};
-		params.components?.forEach((e) => (_componentIds[e.componentNumber] = e.id));
-		let splitTopic = e.topic.split("/");
-		splitTopic[3] = splitTopic.slice(3).join().replace(/,/g, "/");
-		const [protocol, topicType, topicId, topicName] = splitTopic.slice(0, 4);
-		const _topic = e.topic.replace(params.device.id, "@{deviceId}");
-		const data = {
-			// Data to be used for replacing values in the payload template
-			device: { id: params.device.id, deviceName: params.device.deviceName, metadata: params.device.metadata },
-			deviceId: params.device.id,
-			componentIds: _componentIds,
-			topic: _topic,
-			state: params.device.deviceState,
-		};
-		if (topicType === "device") {
-			if (e.commandType === "PUBLISH") {
-				if (e.confPayloadFormat) {
-					_confPayloadFormat = fillPayloadTemplateValues(e.confPayloadFormat, data, /\@\{([^}]+)\}/g); // Filling the payload data
-				}
-			} else {
-				if (e.payloadFormat) {
-					_payloadFormat = fillPayloadTemplateValues(e.payloadFormat, data, /\@\{([^}]+)\}/g); // Filling the payload data
-				}
-			}
-			manyActionTemplateData.push({
-				topic: _topic ? _topic : e.topic,
-				payload: _payloadFormat ? _payloadFormat : e.payloadFormat,
-				confPayload: _confPayloadFormat ? _confPayloadFormat : e.confPayloadFormat,
-				isLoggedMessage: true,
-				isAutomated: (e.parameterIds.length > 0 && e.commandType === "SUBSCRIBE") || e.commandType === "POST" ? false : true,
-				isUserGenerated: (e.parameterIds.length > 0 && e.commandType === "SUBSCRIBE") || e.commandType === "POST" ? true : false,
-				deviceId: params.device.id,
-				messagingPolicyId: e.id,
-			});
-		}
-	});
-	let modManyActionTemplateData = manyActionTemplateData.filter((value: any) => value !== null);
-	let actionTemplates: any;
-	if (manyActionTemplateData?.length > 0) {
-		actionTemplates = await srvcActionTemplateCreateMany({
-			data: modManyActionTemplateData,
-		});
-	}
-	return actionTemplates;
 }
 
 export async function provisionDevice(device: srvcDeviceReadByIdType) {

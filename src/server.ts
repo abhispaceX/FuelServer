@@ -4,10 +4,8 @@
  * Module dependencies.
  */
 
-import { AccessPolicy, Action, ActionTemplate, CommunicationPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item, ItemConfigParameter, ItemType, MessagingPolicy, Notification, Parameter } from "./data/prisma/generated/mongoClient";
-import { Account, Address, ApplicationRoleContext, Document, OperatingUnit, OperatingUnitType, Organization, PricingPolicy, Project, ProjectType, Role, ServiceReport, Ticket, User, Vendor } from "./data/prisma/generated/postgresClient";
 import { drainRedisPool, redisPool } from "./middleware/caching/redisConnectionHandler";
-import express, { Application, NextFunction, Request, Response } from "express";
+import express, { Application } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
 import { initiateDeviceConnections, initiateWebsocketServer } from "./controllers/event/ctr-connection";
 import { initiatePrismaConnectors, mongo, postgres } from "./data/prisma";

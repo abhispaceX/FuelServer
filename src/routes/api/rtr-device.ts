@@ -42,11 +42,11 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.post("/create", [sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let { device, components, actionTemplates, connectionPolicy, certificate } = await handleDeviceCreate(req.body);
+		let { device, components, connectionPolicy, certificate } = await handleDeviceCreate(req.body);
 		res.status(200).json({
-			data: { device, components, actionTemplates, connectionPolicy, certificate },
+			data: { device, components, connectionPolicy, certificate },
 			message: "Device Created Successfully",
 		});
 	} catch (err) {
@@ -69,7 +69,7 @@ router.post("/create", [sanitizeAndValidate(validateDeviceCreate())], async (req
  *
  */
 
-router.get("/read/:deviceId", [sanitizeAndValidate(validateDeviceRead())], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/one/:deviceId", [sanitizeAndValidate(validateDeviceRead())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		res.status(200).json({ data: req.device, message: "Device Retrieved Successfully" });
 	} catch (err) {
@@ -92,7 +92,7 @@ router.get("/read/:deviceId", [sanitizeAndValidate(validateDeviceRead())], async
  *
  */
 
-router.patch("/update/:deviceId", [sanitizeAndValidate(validateDeviceUpdate())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/update/one/:deviceId", [sanitizeAndValidate(validateDeviceUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let device = await handleDeviceUpdate({ device: req.device!, data: req.body });
 		res.status(200).json({ data: device, message: "Device Updated Successfully" });
@@ -144,7 +144,7 @@ router.patch("/update/:deviceId", [sanitizeAndValidate(validateDeviceUpdate())],
  *
  */
 
-router.delete("/delete/:deviceId", [sanitizeAndValidate(validateDeviceDelete())], async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/delete/one/:deviceId", [sanitizeAndValidate(validateDeviceDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (req.device!.provisionState !== "COMPLETED" && req.device!.provisionState !== "IN_PROGRESS") {
 			let device = await srvcDeviceDelete({ where: { id: req.device?.id } });
@@ -172,7 +172,7 @@ router.delete("/delete/:deviceId", [sanitizeAndValidate(validateDeviceDelete())]
  *
  */
 
-router.post("/createMany", [sanitizeAndValidate(validateDevicesCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/many", [sanitizeAndValidate(validateDevicesCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
@@ -200,7 +200,7 @@ router.post("/createMany", [sanitizeAndValidate(validateDevicesCreateMany())], a
  *
  */
 
-router.post("/readMany", [sanitizeAndValidate(validateDevicesReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/read/many", [sanitizeAndValidate(validateDevicesReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let devices = await srvcDeviceReadMany({
 			where: req.body.where,
@@ -231,7 +231,7 @@ router.post("/readMany", [sanitizeAndValidate(validateDevicesReadMany()), cacheR
  *
  */
 
-router.post("/updateMany", [sanitizeAndValidate(validateDevicesUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/update/many", [sanitizeAndValidate(validateDevicesUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let devices = (
 			await Promise.allSettled(
@@ -268,7 +268,7 @@ router.post("/updateMany", [sanitizeAndValidate(validateDevicesUpdateMany())], a
  *
  */
 
-router.post("/deleteMany", [sanitizeAndValidate(validateDevicesDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/delete/many", [sanitizeAndValidate(validateDevicesDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let _devices = await srvcDeviceReadMany({ where: { id: { in: req.body.data.ids } } });
 		if (!_devices.every((e) => e.provisionState !== "COMPLETED" && e.provisionState !== "IN_PROGRESS"))

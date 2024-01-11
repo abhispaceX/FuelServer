@@ -96,6 +96,7 @@ class RedisCache {
 				throw new Error("Redis client is closed");
 			}
 			const data = await this.client.zRange(key, min, max);
+			await this.client.expire(key, 60*60);
 			return data;
 		} catch (err) {
 			serverLogger.error(`Failed to get from cache: ${err}`);

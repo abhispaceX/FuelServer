@@ -19,6 +19,8 @@ import {
 	srvcMessagingPolicyDelete,
 	srvcMessagingPolicyDeleteMany,
 	srvcMessagingPolicyReadById,
+	srvcRevisionCreate,
+	srvcRevisionCreateMany,
 } from "../../data/services";
 import {
 	validateCommunicationPoliciesCreateMany,
@@ -84,7 +86,7 @@ router.post("/create", [sanitizeAndValidate(validateCommunicationPolicyCreate())
 
 /**
  * This is a router which is used to perform a read operation on Communication Policy and return it in response.
- * 
+ *
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
@@ -110,12 +112,12 @@ router.get(
 
 /**
  * This is a router which is used to perform an update operation on Communication Policy and return it in response.
- * 
+ *
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
- * 
+ *
  * @function
  * @name PATCH /api/communicationPolicy/update/:communicationPolicyId
- * 
+ *
  * @property {string} [name] - (Optional) The name of the communication policy. Must be a non-empty string.
  * @property {string} [protocol] - (Optional) The communication protocol. Must be a non-empty string and one of the valid protocol types.
  * @property {string} [itemTypeId] - (Optional) The ID of the associated item type. Must be a non-empty string.
@@ -131,9 +133,18 @@ router.patch(
 	[sanitizeAndValidate(validateCommunicationPolicyUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let communicationPolicy;
 			if (req.communicationPolicy) {
-				communicationPolicy = await handleCommunicationPolicyUpdate(req.communicationPolicy, req.body);
+				let communicationPolicy = await handleCommunicationPolicyUpdate(req.communicationPolicy, req.body);
+				await srvcRevisionCreate({
+					data: {
+						documentId: communicationPolicy.id,
+						newDocument: communicationPolicy,
+						oldDocument: req.communicationPolicy,
+						requestedUpdate: req.body,
+						documentName: "COMMUNICATIONPOLICY",
+						accountId: req.account?.id,
+					},
+				});
 				res.status(200).json({ data: communicationPolicy, message: "Communication Policy Updated Successfully" });
 			} else {
 				throw new Error("Could not find the specified CommunicationPolicy. Check your url parameters.");
@@ -155,7 +166,7 @@ router.patch(
 
 /**
  * This is a router which is used to perform a delete operation on Communication Policy and return it in response.
- * 
+ *
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
@@ -193,7 +204,7 @@ router.delete(
 
 /**
  * This is a router which is used to perform a create operation on Messaging Policy and return it in response.
- * 
+ *
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
@@ -202,8 +213,8 @@ router.delete(
  * @property {string} topic - The topic name. Must be a non-empty string.
  * @property {number} QOS - The Quality of Service (QOS) level. Must be an integer in the range 0-3, and is required.
  * @property {("ON_OFF" | "SET_ADJUST" | "GETDATA" | "TOGGLE" | "CONTROL" | "CONNECTION" | "START_STOP" |
-*   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
-*   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} messageType - The message type. Must be a non-empty string and one of the valid message types.
+ *   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
+ *   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} messageType - The message type. Must be a non-empty string and one of the valid message types.
  * @property {("BOOT" | "SYNC" | "QUERY" | "EXECUTE")} policyType - The policy type. Must be a non-empty string and one of the valid policy types.
  * @property {string[]} parameterIds - An array of parameter IDs.
  * @property {string} payloadFormat - The payload format. Must be a string.
@@ -244,9 +255,9 @@ router.post(
 
 /**
  * This is a router which is used to perform a read operation on Messaging Policy and return it in response.
- * 
+ *
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
- * 
+ *
  * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
  *
  * @function
@@ -276,9 +287,9 @@ router.get(
 
 /**
  * This is a router which is used to perform a update operation on Messaging Policy and return it in response.
- * 
+ *
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
- * 
+ *
  * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
  *
  * @function
@@ -287,8 +298,8 @@ router.get(
  * @property {string} [topic] - (Optional) The topic name. Must be a non-empty string.
  * @property {number} [QOS] - (Optional) The Quality of Service (QOS) level. Must be an integer in the range 0-3, and is required.
  * @property {("ON_OFF" | "SET_ADJUST" | "GETDATA" | "TOGGLE" | "CONTROL" | "CONNECTION" | "START_STOP" |
-*   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
-*   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} [messageType] - (Optional) The message type. Must be a non-empty string and one of the valid message types.
+ *   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
+ *   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} [messageType] - (Optional) The message type. Must be a non-empty string and one of the valid message types.
  * @property {("BOOT" | "SYNC" | "QUERY" | "EXECUTE")} [policyType] - (Optional) The policy type. Must be a non-empty string and one of the valid policy types.
  * @property {string[]} [parameterIds] - (Optional) An array of parameter IDs.
  * @property {string} [payloadFormat] - (Optional) The payload format. Must be a string.
@@ -310,9 +321,18 @@ router.patch(
 	[sanitizeAndValidate(validateMessagingPolicyUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let messagingPolicy;
-			if (req.communicationPolicy) {
-				messagingPolicy = await handleMessagingPolicyUpdate(req.messagingPolicy?.id, req.communicationPolicy, req.body);
+			if (req.communicationPolicy && req.messagingPolicy) {
+				let messagingPolicy = await handleMessagingPolicyUpdate(req.messagingPolicy?.id, req.communicationPolicy, req.body);
+				await srvcRevisionCreate({
+					data: {
+						documentId: messagingPolicy.id,
+						newDocument: messagingPolicy,
+						oldDocument: req.messagingPolicy,
+						requestedUpdate: req.body,
+						documentName: "MESSAGINGPOLICY",
+						accountId: req.account?.id,
+					},
+				});
 				res.status(200).json({
 					data: { communicationPolicy: req.communicationPolicy, messagingPolicy },
 					message: "MessagingPolicy Updated Successfully",
@@ -328,9 +348,9 @@ router.patch(
 
 /**
  * This is a router which is used to perform a delete operation on Messaging Policy and return it in response.
- * 
+ *
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
- * 
+ *
  * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
  *
  * @function
@@ -363,7 +383,7 @@ router.delete(
  *
  * @function
  * @name POST /api/communicationPolicy/createMany
- * 
+ *
  * @property {object[]} data - The array of communication policy input object.
  * @property {string} [data[].name] - The name of the communication policy. Must be a non-empty string.
  * @property {string} [data[].protocol] - The communication protocol. Must be a non-empty string and one of the valid protocol types.
@@ -399,11 +419,11 @@ router.post(
 
 /**
  * This is a router which is used to perform a read operation on multiple Communication Policies and return Communication Policies in response.
- * 
+ *
  *
  * @function
  * @name POST /api/communicationPolicy/readMany
- * 
+ *
  * @property {object} where - The condition object for querying records with Communication Policy fields.
  * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
  * @property {object} [select] - Use select to return specific fields by assigning true to it.
@@ -441,7 +461,7 @@ router.post(
  *
  * @function
  * @name PATCH /api/communicationPolicy/updateMany
- * 
+ *
  * @property {object[]} data - The array of communication policy input object.
  * @property {string} data[].id - The Id of the communication policy. Must be a non-empty string.
  * @property {string} [data[].name] - The name of the communication policy. Must be a non-empty string.
@@ -459,12 +479,22 @@ router.patch(
 	[sanitizeAndValidate(validateCommunicationPoliciesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			let documentStore: any[] = [];
 			let communicationPolicies = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
 						let communicationPolicy = await srvcCommunicationPolicyReadById(e.id);
 						if (!communicationPolicy) throw new Error("Could not find the specified CommunicationPolicy. Check your url parameters.");
-						return await handleCommunicationPolicyUpdate(communicationPolicy, e);
+						let updatedCommunicationPolicy = await handleCommunicationPolicyUpdate(communicationPolicy, e);
+						documentStore.push({
+							documentId: updatedCommunicationPolicy.id,
+							newDocument: updatedCommunicationPolicy,
+							oldDocument: communicationPolicy,
+							requestedUpdate: e,
+							documentName: "COMMUNICATIONPOLICY",
+							accountId: req.account?.id,
+						});
+						return updatedCommunicationPolicy;
 					})
 				)
 			).map((communicationPolicy) => {
@@ -473,6 +503,7 @@ router.patch(
 				}
 				return communicationPolicy;
 			});
+			await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Updated Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -486,7 +517,7 @@ router.patch(
  *
  * @function
  * @name DELETE /api/communicationPolicy/deleteMany
- * 
+ *
  * @property {string[]} ids - Array of Communication Policy Ids to be deleted.
  *
  * @return {CommunicationPolicy[]} - Express Response array of objects includes Communication Policy for sending the server response.
@@ -523,7 +554,7 @@ router.delete(
 
 /**
  * This is a router which is used to perform a create operation on multiple Messaging Policies and return all Messaging Policies in response.
- * 
+ *
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
@@ -533,8 +564,8 @@ router.delete(
  * @property {string} data[].topic - The topic name. Must be a non-empty string.
  * @property {number} data[].QOS - The Quality of Service (QOS) level. Must be an integer in the range 0-3, and is required.
  * @property {("ON_OFF" | "SET_ADJUST" | "GETDATA" | "TOGGLE" | "CONTROL" | "CONNECTION" | "START_STOP" |
-*   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
-*   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} data[].messageType - The message type. Must be a non-empty string and one of the valid message types.
+ *   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
+ *   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} data[].messageType - The message type. Must be a non-empty string and one of the valid message types.
  * @property {("BOOT" | "SYNC" | "QUERY" | "EXECUTE")} data[].policyType - The policy type. Must be a non-empty string and one of the valid policy types.
  * @property {string[]} data[].parameterIds - An array of parameter IDs.
  * @property {string} data[].payloadFormat - The payload format. Must be a string.
@@ -562,7 +593,7 @@ router.post(
 			if (!req.communicationPolicy) {
 				throw new Error("Invalid Communication Policy was sent!");
 			}
-			let messagingPolicies = await handleMessagingPolicyCreateMany(req.communicationPolicy, req.body.data)
+			let messagingPolicies = await handleMessagingPolicyCreateMany(req.communicationPolicy, req.body.data);
 			res.status(200).json({
 				data: { messagingPolicies },
 				message: "MessagingPolicy Created Successfully",
@@ -576,7 +607,7 @@ router.post(
 
 /**
  * This is a router which is used to perform a update operation on multiple Messaging Policies and return all Messaging Policies in response.
- * 
+ *
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
@@ -587,8 +618,8 @@ router.post(
  * @property {string} [data[].topic] - (Optional) The topic name. Must be a non-empty string.
  * @property {number} [data[].QOS] - (Optional) The Quality of Service (QOS) level. Must be an integer in the range 0-3, and is required.
  * @property {("ON_OFF" | "SET_ADJUST" | "GETDATA" | "TOGGLE" | "CONTROL" | "CONNECTION" | "START_STOP" |
-*   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
-*   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} [data[].messageType] - (Optional) The message type. Must be a non-empty string and one of the valid message types.
+ *   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
+ *   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} [data[].messageType] - (Optional) The message type. Must be a non-empty string and one of the valid message types.
  * @property {("BOOT" | "SYNC" | "QUERY" | "EXECUTE")} [data[].policyType] - (Optional) The policy type. Must be a non-empty string and one of the valid policy types.
  * @property {string[]} [data[].parameterIds] - (Optional) An array of parameter IDs.
  * @property {string} [data[].payloadFormat] - (Optional) The payload format. Must be a string.
@@ -610,18 +641,33 @@ router.patch(
 	[sanitizeAndValidate(validateMessagingPoliciesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let messagingPolicies = (await Promise.allSettled(
-				req.body.data.map(async (e: any) => {
-					if (req.communicationPolicy) {
-						return await handleMessagingPolicyUpdate(e.id, req.communicationPolicy, e);
-					}
-				})
-			)).map((messagingPolicy) => {
+			let documentStore: any[] = [];
+			let messagingPolicies = (
+				await Promise.allSettled(
+					req.body.data.map(async (e: any) => {
+						if (req.communicationPolicy) {
+							let messagingPolicy = await srvcMessagingPolicyReadById(e.id);
+							if (!messagingPolicy) throw new Error("Could not find the specified MessagingPolicy. Check your url parameters.");
+							let updatedMessagingPolicy = await handleMessagingPolicyUpdate(e.id, req.communicationPolicy, e);
+							documentStore.push({
+								documentId: updatedMessagingPolicy.id,
+								newDocument: updatedMessagingPolicy,
+								oldDocument: messagingPolicy,
+								requestedUpdate: e,
+								documentName: "MESSAGINGPOLICY",
+								accountId: req.account?.id,
+							});
+							return updatedMessagingPolicy;
+						}
+					})
+				)
+			).map((messagingPolicy) => {
 				if (messagingPolicy.status === "rejected" && messagingPolicy.reason) {
 					messagingPolicy.reason = { message: messagingPolicy.reason.message, stack: messagingPolicy.reason.stack };
 				}
 				return messagingPolicy;
 			});
+			await srvcRevisionCreateMany({ data: documentStore });
 			// let messagingPolicies = await srvcMessagingPolicyUpdateMany({ where: {communicationPolicyId: req.communicationPolicy, ...req.body.where}, data: req.body.data });
 			res.status(200).json({ data: messagingPolicies, message: "MessagingPolicies Updated Successfully" });
 		} catch (err) {
@@ -633,12 +679,12 @@ router.patch(
 
 /**
  * This is a router which is used to perform a delete operation on multiple Messaging Policies and return Messaging Policies in response.
- * 
+ *
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
  * @name DELETE /api/communicationPolicy/deleteMany/:communicationPolicyId/messagingPolicy
- * 
+ *
  * @property {string[]} ids - Array of Messaging Policy Ids to be deleted.
  *
  * @return {MessagingPolicy[]} - Express Response array of objects includes Messaging Policy for sending the server response.

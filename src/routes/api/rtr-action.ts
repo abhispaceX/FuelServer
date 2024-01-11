@@ -67,9 +67,8 @@ router.post("/create", [sanitizeAndValidate(validateActionCreate())], async (req
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.get("/read/:actionId", [sanitizeAndValidate(validateActionRead()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/:actionId", [sanitizeAndValidate(validateActionRead())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(req.item), 30);
 		res.status(200).json({ data: req.action, message: "Action Retrieved Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -154,6 +153,9 @@ router.post("/delete/:actionId", [sanitizeAndValidate(validateActionDelete())], 
 
 router.post("/createMany", [sanitizeAndValidate(validateActionsCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		if(req.body.data.length > 20) {
+			throw new Error('Max Limit Breach: No More than 20 Documents can be created at one time.') 
+		}
 		let actions = await handleMultipleActionRouting(req.body.actions);
 		res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 	} catch (err) {
@@ -176,14 +178,16 @@ router.post("/createMany", [sanitizeAndValidate(validateActionsCreateMany())], a
  *
  */
 
-router.post("/readMany", [sanitizeAndValidate(validateActionsReadMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/readMany", [sanitizeAndValidate(validateActionsReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let actions = await srvcActionReadMany({
 			where: req.body.where,
+			select: req.body.select,
 			orderBy: req.body.orderBy,
 			skip: req.body.skip,
 			take: req.body.take,
 		});
+		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions), 90);
 		res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -244,7 +248,7 @@ router.post("/updateMany", [sanitizeAndValidate(validateActionsUpdateMany())], a
 
 router.post("/deleteMany", [sanitizeAndValidate(validateActionsDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await srvcActionDeleteMany({ where: { id: { in: req.body.data.ids }, ...req.body.data.where } });
+		let action = await srvcActionDeleteMany({ where: { id: { in: req.body.data.ids } } });
 		res.status(200).json({ data: action, message: "Actions Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

@@ -6,10 +6,8 @@ import { Application } from "express";
 import { Server } from "http";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { spawnOcppClient } from "../ocpp";
 import { srvcDeviceUpdate } from "../../data/services";
-
-// import { spawnOcppClient } from "../ocpp";
-
 
 /**
  * It initiates websocket server based on the port specified in the environment variable OCPPPORT. Else, it is defaulted to port 3080.

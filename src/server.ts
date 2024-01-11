@@ -4,7 +4,7 @@
  * Module dependencies.
  */
 
-import { drainRedisPool, redisPool } from "./middleware/caching/redisConnectionHandler";
+import { drainRedisPool, redisPool } from "./data/caching/redisConnectionHandler";
 import express, { Application } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
 import { initiateDeviceConnections, initiateWebsocketServer } from "./controllers/event/ctrl-connection";

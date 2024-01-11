@@ -25,7 +25,7 @@ import {
 	validateActionsUpdateMany,
 } from "../../middleware/route-validations/rvs-action";
 
-import { cacheRoute } from "../../middleware/caching/mw-cache";
+import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";

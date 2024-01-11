@@ -5,7 +5,7 @@ import * as thingController from "../../controllers/mqtt/ctr-iot-thing";
 
 import express, { NextFunction, Request, Response } from "express";
 
-import { cacheRoute } from "../../middleware/caching/mw-cache";
+import { cacheRoute } from "../../data/caching/mw-cache";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();

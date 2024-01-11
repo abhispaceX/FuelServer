@@ -2,14 +2,18 @@ import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
 
 import {
 	$Enums,
+	AccessPolicy,
 	Action,
 	CommunicationPolicy,
 	Component,
 	ConnectionPolicy,
 	Device,
+	InteractionLog,
+	Item,
 	MessagingPolicy,
 	Parameter,
 	Prisma,
+	Transaction,
 } from "../../data/prisma/generated/mongoClient";
 import { findWebsocketClient, getWebsocketClients, sendWEBSOCKETMessage } from "../websockets";
 import {
@@ -17,9 +21,13 @@ import {
 	srvcActionReadFirstorThrow,
 	srvcActionUpdate,
 	srvcCommunicationPolicyReadById,
+	srvcCommunicationPolicyReadByIdType,
+	srvcDeviceReadById,
+	srvcDeviceReadByIdType,
 	srvcDeviceReadManyById,
 	srvcDeviceReadManyByIdType,
 	srvcDeviceUpdate,
+	srvcMessagingPolicyReadById,
 	srvcMessagingPolicyReadFirst,
 	srvcTransactionCreate,
 } from "../../data/services";
@@ -376,7 +384,7 @@ export async function handleActionRouting(data: CreateActionRequest) {
 							if (communicationType === "HTTP" && e) {
 								publishResponse = await handleHTTPAction(device!, e, action);
 							}
-							const updatedAction = await srvcActionUpdate({where: {id: action.id}, data: {isValid: true}});
+							const updatedAction = await srvcActionUpdate({ where: { id: action.id }, data: { isValid: true } });
 							return publishResponse;
 						});
 						return await Promise.allSettled(protocolHandler);
@@ -436,7 +444,7 @@ const handleMQTTAction = async (
 			desiredPayload["state"]["desired"]["shadowMismatchCount"] = 0;
 			await shadowController.updateThingShadow(device.id, desiredPayload);
 			const publishResponse = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
-			const {transactions} = await createMQTTTransaction(
+			const { transactions } = await createMQTTTransaction(
 				action.id,
 				actionSpec.topic,
 				modPayload,
@@ -444,10 +452,10 @@ const handleMQTTAction = async (
 				componentList,
 				actionSpec.options?.qos || 1
 			);
-			return { transactions, publishResponse: {status: true, payload: actionSpec.payload, ...publishResponse}, actionSpec };
+			return { transactions, publishResponse: { status: true, payload: actionSpec.payload, ...publishResponse }, actionSpec };
 		} else {
-			serverLogger.error(`Invalid Payload ${{topicId: actionSpec.topicId, payload: actionSpec.payload}}, Review the Request Body.`);
-			throw new Error(`Invalid Payload ${{topicId: actionSpec.topicId, payload: actionSpec.payload}}, Review the Request Body.`)
+			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
 		throw err;
@@ -522,7 +530,7 @@ const handleWEBSOCKETAction = async (
 			}
 			const wsClient = findWebsocketClient(device);
 			const publishResponse = await sendWEBSOCKETMessage(wsClient, actionSpec.payload, device);
-			const {transactions} = await createWEBSOCKETTransaction(
+			const { transactions } = await createWEBSOCKETTransaction(
 				action.id,
 				actionSpec.topic,
 				actionSpec.payload,
@@ -532,8 +540,8 @@ const handleWEBSOCKETAction = async (
 			);
 			return { transactions, publishResponse, actionSpec };
 		} else {
-			serverLogger.error(`Invalid Payload ${{topicId: actionSpec.topicId, payload: actionSpec.payload}}, Review the Request Body.`);
-			throw new Error(`Invalid Payload ${{topicId: actionSpec.topicId, payload: actionSpec.payload}}, Review the Request Body.`)
+			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
 		throw err;
@@ -827,11 +835,14 @@ const handleHTTPAction = async (
 					});
 				}
 			}
-			return { transactions, publishResponse: {url: actionSpec.topicName, payload: actionSpec.payload, response: response, status: true}, actionSpec };
-		}
-		else {
-			serverLogger.error(`Invalid Payload ${{topicId: actionSpec.topicId, payload: actionSpec.payload}}, Review the Request Body.`);
-			throw new Error(`Invalid Payload ${{topicId: actionSpec.topicId, payload: actionSpec.payload}}, Review the Request Body.`)
+			return {
+				transactions,
+				publishResponse: { url: actionSpec.topicName, payload: actionSpec.payload, response: response, status: true },
+				actionSpec,
+			};
+		} else {
+			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
 		throw err;
@@ -869,9 +880,9 @@ const createHTTPTransaction = async (
 						actionId: actionId,
 						componentId: e,
 						isConfirmation: true,
-					}
-				})
-				return {transaction: transaction, confTransaction: confTransaction};
+					},
+				});
+				return { transaction: transaction, confTransaction: confTransaction };
 			})
 		);
 		return { transactions };
@@ -888,4 +899,91 @@ export async function handleMultipleActionRouting(actions: CreateActionRequest[]
 		})
 	);
 	return resp;
+}
+
+export async function processPublishData(
+	body: Record<string, any>,
+	device: Device & {
+		Components: Component[];
+		ConnectionPolicy: ConnectionPolicy | null;
+		InteractionLogs: InteractionLog[];
+		Item: Item;
+		AccessPolicy: AccessPolicy | null;
+	},
+	messagingPolicy: MessagingPolicy & { CommunicationPolicy: CommunicationPolicy } & { Parameters: Parameter[] } & { Transactions: Transaction[] }
+) {
+	if(!device.ConnectionPolicy){
+		throw new Error("Connection Policy is not available for device: " + device.id);
+	}
+	const paramRegex = /\$\{([^}]+)\}/g;
+	const deviceRegex = /\@\{([^}]+)\}/g;
+	let _device: any = device;
+
+	let newTemplateObject = JSON.parse(
+		messagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+	);
+
+	let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, body, paramRegex, extractData);
+
+	let action = await srvcActionCreate({
+		data: {
+			actionType: "CONTROL",
+			status: true,
+			isAutomated: false,
+			isUserGenerated: false,
+			accountId: null,
+			isValid: false,
+			metadata: {},
+		},
+	});
+
+	let transaction = await srvcTransactionCreate({
+		data: {
+			topic: messagingPolicy.topic,
+			actionId: action.id,
+			messagingPolicyId: messagingPolicy.id,
+		},
+	});
+
+	if (Object.keys(extractedData).length) {
+		if (!device.deviceState) {
+			device.deviceState = {};
+		}
+		messagingPolicy.Parameters.forEach((parameter) => {
+			if (device.deviceState && extractedData[parameter.name] && isValidParam(parameter, extractedData[parameter.name][1])) {
+				(device.deviceState as Record<string, any>)[extractedData[parameter.name][0]] = extractedData[parameter.name][1];
+			}
+		});
+
+		_device = await srvcDeviceUpdate({
+			where: {
+				id: device.id,
+			},
+			data: {
+				deviceState: {
+					...(device.deviceState as Record<string, any>),
+				},
+			},
+		});
+	}
+
+	let payloadMessage = fillPayloadTemplateValues(
+		messagingPolicy.confPayloadFormat!,
+		{
+			deviceId: device.id,
+			actionId: action.id,
+		},
+		deviceRegex
+	);
+
+	if (device.ConnectionPolicy.connectionType === "WEBSOCKET") {
+		global.wssDict[device.ConnectionPolicy.connectionString].clients.forEach((ws: any) => {
+			if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
+				//! This should work with present logic later change it depending on new websocket logic.
+				ws.send(payloadMessage);
+			}
+		});
+	}
+
+	return { action, transaction, device: _device };
 }

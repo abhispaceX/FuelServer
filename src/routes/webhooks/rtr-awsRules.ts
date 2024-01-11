@@ -44,7 +44,7 @@ router.post("/confirm/:deviceId/", async (req, res, next) => {
 
 router.post("/publish/:messagingPolicyId/:deviceId", async (req, res, next) => {
 	try {
-		let resp = await processPublishData(req.body, req.device, req.messagingPolicy);
+		let resp = await processPublishData(req.body, req.device!, req.messagingPolicy!);
 		res.status(200).json({
 			message: `Shadow Successfully Confirmed`,
 			data: resp,

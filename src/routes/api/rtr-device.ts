@@ -6,7 +6,7 @@ import {
 	provisionDevice,
 } from "../../controllers/api/ctrl-device";
 import express, { NextFunction, Request, Response } from "express";
-import { srvcDeviceDelete, srvcDeviceDeleteMany, srvcDeviceReadById, srvcDeviceReadByIdType, srvcDeviceReadMany } from "../../data/services";
+import { srvcDeviceDelete, srvcDeviceDeleteMany, srvcDeviceReadById, srvcDeviceReadByIdType, srvcDeviceReadMany, srvcRevisionCreate, srvcRevisionCreateMany } from "../../data/services";
 import {
 	validateDeviceCreate,
 	validateDeviceDeProvision,
@@ -96,8 +96,19 @@ router.get("/read/one/:deviceId", [sanitizeAndValidate(validateDeviceRead())], a
 
 router.patch("/update/one/:deviceId", [sanitizeAndValidate(validateDeviceUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let device = await handleDeviceUpdate({ device: req.device!, data: req.body });
-		res.status(200).json({ data: device, message: "Device Updated Successfully" });
+		if(!req.device) throw new Error("Invalid Device Id, Could not find Device.")
+		let updatedDevice = await handleDeviceUpdate({ device: req.device!, data: req.body });
+		await srvcRevisionCreate({
+			data: {
+				documentId: updatedDevice.id,
+				newDocument: updatedDevice,
+				oldDocument: req.device,
+				requestedUpdate: req.body,
+				documentName: "DEVICE",
+				accountId: req.account?.id,
+			},
+		});
+		res.status(200).json({ data: updatedDevice, message: "Device Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
@@ -106,8 +117,19 @@ router.patch("/update/one/:deviceId", [sanitizeAndValidate(validateDeviceUpdate(
 
 router.patch("/provision/:deviceId", [sanitizeAndValidate(validateDeviceProvision())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let device = await provisionDevice(req.device!);
-		res.status(200).json({ data: device, message: "Device Provisioned Successfully" });
+		if(!req.device) throw new Error("Invalid Device Id, Could not find Device.")
+		let provisionedDevice = await provisionDevice(req.device!);
+		await srvcRevisionCreate({
+			data: {
+				documentId: provisionedDevice.id,
+				newDocument: provisionedDevice,
+				oldDocument: req.device,
+				requestedUpdate: { provisionState: "COMPLETED" },
+				documentName: "DEVICE",
+				accountId: req.account?.id,
+			},
+		});
+		res.status(200).json({ data: provisionedDevice, message: "Device Provisioned Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });
@@ -119,8 +141,19 @@ router.patch(
 	[sanitizeAndValidate(validateDeviceDeProvision())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let device = await deProvisionDevice(req.device!);
-			res.status(200).json({ data: device, message: "Device De-Provisioned Successfully" });
+			if(!req.device) throw new Error("Invalid Device Id, Could not find Device.")
+			let deProvisionedDevice = await deProvisionDevice(req.device!);
+			await srvcRevisionCreate({
+				data: {
+					documentId: deProvisionedDevice.id,
+					newDocument: deProvisionedDevice,
+					oldDocument: req.device,
+					requestedUpdate: { provisionState: "PENDING" },
+					documentName: "DEVICE",
+					accountId: req.account?.id,
+				},
+			});
+			res.status(200).json({ data: deProvisionedDevice, message: "Device De-Provisioned Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });
@@ -179,8 +212,8 @@ router.post("/create/many", [sanitizeAndValidate(validateDevicesCreateMany())], 
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 		}
-		let devices = await handleDeviceCreateMany({ data: req.body.data });
-
+		let devices = await handleDeviceCreateMany({data: req.body.data});
+		
 		res.status(200).json({ data: devices, message: "Devices Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -235,12 +268,22 @@ router.post("/read/many", [sanitizeAndValidate(validateDevicesReadMany()), cache
 
 router.post("/update/many", [sanitizeAndValidate(validateDevicesUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		let documentStore: any[] = [];
 		let devices = (
 			await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
 					let device = await srvcDeviceReadById(e.id);
 					if (!device) throw new Error("Could not find the specified Device. Check your url parameters.");
-					return await handleDeviceUpdate({ device, data: e });
+					let updatedDevice = await handleDeviceUpdate({ device, data: e });
+					documentStore.push({
+						documentId: updatedDevice.id,
+						newDocument: updatedDevice,
+						oldDocument: device,
+						requestedUpdate: e,
+						documentName: "DEVICE",
+						accountId: req.account?.id,
+					});
+					return updatedDevice
 				})
 			)
 		).map((device) => {
@@ -249,6 +292,7 @@ router.post("/update/many", [sanitizeAndValidate(validateDevicesUpdateMany())], 
 			}
 			return device;
 		});
+		await srvcRevisionCreateMany({ data: documentStore });
 		res.status(200).json({ data: devices, message: "Devices Updated Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

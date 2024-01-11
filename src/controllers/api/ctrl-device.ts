@@ -409,7 +409,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 		}
 		// await generateDeviceBootLink(device as Device & { ConnectionPolicy: ConnectionPolicy }, item, certificate);
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "COMPLETED" } });
-		return { updatedDevice };
+		return updatedDevice ;
 	} catch (err) {
 		if (device) await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "FAILED" } });
 		throw err;
@@ -443,8 +443,8 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 			const response = await iotClient.send(detachThingPrincipalCommand);
 		}
 		await deleteThing({ thingName: device.id });
-		await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "PENDING" } });
-		return true;
+		let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "PENDING" } });
+		return updatedDevice;
 	} catch (err) {
 		throw err;
 	}

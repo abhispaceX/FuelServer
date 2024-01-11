@@ -177,8 +177,8 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 		srvcActionTemplateCache(actionTemplates);
 		srvcCommunicationPolicyCache([connectionPolicy.CommunicationPolicy]);
 		srvcCertificateCache([connectionPolicy.Certificate]);
-		srvcVendorCache(vendor);
-		srvcProjectCache(project);
+		srvcVendorCache([vendor]);
+		srvcProjectCache([project]);
 		if(components) {
 			components.map((component: any) => {
 				srvcTransactionCache(component.Transactions);

@@ -31,6 +31,7 @@ import {
 	srvcItemTypeCache,
 	srvcItemUpdate,
 	srvcParameterCache,
+	srvcParameterCacheById,
 	srvcTransactionCache,
 	srvcVendorReadById,
 } from "../../data/services";
@@ -164,7 +165,7 @@ export async function handleItemCreateMany(
 	}[]
 ) {
 	try {
-		return await mongo.$transaction(
+		let items =  await mongo.$transaction(
 			async (transaction) => {
 				let resp = await Promise.allSettled(
 					data.map(
@@ -282,6 +283,18 @@ export async function handleItemCreateMany(
 			},
 			{ maxWait: 3000, timeout: 40000 }
 		);
+
+		items.map((item) => {
+			if (item.status === "fulfilled") {
+				srvcItemCache([item.value.item]);
+				srvcItemConfigurationCache([item.value.item.ItemConfiguration]);
+				srvcItemTypeCache([item.value.item.ItemType]);
+				srvcDeviceCache(item.value.item.Devices);
+				srvcCommunicationPolicyCache([item.value.item.CommunicationPolicy]);
+			}
+		});
+
+		return items;
 	} catch (err) {
 		throw err;
 	}
@@ -445,7 +458,7 @@ export async function handleItemUpdate(params: {
 		}
 		if (itemConfiguration.ItemConfigParameters) {
 			itemConfiguration.ItemConfigParameters.map((itemParamConfiguration: any) => {
-				srvcParameterCache([{ id: itemParamConfiguration.parameterId }]);
+				srvcParameterCacheById([itemParamConfiguration.parameterId ]);
 			});
 		}
 
@@ -596,7 +609,7 @@ export async function handleItemUpdateMany(params: {
 				}
 				if (item.value.itemConfiguration.ItemConfigParameters) {
 					item.value.itemConfiguration.ItemConfigParameters.map((itemParamConfiguration: any) => {
-						srvcParameterCache([{ id: itemParamConfiguration.parameterId }]);
+						srvcParameterCacheById([itemParamConfiguration.parameterId ]);
 					});
 				}
 			}

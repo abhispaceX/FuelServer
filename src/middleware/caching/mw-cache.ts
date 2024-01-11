@@ -50,7 +50,7 @@ export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: Fet
 			else if (strategy === "WriteThrough" && writeFn) {
 				const data = req.body;
 				const cachedData = await writeFn(data);
-				await redisModule.addToCache(_key, score, JSON.stringify(cachedData), 60 * 60 * 12);
+				await redisModule.addToCache(_key, score, JSON.stringify(cachedData), 60 * 60);
 				res.json({ data: JSON.parse(cachedData[0]), cache: true });
 			}
 			// Read-Through:
@@ -61,7 +61,7 @@ export function cacheRoute(strategy?: CacheStrategy, key?: string, fetchFn?: Fet
 					res.json({ data: JSON.parse(cachedData[0]), cache: true });
 				} else {
 					const cachedData = await fetchFn();
-					await redisModule.addToCache(_key, score, JSON.stringify(cachedData), 60 * 60 * 12);
+					await redisModule.addToCache(_key, score, JSON.stringify(cachedData), 60 * 60);
 					res.locals.cacheModule = redisModule;
 					res.locals.cacheKey = key;
 					next();
@@ -113,7 +113,7 @@ export async function handleCacheData(
 		} else if (strategy === "ReadHistory") {
 			return Promise.all(
 				set.map(async ({ key, data }) => {
-					const cachedData = await redisModule.getFromCache(key, 0, 20);
+					const cachedData = await redisModule.getFromCache(key, 0, 5);
 					await redisPool.release(redisClient);
 					if (cachedData.length > 0) {
 						return JSON.parse(cachedData[0]);

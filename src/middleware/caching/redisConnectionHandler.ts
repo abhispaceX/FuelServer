@@ -24,7 +24,7 @@ export const redisPool = createRedisPool({
  * @param {Options} options - Options for configuring the connection pool.
  * @returns {RedisPool} - Redis connection pool.
  */
-export function createRedisPool(options: Options): Pool<RedisClientType> {
+export function createRedisPool(options: Options): Pool<RedisClientType | undefined> {
 	serverLogger.info(`Instantiating Redis Connection Pool...`);
 	return createPool({
 		create: async () => {

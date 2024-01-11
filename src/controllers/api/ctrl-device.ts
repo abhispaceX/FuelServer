@@ -28,6 +28,7 @@ import {
 	srvcComponentCreateMany,
 	srvcConnectionPolicyCacheByObject,
 	srvcConnectionPolicyCreate,
+	srvcDeviceCache,
 	srvcDeviceCacheByObject,
 	srvcDeviceCreate,
 	srvcDeviceCreateType,
@@ -71,112 +72,97 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 			locationId: data.locationId,
 		};
 
-		const { device, item, project, vendor, components, connectionPolicy, certificate } = await mongo.$transaction(
-			async (transaction) => {
-				let item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
-				if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
-					throw "Invalid Item Id, No Item Found. A Device Must be Associated with a Item.";
-				if (data.locationId) {
-					let location = await srvcLocationReadById(data.locationId);
-					if (!location) {
-						throw new Error("Invalid Location id, This Location Does not exist. Create one.");
-					}
+		const { device, item, project, vendor, components, connectionPolicy, certificate } = await mongo.$transaction(async (transaction) => {
+			let item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
+			if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
+				throw "Invalid Item Id, No Item Found. A Device Must be Associated with a Item.";
+			if (data.locationId) {
+				let location = await srvcLocationReadById(data.locationId);
+				if (!location) {
+					throw new Error("Invalid Location id, This Location Does not exist. Create one.");
 				}
-				let vendor: (Vendor & { Organization: Organization }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
-				let project: srvcProjectReadByIdType = await srvcProjectReadById(data.projectId);
-				if (!project) throw "Invalid Project Id, No Project Found. A Device Must be Associated with a Project";
-				let device: srvcDeviceCreateType = await srvcDeviceCreate(
-					{
-						data: {
-							deviceName: data.deviceName,
-							projectId: data.projectId,
-							serialNumber: data.serialNumber,
-							metadata: data.metadata,
-							deviceStatus: "INACTIVE",
-							itemId: item.id,
-							locationId: data.locationId,
-							deviceState: {
-								deviceName: data.deviceName,
-								serialNumber: data.serialNumber,
-								itemCode: item?.itemCode,
-								version: item.itemVersion,
-								itemName: item.name,
-								vendor: vendor?.name,
-							},
-						},
-					},
-					transaction
-				);
-				let componentCreateData: {
-					componentNumber: number;
-					deviceId: string;
-				}[] = [];
-				let componentCount = item.ItemConfiguration?.componentCount ? item.ItemConfiguration?.componentCount : 1;
-				for (let i = 1; i < componentCount; i++) {
-					componentCreateData.push({
-						componentNumber: i,
-						deviceId: device.id,
-					});
-				}
-				let components = await srvcComponentCreateMany({ data: componentCreateData }, transaction);
-				let awsCertificate = await createCertificate(true);
-				let connectionString = `/${item.CommunicationPolicy.protocol.toLowerCase()}/device/${device.id}`;
-				let connectionType = () => {
-					if (item && item.CommunicationPolicy.protocol === "MQTT") return "MQTT";
-					if (item && item.CommunicationPolicy.protocol === "WEBSOCKET") return "WEBSOCKET";
-					if (item && (item.CommunicationPolicy.protocol === "HTTP" || item.CommunicationPolicy.protocol === "ZIGBEE")) return "API";
-					if (item && item.CommunicationPolicy.protocol === "BLEMESH") return "BLUETOOTH";
-				};
-				let connectionPolicy = await srvcConnectionPolicyCreate(
-					{
-						data: {
-							connectionString: connectionString,
-							communicationPolicyId: item.communicationPolicyId,
-							shadowName: device.id,
-							communicationType: item.CommunicationPolicy.protocol,
-							connectionType: connectionType(),
-							deviceId: device.id,
-						},
-					},
-					transaction
-				);
-				if (!connectionPolicy) throw new Error("Something went wrong when setting up the connection Policy.");
-				let certificate = await srvcCertificateCreate(
-					{
-						data: {
-							certificateARN: awsCertificate.certificateArn,
-							certificateId: awsCertificate.certificateId,
-							certificatePEM: awsCertificate.certificatePem,
-							privateKey: awsCertificate.keyPair?.PrivateKey,
-							publicKey: awsCertificate.keyPair?.PublicKey,
-							connectionPolicyId: connectionPolicy.id,
-						},
-					},
-					transaction
-				);
-				return { device, item, project, vendor, components, connectionPolicy, certificate };
 			}
-		);
+			let vendor: (Vendor & { Organization: Organization }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
+			let project: srvcProjectReadByIdType = await srvcProjectReadById(data.projectId);
+			if (!project) throw "Invalid Project Id, No Project Found. A Device Must be Associated with a Project";
+			let device: srvcDeviceCreateType = await srvcDeviceCreate(
+				{
+					data: {
+						deviceName: data.deviceName,
+						projectId: data.projectId,
+						serialNumber: data.serialNumber,
+						metadata: data.metadata,
+						deviceStatus: "INACTIVE",
+						itemId: item.id,
+						locationId: data.locationId,
+						deviceState: {
+							deviceName: data.deviceName,
+							serialNumber: data.serialNumber,
+							itemCode: item?.itemCode,
+							version: item.itemVersion,
+							itemName: item.name,
+							vendor: vendor?.name,
+						},
+					},
+				},
+				transaction
+			);
+			let componentCreateData: {
+				componentNumber: number;
+				deviceId: string;
+			}[] = [];
+			let componentCount = item.ItemConfiguration?.componentCount ? item.ItemConfiguration?.componentCount : 1;
+			for (let i = 1; i < componentCount; i++) {
+				componentCreateData.push({
+					componentNumber: i,
+					deviceId: device.id,
+				});
+			}
+			let components = await srvcComponentCreateMany({ data: componentCreateData }, transaction);
+			let awsCertificate = await createCertificate(true);
+			let connectionString = `/${item.CommunicationPolicy.protocol.toLowerCase()}/device/${device.id}`;
+			let connectionType = () => {
+				if (item && item.CommunicationPolicy.protocol === "MQTT") return "MQTT";
+				if (item && item.CommunicationPolicy.protocol === "WEBSOCKET") return "WEBSOCKET";
+				if (item && (item.CommunicationPolicy.protocol === "HTTP" || item.CommunicationPolicy.protocol === "ZIGBEE")) return "API";
+				if (item && item.CommunicationPolicy.protocol === "BLEMESH") return "BLUETOOTH";
+			};
+			let connectionPolicy = await srvcConnectionPolicyCreate(
+				{
+					data: {
+						connectionString: connectionString,
+						communicationPolicyId: item.communicationPolicyId,
+						shadowName: device.id,
+						communicationType: item.CommunicationPolicy.protocol,
+						connectionType: connectionType(),
+						deviceId: device.id,
+					},
+				},
+				transaction
+			);
+			if (!connectionPolicy) throw new Error("Something went wrong when setting up the connection Policy.");
+			let certificate = await srvcCertificateCreate(
+				{
+					data: {
+						certificateARN: awsCertificate.certificateArn,
+						certificateId: awsCertificate.certificateId,
+						certificatePEM: awsCertificate.certificatePem,
+						privateKey: awsCertificate.keyPair?.PrivateKey,
+						publicKey: awsCertificate.keyPair?.PublicKey,
+						connectionPolicyId: connectionPolicy.id,
+					},
+				},
+				transaction
+			);
+			return { device, item, project, vendor, components, connectionPolicy, certificate };
+		});
 		if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy)
 			throw new Error("Invalid Item, This Item is not structured appropriately to generate a Device. A Device Must be Associated with a Item.");
 		if (!device && !components) {
 			throw new Error("Problem Occured when creating a Device, Try again.");
 		}
 
-		srvcDeviceCacheByObject([device]);
-		srvcComponentCacheByObject(components);
-		srvcItemCacheByObject([device.Item]);
-		srvcConnectionPolicyCacheByObject([connectionPolicy]);
-		srvcAccessPolicyCacheByObject([device.AccessPolicy]);
-		srvcCommunicationPolicyCacheByObject([connectionPolicy.CommunicationPolicy]);
-		srvcCertificateCacheByObject([connectionPolicy.Certificate]);
-		srvcVendorCacheByObject([vendor]);
-		srvcProjectCacheByObject([project]);
-		if(components) {
-			components.map((component: any) => {
-				srvcTransactionCacheByObject(component.Transactions);
-			})
-		}
+		srvcDeviceCache({ device: device, components: components, vendor: vendor, project: project, connectionPolicy: connectionPolicy }, "CREATE");
 
 		serverLogger.info("Device Successfully Generated: " + device.id);
 		return { device, components, connectionPolicy, certificate };
@@ -304,21 +290,13 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 		);
 
 		devices.map((device) => {
-			if(device.status === "fulfilled") {
-				srvcDeviceCacheByObject([device.value.device]);
-				srvcComponentCacheByObject(device.value.components);
-				srvcItemCacheByObject([device.value.device.Item]);
-				srvcConnectionPolicyCacheByObject([device.value.connectionPolicy]);
-				srvcAccessPolicyCacheByObject([device.value.device.AccessPolicy]);
-				srvcCommunicationPolicyCacheByObject([device.value.connectionPolicy.CommunicationPolicy]);
-				srvcCertificateCacheByObject([device.value.connectionPolicy.Certificate]);
-				if(device.value.components) {
-					device.value.components.map((component: any) => {
-						srvcTransactionCacheByObject(component.Transactions);
-					})
-				}
+			if (device.status === "fulfilled") {
+				srvcDeviceCache(
+					{ device: device.value.device, components: device.value.components, connectionPolicy: device.value.connectionPolicy },
+					"CREATE_MANY"
+				);
 			}
-		})
+		});
 
 		return devices;
 	} catch (err) {

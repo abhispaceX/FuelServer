@@ -67,7 +67,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 			name: data.name,
 			protocol: data.protocol,
 		};
-		const { communicationPolicy, baseMessagingPolicies }: {communicationPolicy: any, baseMessagingPolicies: any} = await mongo.$transaction(
+		const { communicationPolicy, baseMessagingPolicies }: { communicationPolicy: any; baseMessagingPolicies: any } = await mongo.$transaction(
 			async (transaction) => {
 				const _itemType = await srvcItemTypeReadById(data.itemTypeId);
 				if (!_itemType) {
@@ -88,7 +88,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 			}
 		);
 
-		srvcCommunicationPolicyCache({communicationPolicy: communicationPolicy, baseMessagingPolicies: baseMessagingPolicies}, "CREATE");
+		srvcCommunicationPolicyCache({ communicationPolicy: communicationPolicy, baseMessagingPolicies: baseMessagingPolicies }, "CREATE");
 
 		return { communicationPolicy, baseMessagingPolicies };
 	} catch (err) {
@@ -147,10 +147,16 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 		);
 
 		communicationPolicies.map((communicationPolicy: any) => {
-			if(communicationPolicy.status === "fulfilled") {
-				srvcCommunicationPolicyCache({communicationPolicy: communicationPolicy.value.communicationPolicy, baseMessagingPolicies: communicationPolicy.value.baseMessagingPolicies}, "CREATE_MANY");
+			if (communicationPolicy.status === "fulfilled") {
+				srvcCommunicationPolicyCache(
+					{
+						communicationPolicy: communicationPolicy.value.communicationPolicy,
+						baseMessagingPolicies: communicationPolicy.value.baseMessagingPolicies,
+					},
+					"CREATE_MANY"
+				);
 			}
-		})
+		});
 
 		return communicationPolicies;
 	} catch (err) {
@@ -307,10 +313,6 @@ export async function handleMessagingPolicyCreate(
 			transaction
 		);
 
-		if(!transaction) {
-			srvcMessagingPolicyCache({messagingPolicy: messagingPolicy}, "CREATE");
-		}
-
 		return messagingPolicy;
 	} catch (err) {
 		throw err;
@@ -424,13 +426,10 @@ export async function handleMessagingPolicyCreateMany(
 	);
 
 	messagingPolicies.map((messagingPolicy) => {
-		if(messagingPolicy.status === "fulfilled") {
-			srvcMessagingPolicyCacheByObject([messagingPolicy.value]);
-			srvcTransactionCacheByObject(messagingPolicy.value.Transactions);
-			srvcCommunicationPolicyCacheByObject([messagingPolicy.value.CommunicationPolicy]);
-			srvcParameterCacheByObject(messagingPolicy.value.Parameters);
+		if (messagingPolicy.status === "fulfilled") {
+			srvcMessagingPolicyCache({ messagingPolicy: messagingPolicy.value }, "CREATE_MANY");
 		}
-	})
+	});
 
 	return messagingPolicies;
 }

@@ -34,6 +34,7 @@ import {
 	srvcParameterCacheById,
 	srvcTransactionCacheByObject,
 	srvcVendorReadById,
+	srvcItemCache,
 } from "../../data/services";
 import { createThingGroup, deleteThingGroup } from "../mqtt/ctr-iot-thing";
 
@@ -132,17 +133,7 @@ export async function handleItemCreate(data: {
 		});
 		serverLogger.info("Item Successfully Generated: " + item.id);
 
-		srvcItemCacheByObject([item]);
-		srvcItemConfigurationCacheByObject([itemConfiguration]);
-		srvcItemTypeCacheByObject([item.ItemType]);
-		srvcDeviceCacheByObject(item.Devices);
-		srvcCommunicationPolicyCacheByObject([item.CommunicationPolicy]);
-		if (itemParamConfigurations) {
-			srvcItemConfigParameterCacheByObject(itemParamConfigurations);
-			itemParamConfigurations.map((itemParamConfiguration: any) => {
-				srvcParameterCacheByObject([itemParamConfiguration.Parameter]);
-			});
-		}
+		srvcItemCache({ item: item, itemConfiguration: itemConfiguration, itemParamConfigurations: itemParamConfigurations }, "CREATE");
 
 		return { item, itemThingGroup };
 	} catch (err) {
@@ -165,7 +156,7 @@ export async function handleItemCreateMany(
 	}[]
 ) {
 	try {
-		let items =  await mongo.$transaction(
+		let items = await mongo.$transaction(
 			async (transaction) => {
 				let resp = await Promise.allSettled(
 					data.map(
@@ -286,11 +277,7 @@ export async function handleItemCreateMany(
 
 		items.map((item) => {
 			if (item.status === "fulfilled") {
-				srvcItemCacheByObject([item.value.item]);
-				srvcItemConfigurationCacheByObject([item.value.item.ItemConfiguration]);
-				srvcItemTypeCacheByObject([item.value.item.ItemType]);
-				srvcDeviceCacheByObject(item.value.item.Devices);
-				srvcCommunicationPolicyCacheByObject([item.value.item.CommunicationPolicy]);
+				srvcItemCache({ item: item.value.item }, "CREATE_MANY");
 			}
 		});
 
@@ -346,6 +333,8 @@ export async function handleItemConfigCreate(params: {
 				}
 			})
 		);
+	}
+	if (!params.transaction) {
 	}
 	return { itemConfiguration, itemParamConfigurations };
 }
@@ -444,23 +433,7 @@ export async function handleItemUpdate(params: {
 			return { updatedItem, newThingGroup, components, itemConfiguration };
 		});
 
-		srvcItemCacheByObject([updatedItem]);
-		srvcItemConfigurationCacheByObject([itemConfiguration]);
-		srvcItemConfigParameterCacheByObject(itemConfiguration.ItemConfigParameters);
-		srvcItemTypeCacheByObject([updatedItem.ItemType]);
-		srvcDeviceCacheByObject(updatedItem.Devices);
-		srvcCommunicationPolicyCacheByObject([updatedItem.CommunicationPolicy]);
-		srvcComponentCacheByObject(components);
-		if (components) {
-			components.map((component: any) => {
-				srvcTransactionCacheByObject(component.Transactions);
-			});
-		}
-		if (itemConfiguration.ItemConfigParameters) {
-			itemConfiguration.ItemConfigParameters.map((itemParamConfiguration: any) => {
-				srvcParameterCacheById([itemParamConfiguration.parameterId ]);
-			});
-		}
+		srvcItemCache({ item: updatedItem, itemConfiguration: itemConfiguration, components: components }, "CREATE");
 
 		return { updatedItem, thingGroup: newThingGroup, components };
 	} catch (err) {
@@ -470,7 +443,7 @@ export async function handleItemUpdate(params: {
 
 export async function handleItemUpdateMany(params: {
 	data: {
-		id: string,
+		id: string;
 		name?: string;
 		communicationPolicyId?: string;
 		itemCode?: string;
@@ -489,7 +462,7 @@ export async function handleItemUpdateMany(params: {
 				let resp = await Promise.allSettled(
 					params.data.map(
 						async (_item: {
-							id: string,
+							id: string;
 							name?: string;
 							communicationPolicyId?: string;
 							itemCode?: string;
@@ -546,7 +519,11 @@ export async function handleItemUpdateMany(params: {
 								});
 								itemConfiguration = newItemConfig.itemConfiguration;
 							}
-							if (_item.communicationPolicyId && _item.parameterConfiguration && _item.communicationPolicyId !== item!.communicationPolicyId) {
+							if (
+								_item.communicationPolicyId &&
+								_item.parameterConfiguration &&
+								_item.communicationPolicyId !== item!.communicationPolicyId
+							) {
 								let contextData = {
 									communicationPolicyId: _item.communicationPolicyId,
 									componentCount: _item.componentCount,
@@ -595,23 +572,10 @@ export async function handleItemUpdateMany(params: {
 		);
 		items.map((item) => {
 			if (item.status === "fulfilled") {
-				srvcItemCacheByObject([item.value.updatedItem]);
-				srvcItemConfigurationCacheByObject([item.value.itemConfiguration]);
-				srvcItemConfigParameterCacheByObject(item.value.itemConfiguration.ItemConfigParameters);
-				srvcItemTypeCacheByObject([item.value.updatedItem.ItemType]);
-				srvcDeviceCacheByObject(item.value.updatedItem.Devices);
-				srvcCommunicationPolicyCacheByObject([item.value.updatedItem.CommunicationPolicy]);
-				srvcComponentCacheByObject(item.value.components);
-				if (item.value.components) {
-					item.value.components.map((component: any) => {
-						srvcTransactionCacheByObject(component.Transactions);
-					});
-				}
-				if (item.value.itemConfiguration.ItemConfigParameters) {
-					item.value.itemConfiguration.ItemConfigParameters.map((itemParamConfiguration: any) => {
-						srvcParameterCacheById([itemParamConfiguration.parameterId ]);
-					});
-				}
+				srvcItemCache(
+					{ item: item.value.updatedItem, itemConfiguration: item.value.itemConfiguration, components: item.value.components },
+					"UPDATE_MANY"
+				);
 			}
 		});
 		return items;

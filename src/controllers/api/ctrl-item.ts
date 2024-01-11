@@ -134,17 +134,6 @@ export async function handleItemCreate(data: {
 		serverLogger.info("Item Successfully Generated: " + item.id);
 
 		srvcItemCache({ item: item, itemConfiguration: itemConfiguration, itemParamConfigurations: itemParamConfigurations }, "CREATE");
-		srvcItemCacheByObject([item]);
-		srvcItemConfigurationCacheByObject([itemConfiguration]);
-		srvcItemTypeCacheByObject([item.ItemType]);
-		srvcDeviceCacheByObject(item.Devices);
-		srvcCommunicationPolicyCacheByObject([item.CommunicationPolicy]);
-		if (itemParamConfigurations) {
-			srvcItemConfigParameterCacheByObject(itemParamConfigurations);
-			itemParamConfigurations.map((itemParamConfiguration: any) => {
-				srvcParameterCacheByObject([itemParamConfiguration.Parameter]);
-			});
-		}
 
 		return { item, itemThingGroup };
 	} catch (err) {
@@ -289,11 +278,6 @@ export async function handleItemCreateMany(
 		items.map((item) => {
 			if (item.status === "fulfilled") {
 				srvcItemCache({ item: item.value.item }, "CREATE_MANY");
-				srvcItemCacheByObject([item.value.item]);
-				srvcItemConfigurationCacheByObject([item.value.item.ItemConfiguration]);
-				srvcItemTypeCacheByObject([item.value.item.ItemType]);
-				srvcDeviceCacheByObject(item.value.item.Devices);
-				srvcCommunicationPolicyCacheByObject([item.value.item.CommunicationPolicy]);
 			}
 		});
 
@@ -381,11 +365,12 @@ export async function handleItemUpdate(params: {
 			componentCount: params.data.componentCount,
 			parameterConfiguration: params.data.parameterConfiguration,
 		};
-		const { updatedItem, newThingGroup, components, itemConfiguration } = await mongo.$transaction(async (transaction) => {
+		const { updatedItem, newThingGroup, components, itemConfiguration, newItemConfig } = await mongo.$transaction(async (transaction) => {
 			let newThingGroup: any, components: any;
 			let itemConfiguration: (ItemConfiguration & { ItemConfigParameters: ItemConfigParameter[] }) | null = await srvcItemConfigurationReadById(
 				params.item!.ItemConfiguration!.id
 			);
+			let newItemConfig: any = null;
 			if (!itemConfiguration) throw new Error("Invalid Item Configuration, Something went wrong when creating Item.");
 			const modTags = params.data.tags
 				? params.data.tags.map((e) => {
@@ -403,14 +388,14 @@ export async function handleItemUpdate(params: {
 				throw new Error("To change the Communication Policy Id a Parameter Configuration Object Needs to be sent in the Request.");
 			if (!params.data.communicationPolicyId && params.data.parameterConfiguration) {
 				let contextData = { componentCount: params.data.componentCount, parameterConfiguration: params.data.parameterConfiguration };
-				let newItemConfig = await handleItemParameterConfigurationUpdate({
+				let newItemConfiguration = await handleItemParameterConfigurationUpdate({
 					item: params.item,
 					itemConfiguration,
 					communicationPolicy: params.item!.CommunicationPolicy,
 					data: contextData,
-					transaction,
+					transaction: transaction,
 				});
-				itemConfiguration = newItemConfig.itemConfiguration;
+				newItemConfig = newItemConfiguration.itemConfiguration;
 			}
 			if (
 				params.data.communicationPolicyId &&
@@ -426,9 +411,9 @@ export async function handleItemUpdate(params: {
 					item: params.item,
 					itemConfiguration,
 					data: contextData,
-					transaction,
+					transaction: transaction,
 				});
-				itemConfiguration = newItemConfiguration.itemConfiguration;
+				newItemConfig = newItemConfiguration.itemConfiguration;
 				newThingGroup = itemThingGroup;
 			}
 			if (params.data.componentCount && params.data.componentCount !== itemConfiguration.componentCount) {
@@ -445,27 +430,13 @@ export async function handleItemUpdate(params: {
 				},
 				transaction
 			);
-			return { updatedItem, newThingGroup, components, itemConfiguration };
+			return { updatedItem, newThingGroup, components, itemConfiguration, newItemConfig };
 		});
 
-		srvcItemCache({ item: updatedItem, itemConfiguration: itemConfiguration, components: components }, "CREATE");
-		srvcItemCacheByObject([updatedItem]);
-		srvcItemConfigurationCacheByObject([itemConfiguration]);
-		srvcItemConfigParameterCacheByObject(itemConfiguration.ItemConfigParameters);
-		srvcItemTypeCacheByObject([updatedItem.ItemType]);
-		srvcDeviceCacheByObject(updatedItem.Devices);
-		srvcCommunicationPolicyCacheByObject([updatedItem.CommunicationPolicy]);
-		srvcComponentCacheByObject(components);
-		if (components) {
-			components.map((component: any) => {
-				srvcTransactionCacheByObject(component.Transactions);
-			});
-		}
-		if (itemConfiguration.ItemConfigParameters) {
-			itemConfiguration.ItemConfigParameters.map((itemParamConfiguration: any) => {
-				srvcParameterCacheById([itemParamConfiguration.parameterId]);
-			});
-		}
+		srvcItemCache(
+			{ item: updatedItem, itemConfiguration: itemConfiguration, components: components, newItemConfig: newItemConfig },
+			"UPDATE"
+		);
 
 		return { updatedItem, thingGroup: newThingGroup, components };
 	} catch (err) {
@@ -591,7 +562,7 @@ export async function handleItemUpdateMany(params: {
 								},
 								transaction
 							);
-							return { updatedItem, thingGroup: newThingGroup, components, itemConfiguration, newItemConfig };
+							return { updatedItem, newThingGroup, components, itemConfiguration, newItemConfig };
 						}
 					)
 				);
@@ -602,28 +573,9 @@ export async function handleItemUpdateMany(params: {
 		items.map((item) => {
 			if (item.status === "fulfilled") {
 				srvcItemCache(
-					{ item: item.value.updatedItem, itemConfiguration: item.value.itemConfiguration, components: item.value.components },
+					{ item: item.value.updatedItem, itemConfiguration: item.value.itemConfiguration, components: item.value.components, newItemConfig: item.value.newItemConfig },
 					"UPDATE_MANY"
 				);
-				srvcItemCacheByObject([item.value.updatedItem]);
-				srvcItemConfigurationCacheByObject([item.value.newItemConfig]);
-				srvcItemConfigurationCacheByObject([item.value.itemConfiguration]);
-				srvcItemConfigParameterCacheByObject(item.value.itemConfiguration.ItemConfigParameters);
-				srvcItemConfigParameterCacheByObject(item.value.newItemConfig.ItemConfigParameters);
-				srvcItemTypeCacheByObject([item.value.updatedItem.ItemType]);
-				srvcDeviceCacheByObject(item.value.updatedItem.Devices);
-				srvcCommunicationPolicyCacheByObject([item.value.updatedItem.CommunicationPolicy]);
-				srvcComponentCacheByObject(item.value.components);
-				if (item.value.components) {
-					item.value.components.map((component: any) => {
-						srvcTransactionCacheByObject(component.Transactions);
-					});
-				}
-				if (item.value.itemConfiguration.ItemConfigParameters) {
-					item.value.itemConfiguration.ItemConfigParameters.map((itemParamConfiguration: any) => {
-						srvcParameterCacheById([itemParamConfiguration.parameterId]);
-					});
-				}
 				item.value.itemConfiguration = item.value.newItemConfig;
 				delete item.value.newItemConfig;
 			}

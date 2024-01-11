@@ -70,7 +70,6 @@ class RedisCache {
 				serverLogger.error("Redis client is closed. Cannot add to cache.");
 				throw new Error("Redis client is closed");
 			}
-			await this.evictCache(key);
 			await this.client.zAdd(key, { score: score, value: value });
 			await this.client.expire(key, expireInSeconds);
 		} catch (err) {
@@ -122,7 +121,7 @@ class RedisCache {
 			const currentSize = await this.client.zRange(key, 0, -1);
 
 			if (currentSize.length >= maxSize) {
-				await this.client.zRemRangeByRank(key, 5, currentSize.length);
+				await this.client.zRemRangeByRank(key, 0, currentSize.length);
 			}
 		} catch (err) {
 			serverLogger.error(`Failed to evict from cache: ${err}`);

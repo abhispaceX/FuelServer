@@ -159,8 +159,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 						publicKey: awsCertificate.keyPair?.PublicKey,
 						connectionPolicyId: connectionPolicy.id,
 					},
-					process.env.AUTH_SECRET!,
-					{ expiresIn: 0 }
+					process.env.AUTH_SECRET!
 				);
 				let certificate = await srvcCertificateCreate(
 					{
@@ -300,8 +299,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 								publicKey: awsCertificate.keyPair?.PublicKey,
 								connectionPolicyId: connectionPolicy.id,
 							},
-							process.env.AUTH_SECRET!,
-							{ expiresIn: 0 }
+							process.env.AUTH_SECRET!
 						);
 						let certificate = await srvcCertificateCreate(
 							{

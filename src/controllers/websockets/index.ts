@@ -1,33 +1,17 @@
 "use strict";
 
 export {};
-import WebSocket from "ws";
 
 import {
-	Component,
+	Certificate,
 	CommunicationPolicy,
+	Component,
 	ConnectionPolicy,
 	Device,
 	MessagingPolicy,
 	Parameter,
-	Certificate,
 } from "../../data/prisma/generated/mongoClient";
 import { isValidMessage, processPublishData } from "../api/ctrl-action";
-const https = require('https');
-
-declare global {
-	var wssDict: Record<string, any>;
-	var webSocketClients: any[];
-}
-
-global.wssDict = {};
-global.webSocketClients = []; // for cleanup only
-
-import { logger } from "wavefuel-utils";
-import { serverLogger } from "../../middleware/logger/serverLogger";
-import { mongo } from "../../data/prisma";
-import path from "path";
-import { sendUISocketMessage } from "./ctr-socketCommunication";
 import {
 	srvcCertificateReadById,
 	srvcCommunicationPolicyReadById,
@@ -38,7 +22,20 @@ import {
 	srvcDeviceUpdateMany,
 	srvcMessagingPolicyReadById,
 } from "../../data/services";
+
 import { IncomingMessage } from "http";
+import WebSocket from "ws";
+import https from "https";
+import { logger } from "wavefuel-utils";
+import { mongo } from "../../data/prisma";
+import path from "path";
+import { sendUISocketMessage } from "./ctr-socketCommunication";
+import { serverLogger } from "../../middleware/logger/serverLogger";
+import tls from 'tls';
+
+global.wssDict = {};
+global.webSocketClients = []; // for cleanup only
+
 const kill = require("kill-port");
 
 export function pushWebsocketClient(websocketClient: any) {
@@ -80,15 +77,27 @@ export async function spawnWebsocketClient(
 	pushWebsocketClient: Function,
 	popWebsocketClient: Function
 ) {
+	const connectionPolicy: ConnectionPolicy & { Certificate: Certificate } = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
+	if (!(connectionPolicy.Certificate.certificatePEM && process.env.CACERT && connectionPolicy.Certificate.privateKey)) throw new Error("");
+	const httpsServer = https.createServer(
+		{
+			cert: connectionPolicy.Certificate.certificatePEM,
+			ca: [process.env.CACERT],
+			key: connectionPolicy.Certificate.privateKey,
+			requestCert: true,
+		},
+		global.server
+	);
 	const wss = new WebSocket.Server({
-		noServer: true
+		server: global.server,
 	});
 	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
 	const _logger = logger.initiateLogger(deviceRoot);
 	wss.on("connection", async (ws: WebSocket & { isAlive: Boolean; deviceName: string }, req: IncomingMessage) => {
-		//! Add datatype here
 		try {
-			const ip = req.socket.remoteAddress;
+			const socket: tls.TLSSocket = req.socket as tls.TLSSocket;
+			const ip = socket.remoteAddress;
+			const clientCertificate = socket.getPeerCertificate();
 			ws.isAlive = true;
 			ws.deviceName = device.ConnectionPolicy.connectionString;
 			if (ws.protocol === "logger") {

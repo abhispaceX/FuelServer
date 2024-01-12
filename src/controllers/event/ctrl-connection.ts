@@ -68,52 +68,48 @@ export function initiateWebsocketServer(server: Application) {
 				global.wssDict[pathname].handleUpgrade(request, socket, head, async function done(ws: WebSocket) {
 					try {
 						let decoded: string | decodedWSToken = jwt.verify(accessToken, process.env.AUTH_SECRET!);
-					if (typeof decoded === "string") {
-						ws.send("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
-						ws.close();
-						return;
-					}
-					if (
-						!(
-							decoded.deviceId &&
-							decoded.certificateARN &&
-							decoded.certificateId &&
-							decoded.certificatePEM &&
-							decoded.connectionString &&
-							decoded.deviceId &&
-							decoded.connectionPolicyId &&
-							decoded.privateKey &&
-							decoded.publicKey
-						)
-					) {
-						ws.send("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
-						ws.close();
-					} else if (decoded.connectionString !== request.url.replace(/\/$/, "")) {
-						ws.send("Unauthorized connection, Invalid Authorization Token. Connection String is not associated with this token.");
-						ws.close();
-					} else {
-						let certificate: Certificate = await srvcCertificateReadById(decoded.certificateId);
+						if (typeof decoded === "string") throw new Error("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
 						if (
 							!(
-								certificate &&
-								certificate.accessToken === accessToken &&
-								decoded.privateKey === certificate.privateKey &&
-								decoded.certificatePEM === certificate.certificatePEM &&
-								decoded.publicKey === certificate.publicKey
+								decoded.deviceId &&
+								decoded.certificateARN &&
+								decoded.certificateId &&
+								decoded.certificatePEM &&
+								decoded.connectionString &&
+								decoded.deviceId &&
+								decoded.connectionPolicyId &&
+								decoded.privateKey &&
+								decoded.publicKey
 							)
 						) {
-							ws.send("Unauthorized Connection, Invalid Authorization Token.");
-							ws.close();
-						} else if (global.wssDict[pathname].clients.size > 2) {
-							serverLogger.info(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
-							ws.send(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
-							ws.close();
+							throw new Error("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
+						} else if (decoded.connectionString !== request.url.replace(/\/$/, "")) {
+							throw new Error(
+								"Unauthorized connection, Invalid Authorization Token. Connection String is not associated with this token."
+							);
 						} else {
-							global.wssDict[pathname].emit("connection", ws, request);
+							let certificate: Certificate = await srvcCertificateReadById(decoded.certificateId);
+							if (
+								!(
+									certificate &&
+									certificate.accessToken === accessToken &&
+									decoded.privateKey === certificate.privateKey &&
+									decoded.certificatePEM === certificate.certificatePEM &&
+									decoded.publicKey === certificate.publicKey
+								)
+							) {
+								throw new Error("Unauthorized Connection, Invalid Authorization Token.");
+							} else if (global.wssDict[pathname].clients.size > 2) {
+								throw new Error(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
+							} else {
+								global.wssDict[pathname].emit("connection", ws, request);
+							}
 						}
-					}
-					} catch(err) {
-						ws.send("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
+					} catch (err: any) {
+						let msg = err ? err : "Something went wrong when connecting to Server. Try reconnecting..."
+						if(typeof msg === "string"){
+							ws.send(msg);
+						}
 						ws.close();
 						serverLogger.error(err);
 					}

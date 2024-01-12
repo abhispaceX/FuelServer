@@ -9,7 +9,18 @@ import express, { Application } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
 import { initiateDeviceConnections, initiateWebsocketServer } from "./controllers/event/ctrl-connection";
 import { initiatePrismaConnectors, mongo, postgres } from "./data/prisma";
-import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcCommunicationPolicyReadByIdType, srvcDeviceReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType } from "./data/services";
+import {
+	srvcAccountReadByIdType,
+	srvcActionReadByIdType,
+	srvcCommunicationPolicyReadByIdType,
+	srvcDeviceReadByIdType,
+	srvcItemReadByIdType,
+	srvcItemTypeReadByIdType,
+	srvcMessagingPolicyReadByIdType,
+	srvcOrganizationReadByIdType,
+	srvcParameterReadByIdType,
+	srvcProjectReadByIdType,
+} from "./data/services";
 
 import bodyParser from "body-parser";
 import compression from "compression";
@@ -26,22 +37,24 @@ import setRoutes from "./routes/index";
 import url from "url";
 
 dotenv.config();
-
 declare global {
+	var wssDict: Record<string, any>;
+	var webSocketClients: any[];
+	var server: any;
 	namespace Express {
 		interface Request {
 			isCached?: Boolean;
-			account?: srvcAccountReadByIdType
-			organization?: srvcOrganizationReadByIdType
-			device?: srvcDeviceReadByIdType
-			item?: srvcItemReadByIdType
-			itemType?: srvcItemTypeReadByIdType
-			parameter?: srvcParameterReadByIdType
-			project?: srvcProjectReadByIdType
+			account?: srvcAccountReadByIdType;
+			organization?: srvcOrganizationReadByIdType;
+			device?: srvcDeviceReadByIdType;
+			item?: srvcItemReadByIdType;
+			itemType?: srvcItemTypeReadByIdType;
+			parameter?: srvcParameterReadByIdType;
+			project?: srvcProjectReadByIdType;
 			auth?: any;
-			action?: srvcActionReadByIdType
-			communicationPolicy?: srvcCommunicationPolicyReadByIdType
-			messagingPolicy?: srvcMessagingPolicyReadByIdType
+			action?: srvcActionReadByIdType;
+			communicationPolicy?: srvcCommunicationPolicyReadByIdType;
+			messagingPolicy?: srvcMessagingPolicyReadByIdType;
 		}
 	}
 }
@@ -99,7 +112,7 @@ export function startServer(): Application {
 	initiatePrismaConnectors()
 		.then(async ({ mongo, postgres }) => {
 			if (mongo && postgres) {
-				if(!redisPool) throw new Error("Invalid Setup, No Redis Pool Connection.")
+				if (!redisPool) throw new Error("Invalid Setup, No Redis Pool Connection.");
 				await redisPool.ready();
 				initiateWebsocketServer(server);
 				initiateDeviceConnections();
@@ -161,6 +174,6 @@ export function startServer(): Application {
 	});
 
 	process.setMaxListeners(100);
-	
+	global.server = server;
 	return server;
 }

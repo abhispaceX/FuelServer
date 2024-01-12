@@ -174,7 +174,7 @@ export function initiateDeviceConnections() {
 		.then((devices) => {
 			Promise.all(
 				devices.map(async (device) => {
-					generateDeviceBootLink(device as Device & { ConnectionPolicy: ConnectionPolicy });
+					await generateDeviceBootLink(device as Device & { ConnectionPolicy: ConnectionPolicy });
 				})
 			);
 		})

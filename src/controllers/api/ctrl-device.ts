@@ -408,7 +408,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 		}
 		// await generateDeviceBootLink(device as Device & { ConnectionPolicy: ConnectionPolicy }, item, certificate);
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "COMPLETED" } });
-		return updatedDevice ;
+		return updatedDevice;
 	} catch (err) {
 		if (device) await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "FAILED" } });
 		throw err;
@@ -417,31 +417,44 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 
 export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 	try {
-		if (!device) throw new Error("Invalid Device.");
-		const iotClient = new IoTClient({ region: "ap-south-1" });
-		await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: device.id, thingGroupName: device.itemId }));
-		await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: device.id, thingGroupName: device.projectId }));
-		await deleteIoTRule(`https_shadow_update_${device.id}`);
-		const listRulesCommand = new ListTopicRuleDestinationsCommand({});
-		const listRulesResponse = await iotClient.send(listRulesCommand);
-		if (listRulesResponse.destinationSummaries) {
-			const rule = listRulesResponse.destinationSummaries.find(
-				(r) => r.httpUrlSummary?.confirmationUrl === process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id
-			);
-			if (rule && rule.arn) {
-				// If the rule is found, get its ARN using the DescribeRuleCommand
-				await iotClient.send(new DeleteTopicRuleDestinationCommand({ arn: rule.arn }));
-			}
-		}
-		let certificate = await srvcCertificateRead({ where: { connectionPolicyId: device.ConnectionPolicy?.id }, select: { certificateARN: true } });
-		if (certificate && certificate.certificateARN) {
-			const detachThingPrincipalCommand = new DetachThingPrincipalCommand({
-				thingName: device.id,
-				principal: certificate.certificateARN,
+		if (!device || !device.ConnectionPolicy) throw new Error("Invalid Device.");
+		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
+			let name: string = device.ConnectionPolicy?.connectionString;
+			let wss: WebSocketServer = global.wssDict[name];
+			wss.close(() => {
+				serverLogger.info(`WebSocket Server for ${name} successfully De-Provisioned.`);
 			});
-			const response = await iotClient.send(detachThingPrincipalCommand);
+			global.wssDict[name] = undefined;
 		}
-		await deleteThing({ thingName: device.id });
+		if (device.ConnectionPolicy.connectionType === "MQTT") {
+			const iotClient = new IoTClient({ region: "ap-south-1" });
+			await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: device.id, thingGroupName: device.itemId }));
+			await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: device.id, thingGroupName: device.projectId }));
+			await deleteIoTRule(`https_shadow_update_${device.id}`);
+			const listRulesCommand = new ListTopicRuleDestinationsCommand({});
+			const listRulesResponse = await iotClient.send(listRulesCommand);
+			if (listRulesResponse.destinationSummaries) {
+				const rule = listRulesResponse.destinationSummaries.find(
+					(r) => r.httpUrlSummary?.confirmationUrl === process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id
+				);
+				if (rule && rule.arn) {
+					// If the rule is found, get its ARN using the DescribeRuleCommand
+					await iotClient.send(new DeleteTopicRuleDestinationCommand({ arn: rule.arn }));
+				}
+			}
+			let certificate = await srvcCertificateRead({
+				where: { connectionPolicyId: device.ConnectionPolicy?.id },
+				select: { certificateARN: true },
+			});
+			if (certificate && certificate.certificateARN) {
+				const detachThingPrincipalCommand = new DetachThingPrincipalCommand({
+					thingName: device.id,
+					principal: certificate.certificateARN,
+				});
+				const response = await iotClient.send(detachThingPrincipalCommand);
+			}
+			await deleteThing({ thingName: device.id });
+		}
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "PENDING" } });
 		return updatedDevice;
 	} catch (err) {

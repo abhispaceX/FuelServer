@@ -1,23 +1,31 @@
 import { Application, Request } from "express";
 import { Certificate, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
 import { WebSocket, Server as WsServer } from "ws";
+import jwt, { JwtPayload } from "jsonwebtoken";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
 import { srvcCertificateReadById, srvcDeviceReadById, srvcDeviceUpdate } from "../../data/services";
 
 import { Server } from "http";
-import jwt from "jsonwebtoken";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type decodedWSToken = {
-	deviceId: string;
-	connectionString: string;
-	certificateARN: string;
-	certificateId: string;
-	certificatePEM: string;
-	privateKey: string;
-	publicKey: string;
-	connectionPolicyId: string;
+	deviceId?: string;
+	connectionString?: string;
+	certificateARN?: string;
+	certificateId?: string;
+	certificatePEM?: string;
+	privateKey?: string;
+	publicKey?: string;
+	connectionPolicyId?: string;
+	[key: string]: any;
+	iss?: string | undefined;
+	sub?: string | undefined;
+	aud?: string | string[] | undefined;
+	exp?: number | undefined;
+	nbf?: number | undefined;
+	iat?: number | undefined;
+	jti?: string | undefined;
 };
 
 /**
@@ -56,9 +64,15 @@ export function initiateWebsocketServer(server: Application) {
 			let pathname: string = request.url.replace(/\/$/, "");
 			serverLogger.info(pathname + " is trying to connect to the server.");
 			//wsrateLimit(socket) //!Needs to be Reviewed before Production
-			if (global.wssDict[pathname]) {
+			if (global.wssDict[pathname] && accessToken) {
 				global.wssDict[pathname].handleUpgrade(request, socket, head, async function done(ws: WebSocket) {
-					let decoded: decodedWSToken = await jwt.verify(accessToken, process.env.AUTH_SECRET);
+					try {
+						let decoded: string | decodedWSToken = jwt.verify(accessToken, process.env.AUTH_SECRET!);
+					if (typeof decoded === "string") {
+						ws.send("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
+						ws.close();
+						return;
+					}
 					if (
 						!(
 							decoded.deviceId &&
@@ -74,30 +88,34 @@ export function initiateWebsocketServer(server: Application) {
 					) {
 						ws.send("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
 						ws.close();
-					}
-					if (!(decoded.connectionString === request.url.replace(/\/$/, ""))) {
+					} else if (decoded.connectionString !== request.url.replace(/\/$/, "")) {
 						ws.send("Unauthorized connection, Invalid Authorization Token. Connection String is not associated with this token.");
 						ws.close();
-					}
-					let certificate: Certificate = await srvcCertificateReadById(decoded.certificateId);
-					if (
-						!(
-							certificate &&
-							certificate.accessToken === accessToken &&
-							decoded.privateKey === certificate.privateKey &&
-							decoded.certificatePEM === certificate.certificatePEM &&
-							decoded.publicKey === certificate.publicKey
-						)
-					) {
-						ws.send("Unauthorized Connection, Invalid Authorization Token.");
-						ws.close();
-					}
-					if (global.wssDict[pathname].clients.size > 2) {
-						serverLogger.info(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
-						ws.send(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
-						ws.close();
 					} else {
-						global.wssDict[pathname].emit("connection", ws, request);
+						let certificate: Certificate = await srvcCertificateReadById(decoded.certificateId);
+						if (
+							!(
+								certificate &&
+								certificate.accessToken === accessToken &&
+								decoded.privateKey === certificate.privateKey &&
+								decoded.certificatePEM === certificate.certificatePEM &&
+								decoded.publicKey === certificate.publicKey
+							)
+						) {
+							ws.send("Unauthorized Connection, Invalid Authorization Token.");
+							ws.close();
+						} else if (global.wssDict[pathname].clients.size > 2) {
+							serverLogger.info(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
+							ws.send(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
+							ws.close();
+						} else {
+							global.wssDict[pathname].emit("connection", ws, request);
+						}
+					}
+					} catch(err) {
+						ws.send("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
+						ws.close();
+						serverLogger.error(err);
 					}
 				});
 			} else {

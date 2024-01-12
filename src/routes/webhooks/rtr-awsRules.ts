@@ -1,4 +1,4 @@
-import { confirmHTTPRule, handleShadowUpdate } from "../../controllers/webhook/ctr-awsRule";
+import { confirmHTTPRule, handleShadowUpdate } from "../../controllers/webhook/ctrl-awsRule";
 import express, { NextFunction, Request, Response } from "express";
 import { srvcDeviceReadById, srvcDeviceReadFirstorThrow, srvcMessagingPolicyReadById } from "../../data/services";
 

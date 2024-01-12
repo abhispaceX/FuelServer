@@ -8,13 +8,13 @@ import {
 	listThingGroups,
 	updateThing,
 	updateThingGroup,
-} from "../../mqtt/ctr-iot-thing";
-import { createIoTRuleWithHttpAction, createRuleDestination } from "../../mqtt/ctr-iot-rule";
+} from "../../mqtt/ctrl-iot-thing";
+import { createIoTRuleWithHttpAction, createRuleDestination } from "../../mqtt/ctrl-iot-rule";
 import { mongo, postgres } from "../../../data/prisma";
 import { Prisma as mongoPrisma } from "../../../data/prisma/generated/mongoClient";
-import { attachPolicyToDevice } from "../../mqtt/ctr-iot-policy";
+import { attachPolicyToDevice } from "../../mqtt/ctrl-iot-policy";
 import { serverLogger } from "../../../middleware/logger/serverLogger";
-import { updateThingShadow } from "../../mqtt/ctr-iot-shadow";
+import { updateThingShadow } from "../../mqtt/ctrl-iot-shadow";
 import { srvcActionCreate, srvcActionCreateMany, srvcActionDelete, srvcActionDeleteMany, srvcActionRead, srvcActionReadMany, srvcActionUpdate, srvcActionUpdateMany, srvcCommunicationPolicyCreate, srvcCommunicationPolicyCreateMany, srvcCommunicationPolicyDelete, srvcCommunicationPolicyDeleteMany, srvcCommunicationPolicyRead, srvcCommunicationPolicyReadMany, srvcCommunicationPolicyUpdate, srvcCommunicationPolicyUpdateMany, srvcConnectionPolicyCreate, srvcDeviceDelete, srvcDeviceDeleteMany, srvcDeviceRead, srvcDeviceReadMany, srvcDeviceUpdateMany, srvcItemDelete, srvcItemDeleteMany, srvcItemRead, srvcItemReadMany, srvcItemTypeCreateMany, srvcItemTypeDelete, srvcItemTypeDeleteMany, srvcItemTypeRead, srvcItemTypeReadMany, srvcItemTypeUpdate, srvcItemTypeUpdateMany, srvcItemUpdateMany, srvcMessagingPolicyCreate, srvcMessagingPolicyCreateMany, srvcMessagingPolicyDelete, srvcMessagingPolicyDeleteMany, srvcMessagingPolicyRead, srvcMessagingPolicyReadMany, srvcMessagingPolicyUpdate, srvcMessagingPolicyUpdateMany, srvcOrganizationRead, srvcTransactionCreate, srvcTransactionCreateMany, srvcTransactionDelete, srvcTransactionDeleteMany, srvcTransactionRead, srvcTransactionReadMany, srvcTransactionUpdate, srvcTransactionUpdateMany, srvcVendorRead } from "../../../data/services";
 
 /**

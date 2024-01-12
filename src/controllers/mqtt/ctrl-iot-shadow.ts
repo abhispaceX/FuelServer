@@ -7,7 +7,7 @@ import {
 	UpdateThingShadowCommand,
 } from "@aws-sdk/client-iot-data-plane";
 
-import { listThingsInThingGroup } from "./ctr-iot-thing";
+import { listThingsInThingGroup } from "./ctrl-iot-thing";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 

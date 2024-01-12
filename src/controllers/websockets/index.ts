@@ -29,7 +29,7 @@ import https from "https";
 import { logger } from "wavefuel-utils";
 import { mongo } from "../../data/prisma";
 import path from "path";
-import { sendUISocketMessage } from "./ctr-socketCommunication";
+import { sendUISocketMessage } from "./ctrl-socketCommunication";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import tls from 'tls';
 

@@ -2,7 +2,7 @@
  * This file contains routes related to Action API router
  */
 
-import * as controller from "../../controllers/mqtt/ctr-iot-firmware";
+import * as controller from "../../controllers/mqtt/ctrl-iot-firmware";
 
 import express, { NextFunction, Request, Response } from "express";
 import { handleActionRouting, handleMultipleActionRouting } from "../../controllers/api/ctrl-action";

@@ -16,8 +16,8 @@ import {
 	listThingGroups,
 	registerCertificate,
 	updateThing,
-} from "../mqtt/ctr-iot-thing";
-import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctr-iot-rule";
+} from "../mqtt/ctrl-iot-thing";
+import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctrl-iot-rule";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
 import {
 	srvcAccessPolicyCacheByObject,
@@ -49,7 +49,7 @@ import {
 } from "../../data/services";
 
 import { WebSocketServer } from "ws";
-import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
+import { attachPolicyToDevice } from "../mqtt/ctrl-iot-policy";
 import { fillPayloadTemplateValues } from "./ctrl-action";
 import { generateDeviceBootLink } from "../event/ctrl-connection";
 import jwt from "jsonwebtoken";

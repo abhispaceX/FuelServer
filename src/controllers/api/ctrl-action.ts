@@ -1,4 +1,4 @@
-import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
+import * as shadowController from "../../controllers/mqtt/ctrl-iot-shadow";
 
 import {
 	$Enums,
@@ -33,7 +33,7 @@ import {
 } from "../../data/services";
 
 import axios from "axios";
-import { listThingsInThingGroup } from "../mqtt/ctr-iot-thing";
+import { listThingsInThingGroup } from "../mqtt/ctrl-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type CreateActionRequest = {

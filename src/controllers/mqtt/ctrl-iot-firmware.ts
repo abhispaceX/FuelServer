@@ -1,14 +1,14 @@
 import * as fs from "fs"; // Use promises interface
 
-import { writeTemplate, conditionTemplate, topicTemplate, otaTemplate, syncTemplate, getPinsTemplate, bootTemplate, lockTemplate, readTemplate, componentReadFunction, deviceReadFunction, topicConditionTemplate } from "./ctr-iot-template";
+import { bootTemplate, componentReadFunction, conditionTemplate, deviceReadFunction, getPinsTemplate, lockTemplate, otaTemplate, readTemplate, syncTemplate, topicConditionTemplate, topicTemplate, writeTemplate } from "./ctrl-iot-template";
+import { configFileTemplate, mainFileTemplate, utilsFileTemplate } from "./ctrl-iot-fileTemplate";
 import { mongo, postgres } from "../../data/prisma";
 
 import Handlebars from "handlebars";
 import { Request } from "express";
 import { S3 } from "aws-sdk";
 import { Stream } from "stream";
-import { listThingGroupsForThing } from "./ctr-iot-thing";
-import { configFileTemplate, mainFileTemplate, utilsFileTemplate } from "./ctr-iot-fileTemplate";
+import { listThingGroupsForThing } from "./ctrl-iot-thing";
 
 var archiver = require("archiver");
 

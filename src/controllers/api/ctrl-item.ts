@@ -36,7 +36,7 @@ import {
 	srvcTransactionCacheByObject,
 	srvcVendorReadById,
 } from "../../data/services";
-import { createThingGroup, deleteThingGroup } from "../mqtt/ctr-iot-thing";
+import { createThingGroup, deleteThingGroup } from "../mqtt/ctrl-iot-thing";
 
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";

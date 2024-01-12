@@ -1,11 +1,11 @@
-import * as shadowController from "../../controllers/mqtt/ctr-iot-shadow";
+import * as shadowController from "../mqtt/ctrl-iot-shadow";
 
 import { ConfirmTopicRuleDestinationCommand, IoTClient } from "@aws-sdk/client-iot";
 
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcActionUpdate } from "../../data/services";
-import { updateRuleDestination } from "../mqtt/ctr-iot-rule";
+import { updateRuleDestination } from "../mqtt/ctrl-iot-rule";
 
 /**
  * Handles shadow updates, processes the reported state, and creates confirmation transactions for actions.

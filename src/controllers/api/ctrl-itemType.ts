@@ -19,7 +19,7 @@ import {
 } from "../../data/services";
 
 import { MongoPrismaTransaction } from "../../data/services/index";
-import { createThingType } from "../mqtt/ctr-iot-thing";
+import { createThingType } from "../mqtt/ctrl-iot-thing";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 

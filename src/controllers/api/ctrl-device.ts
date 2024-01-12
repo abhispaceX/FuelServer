@@ -334,7 +334,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 		if (!item || !item.ItemType) throw new Error("Invalid ItemType. Something went wrong when creating this Item.");
 		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
 			let name: string = device.ConnectionPolicy?.connectionString;
-			let wss: WebSocketServer = spawnWebsocketClient(
+			let wss: WebSocketServer = await spawnWebsocketClient(
 				device.ConnectionPolicy?.connectionString,
 				device as Device & { ConnectionPolicy: ConnectionPolicy },
 				pushWebsocketClient,

@@ -74,7 +74,6 @@ export async function handleItemTypeCreate(data: handleItemTypeData) {
 					{
 						data: {
 							name: data.name,
-							organizationId: data.organizationId,
 							vendorId: data.vendorId,
 							description: data.description ? data.description : "",
 							Parameters: modParameterObject,
@@ -135,7 +134,6 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[]) {
 							{
 								data: {
 									name: e.name,
-									organizationId: e.organizationId,
 									vendorId: e.vendorId,
 									description: e.description ? e.description : "",
 									Parameters: modParameterObject,

@@ -352,7 +352,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 			// await registerCertificate({
 			// 	certificatePem: certificate.certificatePEM,
 			// 	status: "ACTIVE",
-			// 	caCertificatePem: process.env.CA_CERT,
+			// 	caCertificatePem: process.env.CACERT,
 			// });
 			await attachThingPrincipal({
 				thingName: thing.thingName,

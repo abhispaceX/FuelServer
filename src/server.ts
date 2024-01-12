@@ -99,9 +99,8 @@ export function startServer(): Application {
 	initiatePrismaConnectors()
 		.then(async ({ mongo, postgres }) => {
 			if (mongo && postgres) {
-				if(redisPool) {
-					await redisPool.ready();
-				}
+				if(!redisPool) throw new Error("Invalid Setup, No Redis Pool Connection.")
+				await redisPool.ready();
 				initiateWebsocketServer(server);
 				initiateDeviceConnections();
 				serverLogger.info("Database Connectors Instantiated and Connected");

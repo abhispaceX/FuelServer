@@ -2,6 +2,7 @@ import { $Enums, Parameter } from "../../data/prisma/generated/mongoClient";
 import {
 	srvcItemTypeCacheById,
 	srvcMessagingPolicyCacheById,
+	srvcOrganizationUpdate,
 	srvcParameterCache,
 	srvcParameterCacheByObject,
 	srvcParameterCreate,
@@ -51,6 +52,7 @@ export async function handleParameterCreate(data: handleParameterData) {
 				if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
 				const modData = validateParameterTypes(data);
 				const parameter = await srvcParameterCreate({ data: { ...modData } }, transaction);
+				await srvcOrganizationUpdate({where: {id: vendor.organizationId}, data:{ ParameterIds: {push: parameter.id}}});
 				return parameter;
 			},
 			{

@@ -13,6 +13,7 @@ import {
 	Certificate,
 } from "../../data/prisma/generated/mongoClient";
 import { isValidMessage, processPublishData } from "../api/ctrl-action";
+const https = require('https');
 
 declare global {
 	var wssDict: Record<string, any>;
@@ -89,7 +90,13 @@ export async function spawnWebsocketClient(
 	pushWebsocketClient: Function,
 	popWebsocketClient: Function
 ) {
-	const connectionPolicy = await srvcCertificateReadById(device.ConnectionPolicy.id);
+	const connectionPolicy: ConnectionPolicy & {Certificate: Certificate} = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
+	const server = https.createServer({
+        cert: connectionPolicy.Certificate.certificatePEM,
+        ca: [process.env.CACERT],
+        key: connectionPolicy.Certificate.privateKey,
+        requestCert: true
+      });
 	const wss = new WebSocket.Server({
 		noServer: true,
 		verifyClient: (info: any) => {

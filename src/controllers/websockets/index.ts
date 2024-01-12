@@ -90,17 +90,10 @@ export async function spawnWebsocketClient(
 	pushWebsocketClient: Function,
 	popWebsocketClient: Function
 ) {
-	const connectionPolicy: ConnectionPolicy & {Certificate: Certificate} = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
-	const server = https.createServer({
-        cert: connectionPolicy.Certificate.certificatePEM,
-        ca: [process.env.CACERT],
-        key: connectionPolicy.Certificate.privateKey,
-        requestCert: true
-      });
 	const wss = new WebSocket.Server({
 		noServer: true,
 		verifyClient: (info: any) => {
-			serverLogger.info(info.req.client.authorized);
+			serverLogger.info(info.req.socket.getPeerCertificate());
 			return true;
 		},
 	});
@@ -109,17 +102,6 @@ export async function spawnWebsocketClient(
 	wss.on("connection", async (ws: WebSocket & { isAlive: Boolean; deviceName: string }, req: IncomingMessage) => {
 		//! Add datatype here
 		try {
-			// const clientCert = (req.socket as any).getPeerCertificate();
-			// // Implement certificate validation and client authentication logic
-			// if (await validateCertificate(clientCert, device)) {
-			// 	// Allow the WebSocket connection
-			// 	console.log("WebSocket connection authenticated");
-			// } else {
-			// 	// Reject the connection
-			// 	console.error("WebSocket connection rejected");
-			// 	ws.terminate();
-			// }
-			let wsUI;
 			const ip = req.socket.remoteAddress;
 			ws.isAlive = true;
 			ws.deviceName = device.ConnectionPolicy.connectionString;

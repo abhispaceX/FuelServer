@@ -1,14 +1,12 @@
+import { Application, Request } from "express";
 import { ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
 import { WebSocket, Server as WsServer } from "ws";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
 
-import { Application } from "express";
 import { Server } from "http";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcDeviceUpdate } from "../../data/services";
-
-const https = require("https");
 
 /**
  * It initiates websocket server based on the port specified in the environment variable OCPPPORT. Else, it is defaulted to port 3080.
@@ -24,13 +22,8 @@ export function initiateWebsocketServer(server: Application) {
 	 * Websocket Server Initialization
 	 **/
 	const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
-
-	const httpsServer = https.createServer({
-		ca: [process.env.CACERT],
-		requestCert: true,
-	})
 	
-	let socketServer: Server = httpsServer.listen(ocppPort | 3080, () => {
+	let socketServer: Server = server.listen(ocppPort | 3080, () => {
 		serverLogger.info(`Socket Server started on port ${ocppPort}`);
 	});
 
@@ -40,7 +33,7 @@ export function initiateWebsocketServer(server: Application) {
 		 *
 		 * @function
 		 * @param {Request} request - Express Request object containing client request information.
-		 * @param {any} socket - Express Request object containing client request information.
+		 * @param {any} socket - Express Request object containing client reqveruest information.
 		 * @param {Application} server - Express Request object containing client request information.
 		 *
 		 * @throws {Error} If there is an error while initiating websockets, it will throw an error.
@@ -49,7 +42,7 @@ export function initiateWebsocketServer(server: Application) {
 			let pathname: string = request.url.replace(/\/$/, "");
 			serverLogger.info(pathname + " is trying to connect to the server.");
 			//wsrateLimit(socket) //!Needs to be Reviewed before Production
-			if (Object.keys(global.wssDict).includes(pathname)) {
+			if (global.wssDict[pathname]) {
 				global.wssDict[pathname].handleUpgrade(request, socket, head, function done(ws: WebSocket) {
 					if (global.wssDict[pathname].clients.size > 2) {
 						serverLogger.info(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");

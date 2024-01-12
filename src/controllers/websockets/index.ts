@@ -74,16 +74,6 @@ export function setWebsocketClientState(station: Device, state: boolean) {
 	return client;
 }
 
-// export function validateCertificate(info, connectionPolicy) {
-// 	serverLogger.info(info.req.client.authorized);
-// 	return true;
-// 	// let connectionPolicy: ConnectionPolicy & { Certificate: Certificate } = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
-// 	// let deviceCert = connectionPolicy.Certificate.certificatePEM;
-// 	// if (clientCert === deviceCert) return true;
-// 	// 	return true;
-// 	// else return false;
-// }
-
 export async function spawnWebsocketClient(
 	endpoint: string,
 	device: Device & { ConnectionPolicy: ConnectionPolicy },
@@ -91,11 +81,7 @@ export async function spawnWebsocketClient(
 	popWebsocketClient: Function
 ) {
 	const wss = new WebSocket.Server({
-		noServer: true,
-		verifyClient: (info: any) => {
-			serverLogger.info(info.req.socket.getPeerCertificate());
-			return true;
-		},
+		noServer: true
 	});
 	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
 	const _logger = logger.initiateLogger(deviceRoot);
@@ -300,6 +286,10 @@ export async function spawnWebsocketClient(
 	}, 300000);
 	wss.on("close", function close() {
 		clearInterval(interval);
+		wss.clients.forEach((socket: any) => {
+			serverLogger.info("Socket Closing:" + socket.name); //w.station + ' Connection Closed Securely with the following payload: ' + JSON.stringify(pendingReq));
+			socket.close();
+		});
 	});
 	return wss;
 }

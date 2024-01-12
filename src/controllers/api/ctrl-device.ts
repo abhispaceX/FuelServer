@@ -52,6 +52,7 @@ import { WebSocketServer } from "ws";
 import { attachPolicyToDevice } from "../mqtt/ctr-iot-policy";
 import { fillPayloadTemplateValues } from "./ctrl-action";
 import { generateDeviceBootLink } from "../event/ctrl-connection";
+import jwt from "jsonwebtoken";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -147,6 +148,20 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 					transaction
 				);
 				if (!connectionPolicy) throw new Error("Something went wrong when setting up the connection Policy.");
+				const accessToken = jwt.sign(
+					{
+						deviceId: device.id,
+						connectionString: connectionString,
+						certificateARN: awsCertificate.certificateArn,
+						certificateId: awsCertificate.certificateId,
+						certificatePEM: awsCertificate.certificatePem,
+						privateKey: awsCertificate.keyPair?.PrivateKey,
+						publicKey: awsCertificate.keyPair?.PublicKey,
+						connectionPolicyId: connectionPolicy.id,
+					},
+					process.env.AUTH_SECRET,
+					{ expiresIn: 0 }
+				);
 				let certificate = await srvcCertificateCreate(
 					{
 						data: {
@@ -156,6 +171,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 							privateKey: awsCertificate.keyPair?.PrivateKey,
 							publicKey: awsCertificate.keyPair?.PublicKey,
 							connectionPolicyId: connectionPolicy.id,
+							accessToken: accessToken,
 						},
 					},
 					transaction
@@ -273,6 +289,20 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							transaction
 						);
 						if (!connectionPolicy) throw new Error("Something went wrong when setting up the connection Policy.");
+						const accessToken = jwt.sign(
+							{
+								deviceId: device.id,
+								connectionString: connectionString,
+								certificateARN: awsCertificate.certificateArn,
+								certificateId: awsCertificate.certificateId,
+								certificatePEM: awsCertificate.certificatePem,
+								privateKey: awsCertificate.keyPair?.PrivateKey,
+								publicKey: awsCertificate.keyPair?.PublicKey,
+								connectionPolicyId: connectionPolicy.id,
+							},
+							process.env.AUTH_SECRET,
+							{ expiresIn: 0 }
+						);
 						let certificate = await srvcCertificateCreate(
 							{
 								data: {
@@ -282,6 +312,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 									privateKey: awsCertificate.keyPair?.PrivateKey,
 									publicKey: awsCertificate.keyPair?.PublicKey,
 									connectionPolicyId: connectionPolicy.id,
+									accessToken: accessToken,
 								},
 							},
 							transaction

@@ -1,12 +1,24 @@
 import { Application, Request } from "express";
-import { ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
+import { Certificate, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
 import { WebSocket, Server as WsServer } from "ws";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
+import { srvcCertificateReadById, srvcDeviceReadById, srvcDeviceUpdate } from "../../data/services";
 
 import { Server } from "http";
+import jwt from "jsonwebtoken";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { srvcDeviceUpdate } from "../../data/services";
+
+type decodedWSToken = {
+	deviceId: string;
+	connectionString: string;
+	certificateARN: string;
+	certificateId: string;
+	certificatePEM: string;
+	privateKey: string;
+	publicKey: string;
+	connectionPolicyId: string;
+};
 
 /**
  * It initiates websocket server based on the port specified in the environment variable OCPPPORT. Else, it is defaulted to port 3080.
@@ -22,7 +34,7 @@ export function initiateWebsocketServer(server: Application) {
 	 * Websocket Server Initialization
 	 **/
 	const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
-	
+
 	let socketServer: Server = server.listen(ocppPort | 3080, () => {
 		serverLogger.info(`Socket Server started on port ${ocppPort}`);
 	});
@@ -39,11 +51,47 @@ export function initiateWebsocketServer(server: Application) {
 		 * @throws {Error} If there is an error while initiating websockets, it will throw an error.
 		 */
 		try {
+			const accessToken = request.headers["authorization"];
+			// Verifying the token
 			let pathname: string = request.url.replace(/\/$/, "");
 			serverLogger.info(pathname + " is trying to connect to the server.");
 			//wsrateLimit(socket) //!Needs to be Reviewed before Production
 			if (global.wssDict[pathname]) {
-				global.wssDict[pathname].handleUpgrade(request, socket, head, function done(ws: WebSocket) {
+				global.wssDict[pathname].handleUpgrade(request, socket, head, async function done(ws: WebSocket) {
+					let decoded: decodedWSToken = await jwt.verify(accessToken, process.env.AUTH_SECRET);
+					if (
+						!(
+							decoded.deviceId &&
+							decoded.certificateARN &&
+							decoded.certificateId &&
+							decoded.certificatePEM &&
+							decoded.connectionString &&
+							decoded.deviceId &&
+							decoded.connectionPolicyId &&
+							decoded.privateKey &&
+							decoded.publicKey
+						)
+					) {
+						ws.send("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
+						ws.close();
+					}
+					if (!(decoded.connectionString === request.url.replace(/\/$/, ""))) {
+						ws.send("Unauthorized connection, Invalid Authorization Token. Connection String is not associated with this token.");
+						ws.close();
+					}
+					let certificate: Certificate = await srvcCertificateReadById(decoded.certificateId);
+					if (
+						!(
+							certificate &&
+							certificate.accessToken === accessToken &&
+							decoded.privateKey === certificate.privateKey &&
+							decoded.certificatePEM === certificate.certificatePEM &&
+							decoded.publicKey === certificate.publicKey
+						)
+					) {
+						ws.send("Unauthorized Connection, Invalid Authorization Token.");
+						ws.close();
+					}
 					if (global.wssDict[pathname].clients.size > 2) {
 						serverLogger.info(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
 						ws.send(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
@@ -107,10 +155,10 @@ export function initiateDeviceConnections() {
 		})
 		.then((devices) => {
 			Promise.all(
-				devices.map(async device => {
+				devices.map(async (device) => {
 					generateDeviceBootLink(device as Device & { ConnectionPolicy: ConnectionPolicy });
 				})
-			)
+			);
 		})
 		.catch((err) => {
 			serverLogger.error(err);

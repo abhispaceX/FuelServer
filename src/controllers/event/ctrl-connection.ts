@@ -8,6 +8,8 @@ import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcDeviceUpdate } from "../../data/services";
 
+const https = require("https");
+
 /**
  * It initiates websocket server based on the port specified in the environment variable OCPPPORT. Else, it is defaulted to port 3080.
  *
@@ -23,7 +25,12 @@ export function initiateWebsocketServer(server: Application) {
 	 **/
 	const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
 
-	let socketServer: Server = server.listen(ocppPort | 3080, () => {
+	const httpsServer = https.createServer({
+		ca: [process.env.CACERT],
+		requestCert: true,
+	})
+	
+	let socketServer: Server = httpsServer.listen(ocppPort | 3080, () => {
 		serverLogger.info(`Socket Server started on port ${ocppPort}`);
 	});
 

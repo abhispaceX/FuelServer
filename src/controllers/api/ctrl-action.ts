@@ -32,6 +32,7 @@ import {
 	srvcTransactionCreate,
 } from "../../data/services";
 
+import { Request } from "express";
 import axios from "axios";
 import { listThingsInThingGroup } from "../mqtt/ctrl-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
@@ -342,7 +343,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
  *   Example: `Error: Ocpp Action sent is invalid`
  *   Example: `Error: Device sent is invalid!`
  */
-export async function handleActionRouting(data: CreateActionRequest) {
+export async function handleActionRouting(data: CreateActionRequest, req: Request) {
 	try {
 		if (data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
 			const { components, connectionPolicies, devices, actionContext } = await retrieveActionContextData(data);
@@ -757,7 +758,7 @@ const handleHTTPAction = async (
 					},
 				});
 			}
-			if (isPayloadValid.messagingPolicy.commandType === "GET") {
+			else if (isPayloadValid.messagingPolicy.commandType === "GET") {
 				response = await axios.get(actionSpec.topicName, {
 					headers: defaultHeaders,
 					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)
@@ -766,6 +767,8 @@ const handleHTTPAction = async (
 						return status >= 200 && status < 300; // Reject only if the status code is outside this range
 					},
 				});
+			} else {
+				throw new Error("Invalid Command Type for HTTP. Check your Messaging policy's Command Type!");
 			}
 			let transactions;
 			if (response) {
@@ -869,10 +872,10 @@ const createHTTPTransaction = async (
 	}
 };
 
-export async function handleMultipleActionRouting(actions: CreateActionRequest[]) {
+export async function handleMultipleActionRouting(actions: CreateActionRequest[], req: Request) {
 	const resp = await Promise.allSettled(
 		actions.map(async (e: any) => {
-			const action = await handleActionRouting(e);
+			const action = await handleActionRouting(e, req);
 			return action;
 		})
 	);
@@ -950,6 +953,7 @@ export async function processPublishData(
 		{
 			deviceId: device.id,
 			actionId: action.id,
+			state: device.deviceState,
 		},
 		deviceRegex
 	);

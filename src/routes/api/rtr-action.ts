@@ -46,7 +46,7 @@ const router = express.Router();
  */
 router.post("/create", [sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await handleActionRouting(req.body);
+		let action = await handleActionRouting(req.body, req);
 		res.status(200).json({ data: action, message: "Action Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -156,7 +156,7 @@ router.post("/createMany", [sanitizeAndValidate(validateActionsCreateMany())], a
 		if(req.body.data.length > 20) {
 			throw new Error('Max Limit Breach: No More than 20 Documents can be created at one time.') 
 		}
-		let actions = await handleMultipleActionRouting(req.body.actions);
+		let actions = await handleMultipleActionRouting(req.body.actions, req);
 		res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

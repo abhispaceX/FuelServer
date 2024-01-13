@@ -518,6 +518,7 @@ const handleWEBSOCKETAction = async (
 				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
 				action: { id: action.id, actionType: action.actionType, status: action.status },
 				actionSpec: { topic: actionSpec.topic },
+				actionId: action.id,
 				deviceId: device.id,
 				componentIds: device.Components?.map((e) => e.id),
 				topics: device.CommunicationPolicy?.Messages.map((e) => e.topic),
@@ -528,7 +529,7 @@ const handleWEBSOCKETAction = async (
 			let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat!, data, /\@\{([^}]+)\}/g); // Filling the payload data
 			body = fillPayloadTemplateValues(body, actionSpec.payload, /\$\{([^}]+)\}/g);
 
-			const publishResponse = await sendWEBSOCKETMessage(wsClient, actionSpec.payload, device);
+			const publishResponse = await sendWEBSOCKETMessage(wsClient, body, device);
 			const { transactions } = await createWEBSOCKETTransaction(
 				action.id,
 				actionSpec.topic,

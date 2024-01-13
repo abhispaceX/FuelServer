@@ -3,7 +3,7 @@ import { Certificate, ConnectionPolicy, Device } from "../../data/prisma/generat
 import { WebSocket, Server as WsServer } from "ws";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
-import { srvcCertificateReadById, srvcDeviceReadById, srvcDeviceUpdate } from "../../data/services";
+import { srvcCertificateRead, srvcCertificateReadById, srvcCertificateReadFirstorThrow, srvcDeviceReadById, srvcDeviceUpdate } from "../../data/services";
 
 import { Server } from "http";
 import { mongo } from "../../data/prisma";
@@ -88,7 +88,7 @@ export function initiateWebsocketServer(server: Application) {
 								"Unauthorized connection, Invalid Authorization Token. Connection String is not associated with this token."
 							);
 						} else {
-							let certificate: Certificate = await srvcCertificateReadById(decoded.certificateId);
+							let certificate: Certificate = await srvcCertificateReadFirstorThrow({where: {certificateId: decoded.certificateId}});
 							if (
 								!(
 									certificate &&

@@ -25,13 +25,11 @@ import {
 
 import { IncomingMessage } from "http";
 import WebSocket from "ws";
-import https from "https";
 import { logger } from "wavefuel-utils";
-import { mongo } from "../../data/prisma";
 import path from "path";
 import { sendUISocketMessage } from "./ctrl-socketCommunication";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import tls from 'tls';
+import tls from "tls";
 
 global.wssDict = {};
 global.webSocketClients = []; // for cleanup only
@@ -79,17 +77,12 @@ export async function spawnWebsocketClient(
 ) {
 	const connectionPolicy: ConnectionPolicy & { Certificate: Certificate } = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
 	if (!(connectionPolicy.Certificate.certificatePEM && process.env.CACERT && connectionPolicy.Certificate.privateKey)) throw new Error("");
-	const httpsServer = https.createServer(
-		{
-			cert: connectionPolicy.Certificate.certificatePEM,
-			ca: [process.env.CACERT],
-			key: connectionPolicy.Certificate.privateKey,
-			requestCert: true,
-		},
-		global.server
-	);
 	const wss = new WebSocket.Server({
-		server: global.server,
+		noServer: true,
+		verifyClient: (info: any) => {
+			serverLogger.info(info.req.client.authorized || {});
+			return true;
+		},
 	});
 	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
 	const _logger = logger.initiateLogger(deviceRoot);
@@ -97,7 +90,6 @@ export async function spawnWebsocketClient(
 		try {
 			const socket: tls.TLSSocket = req.socket as tls.TLSSocket;
 			const ip = socket.remoteAddress;
-			const clientCertificate = socket.getPeerCertificate();
 			ws.isAlive = true;
 			ws.deviceName = device.ConnectionPolicy.connectionString;
 			if (ws.protocol === "logger") {
@@ -123,6 +115,7 @@ export async function spawnWebsocketClient(
 				serverLogger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
 				_logger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
 				let bootMsg = '[2,"000BOOTTRIG","TriggerMessage",{"requestedMessage":"BootNotification"}]';
+				ws.send(bootMsg);
 				ws.on("pong", () => {
 					if (!ws.isAlive) {
 						ws.isAlive = true;
@@ -214,12 +207,12 @@ export async function spawnWebsocketClient(
 							if (!communicationPolicy) {
 								throw new Error("Communication Policy not found!");
 							}
-							let message = JSON.parse(msg);
+							let message: string, topic: string, body: Record<string, any>;
 							if (communicationPolicy.topicKey) {
-								if (communicationPolicy.messageStructure === "JSON" && typeof message === "object") {
-									let _messagingPolicy = communicationPolicy.Messages.find(
-										(messagingPolicy) => messagingPolicy.topic === message[communicationPolicy!.topicKey!]
-									);
+								if (communicationPolicy.messageStructure === "JSON") {
+									let _message: Record<string, any> = JSON.parse(msg);
+									topic = (`websocket/device/@{deviceId}/` + _message[communicationPolicy!.topicKey!]) as string;
+									let _messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic);
 									if (!_messagingPolicy) {
 										throw new Error("No messaging Policy was found");
 									}
@@ -227,10 +220,11 @@ export async function spawnWebsocketClient(
 									if (!messagingPolicy) {
 										throw new Error("No messaging Policy was found");
 									}
-								} else if (communicationPolicy.messageStructure === "ARRAY" && message instanceof Array) {
-									let _messagingPolicy = communicationPolicy.Messages.find(
-										(messagingPolicy) => messagingPolicy.topic === message[parseInt(communicationPolicy!.topicKey!)]
-									);
+									body = _message[communicationPolicy!.bodyKey!] as Record<string, any>;
+								} else if (communicationPolicy.messageStructure === "ARRAY") {
+									let _message: Record<string, any> = JSON.parse(msg);
+									topic = (`websocket/device/@{deviceId}/` + _message[communicationPolicy!.topicKey!]) as string;
+									let _messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic);
 									if (!_messagingPolicy) {
 										throw new Error("No messaging Policy was found");
 									}
@@ -238,14 +232,14 @@ export async function spawnWebsocketClient(
 									if (!messagingPolicy) {
 										throw new Error("No messaging Policy was found");
 									}
+									body = _message[communicationPolicy!.bodyKey!] as Record<string, any>;
 								} else {
-									throw new Error("Invalid Message Structure! Change message structure of this communiaction policy.");
+									throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
 								}
 							}
-							isValidMessage(device, message)
+							isValidMessage(device, { topic: topic!, payload: body! })
 								.then(async (obj: any) => {
-									await processPublishData(message, freshDevice!, messagingPolicy!);
-									ws.send(JSON.stringify(obj, null, 2));
+									await processPublishData(body, freshDevice!, messagingPolicy!);
 								})
 								.catch((err) => {
 									ws.send(err.message);

@@ -358,7 +358,7 @@ export async function handleActionRouting(data: CreateActionRequest, req: Reques
 						actionType: data.actionType || "CONTROL",
 						isAutomated: (data.isAutomated as boolean) || false,
 						isUserGenerated: (data.isUserGenerated as boolean) || false,
-						accountId: data.accountId || null,
+						accountId: data.accountId || (req.account!.id || null),
 						isValid: false,
 						metadata: {
 							components: components,
@@ -489,7 +489,11 @@ const createMQTTTransaction = async (
 };
 
 const handleWEBSOCKETAction = async (
-	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
+	device: Device & {
+		Components?: Component[];
+		ConnectionPolicy?: ConnectionPolicy | null;
+		CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicy[] };
+	},
 	actionSpec: ActionSpec,
 	action: Action
 ) => {
@@ -508,6 +512,22 @@ const handleWEBSOCKETAction = async (
 				});
 			}
 			const wsClient = findWebsocketClient(device);
+
+			const data = {
+				// Data to be used for replacing values in the payload template
+				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
+				action: { id: action.id, actionType: action.actionType, status: action.status },
+				actionSpec: { topic: actionSpec.topic },
+				deviceId: device.id,
+				componentIds: device.Components?.map((e) => e.id),
+				topics: device.CommunicationPolicy?.Messages.map((e) => e.topic),
+				state: device.deviceState,
+			};
+
+			// Preparing to send http request
+			let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat!, data, /\@\{([^}]+)\}/g); // Filling the payload data
+			body = fillPayloadTemplateValues(body, actionSpec.payload, /\$\{([^}]+)\}/g);
+
 			const publishResponse = await sendWEBSOCKETMessage(wsClient, actionSpec.payload, device);
 			const { transactions } = await createWEBSOCKETTransaction(
 				action.id,
@@ -757,8 +777,7 @@ const handleHTTPAction = async (
 						return status >= 200 && status < 300; // Reject only if the status code is outside this range
 					},
 				});
-			}
-			else if (isPayloadValid.messagingPolicy.commandType === "GET") {
+			} else if (isPayloadValid.messagingPolicy.commandType === "GET") {
 				response = await axios.get(actionSpec.topicName, {
 					headers: defaultHeaders,
 					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)
@@ -891,9 +910,9 @@ export async function processPublishData(
 		Item: Item;
 		AccessPolicy: AccessPolicy | null;
 	},
-	messagingPolicy: MessagingPolicy & { CommunicationPolicy: CommunicationPolicy } & { Parameters: Parameter[] } & { Transactions: Transaction[] }
+	messagingPolicy: MessagingPolicy & { CommunicationPolicy: CommunicationPolicy; Parameters: Parameter[]; Transactions: Transaction[] }
 ) {
-	if(!device.ConnectionPolicy){
+	if (!device.ConnectionPolicy) {
 		throw new Error("Connection Policy is not available for device: " + device.id);
 	}
 	const paramRegex = /\$\{([^}]+)\}/g;

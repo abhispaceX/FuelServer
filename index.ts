@@ -63,4 +63,6 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 	 * Start the server when not in production or when it's a forked worker process.
 	 */
 	startServer();
+	handleLogArchival();
+	initiateDeviceConnections();
 }

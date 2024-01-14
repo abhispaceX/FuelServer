@@ -16,6 +16,7 @@ import {
 	validateParametersUpdateMany,
 } from "../../middleware/route-validations/rvs-parameter";
 
+import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
@@ -47,7 +48,7 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/one", [sanitizeAndValidate(validateParameterCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateParameterCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameter = await handleParameterCreate(req.body);
 		res.status(200).json({ data: parameter, message: "Parameter Created Successfully" });
@@ -70,7 +71,7 @@ router.post("/create/one", [sanitizeAndValidate(validateParameterCreate())], asy
  * @throws {Error} If there is an error while h andling the action routing.
  */
 
-router.get("/read/one/:parameterId", [sanitizeAndValidate(validateParameterRead())], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/one/:parameterId", [authMiddleware, sanitizeAndValidate(validateParameterRead())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		res.status(200).json({ data: req.parameter, message: "Parameter Retrieved Successfully" });
 	} catch (err) {
@@ -100,7 +101,7 @@ router.get("/read/one/:parameterId", [sanitizeAndValidate(validateParameterRead(
 
 router.patch(
 	"/update/one/:parameterId",
-	[sanitizeAndValidate(validateParameterUpdate())],
+	[authMiddleware, sanitizeAndValidate(validateParameterUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.parameter) throw new Error("Invalid Parameter Id");
@@ -141,7 +142,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:parameterId",
-	[sanitizeAndValidate(validateParameterDelete())],
+	[authMiddleware, sanitizeAndValidate(validateParameterDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let _parameter = await mongo.parameter.findFirstOrThrow({
@@ -181,7 +182,7 @@ router.delete(
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/many", [sanitizeAndValidate(validateParametersCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/many", [authMiddleware, sanitizeAndValidate(validateParametersCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameters = (
 			await Promise.allSettled(
@@ -221,11 +222,11 @@ router.post("/create/many", [sanitizeAndValidate(validateParametersCreateMany())
 
 router.post(
 	"/read/many",
-	[sanitizeAndValidate(validateParametersReadMany()), cacheRoute()],
+	[authMiddleware, sanitizeAndValidate(validateParametersReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let parameters = await srvcParameterReadMany({
-				where: req.body.where,
+				where: {...req.body.where, vendorId: {in: [req.organization?.VendorIds]}},
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -260,7 +261,7 @@ router.post(
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/update/many", [sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/update/many", [authMiddleware, sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let documentStore: any[] = [];
 		let parameters = (
@@ -308,7 +309,7 @@ router.patch("/update/many", [sanitizeAndValidate(validateParametersUpdateMany()
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/delete/many", [sanitizeAndValidate(validateParametersDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/delete/many", [authMiddleware, sanitizeAndValidate(validateParametersDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let parameters = await mongo.parameter.findMany({
 			where: { id: { in: req.body.data.ids } },

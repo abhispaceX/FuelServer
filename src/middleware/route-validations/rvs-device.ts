@@ -1,5 +1,5 @@
 import { body, param } from "express-validator";
-import { isPostgresId, objectFieldCheck } from ".";
+import { isDeviceValid, isItemValid, isPostgresId, isProjectValid, objectFieldCheck } from ".";
 
 import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { mongo } from "../../data/prisma";
@@ -7,14 +7,24 @@ import { mongo } from "../../data/prisma";
 export const validateDeviceCreate = () => {
 	return [
 		body("deviceName").isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
-		body("itemId").isString().trim().notEmpty().withMessage("ItemId must be a non-empty string").isMongoId().withMessage("Invalid ItemId sent!"),
+		body("itemId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("ItemId must be a non-empty string")
+			.isMongoId()
+			.withMessage("Invalid ItemId sent!")
+			.custom(isItemValid)
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
 		body("projectId")
 			.isString()
 			.trim()
 			.notEmpty()
 			.withMessage("ProjectId must be a non-empty string")
 			.custom(isPostgresId)
-			.withMessage("Invalid projectId sent!"),
+			.withMessage("Invalid projectId sent!")
+			.custom(isProjectValid)
+			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Organization"),
 		body("serialNumber").isString().trim().notEmpty().withMessage("SerialNumber must be a non-empty string"),
 		body("metadata").optional().isObject().notEmpty().withMessage("Metadata  Value needs to be a Object"),
 		body("locationId")
@@ -24,7 +34,7 @@ export const validateDeviceCreate = () => {
 			.notEmpty()
 			.withMessage("LocationId Value needs to be a String")
 			.custom(isPostgresId)
-			.withMessage("Invalid ItemId sent!"),
+			.withMessage("Invalid Location sent!"),
 	];
 };
 
@@ -36,7 +46,9 @@ export const validateDeviceRead = () => {
 			.notEmpty()
 			.withMessage("Device Id must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("Device Id needs to be a Database ID Key"),
+			.withMessage("Device Id needs to be a Database ID Key")
+			.custom(isDeviceValid)
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
 	];
 };
 
@@ -48,7 +60,9 @@ export const validateDeviceUpdate = () => {
 			.notEmpty()
 			.withMessage("Item Id must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("Item Id needs to be a Database ID Key"),
+			.withMessage("Item Id needs to be a Database ID Key")
+			.custom(isDeviceValid)
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
 		body("deviceName").optional().isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
 		body("projectId")
 			.optional()
@@ -57,7 +71,9 @@ export const validateDeviceUpdate = () => {
 			.notEmpty()
 			.withMessage("ProjectId must be a non-empty string")
 			.custom(isPostgresId)
-			.withMessage("Invalid projectId sent!"),
+			.withMessage("Invalid projectId sent!")
+			.custom(isProjectValid)
+			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Organization"),
 		body("metadata").optional().isObject().notEmpty().withMessage("Metadata  Value needs to be a Object"),
 		body("locationId")
 			.optional()
@@ -66,7 +82,7 @@ export const validateDeviceUpdate = () => {
 			.notEmpty()
 			.withMessage("LocationId Value needs to be a String")
 			.custom(isPostgresId)
-			.withMessage("Invalid ItemId sent!"),
+			.withMessage("Invalid Location sent!"),
 		body("provisionState")
 			.optional()
 			.isString()
@@ -92,7 +108,9 @@ export const validateDeviceDelete = () => {
 			.notEmpty()
 			.withMessage("Item Id must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("Item Id needs to be a Database ID Key"),
+			.withMessage("Item Id needs to be a Database ID Key")
+			.custom(isDeviceValid)
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
 	];
 };
 
@@ -106,14 +124,18 @@ export const validateDevicesCreateMany = () => {
 			.notEmpty()
 			.withMessage("ItemId must be a non-empty string")
 			.isMongoId()
-			.withMessage("Invalid ItemId sent!"),
+			.withMessage("Invalid ItemId sent!")
+			.custom(isItemValid)
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
 		body("data.*.projectId")
 			.isString()
 			.trim()
 			.notEmpty()
 			.withMessage("ProjectId must be a non-empty string")
 			.custom(isPostgresId)
-			.withMessage("Invalid projectId sent!"),
+			.withMessage("Invalid projectId sent!")
+			.custom(isProjectValid)
+			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Organization"),
 		body("data.*.serialNumber").isString().trim().notEmpty().withMessage("SerialNumber must be a non-empty string"),
 		body("data.*.metadata").optional().isObject().notEmpty().withMessage("Metadata  Value needs to be a Object"),
 		body("data.*.locationId")
@@ -123,7 +145,7 @@ export const validateDevicesCreateMany = () => {
 			.notEmpty()
 			.withMessage("LocationId Value needs to be a String")
 			.custom(isPostgresId)
-			.withMessage("Invalid ItemId sent!"),
+			.withMessage("Invalid Location sent!"),
 	];
 };
 
@@ -171,32 +193,43 @@ export const validateDevicesReadMany = () => {
 export const validateDevicesUpdateMany = () => {
 	return [
 		body("data").isArray().notEmpty().withMessage("Device Array must not be Empty"),
-		body("deviceName").optional().isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
-		body("projectId")
+		body("data").isArray().notEmpty().withMessage("Item Type Array must not be Empty"),
+		body("data.*.id")
+			.isString()
+			.isMongoId()
+			.notEmpty()
+			.withMessage("Device id must be a non-empty string")
+			.trim()
+			.custom(isDeviceValid)
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
+		body("data.*.deviceName").optional().isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
+		body("data.*.projectId")
 			.optional()
 			.isString()
 			.trim()
 			.notEmpty()
 			.withMessage("ProjectId must be a non-empty string")
 			.custom(isPostgresId)
-			.withMessage("Invalid projectId sent!"),
-		body("metadata").optional().isObject().notEmpty().withMessage("Metadata  Value needs to be a Object"),
-		body("locationId")
+			.withMessage("Invalid projectId sent!")
+			.custom(isProjectValid)
+			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Organization"),
+		body("data.*.metadata").optional().isObject().notEmpty().withMessage("Metadata  Value needs to be a Object"),
+		body("data.*.locationId")
 			.optional()
 			.isString()
 			.trim()
 			.notEmpty()
 			.withMessage("LocationId Value needs to be a String")
 			.custom(isPostgresId)
-			.withMessage("Invalid ItemId sent!"),
-		body("provisionState")
+			.withMessage("Invalid Location sent!"),
+		body("data.*.provisionState")
 			.optional()
 			.isString()
 			.trim()
 			.notEmpty()
 			.isIn(Object.keys($Enums.ProvisionState))
 			.withMessage("ProvisionState sent is invalid."),
-		body("deviceStatus")
+		body("data.*.deviceStatus")
 			.optional()
 			.isString()
 			.trim()
@@ -211,7 +244,14 @@ export const validateDevicesDeleteMany = () => {
 	let validFields = Object.keys(itemFields);
 	return [
 		body("data.ids").isArray().notEmpty().withMessage("Where needs to be an array and cannot be empty"),
-		body("data.ids.*").isString().trim().notEmpty().isMongoId().withMessage("Invalid Item Id in Ids Array"),
+		body("data.ids.*")
+			.isString()
+			.trim()
+			.notEmpty()
+			.isMongoId()
+			.withMessage("Invalid Item Id in Ids Array")
+			.custom(isDeviceValid)
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
 	];
 };
 
@@ -223,7 +263,9 @@ export const validateDeviceProvision = () => {
 			.notEmpty()
 			.withMessage("Device Id must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("Device Id needs to be a Database ID Key"),
+			.withMessage("Device Id needs to be a Database ID Key")
+			.custom(isDeviceValid)
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
 	];
 };
 
@@ -235,6 +277,8 @@ export const validateDeviceDeProvision = () => {
 			.notEmpty()
 			.withMessage("Device Id must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("Device Id needs to be a Database ID Key"),
+			.withMessage("Device Id needs to be a Database ID Key")
+			.custom(isDeviceValid)
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
 	];
 };

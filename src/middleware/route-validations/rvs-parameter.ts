@@ -1,14 +1,20 @@
 import { body, param } from "express-validator";
+import { isParameterValid, isVendorValid, objectFieldCheck } from ".";
 
 import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { mongo } from "../../data/prisma";
-import { objectFieldCheck } from ".";
 
 export const validateParameterCreate = () => {
 	return [
 		body("name").isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("type").isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
-		body("vendorId").isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
+		body("vendorId")
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Organization"),
 		body("value").optional(),
 		body("pinCount").optional().isNumeric().withMessage("Pin Count must be a Number"),
 		body("pinType").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.PinType)).withMessage("Invalid PinType"),
@@ -23,15 +29,31 @@ export const validateParameterRead = () => {
 			.withMessage("Parameter Id Parameter must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("Parameter Id needs to be a Database ID Key")
-			.trim(),
+			.trim()
+			.custom(isParameterValid).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 	];
 };
 
 export const validateParameterUpdate = () => {
 	return [
+		param("parameterId")
+			.isString()
+			.notEmpty()
+			.withMessage("Parameter Id Parameter must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("Parameter Id needs to be a Database ID Key")
+			.trim()
+			.custom(isParameterValid).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("type").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
-		body("vendorId").optional().isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
+		body("vendorId")
+			.optional()
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Organization"),
 		body("value").optional(),
 		body("pinCount").optional().isNumeric().withMessage("Pin Count must be a Number"),
 		body("pinType").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.PinType)).withMessage("Invalid PinType"),
@@ -46,7 +68,8 @@ export const validateParameterDelete = () => {
 			.withMessage("Parameter Id Parameter must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("Parameter Id needs to be a Database ID Key")
-			.trim(),
+			.trim()
+			.custom(isParameterValid).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 	];
 };
 
@@ -55,7 +78,13 @@ export const validateParametersCreateMany = () => {
 		body("data").isArray().notEmpty().withMessage("Item Type Array must not be Empty"),
 		body("data.*.name").isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("data.*.type").isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
-		body("data.*.vendorId").isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
+		body("data.*.vendorId")
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Organization"),
 		body("data.*.value").optional(),
 		body("data.*.pinCount").optional().isNumeric().withMessage("Pin Count must be a Number"),
 		body("data.*.pinType").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.PinType)).withMessage("Invalid PinType"),
@@ -112,10 +141,19 @@ export const validateParametersUpdateMany = () => {
 			.withMessage("ParameterId Parameter must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("Parameter Id needs to be a Database ID Key")
-			.trim(),
+			.trim()
+			.custom(isParameterValid)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("data.*.name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("data.*.type").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
-		body("data.*.vendorId").optional().isString().notEmpty().withMessage("Vendor Id must be a non-empty string").trim(),
+		body("data.*.vendorId")
+			.optional()
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Unauthorized Request: Invalid Vendor Id, This Vendor Does not exist within Organization"),
 		body("data.*.value").optional(),
 		body("data.*.pinCount").optional().isNumeric().withMessage("Pin Count must be a Number"),
 		body("data.*.pinType").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.PinType)).withMessage("Invalid PinType"),
@@ -127,6 +165,12 @@ export const validateParametersDeleteMany = () => {
 	let validFields = Object.keys(parameterFields);
 	return [
 		body("data.ids").isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
-		body("data.ids.*").isString().notEmpty().isMongoId().withMessage("Invalid Item Id in Ids Array"),
+		body("data.ids.*")
+			.isString()
+			.notEmpty()
+			.isMongoId()
+			.withMessage("Invalid Parameter Id in Ids Array")
+			.custom(isParameterValid)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 	];
 };

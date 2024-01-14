@@ -41,6 +41,7 @@ import {
 } from "../../middleware/route-validations/rvs-communicationPolicy";
 
 import { $Enums } from "../../data/prisma/generated/mongoClient";
+import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
@@ -74,15 +75,19 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create", [sanitizeAndValidate(validateCommunicationPolicyCreate())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let { communicationPolicy, baseMessagingPolicies } = await handleCommunicationPolicyCreate(req.body);
-		res.status(200).json({ data: { communicationPolicy, baseMessagingPolicies }, message: "Communication Policy Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.post(
+	"/create",
+	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyCreate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let { communicationPolicy, baseMessagingPolicies } = await handleCommunicationPolicyCreate(req.body);
+			res.status(200).json({ data: { communicationPolicy, baseMessagingPolicies }, message: "Communication Policy Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a read operation on Communication Policy and return it in response.
@@ -99,7 +104,7 @@ router.post("/create", [sanitizeAndValidate(validateCommunicationPolicyCreate())
 
 router.get(
 	"/read/:communicationPolicyId",
-	[sanitizeAndValidate(validateCommunicationPolicyRead())],
+	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			res.status(200).json({ data: req.communicationPolicy, message: "Communication Policy Retrieved Successfully" });
@@ -130,7 +135,7 @@ router.get(
 
 router.patch(
 	"/update/:communicationPolicyId",
-	[sanitizeAndValidate(validateCommunicationPolicyUpdate())],
+	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.communicationPolicy) {
@@ -179,7 +184,7 @@ router.patch(
 
 router.delete(
 	"/delete/:communicationPolicyId",
-	[sanitizeAndValidate(validateCommunicationPolicyDelete())],
+	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.communicationPolicy?.Items.length !== 0) {
@@ -233,7 +238,7 @@ router.delete(
 
 router.post(
 	"/create/:communicationPolicyId/messagingPolicy",
-	[sanitizeAndValidate(validateMessagingPolicyCreate())],
+	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicy;
@@ -270,7 +275,7 @@ router.post(
 
 router.get(
 	"/read/:communicationPolicyId/:messagingPolicyId",
-	[sanitizeAndValidate(validateMessagingPolicyRead())],
+	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			res.status(200).json({
@@ -318,7 +323,7 @@ router.get(
 
 router.patch(
 	"/update/:communicationPolicyId/:messagingPolicyId",
-	[sanitizeAndValidate(validateMessagingPolicyUpdate())],
+	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.communicationPolicy && req.messagingPolicy) {
@@ -362,7 +367,7 @@ router.patch(
  */
 router.delete(
 	"/delete/:communicationPolicyId/:messagingPolicyId",
-	[sanitizeAndValidate(validateMessagingPolicyDelete())],
+	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let communicationPolicy = await srvcMessagingPolicyDelete({ where: { id: req.messagingPolicy?.id } });
@@ -397,7 +402,7 @@ router.delete(
 
 router.post(
 	"/createMany",
-	[sanitizeAndValidate(validateCommunicationPoliciesCreateMany())],
+	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 10) {
@@ -437,11 +442,11 @@ router.post(
 
 router.post(
 	"/readMany",
-	[sanitizeAndValidate(validateCommunicationPoliciesReadMany()), cacheRoute()],
+	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let communicationPolicies = await srvcCommunicationPolicyReadMany({
-				where: req.body.where,
+				where: { ...req.body.where, vendorId: { in: [req.organization?.VendorIds] } },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -476,7 +481,7 @@ router.post(
 
 router.patch(
 	"/updateMany",
-	[sanitizeAndValidate(validateCommunicationPoliciesUpdateMany())],
+	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let documentStore: any[] = [];
@@ -527,7 +532,7 @@ router.patch(
 
 router.delete(
 	"/deleteMany",
-	[sanitizeAndValidate(validateCommunicationPoliciesDeleteMany())],
+	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let communicationPolicies = await mongo.communicationPolicy.findMany({
@@ -584,7 +589,7 @@ router.delete(
 
 router.post(
 	"/createMany/:communicationPolicyId/messagingPolicy",
-	[sanitizeAndValidate(validateMessagingPolicyCreateMany())],
+	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -638,7 +643,7 @@ router.post(
 
 router.patch(
 	"/updateMany/:communicationPolicyId/messagingPolicy",
-	[sanitizeAndValidate(validateMessagingPoliciesUpdateMany())],
+	[authMiddleware, sanitizeAndValidate(validateMessagingPoliciesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let documentStore: any[] = [];
@@ -694,7 +699,7 @@ router.patch(
 
 router.delete(
 	"/deleteMany/:communicationPolicyId/messagingPolicy",
-	[sanitizeAndValidate(validateMessagingPoliciesDeleteMany())],
+	[authMiddleware, sanitizeAndValidate(validateMessagingPoliciesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicies = await mongo.messagingPolicy.findMany({

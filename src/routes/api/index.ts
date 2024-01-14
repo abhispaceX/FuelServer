@@ -3,6 +3,7 @@
  */
 
 import express, { NextFunction, Request, Response } from "express";
+import { srvcOrganizationReadById, srvcOrganizationReadByIdType } from "../../data/services";
 
 import actionRouter from "./rtr-action";
 import communicationPolicyRouter from "./rtr-communicationPolicy";
@@ -12,16 +13,34 @@ import itemRouter from "./rtr-item";
 import itemTypeRouter from "./rtr-itemType";
 import parameterRouter from "./rtr-parameter";
 import protectedRouter from "./protected";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
-router.use("/protected", protectedRouter);
-router.use("/firmware", firmwareRouter);
-router.use("/action", actionRouter);
-router.use("/parameter", parameterRouter);
-router.use("/itemType", itemTypeRouter);
-router.use("/item", itemRouter);
-router.use("/communicationPolicy", communicationPolicyRouter);
-router.use("/device", deviceRouter);
+router.use("/:organizationId/protected", protectedRouter);
+router.use("/:organizationId/firmware", firmwareRouter);
+router.use("/:organizationId/action", actionRouter);
+router.use("/:organizationId/parameter", parameterRouter);
+router.use("/:organizationId/itemType", itemTypeRouter);
+router.use("/:organizationId/item", itemRouter);
+router.use("/:organizationId/communicationPolicy", communicationPolicyRouter);
+router.use("/:organizationId/device", deviceRouter);
+
+router.param('organizationId', async (req, res, next) => {
+	try {
+		let org: srvcOrganizationReadByIdType = await srvcOrganizationReadById(req.params.organizationId);
+		if (!org) throw new Error("Could not find Organization. Check your url parameters.");
+		else {
+            let vendors: string[] = org.Vendors.map(e => e.id);
+            let accounts: string[] = org.Accounts.map(e => e.id);
+            let projects: string[] = org.Projects.map(e => e.id);
+			req.organization = {...org, VendorIds: vendors, AccountIds: accounts, ProjectIds: projects};
+			next();
+		}
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ err: err, message: "Could not find the specified Organization. Check your url parameters." });
+	}
+});
 
 export default router;

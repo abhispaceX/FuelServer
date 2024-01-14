@@ -1,5 +1,5 @@
 import { body, param } from "express-validator";
-import { isS3Url, objectFieldCheck } from ".";
+import { isCommunicationPolicyValid, isItemValid, isParameterValid, isS3Url, objectFieldCheck } from ".";
 
 import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { mongo } from "../../data/prisma";
@@ -13,7 +13,9 @@ export const validateItemCreate = () => {
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
 			.isMongoId()
-			.withMessage("Invalid Communication Policy Id"),
+			.withMessage("Invalid Communication Policy Id")
+			.custom(isCommunicationPolicyValid)
+			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Organization"),
 		body("description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("itemCode").optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("image")
@@ -47,7 +49,9 @@ export const validateItemCreate = () => {
 			.trim()
 			.notEmpty()
 			.isMongoId()
-			.withMessage("Invalid Parameter Id in Parameter Configuration"),
+			.withMessage("Invalid Parameter Id in Parameter Configuration")
+			.custom(isParameterValid)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("parameterConfiguration.*.pins").optional().isArray().withMessage("Pins should be an array in Parameter Configuration."),
 		body("parameterConfiguration.*.pins.*").isNumeric().withMessage("All values inside pins array should be number."),
 		body("parameterConfiguration.*.type")
@@ -74,7 +78,9 @@ export const validateItemUpdate = () => {
 			.notEmpty()
 			.withMessage("Item Id must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("Item Id needs to be a Database ID Key"),
+			.withMessage("Item Id needs to be a Database ID Key")
+			.custom(isItemValid)
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
 		body("name").optional().isString().trim().notEmpty().withMessage("Item Name must be a non-empty string"),
 		body("communicationPolicyId")
 			.optional()
@@ -83,7 +89,9 @@ export const validateItemUpdate = () => {
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
 			.isMongoId()
-			.withMessage("Invalid Communication Policy Id"),
+			.withMessage("Invalid Communication Policy Id")
+			.custom(isCommunicationPolicyValid)
+			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Organization"),
 		body("description").optional().optional().isString().trim().withMessage("Invalid Item Description"),
 		body("itemCode").optional().optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("image")
@@ -117,7 +125,9 @@ export const validateItemUpdate = () => {
 			.trim()
 			.notEmpty()
 			.isMongoId()
-			.withMessage("Invalid Parameter Id in Parameter Configuration"),
+			.withMessage("Invalid Parameter Id in Parameter Configuration")
+			.custom(isParameterValid)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("parameterConfiguration.*.pins").optional().isArray().withMessage("Pins should be an array in Parameter Configuration."),
 		body("parameterConfiguration.*.pins.*").isNumeric().withMessage("All values inside pins array should be number."),
 		body("parameterConfiguration.*.type")
@@ -144,7 +154,9 @@ export const validateItemRead = () => {
 			.notEmpty()
 			.withMessage("Item Id must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("Item Id needs to be a Database ID Key"),
+			.withMessage("Item Id needs to be a Database ID Key")
+			.custom(isItemValid)
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
 	];
 };
 
@@ -156,7 +168,9 @@ export const validateItemDelete = () => {
 			.notEmpty()
 			.withMessage("Item Id must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("Item Id needs to be a Database ID Key"),
+			.withMessage("Item Id needs to be a Database ID Key")
+			.custom(isItemValid)
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
 	];
 };
 
@@ -170,7 +184,9 @@ export const validateItemsCreateMany = () => {
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
 			.isMongoId()
-			.withMessage("Invalid Communication Policy Id"),
+			.withMessage("Invalid Communication Policy Id")
+			.custom(isCommunicationPolicyValid)
+			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Organization"),
 		body("data.*.description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("data.*.itemCode").optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("data.*.image")
@@ -204,7 +220,9 @@ export const validateItemsCreateMany = () => {
 			.trim()
 			.notEmpty()
 			.isMongoId()
-			.withMessage("Invalid Parameter Id in Parameter Configuration"),
+			.withMessage("Invalid Parameter Id in Parameter Configuration")
+			.custom(isParameterValid)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("data.*.parameterConfiguration.*.pins").optional().isArray().withMessage("Pins should be an array in Parameter Configuration."),
 		body("data.*.parameterConfiguration.*.pins.*").isNumeric().withMessage("All values inside pins array should be number."),
 		body("data.*.parameterConfiguration.*.type")
@@ -275,7 +293,9 @@ export const validateItemsUpdateMany = () => {
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
 			.isMongoId()
-			.withMessage("Invalid Communication Policy Id"),
+			.withMessage("Invalid Communication Policy Id")
+			.custom(isCommunicationPolicyValid)
+			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Organization"),
 		body("data.*.description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("data.*.itemCode").optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("data.*.image")
@@ -309,7 +329,9 @@ export const validateItemsUpdateMany = () => {
 			.trim()
 			.notEmpty()
 			.isMongoId()
-			.withMessage("Invalid Parameter Id in Parameter Configuration"),
+			.withMessage("Invalid Parameter Id in Parameter Configuration")
+			.custom(isParameterValid)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("data.*.parameterConfiguration.*.pins").optional().isArray().withMessage("Pins should be an array in Parameter Configuration."),
 		body("data.*.parameterConfiguration.*.pins.*").isNumeric().withMessage("All values inside pins array should be number."),
 		body("data.*.parameterConfiguration.*.type")
@@ -333,6 +355,12 @@ export const validateItemsDeleteMany = () => {
 	let validFields = Object.keys(itemFields);
 	return [
 		body("data.ids").isArray().notEmpty().withMessage("Where needs to be an array and cannot be empty"),
-		body("data.ids.*").isString().notEmpty().isMongoId().withMessage("Invalid Item Id in Ids Array"),
+		body("data.ids.*")
+			.isString()
+			.notEmpty()
+			.isMongoId()
+			.withMessage("Invalid Item Id in Ids Array")
+			.custom(isItemValid)
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
 	];
 };

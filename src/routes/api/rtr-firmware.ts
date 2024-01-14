@@ -7,6 +7,7 @@ import * as controller from "../../controllers/mqtt/ctrl-iot-firmware";
 import express, { NextFunction, Request, Response } from "express";
 import { validateDownloadRecent, validateGenerate } from "../../middleware/route-validations/rvs-firmware";
 
+import authMiddleware from "../../middleware/authentication/mw-auth";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcDeviceReadById } from "../../data/services";
@@ -25,7 +26,7 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.post("/generate/:deviceId", [sanitizeAndValidate(validateGenerate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/generate/:deviceId", [authMiddleware, sanitizeAndValidate(validateGenerate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let filepath = await controller.generateArduinoFirmware(req);
 		res.status(200).json({ data: "Successfully generated main.ino File." });
@@ -35,7 +36,7 @@ router.post("/generate/:deviceId", [sanitizeAndValidate(validateGenerate())], as
 	}
 });
 
-router.get("/download/recent/:deviceId", [sanitizeAndValidate(validateDownloadRecent())], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/download/recent/:deviceId", [authMiddleware, sanitizeAndValidate(validateDownloadRecent())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.device) {
 			throw new Error("Invalid Device Id");

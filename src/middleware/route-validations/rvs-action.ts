@@ -1,8 +1,8 @@
 import { body, param } from "express-validator";
+import { isAccountValid, objectFieldCheck } from ".";
 
 import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { mongo } from "../../data/prisma";
-import { objectFieldCheck } from ".";
 
 export const validateActionCreate = () => {
 	return [
@@ -18,7 +18,13 @@ export const validateActionCreate = () => {
 			.withMessage("Message Expiry must be a numeric value of the number of seconds before expiry."),
 		body("isUserGenerated").isBoolean().withMessage("isUserGenerated must be a boolean"),
 		body("isAutomated").isBoolean().withMessage("isAutomated must be a boolean"),
-		body("accountId").optional().isString().withMessage("AccountId must be a string").trim(),
+		body("accountId")
+			.optional()
+			.isString()
+			.withMessage("AccountId must be a string")
+			.trim()
+			.custom(isAccountValid)
+			.withMessage("Unauthorized Request: Invalid Account Id, This Account Does not exist within Organization"),
 		body("actionType").optional().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid ActionType"),
 		body("metadata").optional().isObject().withMessage("Invalid Meta Data for Action."),
 	];
@@ -80,7 +86,13 @@ export const validateActionsCreateMany = () => {
 			.withMessage("Message Expiry must be a numeric value of the number of seconds before expiry."),
 		body("data.*.isUserGenerated").isBoolean().withMessage("isUserGenerated must be a boolean"),
 		body("data.*.isAutomated").isBoolean().withMessage("isAutomated must be a boolean"),
-		body("data.*.accountId").optional().isString().withMessage("AccountId must be a string").trim(),
+		body("data.*.accountId")
+			.optional()
+			.isString()
+			.withMessage("AccountId must be a string")
+			.trim()
+			.custom(isAccountValid)
+			.withMessage("Unauthorized Request: Invalid Account Id, This Account Does not exist within Organization"),
 		body("data.*.actionType").optional().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid ActionType"),
 		body("data.*.metadata").optional().isObject().withMessage("Invalid Meta Data for Action."),
 	];

@@ -20,6 +20,7 @@ import {
 	validateDevicesUpdateMany,
 } from "../../middleware/route-validations/rvs-device";
 
+import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
@@ -44,7 +45,7 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.post("/create/one", [sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let { device, components, connectionPolicy, certificate } = await handleDeviceCreate(req.body);
 		res.status(200).json({
@@ -71,7 +72,7 @@ router.post("/create/one", [sanitizeAndValidate(validateDeviceCreate())], async 
  *
  */
 
-router.get("/read/one/:deviceId", [sanitizeAndValidate(validateDeviceRead())], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/one/:deviceId", [authMiddleware, sanitizeAndValidate(validateDeviceRead())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		res.status(200).json({ data: req.device, message: "Device Retrieved Successfully" });
 	} catch (err) {
@@ -94,7 +95,7 @@ router.get("/read/one/:deviceId", [sanitizeAndValidate(validateDeviceRead())], a
  *
  */
 
-router.patch("/update/one/:deviceId", [sanitizeAndValidate(validateDeviceUpdate())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/update/one/:deviceId", [authMiddleware, sanitizeAndValidate(validateDeviceUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if(!req.device) throw new Error("Invalid Device Id, Could not find Device.")
 		let updatedDevice = await handleDeviceUpdate({ device: req.device!, data: req.body });
@@ -115,7 +116,7 @@ router.patch("/update/one/:deviceId", [sanitizeAndValidate(validateDeviceUpdate(
 	}
 });
 
-router.patch("/provision/:deviceId", [sanitizeAndValidate(validateDeviceProvision())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/provision/:deviceId", [authMiddleware, sanitizeAndValidate(validateDeviceProvision())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if(!req.device) throw new Error("Invalid Device Id, Could not find Device.")
 		let provisionedDevice = await provisionDevice(req.device!);
@@ -138,7 +139,7 @@ router.patch("/provision/:deviceId", [sanitizeAndValidate(validateDeviceProvisio
 
 router.patch(
 	"/deprovision/:deviceId",
-	[sanitizeAndValidate(validateDeviceDeProvision())],
+	[authMiddleware, sanitizeAndValidate(validateDeviceDeProvision())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if(!req.device) throw new Error("Invalid Device Id, Could not find Device.")
@@ -179,7 +180,7 @@ router.patch(
  *
  */
 
-router.delete("/delete/one/:deviceId", [sanitizeAndValidate(validateDeviceDelete())], async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/delete/one/:deviceId", [authMiddleware, sanitizeAndValidate(validateDeviceDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (req.device!.provisionState !== "COMPLETED" && req.device!.provisionState !== "IN_PROGRESS") {
 			let device = await srvcDeviceDelete({ where: { id: req.device?.id } });
@@ -207,7 +208,7 @@ router.delete("/delete/one/:deviceId", [sanitizeAndValidate(validateDeviceDelete
  *
  */
 
-router.post("/create/many", [sanitizeAndValidate(validateDevicesCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/many", [authMiddleware, sanitizeAndValidate(validateDevicesCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
@@ -235,10 +236,10 @@ router.post("/create/many", [sanitizeAndValidate(validateDevicesCreateMany())], 
  *
  */
 
-router.post("/read/many", [sanitizeAndValidate(validateDevicesReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/read/many", [authMiddleware, sanitizeAndValidate(validateDevicesReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let devices = await srvcDeviceReadMany({
-			where: req.body.where,
+			where: {...req.body.where, itemId: {in: [req.organization?.ItemIds]}},
 			select: req.body.select,
 			orderBy: req.body.orderBy,
 			skip: req.body.skip,
@@ -266,7 +267,7 @@ router.post("/read/many", [sanitizeAndValidate(validateDevicesReadMany()), cache
  *
  */
 
-router.post("/update/many", [sanitizeAndValidate(validateDevicesUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/update/many", [authMiddleware, sanitizeAndValidate(validateDevicesUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let documentStore: any[] = [];
 		let devices = (
@@ -314,7 +315,7 @@ router.post("/update/many", [sanitizeAndValidate(validateDevicesUpdateMany())], 
  *
  */
 
-router.post("/delete/many", [sanitizeAndValidate(validateDevicesDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/delete/many", [authMiddleware, sanitizeAndValidate(validateDevicesDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let _devices = await srvcDeviceReadMany({ where: { id: { in: req.body.data.ids } } });
 		if (!_devices.every((e) => e.provisionState !== "COMPLETED" && e.provisionState !== "IN_PROGRESS"))

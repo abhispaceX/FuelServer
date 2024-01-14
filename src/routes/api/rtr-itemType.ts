@@ -4,7 +4,14 @@
 
 import express, { NextFunction, Request, Response } from "express";
 import { handleItemTypeCreate, handleItemTypeCreateMany, handleItemTypeUpdate } from "../../controllers/api/ctrl-itemType";
-import { srvcItemTypeDelete, srvcItemTypeDeleteMany, srvcItemTypeReadById, srvcItemTypeReadMany, srvcRevisionCreate, srvcRevisionCreateMany } from "../../data/services";
+import {
+	srvcItemTypeDelete,
+	srvcItemTypeDeleteMany,
+	srvcItemTypeReadById,
+	srvcItemTypeReadMany,
+	srvcRevisionCreate,
+	srvcRevisionCreateMany,
+} from "../../data/services";
 import {
 	validateItemTypeCreate,
 	validateItemTypeDelete,
@@ -16,6 +23,7 @@ import {
 	validateItemTypesUpdateMany,
 } from "../../middleware/route-validations/rvs-itemType";
 
+import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
@@ -46,15 +54,19 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/one", [sanitizeAndValidate(validateItemTypeCreate())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let itemType = await handleItemTypeCreate(req.body);
-		res.status(200).json({ data: itemType, message: "Item Type Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.post(
+	"/create/one",
+	[authMiddleware, sanitizeAndValidate(validateItemTypeCreate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let itemType = await handleItemTypeCreate(req.body);
+			res.status(200).json({ data: itemType, message: "Item Type Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a read operation on ItemType and return it in response.
@@ -68,14 +80,18 @@ router.post("/create/one", [sanitizeAndValidate(validateItemTypeCreate())], asyn
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.get("/read/one/:itemTypeId", [sanitizeAndValidate(validateItemTypeRead())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		res.status(200).json({ data: req.itemType, message: "Item Type Policy Retrieved Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.get(
+	"/read/one/:itemTypeId",
+	[authMiddleware, sanitizeAndValidate(validateItemTypeRead())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			res.status(200).json({ data: req.itemType, message: "Item Type Policy Retrieved Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a update operation on ItemType and return it in response.
@@ -93,29 +109,33 @@ router.get("/read/one/:itemTypeId", [sanitizeAndValidate(validateItemTypeRead())
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/update/one/:itemTypeId", [sanitizeAndValidate(validateItemTypeUpdate())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		if (!req.itemType) throw new Error("Invalid Item Type Id");
-		let updatedItemType = await handleItemTypeUpdate({
-			itemType: req.itemType!,
-			data: req.body,
-		});
-		await srvcRevisionCreate({
-			data: {
-				documentId: updatedItemType.id,
-				newDocument: updatedItemType,
-				oldDocument: req.itemType,
-				requestedUpdate: req.body,
-				documentName: "ITEMTYPE",
-				accountId: req.account?.id,
-			},
-		});
-		res.status(200).json({ data: updatedItemType, message: "Item Type Updated Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.patch(
+	"/update/one/:itemTypeId",
+	[authMiddleware, sanitizeAndValidate(validateItemTypeUpdate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.itemType) throw new Error("Invalid Item Type Id");
+			let updatedItemType = await handleItemTypeUpdate({
+				itemType: req.itemType!,
+				data: req.body,
+			});
+			await srvcRevisionCreate({
+				data: {
+					documentId: updatedItemType.id,
+					newDocument: updatedItemType,
+					oldDocument: req.itemType,
+					requestedUpdate: req.body,
+					documentName: "ITEMTYPE",
+					accountId: req.account?.id,
+				},
+			});
+			res.status(200).json({ data: updatedItemType, message: "Item Type Updated Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a delete operation on ItemType and return it in response.
@@ -129,24 +149,28 @@ router.patch("/update/one/:itemTypeId", [sanitizeAndValidate(validateItemTypeUpd
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/delete/one/:itemTypeId", [sanitizeAndValidate(validateItemTypeDelete())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let _itemType = await mongo.itemType.findFirstOrThrow({
-			where: { id: req.itemType!.id },
-			select: { CommunicationPolicies: true, Items: true },
-		});
-		if (_itemType.CommunicationPolicies.length > 0 || _itemType.Items.length > 0) {
-			throw new Error(
-				"This ItemType has Dependencies that need to be removed before it can be deleted. Delete or update the Communication Policies or Items associated with this ItemType."
-			);
+router.delete(
+	"/delete/one/:itemTypeId",
+	[authMiddleware, sanitizeAndValidate(validateItemTypeDelete())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let _itemType = await mongo.itemType.findFirstOrThrow({
+				where: { id: req.itemType!.id },
+				select: { CommunicationPolicies: true, Items: true },
+			});
+			if (_itemType.CommunicationPolicies.length > 0 || _itemType.Items.length > 0) {
+				throw new Error(
+					"This ItemType has Dependencies that need to be removed before it can be deleted. Delete or update the Communication Policies or Items associated with this ItemType."
+				);
+			}
+			let itemType = await srvcItemTypeDelete({ where: { id: req.itemType?.id } });
+			res.status(200).json({ data: itemType, message: "Item Type Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
 		}
-		let itemType = await srvcItemTypeDelete({ where: { id: req.itemType?.id } });
-		res.status(200).json({ data: itemType, message: "Item Type Deleted Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a create operation on multiple ItemType and return ItemType and ThingType in response.
@@ -166,18 +190,22 @@ router.delete("/delete/one/:itemTypeId", [sanitizeAndValidate(validateItemTypeDe
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/many", [sanitizeAndValidate(validateItemTypesCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		if (req.body.data.length > 20) {
-			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+router.post(
+	"/create/many",
+	[authMiddleware, sanitizeAndValidate(validateItemTypesCreateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (req.body.data.length > 20) {
+				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+			}
+			let itemTypes = await handleItemTypeCreateMany(req.body.data);
+			res.status(200).json({ data: itemTypes, message: "ItemTypes Create Request Sent Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
 		}
-		let itemTypes = await handleItemTypeCreateMany(req.body.data);
-		res.status(200).json({ data: itemTypes, message: "ItemTypes Create Request Sent Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a read operation on multiple ItemType and return it in response.
@@ -198,11 +226,11 @@ router.post("/create/many", [sanitizeAndValidate(validateItemTypesCreateMany())]
 
 router.post(
 	"/read/many",
-	[sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()],
+	[authMiddleware, sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let itemTypes = await srvcItemTypeReadMany({
-				where: req.body.where,
+				where: { ...req.body.where, vendorId: { in: [req.organization?.VendorIds] } },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -234,42 +262,46 @@ router.post(
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/update/many", [sanitizeAndValidate(validateItemTypesUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let documentStore: any[] = [];
-		let itemTypes = (
-			await Promise.allSettled(
-				req.body.data.map(async (e: any) => {
-					let itemType = await srvcItemTypeReadById(e.id);
-					if (!itemType) throw new Error("Could not find the specified ItemType. Check your url parameters.");
-					let updatedItemType = await handleItemTypeUpdate({
-						itemType: itemType,
-						data: e,
-					});
-					documentStore.push({
-						documentId: updatedItemType.id,
-						newDocument: updatedItemType,
-						oldDocument: itemType,
-						requestedUpdate: e,
-						documentName: "ITEMTYPE",
-						accountId: req.account?.id,
-					});
-					return updatedItemType
-				})
-			)
-		).map((itemType) => {
-			if (itemType.status === "rejected" && itemType.reason) {
-				itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
-			}
-			return itemType;
-		});
-		await srvcRevisionCreateMany({ data: documentStore });
-		res.status(200).json({ data: itemTypes, message: "ItemTypes Updated Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.patch(
+	"/update/many",
+	[authMiddleware, sanitizeAndValidate(validateItemTypesUpdateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let documentStore: any[] = [];
+			let itemTypes = (
+				await Promise.allSettled(
+					req.body.data.map(async (e: any) => {
+						let itemType = await srvcItemTypeReadById(e.id);
+						if (!itemType) throw new Error("Could not find the specified ItemType. Check your url parameters.");
+						let updatedItemType = await handleItemTypeUpdate({
+							itemType: itemType,
+							data: e,
+						});
+						documentStore.push({
+							documentId: updatedItemType.id,
+							newDocument: updatedItemType,
+							oldDocument: itemType,
+							requestedUpdate: e,
+							documentName: "ITEMTYPE",
+							accountId: req.account?.id,
+						});
+						return updatedItemType;
+					})
+				)
+			).map((itemType) => {
+				if (itemType.status === "rejected" && itemType.reason) {
+					itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
+				}
+				return itemType;
+			});
+			await srvcRevisionCreateMany({ data: documentStore });
+			res.status(200).json({ data: itemTypes, message: "ItemTypes Updated Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a delete operation on multiple ItemType and return it in response.
@@ -284,28 +316,32 @@ router.patch("/update/many", [sanitizeAndValidate(validateItemTypesUpdateMany())
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/delete/many", [sanitizeAndValidate(validateItemTypesDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let itemTypes = await mongo.itemType.findMany({
-			where: { id: { in: req.body.data.ids } },
-			include: { CommunicationPolicies: true, Items: true },
-		});
-		if (itemTypes && itemTypes.length > 0) {
-			itemTypes.map((e) => {
-				if (e.CommunicationPolicies.length > 0 || e.Items.length > 0) {
-					throw new Error(
-						`ItemType: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Items or Communication Policies associated with this ItemType.`
-					);
-				} else return e;
+router.delete(
+	"/delete/many",
+	[authMiddleware, sanitizeAndValidate(validateItemTypesDeleteMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let itemTypes = await mongo.itemType.findMany({
+				where: { id: { in: req.body.data.ids } },
+				include: { CommunicationPolicies: true, Items: true },
 			});
-			await srvcItemTypeDeleteMany({ where: { id: { in: req.body.data.ids } } });
+			if (itemTypes && itemTypes.length > 0) {
+				itemTypes.map((e) => {
+					if (e.CommunicationPolicies.length > 0 || e.Items.length > 0) {
+						throw new Error(
+							`ItemType: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Items or Communication Policies associated with this ItemType.`
+						);
+					} else return e;
+				});
+				await srvcItemTypeDeleteMany({ where: { id: { in: req.body.data.ids } } });
+			}
+			res.status(200).json({ data: itemTypes, message: "ItemTypes Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
 		}
-		res.status(200).json({ data: itemTypes, message: "ItemTypes Deleted Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
 	}
-});
+);
 
 /**
  * This is a middleware to retrieve a ItemType by ID and attach it to the request object.

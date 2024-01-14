@@ -25,6 +25,7 @@ import {
 	validateActionsUpdateMany,
 } from "../../middleware/route-validations/rvs-action";
 
+import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
@@ -44,7 +45,7 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.post("/create", [sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create", [authMiddleware, sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let action = await handleActionRouting(req.body, req);
 		res.status(200).json({ data: action, message: "Action Created Successfully" });
@@ -67,14 +68,18 @@ router.post("/create", [sanitizeAndValidate(validateActionCreate())], async (req
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.get("/read/:actionId", [sanitizeAndValidate(validateActionRead())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		res.status(200).json({ data: req.action, message: "Action Retrieved Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.get(
+	"/read/:actionId",
+	[authMiddleware, sanitizeAndValidate(validateActionRead())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			res.status(200).json({ data: req.action, message: "Action Retrieved Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router function for handling the update of a single Action based on the provided actionId.
@@ -90,24 +95,28 @@ router.get("/read/:actionId", [sanitizeAndValidate(validateActionRead())], async
  *
  */
 
-router.post("/update/:actionId", [sanitizeAndValidate(validateActionUpdate())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let action = await srvcActionUpdate({
-			where: { id: req.action?.id },
-			data: {
-				status: req.body.status,
-				isAutomated: req.body.isAutomated,
-				isUserGenerated: req.body.isUserGenerated,
-				isValid: req.body.isValid,
-				metadata: { ...(req.action?.metadata as Record<string, any>), ...req.body.metadata },
-			},
-		});
-		res.status(200).json({ data: action, message: "Actions Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.post(
+	"/update/:actionId",
+	[authMiddleware, sanitizeAndValidate(validateActionUpdate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let action = await srvcActionUpdate({
+				where: { id: req.action?.id },
+				data: {
+					status: req.body.status,
+					isAutomated: req.body.isAutomated,
+					isUserGenerated: req.body.isUserGenerated,
+					isValid: req.body.isValid,
+					metadata: { ...(req.action?.metadata as Record<string, any>), ...req.body.metadata },
+				},
+			});
+			res.status(200).json({ data: action, message: "Actions Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /*
  * Protected Delete Routes
@@ -127,15 +136,19 @@ router.post("/update/:actionId", [sanitizeAndValidate(validateActionUpdate())], 
  *
  */
 
-router.post("/delete/:actionId", [sanitizeAndValidate(validateActionDelete())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let action = await srvcActionDelete({ where: { id: req.action?.id } });
-		res.status(200).json({ data: action, message: "Actions Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.post(
+	"/delete/:actionId",
+	[authMiddleware, sanitizeAndValidate(validateActionDelete())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let action = await srvcActionDelete({ where: { id: req.action?.id } });
+			res.status(200).json({ data: action, message: "Actions Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router function for handling the creation of multiple Actions.
@@ -151,18 +164,22 @@ router.post("/delete/:actionId", [sanitizeAndValidate(validateActionDelete())], 
  *
  */
 
-router.post("/createMany", [sanitizeAndValidate(validateActionsCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		if(req.body.data.length > 20) {
-			throw new Error('Max Limit Breach: No More than 20 Documents can be created at one time.') 
+router.post(
+	"/createMany",
+	[authMiddleware, sanitizeAndValidate(validateActionsCreateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (req.body.data.length > 20) {
+				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+			}
+			let actions = await handleMultipleActionRouting(req.body.actions, req);
+			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
 		}
-		let actions = await handleMultipleActionRouting(req.body.actions, req);
-		res.status(200).json({ data: actions, message: "Actions Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
 	}
-});
+);
 
 /**
  * This is a router function for handling the retrieval of multiple Actions.
@@ -178,22 +195,26 @@ router.post("/createMany", [sanitizeAndValidate(validateActionsCreateMany())], a
  *
  */
 
-router.post("/readMany", [sanitizeAndValidate(validateActionsReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let actions = await srvcActionReadMany({
-			where: req.body.where,
-			select: req.body.select,
-			orderBy: req.body.orderBy,
-			skip: req.body.skip,
-			take: req.body.take,
-		});
-		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions), 90);
-		res.status(200).json({ data: actions, message: "Actions Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.post(
+	"/readMany",
+	[authMiddleware, sanitizeAndValidate(validateActionsReadMany()), cacheRoute()],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let actions = await srvcActionReadMany({
+				where: { ...req.body.where, accountId: { in: [req.organization?.AccountIds] } },
+				select: req.body.select,
+				orderBy: req.body.orderBy,
+				skip: req.body.skip,
+				take: req.body.take,
+			});
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions), 90);
+			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router function for handling the update of multiple Actions.
@@ -209,28 +230,32 @@ router.post("/readMany", [sanitizeAndValidate(validateActionsReadMany()), cacheR
  *
  */
 
-router.post("/updateMany", [sanitizeAndValidate(validateActionsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let actions = await Promise.allSettled(
-			req.body.data.map(async (e: any) => {
-				let action = await srvcActionUpdate({
-					where: { id: req.action?.id },
-					data: {
-						status: req.body.status,
-						isAutomated: req.body.isAutomated,
-						isUserGenerated: req.body.isUserGenerated,
-						isValid: req.body.isValid,
-						metadata: { ...(req.action?.metadata as Record<string, any>), ...req.body.metadata },
-					},
-				});
-			})
-		);
-		res.status(200).json({ data: actions, message: "Actions Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.post(
+	"/updateMany",
+	[authMiddleware, sanitizeAndValidate(validateActionsUpdateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let actions = await Promise.allSettled(
+				req.body.data.map(async (e: any) => {
+					let action = await srvcActionUpdate({
+						where: { id: req.action?.id },
+						data: {
+							status: req.body.status,
+							isAutomated: req.body.isAutomated,
+							isUserGenerated: req.body.isUserGenerated,
+							isValid: req.body.isValid,
+							metadata: { ...(req.action?.metadata as Record<string, any>), ...req.body.metadata },
+						},
+					});
+				})
+			);
+			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router function for handling the deletion of multiple Actions.
@@ -246,15 +271,19 @@ router.post("/updateMany", [sanitizeAndValidate(validateActionsUpdateMany())], a
  *
  */
 
-router.post("/deleteMany", [sanitizeAndValidate(validateActionsDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let action = await srvcActionDeleteMany({ where: { id: { in: req.body.data.ids } } });
-		res.status(200).json({ data: action, message: "Actions Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.post(
+	"/deleteMany",
+	[authMiddleware, sanitizeAndValidate(validateActionsDeleteMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let action = await srvcActionDeleteMany({ where: { id: { in: req.body.data.ids } } });
+			res.status(200).json({ data: action, message: "Actions Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a middleware to retrieve a Action by ID and attach it to the request object.

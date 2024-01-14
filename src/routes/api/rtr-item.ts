@@ -12,6 +12,7 @@ import {
 	validateItemsUpdateMany,
 } from "../../middleware/route-validations/rvs-item";
 
+import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
@@ -57,7 +58,7 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/one", [sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let { item, itemThingGroup } = await handleItemCreate(req.body);
 		res.status(200).json({ data: { item, itemThingGroup }, message: "Item Created Successfully" });
@@ -80,7 +81,7 @@ router.post("/create/one", [sanitizeAndValidate(validateItemCreate())], async (r
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.get("/read/one/:itemId", [sanitizeAndValidate(validateItemRead())], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/read/one/:itemId", [authMiddleware, sanitizeAndValidate(validateItemRead())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		res.status(200).json({ data: req.item, message: "Item Type Policy Retrieved Successfully" });
 	} catch (err) {
@@ -119,7 +120,7 @@ router.get("/read/one/:itemId", [sanitizeAndValidate(validateItemRead())], async
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/update/one/:itemId", [sanitizeAndValidate(validateItemUpdate())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/update/one/:itemId", [authMiddleware, sanitizeAndValidate(validateItemUpdate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.item) throw new Error("Invalid Item Id");
 		let resp = await handleItemUpdate({ item: req.item, data: req.body });
@@ -161,7 +162,7 @@ router.patch("/update/one/:itemId", [sanitizeAndValidate(validateItemUpdate())],
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/delete/one/:itemId", [sanitizeAndValidate(validateItemDelete())], async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/delete/one/:itemId", [authMiddleware, sanitizeAndValidate(validateItemDelete())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let _item = await mongo.item.findFirstOrThrow({
 			where: { id: req.item!.id },
@@ -209,7 +210,7 @@ router.delete("/delete/one/:itemId", [sanitizeAndValidate(validateItemDelete())]
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/many", [sanitizeAndValidate(validateItemsCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/many", [authMiddleware, sanitizeAndValidate(validateItemsCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
@@ -239,10 +240,10 @@ router.post("/create/many", [sanitizeAndValidate(validateItemsCreateMany())], as
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/read/many", [sanitizeAndValidate(validateItemsReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/read/many", [authMiddleware, sanitizeAndValidate(validateItemsReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let items = await srvcItemReadMany({
-			where: req.body.where,
+			where:{...req.body.where, vendorId: {in: [req.organization?.VendorIds]}},
 			select: req.body.select,
 			orderBy: req.body.orderBy,
 			skip: req.body.skip,
@@ -286,7 +287,7 @@ router.post("/read/many", [sanitizeAndValidate(validateItemsReadMany()), cacheRo
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/update/many", [sanitizeAndValidate(validateItemsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/update/many", [authMiddleware, sanitizeAndValidate(validateItemsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
@@ -313,7 +314,7 @@ router.patch("/update/many", [sanitizeAndValidate(validateItemsUpdateMany())], a
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/delete/many", [sanitizeAndValidate(validateItemsDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
+router.delete("/delete/many", [authMiddleware, sanitizeAndValidate(validateItemsDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let items = await mongo.item.findMany({
 			where: { id: { in: req.body.data.ids } },

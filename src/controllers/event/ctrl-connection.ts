@@ -159,7 +159,7 @@ export async function generateDeviceConnections(device: Device & { ConnectionPol
 			global.wssDict[name] = wss;
 		}
 		serverLogger.info(`Available ${device.ConnectionPolicy.communicationType} Connection: ${name}`);
-		deviceLogger.info(`Connection Initiated ${device.ConnectionPolicy.communicationType} Connection: ${name}`);
+		deviceLogger.info(`${device.ConnectionPolicy.communicationType} Connection: ${name} Initialized...`);
 		return device.id;
 	} else {
 		serverLogger.error(device.deviceName + " has no appropriate Connection String, cannot create a Sync Event.");

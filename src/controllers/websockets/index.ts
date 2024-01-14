@@ -11,7 +11,7 @@ import {
 	MessagingPolicy,
 	Parameter,
 } from "../../data/prisma/generated/mongoClient";
-import { isValidMessage, processPublishData } from "../api/ctrl-action";
+import { PayloadValidation, extractData, extractDataFromObjectTemplate, isValidMessage, processPublishData } from "../api/ctrl-action";
 import {
 	srvcCertificateReadById,
 	srvcCommunicationPolicyReadById,
@@ -207,44 +207,39 @@ export async function spawnWebsocketClient(
 							if (!communicationPolicy) {
 								throw new Error("Communication Policy not found!");
 							}
-							let message: string, topic: string, body: Record<string, any>;
-							if (communicationPolicy.topicKey) {
-								if (communicationPolicy.messageStructure === "JSON") {
-									let _message: Record<string, any> = JSON.parse(msg);
-									topic = (`websocket/device/@{deviceId}/` + _message[communicationPolicy!.topicKey!]) as string;
-									let _messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic);
-									if (!_messagingPolicy) {
-										throw new Error("No messaging Policy was found");
-									}
-									messagingPolicy = await srvcMessagingPolicyReadById(_messagingPolicy.id);
-									if (!messagingPolicy) {
-										throw new Error("No messaging Policy was found");
-									}
-									body = _message[communicationPolicy!.bodyKey!] as Record<string, any>;
-								} else if (communicationPolicy.messageStructure === "ARRAY") {
-									let _message: Record<string, any> = JSON.parse(msg);
-									topic = (`websocket/device/@{deviceId}/` + _message[communicationPolicy!.topicKey!]) as string;
-									let _messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic);
-									if (!_messagingPolicy) {
-										throw new Error("No messaging Policy was found");
-									}
-									messagingPolicy = await srvcMessagingPolicyReadById(_messagingPolicy.id);
-									if (!messagingPolicy) {
-										throw new Error("No messaging Policy was found");
-									}
-									body = _message[communicationPolicy!.bodyKey!] as Record<string, any>;
-								} else {
-									throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
-								}
+							let message: Record<string, any>, topic: string, body: Record<string, any>;
+							if (communicationPolicy.messageFormat === "JSON") {
+								message = JSON.parse(msg);
+							} else if (communicationPolicy.messageFormat === "ARRAY") {
+								message = JSON.parse(msg);
+							} else {
+								throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
 							}
-							isValidMessage(device, { topic: topic!, payload: body! })
-								.then(async (obj: any) => {
-									await processPublishData(body, freshDevice!, messagingPolicy!);
-								})
-								.catch((err) => {
-									ws.send(err.message);
-									serverLogger.error(err);
-								}); //! Add validator here!
+
+							const paramRegex = /\$\{([^}]+)\}/g;
+
+							let newTemplateObject = JSON.parse(communicationPolicy.messageStructure.replace(paramRegex, (match) => `"${match}"`));
+
+							let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(
+								newTemplateObject,
+								message,
+								paramRegex,
+								extractData
+							);
+
+							topic = "websocket/device/@{deviceId}/" + extractedData["topic"][1];
+							body = extractedData["body"][1];
+
+							let _messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
+							if (!_messagingPolicy) {
+								throw new Error("No messaging Policy was found");
+							}
+							messagingPolicy = await srvcMessagingPolicyReadById(_messagingPolicy.id);
+							if (!messagingPolicy) {
+								throw new Error("No messaging Policy was found");
+							}
+
+							await processPublishData(body, freshDevice!, messagingPolicy);
 						} else {
 							ws.isAlive = true;
 							let websocketClient = setWebsocketClientState(device, true);

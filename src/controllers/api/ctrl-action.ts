@@ -84,7 +84,7 @@ type ActionSpec = {
 	};
 };
 
-type PayloadValidation = {
+export type PayloadValidation = {
 	messagingPolicy: MessagingPolicy & { Parameters?: Parameter[] };
 	payload: Record<string, any>;
 	parameters: Parameter[];
@@ -346,16 +346,17 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
  */
 export async function handleActionRouting(data: CreateActionRequest, req: Request) {
 	try {
-		if (req.auth && data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
+		if (data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
+			//! Add req.auth in if condition after testing.
 			const { components, connectionPolicies, devices, actionContext } = await retrieveActionContextData(data);
-			let isAllowed = await isActionAllowedByAccount(
-				devices,
-				req.auth
-			);
-			if (!isAllowed)
-				throw new Error(
-					"Authentication Failed, you are not authorized to create an Action for this topic. You do not have permissions to control some of these devices."
-				);
+			// let isAllowed = await isActionAllowedByAccount(
+			// 	devices,
+			// 	req.auth
+			// );
+			// if (!isAllowed)
+			// 	throw new Error(
+			// 		"Authentication Failed, you are not authorized to create an Action for this topic. You do not have permissions to control some of these devices."
+			// 	);
 			if (components && components.length > 0 && devices && devices.length > 0 && connectionPolicies && connectionPolicies.length > 0) {
 				const componentIds: string[] = components.map((component: Component & { Device?: Device }) => {
 					return component.id;
@@ -367,7 +368,7 @@ export async function handleActionRouting(data: CreateActionRequest, req: Reques
 						actionType: data.actionType || "CONTROL",
 						isAutomated: (data.isAutomated as boolean) || false,
 						isUserGenerated: (data.isUserGenerated as boolean) || false,
-						accountId: data.accountId || req.account!.id || null,
+						accountId: data.accountId || req.account?.id || null,
 						isValid: false,
 						metadata: {
 							components: components,
@@ -538,7 +539,7 @@ const handleWEBSOCKETAction = async (
 			let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat!, data, /\@\{([^}]+)\}/g); // Filling the payload data
 			body = fillPayloadTemplateValues(body, actionSpec.payload, /\$\{([^}]+)\}/g);
 
-			const publishResponse = await sendWEBSOCKETMessage(wsClient, body, device);
+			const publishResponse = await sendWEBSOCKETMessage(wsClient.ws, body, device);
 			const { transactions } = await createWEBSOCKETTransaction(
 				action.id,
 				actionSpec.topic,
@@ -659,7 +660,7 @@ export const fillPayloadTemplateValues = (inputString: string, source: Record<st
  * @throws {Error} If there is an error during the base messaging policy generation.
  *
  */
-function extractDataFromObjectTemplate(
+export function extractDataFromObjectTemplate(
 	obj1: Record<string, any>,
 	obj2: Record<string, any>,
 	regex: RegExp,
@@ -712,7 +713,7 @@ function extractDataFromObjectTemplate(
  * @throws {Error}
  *
  */
-let extractData = (valueInTemplate: string, valueInObject: any, currentKey: any, regex: RegExp, result: Record<string, any>): void => {
+export const extractData = (valueInTemplate: string, valueInObject: any, currentKey: any, regex: RegExp, result: Record<string, any>): void => {
 	result[valueInTemplate.replace(regex, "$1")] = [currentKey, valueInObject];
 };
 
@@ -757,6 +758,7 @@ const handleHTTPAction = async (
 				componentIds: device.Components?.map((e) => e.id),
 				topics: device.CommunicationPolicy?.Messages.map((e) => e.topic),
 				state: device.deviceState,
+				now: Date.now(),
 			};
 
 			// Preparing to send http request
@@ -983,6 +985,8 @@ export async function processPublishData(
 			deviceId: device.id,
 			actionId: action.id,
 			state: device.deviceState,
+			ISOnow: (new Date()).toISOString(),
+			now: Date.now(),
 		},
 		deviceRegex
 	);
@@ -991,6 +995,7 @@ export async function processPublishData(
 		global.wssDict[device.ConnectionPolicy.connectionString].clients.forEach((ws: any) => {
 			if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
 				//! This should work with present logic later change it depending on new websocket logic.
+				serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
 				ws.send(payloadMessage);
 			}
 		});

@@ -27,6 +27,9 @@ type handleCommunicationPolicyData = {
 	protocol: $Enums.ProtocolType;
 	itemTypeId: string;
 	isFirmwareControlled: boolean;
+	messageStructure: string;
+	messageFormat?: $Enums.MessageFormat;
+	defaultConfMessage?: string;
 };
 
 type handleMessagingPolicyData = {
@@ -66,6 +69,9 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 			itemTypeId: data.itemTypeId,
 			name: data.name,
 			protocol: data.protocol,
+			messageFormat: data.messageFormat,
+			messageStructure: data.messageStructure,
+			defaultConfMessage: data.defaultConfMessage,
 		};
 		const { communicationPolicy, baseMessagingPolicies }: { communicationPolicy: any; baseMessagingPolicies: any } = await mongo.$transaction(
 			async (transaction) => {
@@ -188,6 +194,9 @@ export async function handleCommunicationPolicyUpdate(
 		itemTypeId: data.itemTypeId,
 		name: data.name,
 		protocol: data.protocol,
+		messageFormat: data.messageFormat,
+		messageStructure: data.messageStructure,
+		defaultConfMessage: data.defaultConfMessage,
 	};
 
 	if (data.itemTypeId) {

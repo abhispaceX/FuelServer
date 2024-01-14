@@ -10,6 +10,15 @@ export const validateCommunicationPolicyCreate = () => {
 		body("protocol").isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("itemTypeId").isString().trim().notEmpty().isMongoId().withMessage("Invalid ItemType Id"),
 		body("isFirmwareControlled").optional().isBoolean().withMessage("Invalid isFirmwareControl Value"),
+		body("messageStructure").isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("messageFormat")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.isIn(Object.keys($Enums.MessageFormat))
+			.withMessage("Invalid Message Structure"),
 	];
 };
 
@@ -20,6 +29,15 @@ export const validateCommunicationPoliciesCreateMany = () => {
 		body("data.*.protocol").isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("data.*.itemTypeId").isString().trim().notEmpty().isMongoId().withMessage("Invalid ItemType Id"),
 		body("data.*.isFirmwareControlled").optional().isBoolean().withMessage("Invalid isFirmwareControl Value"),
+		body("data.*.messageStructure").isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.messageFormat")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.isIn(Object.keys($Enums.MessageFormat))
+			.withMessage("Invalid Message Structure"),
 	];
 };
 
@@ -91,6 +109,15 @@ export const validateCommunicationPolicyUpdate = () => {
 		body("protocol").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol sent!"),
 		body("itemTypeId").optional().isString().trim().notEmpty().isMongoId().withMessage("Invalid ItemType Id is Sent!"),
 		body("version").optional().isFloat().notEmpty().withMessage("Version needs to be a Float Variable and cannot be Empty."),
+		body("messageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("messageFormat")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.isIn(Object.keys($Enums.MessageFormat))
+			.withMessage("Invalid Message Structure"),
 	];
 };
 
@@ -116,6 +143,15 @@ export const validateCommunicationPoliciesUpdateMany = () => {
 			.withMessage("Name needs to be a string and not empty."),
 		body("data.*.itemTypeId").optional().isString().trim().notEmpty().isMongoId().withMessage("Invalid ItemType Id"),
 		body("data.*.version").optional().isFloat().notEmpty().withMessage("Version needs to be a Float Variable and cannot be Empty."),
+		body("data.*.messageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.messageFormat")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.isIn(Object.keys($Enums.MessageFormat))
+			.withMessage("Invalid Message Structure"),
 	];
 };
 
@@ -163,6 +199,7 @@ export const validateMessagingPolicyCreate = () => {
 			.isMongoId()
 			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id"),
 		body("payloadFormat")
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()
@@ -170,6 +207,7 @@ export const validateMessagingPolicyCreate = () => {
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
 		body("confPayloadFormat")
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()
@@ -207,6 +245,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id"),
 		body("data.*.payloadFormat")
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()
@@ -214,6 +253,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
 		body("data.*.confPayloadFormat")
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()

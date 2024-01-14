@@ -4,6 +4,7 @@
  * Module dependencies.
  */
 
+import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "./data/prisma/generated/postgresClient";
 import { drainRedisPool, redisPool } from "./data/caching/redisConnectionHandler";
 import express, { Application } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
@@ -45,13 +46,13 @@ declare global {
 		interface Request {
 			isCached?: Boolean;
 			account?: srvcAccountReadByIdType;
-			organization?: srvcOrganizationReadByIdType;
+			organization?: srvcOrganizationReadByIdType & {VendorIds: string[], AccountIds: string[], ProjectIds: string[]};
 			device?: srvcDeviceReadByIdType;
 			item?: srvcItemReadByIdType;
 			itemType?: srvcItemTypeReadByIdType;
 			parameter?: srvcParameterReadByIdType;
 			project?: srvcProjectReadByIdType;
-			auth?: any;
+			auth?: ApplicationAccessContext & {FUS: AccessContext, Account: Account & {Organization: Organization, Role: Role, Projects: Project[]}};
 			action?: srvcActionReadByIdType;
 			communicationPolicy?: srvcCommunicationPolicyReadByIdType;
 			messagingPolicy?: srvcMessagingPolicyReadByIdType;

@@ -34,6 +34,7 @@ import {
 
 import { Request } from "express";
 import axios from "axios";
+import { isActionAllowedByAccount } from "../../middleware/authentication/mw-auth";
 import { listThingsInThingGroup } from "../mqtt/ctrl-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -345,8 +346,16 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
  */
 export async function handleActionRouting(data: CreateActionRequest, req: Request) {
 	try {
-		if (data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
+		if (req.auth && data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
 			const { components, connectionPolicies, devices, actionContext } = await retrieveActionContextData(data);
+			let isAllowed = await isActionAllowedByAccount(
+				devices,
+				req.auth
+			);
+			if (!isAllowed)
+				throw new Error(
+					"Authentication Failed, you are not authorized to create an Action for this topic. You do not have permissions to control some of these devices."
+				);
 			if (components && components.length > 0 && devices && devices.length > 0 && connectionPolicies && connectionPolicies.length > 0) {
 				const componentIds: string[] = components.map((component: Component & { Device?: Device }) => {
 					return component.id;
@@ -358,7 +367,7 @@ export async function handleActionRouting(data: CreateActionRequest, req: Reques
 						actionType: data.actionType || "CONTROL",
 						isAutomated: (data.isAutomated as boolean) || false,
 						isUserGenerated: (data.isUserGenerated as boolean) || false,
-						accountId: data.accountId || (req.account!.id || null),
+						accountId: data.accountId || req.account!.id || null,
 						isValid: false,
 						metadata: {
 							components: components,

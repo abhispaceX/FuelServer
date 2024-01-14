@@ -25,7 +25,6 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type handleItemTypeData = {
 	name: string;
-	organizationId: string;
 	vendorId: string;
 	description?: string;
 	parameterIds?: string[];
@@ -48,17 +47,15 @@ export async function handleItemTypeCreate(data: handleItemTypeData) {
 	try {
 		data = {
 			name: data.name,
-			organizationId: data.organizationId,
 			vendorId: data.vendorId,
 			description: data.description,
 			parameterIds: data.parameterIds,
 		};
 
-		const { vendor, organization, itemType } = await mongo.$transaction(
+		const { vendor, itemType } = await mongo.$transaction(
 			async (transaction) => {
 				const vendor = await srvcVendorReadById(data.vendorId);
-				const organization = await srvcOrganizationReadById(data.organizationId);
-				if (!vendor || !organization) throw new Error("Invalid VendorId or OrganizationId, review Ids");
+				if (!vendor) throw new Error("Invalid VendorId, Vendor doesnt exist");
 				if (data.parameterIds && data.parameterIds.length > 0) {
 					const parameters = await srvcParameterReadManyById(data.parameterIds);
 					if (parameters.includes(null)) throw new Error("One or More of the Parameters does not exist.");
@@ -81,7 +78,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData) {
 					},
 					transaction
 				);
-				return { vendor, organization, itemType };
+				return { vendor, itemType };
 			},
 			{
 				maxWait: 3000,
@@ -93,7 +90,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData) {
 			description: itemType.description || "",
 		});
 
-		srvcItemTypeCache({ itemType: itemType, organization: organization, vendor: vendor }, "CREATE");
+		srvcItemTypeCache({ itemType: itemType, vendor: vendor }, "CREATE");
 
 		serverLogger.info("ItemType Successfully Generated: " + itemType.id);
 		return itemType;
@@ -110,15 +107,13 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[]) {
 					data.map(async (e: handleItemTypeData) => {
 						e = {
 							name: e.name,
-							organizationId: e.organizationId,
 							vendorId: e.vendorId,
 							description: e.description,
 							parameterIds: e.parameterIds,
 						};
 
 						const vendor = await srvcVendorReadById(e.vendorId);
-						const organization = await srvcOrganizationReadById(e.organizationId);
-						if (!vendor || !organization) throw new Error("Invalid VendorId or OrganizationId, review Ids");
+						if (!vendor) throw new Error("Invalid VendorId, Vendor does not exist");
 						if (e.parameterIds && e.parameterIds.length > 0) {
 							const parameters = await srvcParameterReadManyById(e.parameterIds);
 							if (parameters.includes(null)) throw new Error("One or More of the Parameters does not exist.");
@@ -191,12 +186,10 @@ export async function handleItemTypeUpdate(params: {
 }) {
 	params.data = {
 		name: params.data.name,
-		organizationId: params.data.organizationId,
 		vendorId: params.data.vendorId,
 		description: params.data.description,
 		parameterIds: params.data.parameterIds,
 	};
-	if (params.data.organizationId) throw new Error("Cannot change the Organization Id once created.");
 	if (params.data.vendorId) throw new Error("Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.");
 	if (params.data.parameterIds && params.data.parameterIds.length > 0) {
 		const parameters = await srvcParameterReadManyById(params.data.parameterIds);

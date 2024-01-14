@@ -16,12 +16,12 @@ exports.Prisma = Prisma
 exports.$Enums = {}
 
 /**
- * Prisma Client JS version: 5.4.2
- * Query Engine version: ac9d7041ed77bcc8a8dbd2ab6616b39013829574
+ * Prisma Client JS version: 5.5.2
+ * Query Engine version: aebc046ce8b88ebbcb45efe31cbe7d06fd6abc0a
  */
 Prisma.prismaVersion = {
-  client: "5.4.2",
-  engine: "ac9d7041ed77bcc8a8dbd2ab6616b39013829574"
+  client: "5.5.2",
+  engine: "aebc046ce8b88ebbcb45efe31cbe7d06fd6abc0a"
 }
 
 Prisma.PrismaClientKnownRequestError = () => {
@@ -104,15 +104,16 @@ exports.Prisma.ItemScalarFieldEnum = {
   id: 'id',
   name: 'name',
   image: 'image',
-  vendor: 'vendor',
+  vendorId: 'vendorId',
   itemCode: 'itemCode',
   itemTypeId: 'itemTypeId',
   metadata: 'metadata',
-  configuration: 'configuration',
   communicationPolicyId: 'communicationPolicyId',
   firmware: 'firmware',
+  itemVersion: 'itemVersion',
   description: 'description',
   tags: 'tags',
+  isSecure: 'isSecure',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -123,15 +124,26 @@ exports.Prisma.ItemTypeScalarFieldEnum = {
   name: 'name',
   vendorId: 'vendorId',
   description: 'description',
-  attribute: 'attribute',
+  parameterIds: 'parameterIds',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.ConfigurationScalarFieldEnum = {
+exports.Prisma.ItemConfigurationScalarFieldEnum = {
   id: 'id',
-  field: 'field',
-  parameter: 'parameter',
+  componentCount: 'componentCount',
+  itemId: 'itemId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.ItemConfigParameterScalarFieldEnum = {
+  id: 'id',
+  itemConfigurationId: 'itemConfigurationId',
+  parameterId: 'parameterId',
+  pins: 'pins',
+  type: 'type',
+  componentNumber: 'componentNumber',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -142,23 +154,21 @@ exports.Prisma.DeviceScalarFieldEnum = {
   itemId: 'itemId',
   projectId: 'projectId',
   deviceStatus: 'deviceStatus',
-  pricingPolicy: 'pricingPolicy',
   metadata: 'metadata',
-  configuration: 'configuration',
-  communicationPolicyId: 'communicationPolicyId',
+  deviceState: 'deviceState',
+  serialNumber: 'serialNumber',
+  locationId: 'locationId',
+  provisionState: 'provisionState',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  serialNumber: 'serialNumber',
-  location: 'location'
+  updatedAt: 'updatedAt'
 };
 
-exports.Prisma.AssetScalarFieldEnum = {
+exports.Prisma.ComponentScalarFieldEnum = {
   id: 'id',
-  activeAction: 'activeAction',
-  actionHistory: 'actionHistory',
-  assetState: 'assetState',
-  configuration: 'configuration',
+  componentState: 'componentState',
+  activeActionId: 'activeActionId',
+  componentNumber: 'componentNumber',
   isDeleted: 'isDeleted',
   deviceId: 'deviceId',
   createdAt: 'createdAt',
@@ -168,7 +178,7 @@ exports.Prisma.AssetScalarFieldEnum = {
 exports.Prisma.ConnectionPolicyScalarFieldEnum = {
   id: 'id',
   connectionString: 'connectionString',
-  protocol: 'protocol',
+  communicationType: 'communicationType',
   connectionType: 'connectionType',
   shadowName: 'shadowName',
   communicationPolicyId: 'communicationPolicyId',
@@ -181,9 +191,11 @@ exports.Prisma.ConnectionPolicyScalarFieldEnum = {
 exports.Prisma.AccessPolicyScalarFieldEnum = {
   id: 'id',
   name: 'name',
-  accounts: 'accounts',
-  accessContext: 'accessContext',
+  accountIds: 'accountIds',
+  accessContextId: 'accessContextId',
   deviceId: 'deviceId',
+  idTags: 'idTags',
+  accessCategory: 'accessCategory',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -193,8 +205,11 @@ exports.Prisma.ParameterScalarFieldEnum = {
   name: 'name',
   value: 'value',
   type: 'type',
-  messagingPolicy: 'messagingPolicy',
-  Configuration: 'Configuration',
+  pinCount: 'pinCount',
+  pinType: 'pinType',
+  vendorId: 'vendorId',
+  itemTypeIds: 'itemTypeIds',
+  messagingPolicyIds: 'messagingPolicyIds',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -204,8 +219,12 @@ exports.Prisma.TransactionScalarFieldEnum = {
   topic: 'topic',
   QOS: 'QOS',
   payload: 'payload',
+  isConfirmation: 'isConfirmation',
   messagingPolicyId: 'messagingPolicyId',
   actionId: 'actionId',
+  componentId: 'componentId',
+  expiryDate: 'expiryDate',
+  metadata: 'metadata',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -213,12 +232,13 @@ exports.Prisma.TransactionScalarFieldEnum = {
 exports.Prisma.ActionScalarFieldEnum = {
   id: 'id',
   actionType: 'actionType',
-  account: 'account',
-  transaction: 'transaction',
-  confTransaction: 'confTransaction',
+  accountId: 'accountId',
   status: 'status',
   isUserGenerated: 'isUserGenerated',
-  isautomated: 'isautomated',
+  isAutomated: 'isAutomated',
+  isValid: 'isValid',
+  metadata: 'metadata',
+  componentIds: 'componentIds',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -231,17 +251,7 @@ exports.Prisma.CertificateScalarFieldEnum = {
   privateKey: 'privateKey',
   publicKey: 'publicKey',
   connectionPolicyId: 'connectionPolicyId',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-};
-
-exports.Prisma.ConnectionScalarFieldEnum = {
-  id: 'id',
-  asset: 'asset',
-  connectionString: 'connectionString',
-  initiationTime: 'initiationTime',
-  bootAction: 'bootAction',
-  deviceId: 'deviceId',
+  accessToken: 'accessToken',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -249,15 +259,20 @@ exports.Prisma.ConnectionScalarFieldEnum = {
 exports.Prisma.CommunicationPolicyScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  itemTypeId: 'itemTypeId',
   version: 'version',
+  messageFormat: 'messageFormat',
+  messageStructure: 'messageStructure',
+  defaultConfMessage: 'defaultConfMessage',
   protocol: 'protocol',
+  isFirmwareControlled: 'isFirmwareControlled',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
 
 exports.Prisma.MessagingPolicyScalarFieldEnum = {
   id: 'id',
-  parameter: 'parameter',
+  parameterIds: 'parameterIds',
   topic: 'topic',
   QOS: 'QOS',
   retain: 'retain',
@@ -266,13 +281,12 @@ exports.Prisma.MessagingPolicyScalarFieldEnum = {
   payloadFormat: 'payloadFormat',
   confPayloadFormat: 'confPayloadFormat',
   frequency: 'frequency',
+  accessToken: 'accessToken',
   isLoggedMessage: 'isLoggedMessage',
   messageType: 'messageType',
   commandType: 'commandType',
-  bootMessage: 'bootMessage',
-  statusValidateMessage: 'statusValidateMessage',
-  terminateMessage: 'terminateMessage',
-  customMessage: 'customMessage',
+  policyType: 'policyType',
+  communicationPolicyId: 'communicationPolicyId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -283,7 +297,7 @@ exports.Prisma.NotificationScalarFieldEnum = {
   receipientId: 'receipientId',
   notificationType: 'notificationType',
   applicationId: 'applicationId',
-  contextAction: 'contextAction',
+  contextActionId: 'contextActionId',
   queueWeight: 'queueWeight',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -338,10 +352,48 @@ exports.Prisma.InteractionLogScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.PricingPolicyScalarFieldEnum = {
+exports.Prisma.DashboardScalarFieldEnum = {
   id: 'id',
-  amount: 'amount',
-  currency: 'currency',
+  name: 'name',
+  projectId: 'projectId',
+  organizationId: 'organizationId',
+  deviceId: 'deviceId',
+  itemId: 'itemId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.AnalyticScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  x: 'x',
+  y: 'y',
+  data: 'data',
+  position: 'position',
+  height: 'height',
+  width: 'width',
+  template: 'template',
+  dashboardId: 'dashboardId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.QueriesScalarFieldEnum = {
+  id: 'id',
+  service: 'service',
+  analyticId: 'analyticId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.RevisionScalarFieldEnum = {
+  id: 'id',
+  accountId: 'accountId',
+  documentId: 'documentId',
+  documentName: 'documentName',
+  requestedUpdate: 'requestedUpdate',
+  oldDocument: 'oldDocument',
+  newDocument: 'newDocument',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -355,7 +407,12 @@ exports.Prisma.QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
 };
-exports.DeviceStatus = exports.$Enums.DeviceStatus = {
+exports.ParameterType = exports.$Enums.ParameterType = {
+  DEVICE: 'DEVICE',
+  COMPONENT: 'COMPONENT'
+};
+
+exports.DeviceState = exports.$Enums.DeviceState = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
   MAINTENANCE: 'MAINTENANCE',
@@ -364,13 +421,43 @@ exports.DeviceStatus = exports.$Enums.DeviceStatus = {
   ONLINE: 'ONLINE',
   DISABLED: 'DISABLED',
   PENDING: 'PENDING',
-  UNKNOWN: 'UNKNOWN'
+  UNKNOWN: 'UNKNOWN',
+  AVAILABLE: 'AVAILABLE',
+  PREPARING: 'PREPARING',
+  CHARGING: 'CHARGING',
+  SUSPENDEDEVSE: 'SUSPENDEDEVSE',
+  SUSPENDEDEV: 'SUSPENDEDEV',
+  FINISHING: 'FINISHING',
+  RESERVED: 'RESERVED',
+  UNAVAILABLE: 'UNAVAILABLE',
+  FAULTED: 'FAULTED'
+};
+
+exports.ProvisionState = exports.$Enums.ProvisionState = {
+  PENDING: 'PENDING',
+  IN_PROGRESS: 'IN_PROGRESS',
+  COMPLETED: 'COMPLETED',
+  FAILED: 'FAILED'
+};
+
+exports.ComponentState = exports.$Enums.ComponentState = {
+  AVAILABLE: 'AVAILABLE',
+  PREPARING: 'PREPARING',
+  CHARGING: 'CHARGING',
+  SUSPENDEDEVSE: 'SUSPENDEDEVSE',
+  SUSPENDEDEV: 'SUSPENDEDEV',
+  FINISHING: 'FINISHING',
+  RESERVED: 'RESERVED',
+  UNAVAILABLE: 'UNAVAILABLE',
+  FAULTED: 'FAULTED'
 };
 
 exports.ProtocolType = exports.$Enums.ProtocolType = {
   WEBSOCKET: 'WEBSOCKET',
   MQTT: 'MQTT',
-  HTTP: 'HTTP'
+  HTTP: 'HTTP',
+  ZIGBEE: 'ZIGBEE',
+  BLEMESH: 'BLEMESH'
 };
 
 exports.ConnectionType = exports.$Enums.ConnectionType = {
@@ -380,39 +467,36 @@ exports.ConnectionType = exports.$Enums.ConnectionType = {
   BLUETOOTH: 'BLUETOOTH'
 };
 
+exports.AccessCategory = exports.$Enums.AccessCategory = {
+  PRIVATE: 'PRIVATE',
+  PUBLIC: 'PUBLIC'
+};
+
 exports.VariableType = exports.$Enums.VariableType = {
   STRING: 'STRING',
   INTEGER: 'INTEGER',
   FLOAT: 'FLOAT',
   BOOLEAN: 'BOOLEAN',
-  STRING_ARRAY: 'STRING_ARRAY',
+  ARRAY: 'ARRAY',
   INTEGER_RANGE: 'INTEGER_RANGE',
   FLOAT_RANGE: 'FLOAT_RANGE',
   ENUM: 'ENUM',
   JSON: 'JSON'
 };
 
-exports.ActionType = exports.$Enums.ActionType = {
-  CONTROL: 'CONTROL',
-  GETDATA: 'GETDATA',
-  SENSING: 'SENSING',
-  SECURITY: 'SECURITY',
-  READ: 'READ',
-  WRITE: 'WRITE',
-  SUBSCRIBE: 'SUBSCRIBE',
-  COMMAND: 'COMMAND',
-  CONFIGURE: 'CONFIGURE',
-  FIRMWARE: 'FIRMWARE',
-  STATUS: 'STATUS',
-  AUTHENTICATE: 'AUTHENTICATE',
-  DIAGNOSTIC: 'DIAGNOSTIC'
+exports.PinType = exports.$Enums.PinType = {
+  DIGITAL: 'DIGITAL',
+  ANALOG: 'ANALOG'
 };
 
 exports.MessageType = exports.$Enums.MessageType = {
   ON_OFF: 'ON_OFF',
   SET_ADJUST: 'SET_ADJUST',
+  GETDATA: 'GETDATA',
   TOGGLE: 'TOGGLE',
   CONTROL: 'CONTROL',
+  SENSING: 'SENSING',
+  SECURITY: 'SECURITY',
   CONNECTION: 'CONNECTION',
   START_STOP: 'START_STOP',
   LOCK_UNLOCK: 'LOCK_UNLOCK',
@@ -424,16 +508,34 @@ exports.MessageType = exports.$Enums.MessageType = {
   DIAGNOSTIC: 'DIAGNOSTIC',
   UPDATE: 'UPDATE',
   STATUS: 'STATUS',
+  WRITE: 'WRITE',
   NOTIFICATION: 'NOTIFICATION',
   CONFIGURATION: 'CONFIGURATION',
+  AUTHENTICATE: 'AUTHENTICATE',
   GROUPING: 'GROUPING',
   SCENE: 'SCENE',
-  GEOFENCING: 'GEOFENCING'
+  GEOFENCING: 'GEOFENCING',
+  SESSION: 'SESSION',
+  FIRMWARE: 'FIRMWARE'
+};
+
+exports.MessageFormat = exports.$Enums.MessageFormat = {
+  JSON: 'JSON',
+  ARRAY: 'ARRAY'
 };
 
 exports.CommandType = exports.$Enums.CommandType = {
   SUBSCRIBE: 'SUBSCRIBE',
-  PUBLISH: 'PUBLISH'
+  PUBLISH: 'PUBLISH',
+  POST: 'POST',
+  GET: 'GET'
+};
+
+exports.PolicyType = exports.$Enums.PolicyType = {
+  BOOT: 'BOOT',
+  SYNC: 'SYNC',
+  QUERY: 'QUERY',
+  EXECUTE: 'EXECUTE'
 };
 
 exports.NotificationType = exports.$Enums.NotificationType = {
@@ -452,32 +554,45 @@ exports.ApplicationId = exports.$Enums.ApplicationId = {
   HLO: 'HLO'
 };
 
-exports.CurrencyType = exports.$Enums.CurrencyType = {
-  USD: 'USD',
-  EUR: 'EUR',
-  GBP: 'GBP',
-  JPY: 'JPY',
-  AUD: 'AUD',
-  CAD: 'CAD',
-  CNY: 'CNY',
-  INR: 'INR',
-  BRL: 'BRL',
-  MXN: 'MXN'
+exports.ModelName = exports.$Enums.ModelName = {
+  ITEM: 'ITEM',
+  ITEMTYPE: 'ITEMTYPE',
+  ITEMCONFIGURATION: 'ITEMCONFIGURATION',
+  ITEMCONFIGPARAMETER: 'ITEMCONFIGPARAMETER',
+  DEVICE: 'DEVICE',
+  COMPONENT: 'COMPONENT',
+  CONNECTIONPOLICY: 'CONNECTIONPOLICY',
+  ACCESSPOLICY: 'ACCESSPOLICY',
+  PARAMETER: 'PARAMETER',
+  TRANSACTION: 'TRANSACTION',
+  ACTION: 'ACTION',
+  CERTIFICATE: 'CERTIFICATE',
+  COMMUNICATIONPOLICY: 'COMMUNICATIONPOLICY',
+  MESSAGINGPOLICY: 'MESSAGINGPOLICY',
+  NOTIFICATION: 'NOTIFICATION',
+  RECIEPT: 'RECIEPT',
+  SILHOUETTE: 'SILHOUETTE',
+  ACTIVITYLOG: 'ACTIVITYLOG',
+  VIEWLOG: 'VIEWLOG',
+  INTERACTIONLOG: 'INTERACTIONLOG',
+  DASHBOARD: 'DASHBOARD',
+  ANALYTIC: 'ANALYTIC',
+  QUERIES: 'QUERIES'
 };
 
 exports.Prisma.ModelName = {
   Item: 'Item',
   ItemType: 'ItemType',
-  Configuration: 'Configuration',
+  ItemConfiguration: 'ItemConfiguration',
+  ItemConfigParameter: 'ItemConfigParameter',
   Device: 'Device',
-  Asset: 'Asset',
+  Component: 'Component',
   ConnectionPolicy: 'ConnectionPolicy',
   AccessPolicy: 'AccessPolicy',
   Parameter: 'Parameter',
   Transaction: 'Transaction',
   Action: 'Action',
   Certificate: 'Certificate',
-  Connection: 'Connection',
   CommunicationPolicy: 'CommunicationPolicy',
   MessagingPolicy: 'MessagingPolicy',
   Notification: 'Notification',
@@ -486,7 +601,10 @@ exports.Prisma.ModelName = {
   ActivityLog: 'ActivityLog',
   ViewLog: 'ViewLog',
   InteractionLog: 'InteractionLog',
-  PricingPolicy: 'PricingPolicy'
+  Dashboard: 'Dashboard',
+  Analytic: 'Analytic',
+  Queries: 'Queries',
+  Revision: 'Revision'
 };
 
 /**

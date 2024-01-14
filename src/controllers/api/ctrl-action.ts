@@ -36,6 +36,8 @@ import { Request } from "express";
 import axios from "axios";
 import { isActionAllowedByAccount } from "../../middleware/authentication/mw-auth";
 import { listThingsInThingGroup } from "../mqtt/ctrl-iot-thing";
+import { logger } from "wavefuel-utils";
+import path from "path";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type CreateActionRequest = {
@@ -380,25 +382,32 @@ export async function handleActionRouting(data: CreateActionRequest, req: Reques
 					},
 				});
 				const publishResponses = devices.map(async (device) => {
-					const CommunicationPolicy = await srvcCommunicationPolicyReadById(device!.ConnectionPolicy?.communicationPolicyId || "");
-					const communicationType = device?.ConnectionPolicy?.communicationType;
-					const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device!.id));
-					if (actionSpecs.length > 0) {
-						const protocolHandler = actionSpecs.map(async (e, i) => {
-							let publishResponse;
-							if (communicationType === "MQTT" && e) {
-								publishResponse = await handleMQTTAction(device!, e, action);
-							}
-							if (communicationType === "WEBSOCKET" && e) {
-								publishResponse = await handleWEBSOCKETAction(device!, e, action);
-							}
-							if (communicationType === "HTTP" && e) {
-								publishResponse = await handleHTTPAction(device!, e, action);
-							}
-							const updatedAction = await srvcActionUpdate({ where: { id: action.id }, data: { isValid: true } });
-							return publishResponse;
-						});
-						return await Promise.allSettled(protocolHandler);
+					if (device) {
+						const CommunicationPolicy = await srvcCommunicationPolicyReadById(device!.ConnectionPolicy?.communicationPolicyId || "");
+						const communicationType = device?.ConnectionPolicy?.communicationType;
+						const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device!.id));
+						if (actionSpecs.length > 0) {
+							const protocolHandler = actionSpecs.map(async (e, i) => {
+								let publishResponse;
+								if (communicationType === "MQTT" && e) {
+									publishResponse = await handleMQTTAction(device!, e, action);
+								}
+								if (communicationType === "WEBSOCKET" && e) {
+									publishResponse = await handleWEBSOCKETAction(device!, e, action);
+								}
+								if (communicationType === "HTTP" && e) {
+									publishResponse = await handleHTTPAction(device!, e, action);
+								}
+								const updatedAction = await srvcActionUpdate({ where: { id: action.id }, data: { isValid: true } });
+								if(device.ConnectionPolicy?.connectionString) {
+									const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
+									const deviceLogger = logger.initiateLogger(deviceRoot, true);
+									deviceLogger.info("Message Sent to " + device.id + " with the following Payload: " + e.payload);
+								}
+								return publishResponse;
+							});
+							return await Promise.allSettled(protocolHandler);
+						}
 					}
 				});
 				return await Promise.allSettled(publishResponses);
@@ -956,7 +965,10 @@ export async function processPublishData(
 			messagingPolicyId: messagingPolicy.id,
 		},
 	});
-
+	let message = "hello world"
+	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
+	const deviceLogger = logger.initiateLogger(deviceRoot, true);
+	deviceLogger.info("Message Received to Server by " + device.id + ": " + message);
 	if (Object.keys(extractedData).length) {
 		if (!device.deviceState) {
 			device.deviceState = {};
@@ -985,7 +997,7 @@ export async function processPublishData(
 			deviceId: device.id,
 			actionId: action.id,
 			state: device.deviceState,
-			ISOnow: (new Date()).toISOString(),
+			ISOnow: new Date().toISOString(),
 			now: Date.now(),
 		},
 		deviceRegex

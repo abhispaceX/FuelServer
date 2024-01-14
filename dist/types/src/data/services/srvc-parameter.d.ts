@@ -1,159 +1,113 @@
-import { PrismaClient as mongoClient, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient } from "../prisma/generated/postgresClient";
-export interface CreateOneParameter {
-    parameter: mongoPrisma.ParameterCreateArgs;
-    [key: string]: any;
-}
-export interface CreateManyParameter {
-    parameter: mongoPrisma.ParameterCreateManyInput | mongoPrisma.ParameterCreateManyInput[];
-    [key: string]: any;
-}
-export interface DeleteOneParameter {
-    parameter: mongoPrisma.ParameterDeleteArgs;
-    [key: string]: any;
-}
-export interface DeleteManyParameter {
-    parameter: mongoPrisma.ParameterDeleteManyArgs;
-    [key: string]: any;
-}
-export interface UpdateOneParameter {
-    parameter: mongoPrisma.ParameterUpdateArgs;
-    [key: string]: any;
-}
-export interface UpdateManyParameter {
-    parameter: mongoPrisma.ParameterUpdateManyArgs;
-    [key: string]: any;
-}
-export interface ReadOneParameter {
-    parameter: mongoPrisma.ParameterFindUniqueArgs;
-    [key: string]: any;
-}
-export interface ReadManyParameter {
-    parameter: mongoPrisma.ParameterFindManyArgs;
-    [key: string]: any;
-}
+import { Parameter, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { MongoPrismaTransaction, operationType } from "./index";
+export type srvcParameterCreateType = Parameter;
+export type srvcParameterCreateManyType = srvcParameterCreateType[];
+export type srvcParameterUpdateType = Parameter;
+export type srvcParameterUpdateManyType = srvcParameterUpdateType[];
+export type srvcParameterDeleteType = Parameter;
+export type srvcParameterDeleteManyType = srvcParameterDeleteType[];
+export type srvcParameterReadByIdType = Parameter | null;
+export type srvcParameterReadManyByIdType = srvcParameterReadByIdType[];
+export type srvcParameterReadType = Parameter | null;
+export type srvcParameterReadManyType = Parameter[];
+export type srvcParameterReadFirstorThrowType = Parameter;
+export type srvcParameterReadFirstType = srvcParameterReadFirstorThrowType | null;
+export declare function srvcParameterCache(parameter: srvcParameterReadType, operation: operationType): void;
+export declare function srvcParameterCacheById(parameterIds: string[]): void;
+export declare function srvcParameterCacheByObject(parameters: srvcParameterReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an parameter and an associated account in a database.
  *
- * @param {CreateOneParameter} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.ParameterCreateArgs} query - An object containing parameter and account data.
+ * @returns {Promise<srvcParameterCreateType>} - A Promise that resolves to the created parameter.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createOneParameter(data: CreateOneParameter, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    value: mongoPrisma.JsonValue;
-    type: import("../prisma/generated/mongoClient").$Enums.VariableType;
-    messagingPolicy: string[];
-    Configuration: string[];
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcParameterCreate(query: mongoPrisma.ParameterCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcParameterCreateType>;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an parameter and an associated account in a database.
  *
- * @param {CreateManyParameter} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.ParameterCreateManyArgs} query - An object containing parameter and account data.
+ * @returns {Promise<srvcParameterCreateManyType>} - A Promise that resolves to the created parameter.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createManyParameter(data: CreateOneParameter[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+export declare function srvcParameterCreateMany(query: mongoPrisma.ParameterCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcParameterCreateManyType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an parameter, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteOneParameter} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.ParameterDeleteArgs} query - An object containing information related to the parameter to be deleted.
+ * @returns {Promise<srvcParameterDeleteType>} - A Promise that resolves to the deleted parameter if successful.
+ * @throws {Error} - If the parameter or associated entities are not found or the operation is not valid.
  */
-export declare function deleteOneParameter(data: DeleteOneParameter, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    value: mongoPrisma.JsonValue;
-    type: import("../prisma/generated/mongoClient").$Enums.VariableType;
-    messagingPolicy: string[];
-    Configuration: string[];
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcParameterDelete(query: mongoPrisma.ParameterDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcParameterDeleteType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an parameter, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteManyParameter} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.ParameterDeleteManyArgs} query - An object containing information related to the parameter to be deleted.
+ * @returns {Promise<srvcParameterDeleteManyType>} - A Promise that resolves to the deleted parameter if successful.
+ * @throws {Error} - If the parameter or associated entities are not found or the operation is not valid.
  */
-export declare function deleteManyParameter(data: DeleteOneParameter[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+export declare function srvcParameterDeleteMany(query: mongoPrisma.ParameterDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcParameterDeleteManyType>;
 /**
- * Finds and retrieves a parameter from a database based on specified criteria.
+ * Finds and retrieves an parameter from a database based on specified criteria.
  *
- * @param {ReadOneParameter} data - An object containing search criteria and options for parameter retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of parameters that match the criteria.
+ * @param {mongoPrisma.ParameterFindUniqueArgs} query - An object containing search criteria and options for parameter retrieval.
+ * @returns {Promise<srvcParameterReadType>} - A Promise that resolves to an array of parameters that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readOneParameter(data: ReadOneParameter, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    value: mongoPrisma.JsonValue;
-    type: import("../prisma/generated/mongoClient").$Enums.VariableType;
-    messagingPolicy: string[];
-    Configuration: string[];
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcParameterRead(query: mongoPrisma.ParameterFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcParameterReadType>;
+/**
+ * Finds and retrieves an parameter from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for parameter retrieval.
+ * @returns {Promise<srvcParameterReadByIdType>} - A Promise that resolves to an array of parameters that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcParameterReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<srvcParameterReadByIdType>;
+/**
+ * Finds and retrieves parameters from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for parameter retrieval.
+ * @returns {Promise<srvcParameterReadManyByIdType>} - A Promise that resolves to an array of parameters that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcParameterReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<srvcParameterReadManyByIdType>;
+/**
+ * Finds and retrieves first parameter from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.ParameterFindFirstArgs} query - An object containing search criteria and options for parameter retrieval.
+ * @returns {Promise<srvcParameterReadFirstType>} - A Promise that resolves to an array of parameters that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcParameterReadFirst(query: mongoPrisma.ParameterFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcParameterReadFirstType>;
+/**
+ * Finds and retrieves first parameter from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {mongoPrisma.ParameterFindFirstOrThrowArgs} query - An object containing search criteria and options for parameter retrieval.
+ * @returns {Promise<srvcParameterReadFirstorThrowType>} - A Promise that resolves to an array of parameters that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcParameterReadFirstorThrow(query: mongoPrisma.ParameterFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcParameterReadFirstorThrowType>;
 /**
  * Finds and retrieves parameters from a database based on specified criteria.
  *
- * @param {ReadManyParameter} data - An object containing search criteria and options for parameter retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of parameters that match the criteria.
+ * @param {mongoPrisma.ParameterFindManyArgs} query - An object containing search criteria and options for parameter retrieval.
+ * @returns {Promise<srvcParameterReadManyType>} - A Promise that resolves to an array of parameters that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readManyParameter(data: ReadManyParameter, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    value: mongoPrisma.JsonValue;
-    type: import("../prisma/generated/mongoClient").$Enums.VariableType;
-    messagingPolicy: string[];
-    Configuration: string[];
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcParameterReadMany(query: mongoPrisma.ParameterFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcParameterReadManyType>;
 /**
  * Updates a parameter in a database based on the provided data.
  *
- * @param {UpdateOneParameter} data - An object containing information for updating the parameter.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated parameter if successful.
+ * @param {mongoPrisma.ParameterUpdateArgs} query - An object containing information for updating the parameter.
+ * @returns {Promise<srvcParameterUpdateType>} - A Promise that resolves to the updated parameter if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateOneParameter(data: UpdateOneParameter, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    value: mongoPrisma.JsonValue;
-    type: import("../prisma/generated/mongoClient").$Enums.VariableType;
-    messagingPolicy: string[];
-    Configuration: string[];
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcParameterUpdate(query: mongoPrisma.ParameterUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcParameterUpdateType>;
 /**
  * Updates parameters in a database based on the provided data.
  *
- * @param {UpdateManyParameter} data - An object containing information for updating the parameter.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated parameter if successful.
+ * @param {mongoPrisma.ParameterUpdateManyArgs} query - An object containing information for updating the parameter.
+ * @returns {Promise<srvcParameterUpdateManyType>} - A Promise that resolves to the updated parameter if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateManyParameter(data: UpdateManyParameter, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<mongoPrisma.BatchPayload>;
+export declare function srvcParameterUpdateMany(query: mongoPrisma.ParameterUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcParameterUpdateManyType>;

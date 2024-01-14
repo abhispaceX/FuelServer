@@ -1,0 +1,15 @@
+export declare const validateCommunicationPolicyCreate: () => import("express-validator").ValidationChain[];
+export declare const validateCommunicationPoliciesCreateMany: () => import("express-validator").ValidationChain[];
+export declare const validateCommunicationPolicyRead: () => import("express-validator").ValidationChain[];
+export declare const validateCommunicationPoliciesReadMany: () => import("express-validator").ValidationChain[];
+export declare const validateCommunicationPolicyUpdate: () => import("express-validator").ValidationChain[];
+export declare const validateCommunicationPoliciesUpdateMany: () => import("express-validator").ValidationChain[];
+export declare const validateCommunicationPolicyDelete: () => import("express-validator").ValidationChain[];
+export declare const validateCommunicationPoliciesDeleteMany: () => import("express-validator").ValidationChain[];
+export declare const validateMessagingPolicyCreate: () => import("express-validator").ValidationChain[];
+export declare const validateMessagingPolicyCreateMany: () => import("express-validator").ValidationChain[];
+export declare const validateMessagingPolicyRead: () => import("express-validator").ValidationChain[];
+export declare const validateMessagingPolicyUpdate: () => import("express-validator").ValidationChain[];
+export declare const validateMessagingPolicyDelete: () => import("express-validator").ValidationChain[];
+export declare const validateMessagingPoliciesUpdateMany: () => import("express-validator").ValidationChain[];
+export declare const validateMessagingPoliciesDeleteMany: () => import("express-validator").ValidationChain[];

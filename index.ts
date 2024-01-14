@@ -2,12 +2,12 @@
  * @file Entry point for Fuel-Server. The script initiates clustering if running in a production environment.
  */
 
-import { logger, string } from "wavefuel-utils";
+import { initiateDeviceConnections, initiateWebsocketServer } from "./src/controllers/event/ctrl-connection";
 
 import cluster from "cluster";
+import { handleLogArchival } from "./src/middleware/logger/archiveLogger";
 // Imports
 import os from "os";
-import path from "path";
 import { serverLogger } from "./src/middleware/logger/serverLogger";
 import { startServer } from "./src/server";
 
@@ -23,9 +23,7 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 	/**
 	 * Log information about the Primary process.
 	 */
-	serverLogger.info(
-		`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${totalCPUs} CPU Cores.`
-	);
+	serverLogger.info(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${totalCPUs} CPU Cores.`);
 
 	/**
 	 * Forks worker processes for each CPU core.
@@ -34,6 +32,22 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 		cluster.fork();
 	}
 
+	let onlineWorkerCount = 0;
+
+	cluster.on("online", (worker) => {
+		onlineWorkerCount++;
+		if (onlineWorkerCount === totalCPUs) {
+			// All workers are online, run your post-setup function here
+			/**
+			 * Log Archival Cron Job - Runs on Midnight daily, uploads all logs to S3 and deletes the logs
+			 */
+			handleLogArchival();
+			/**
+			 * Server On Start, Update Device Status to Available.
+			 */
+			initiateDeviceConnections();
+		}
+	});
 	/**
 	 * Listen for exit events on worker processes and fork a new one upon exit.
 	 * @param {any} worker - The worker that died
@@ -41,9 +55,7 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 	 * @param {string} signal - The signal that killed the process
 	 */
 	cluster.on("exit", (worker: any, code: number, signal: string) => {
-		serverLogger.info(
-			`Worker PID:${worker.process.pid} died, Instantiating another Worker.`
-		);
+		serverLogger.info(`Worker PID:${worker.process.pid} died, Instantiating another Worker.`);
 		cluster.fork();
 	});
 } else {

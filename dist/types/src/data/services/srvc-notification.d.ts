@@ -1,105 +1,246 @@
-import { PrismaClient as mongoClient, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient } from "../prisma/generated/postgresClient";
-export interface CreateNotification {
-    notification: mongoPrisma.XOR<mongoPrisma.NotificationCreateInput, mongoPrisma.NotificationUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteNotification {
-    notification: mongoPrisma.NotificationDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateOneNotification {
-    notification: mongoPrisma.NotificationUpdateArgs;
-    [key: string]: any;
-}
-export interface UpdateManyNotification {
-    notification: mongoPrisma.NotificationUpdateManyArgs;
-    [key: string]: any;
-}
-export interface ReadOneNotification {
-    notification: mongoPrisma.NotificationFindUniqueArgs;
-    [key: string]: any;
-}
-export interface ReadManyNotification {
-    notification: mongoPrisma.NotificationFindManyArgs;
-    [key: string]: any;
-}
+import { MongoPrismaTransaction } from "./index";
+import { Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+export declare function srvcNotificationCacheByObject(notifications: any): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an notification and an associated account in a database.
  *
- * @param {CreateNotification} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.NotificationCreateArgs} query - An object containing notification and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created notification.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createNotification(data: CreateNotification, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcNotificationCreate(query: mongoPrisma.NotificationCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    Action: {
+        id: string;
+        actionType: import("../prisma/generated/mongoClient").$Enums.MessageType;
+        accountId: string | null;
+        status: boolean | null;
+        isUserGenerated: boolean | null;
+        isAutomated: boolean | null;
+        isValid: boolean | null;
+        metadata: mongoPrisma.JsonValue;
+        componentIds: string[];
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Reciepts: {
+        id: string;
+        notificationId: string;
+        receipientId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     message: string;
     receipientId: string;
     notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
     applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
-    contextAction: string | null;
+    contextActionId: string | null;
     queueWeight: number | null;
     createdAt: Date;
     updatedAt: Date;
 }>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an notification and an associated account in a database.
  *
- * @param {DeleteNotification} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.NotificationCreateManyArgs} query - An object containing notification and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created notification.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteNotification(data: DeleteNotification, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcNotificationCreateMany(query: mongoPrisma.NotificationCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
+    Action: {
+        id: string;
+        actionType: import("../prisma/generated/mongoClient").$Enums.MessageType;
+        accountId: string | null;
+        status: boolean | null;
+        isUserGenerated: boolean | null;
+        isAutomated: boolean | null;
+        isValid: boolean | null;
+        metadata: mongoPrisma.JsonValue;
+        componentIds: string[];
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Reciepts: {
+        id: string;
+        notificationId: string;
+        receipientId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     message: string;
     receipientId: string;
     notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
     applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
-    contextAction: string | null;
+    contextActionId: string | null;
+    queueWeight: number | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Deletes an notification, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {mongoPrisma.NotificationDeleteArgs} query - An object containing information related to the notification to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted notification if successful.
+ * @throws {Error} - If the notification or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcNotificationDelete(query: mongoPrisma.NotificationDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    Action: {
+        id: string;
+        actionType: import("../prisma/generated/mongoClient").$Enums.MessageType;
+        accountId: string | null;
+        status: boolean | null;
+        isUserGenerated: boolean | null;
+        isAutomated: boolean | null;
+        isValid: boolean | null;
+        metadata: mongoPrisma.JsonValue;
+        componentIds: string[];
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Reciepts: {
+        id: string;
+        notificationId: string;
+        receipientId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    message: string;
+    receipientId: string;
+    notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
+    applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
+    contextActionId: string | null;
     queueWeight: number | null;
     createdAt: Date;
     updatedAt: Date;
 }>;
 /**
- * Finds and retrieves a notification from a database based on specified criteria.
+ * Deletes an notification, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadOneNotification} data - An object containing search criteria and options for notification retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {mongoPrisma.NotificationDeleteManyArgs} query - An object containing information related to the notification to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted notification if successful.
+ * @throws {Error} - If the notification or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcNotificationDeleteMany(query: mongoPrisma.NotificationDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
+    Action: {
+        id: string;
+        actionType: import("../prisma/generated/mongoClient").$Enums.MessageType;
+        accountId: string | null;
+        status: boolean | null;
+        isUserGenerated: boolean | null;
+        isAutomated: boolean | null;
+        isValid: boolean | null;
+        metadata: mongoPrisma.JsonValue;
+        componentIds: string[];
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Reciepts: {
+        id: string;
+        notificationId: string;
+        receipientId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    message: string;
+    receipientId: string;
+    notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
+    applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
+    contextActionId: string | null;
+    queueWeight: number | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Finds and retrieves an notification from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.NotificationFindUniqueArgs} query - An object containing search criteria and options for notification retrieval.
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of notifications that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readOneNotification(data: ReadOneNotification, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcNotificationRead(query: mongoPrisma.NotificationFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<{
     id: string;
     message: string;
     receipientId: string;
     notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
     applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
-    contextAction: string | null;
+    contextActionId: string | null;
     queueWeight: number | null;
     createdAt: Date;
     updatedAt: Date;
 } | null>;
 /**
- * Finds and retrieves notifications from a database based on specified criteria.
+ * Finds and retrieves an notification from a database based on its ID.
  *
- * @param {ReadManyNotification} data - An object containing search criteria and options for notification retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {string} id - An object containing search criteria and options for notification retrieval.
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of notifications that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readManyNotification(data: ReadManyNotification, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcNotificationReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves notifications from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for notification retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of notifications that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcNotificationReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves first notification from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.NotificationFindFirstArgs} query - An object containing search criteria and options for notification retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of notifications that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcNotificationReadFirst(query: mongoPrisma.NotificationFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<{
     id: string;
     message: string;
     receipientId: string;
     notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
     applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
-    contextAction: string | null;
+    contextActionId: string | null;
+    queueWeight: number | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves first notification from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {mongoPrisma.NotificationFindFirstOrThrowArgs} query - An object containing search criteria and options for notification retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of notifications that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcNotificationReadFirstorThrow(query: mongoPrisma.NotificationFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    id: string;
+    message: string;
+    receipientId: string;
+    notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
+    applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
+    contextActionId: string | null;
+    queueWeight: number | null;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+/**
+ * Finds and retrieves notifications from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.NotificationFindManyArgs} query - An object containing search criteria and options for notification retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of notifications that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcNotificationReadMany(query: mongoPrisma.NotificationFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    id: string;
+    message: string;
+    receipientId: string;
+    notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
+    applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
+    contextActionId: string | null;
     queueWeight: number | null;
     createdAt: Date;
     updatedAt: Date;
@@ -107,19 +248,38 @@ export declare function readManyNotification(data: ReadManyNotification, postgre
 /**
  * Updates a notification in a database based on the provided data.
  *
- * @param {UpdateOneNotification} data - An object containing information for updating the notification.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {mongoPrisma.NotificationUpdateArgs} query - An object containing information for updating the notification.
  * @returns {Promise<Object>} - A Promise that resolves to the updated notification if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateOneNotification(data: UpdateOneNotification, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcNotificationUpdate(query: mongoPrisma.NotificationUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    Action: {
+        id: string;
+        actionType: import("../prisma/generated/mongoClient").$Enums.MessageType;
+        accountId: string | null;
+        status: boolean | null;
+        isUserGenerated: boolean | null;
+        isAutomated: boolean | null;
+        isValid: boolean | null;
+        metadata: mongoPrisma.JsonValue;
+        componentIds: string[];
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Reciepts: {
+        id: string;
+        notificationId: string;
+        receipientId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     message: string;
     receipientId: string;
     notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
     applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
-    contextAction: string | null;
+    contextActionId: string | null;
     queueWeight: number | null;
     createdAt: Date;
     updatedAt: Date;
@@ -127,10 +287,39 @@ export declare function updateOneNotification(data: UpdateOneNotification, postg
 /**
  * Updates notifications in a database based on the provided data.
  *
- * @param {UpdateManyNotification} data - An object containing information for updating the notification.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {mongoPrisma.NotificationUpdateManyArgs} query - An object containing information for updating the notification.
  * @returns {Promise<Object>} - A Promise that resolves to the updated notification if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateManyNotification(data: UpdateManyNotification, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<mongoPrisma.BatchPayload>;
+export declare function srvcNotificationUpdateMany(query: mongoPrisma.NotificationUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
+    Action: {
+        id: string;
+        actionType: import("../prisma/generated/mongoClient").$Enums.MessageType;
+        accountId: string | null;
+        status: boolean | null;
+        isUserGenerated: boolean | null;
+        isAutomated: boolean | null;
+        isValid: boolean | null;
+        metadata: mongoPrisma.JsonValue;
+        componentIds: string[];
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Reciepts: {
+        id: string;
+        notificationId: string;
+        receipientId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    message: string;
+    receipientId: string;
+    notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
+    applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
+    contextActionId: string | null;
+    queueWeight: number | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;

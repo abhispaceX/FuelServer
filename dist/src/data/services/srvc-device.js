@@ -1,311 +1,335 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateManyDevice = exports.updateOneDevice = exports.readManyDevice = exports.readOneDevice = exports.deleteManyDevice = exports.deleteOneDevice = exports.createManyDevice = exports.createOneDevice = void 0;
-const srvc_accessPolicy_1 = require("./srvc-accessPolicy");
-const srvc_asset_1 = require("./srvc-asset");
-const srvc_connection_1 = require("./srvc-connection");
-const mongoClient_1 = require("../prisma/generated/mongoClient");
-const srvc_connectionPolicy_1 = require("./srvc-connectionPolicy");
-//createOneDevice, UpdateDevice, DeleteOneDevice, get
-const _mongoClient = new mongoClient_1.PrismaClient();
-/**
- * Creates an organization and an associated account in a database.
- *
- * @param {CreateOneDevice} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
- * @throws {Error} - If an error occurs during the creation process.
- */
-async function createOneDevice(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    let item = await client["item"].findFirst({
-        where: {
-            id: data.device.data.itemId,
-        },
-    });
-    if (!item)
-        throw "No item found with given item id";
-    data.device.data.configuration = item.configuration;
-    data.device.data.communicationPolicyId = item.communicationPolicyId;
-    let device = await client["device"].create(data.device);
-    data.asset.data = {
-        Configuration: {
-            create: {
-                ...data.configuration,
+exports.srvcDeviceUpdateMany = exports.srvcDeviceUpdate = exports.srvcDeviceReadMany = exports.srvcDeviceReadFirstorThrow = exports.srvcDeviceReadFirst = exports.srvcDeviceReadManyById = exports.srvcDeviceReadById = exports.srvcDeviceRead = exports.srvcDeviceDeleteMany = exports.srvcDeviceDelete = exports.srvcDeviceCreateMany = exports.srvcDeviceCreate = exports.srvcDeviceCacheByObject = exports.srvcDeviceCache = void 0;
+const index_1 = require("./index");
+const mw_cache_1 = require("../caching/mw-cache");
+const prisma_1 = require("../prisma");
+//device will have accurate data of
+// AccessPolicy: true
+// Components: true
+// ConnectionPolicy: true
+// Dashboard:
+// InteractionLogs:
+// Item: false
+//removed interactionLogs
+let include = {
+    AccessPolicy: true,
+    Components: true,
+    ConnectionPolicy: true,
+    Dashboards: true,
+    InteractionLogs: true,
+    Item: true, //{cud}
+};
+function srvcDeviceCache(data, operation) {
+    if (data && operation === "CREATE") {
+        srvcDeviceCacheByObject([data.device]);
+        (0, index_1.srvcComponentCacheByObject)(data.components);
+        (0, index_1.srvcItemCacheByObject)([data.device.Item]);
+        (0, index_1.srvcConnectionPolicyCacheByObject)([data.connectionPolicy]);
+        (0, index_1.srvcAccessPolicyCacheByObject)([data.device.AccessPolicy]);
+        (0, index_1.srvcCommunicationPolicyCacheByObject)([data.connectionPolicy.CommunicationPolicy]);
+        (0, index_1.srvcCertificateCacheByObject)([data.connectionPolicy.Certificate]);
+        (0, index_1.srvcVendorCacheByObject)([data.vendor]);
+        (0, index_1.srvcProjectCacheByObject)([data.project]);
+        if (data.components) {
+            data.components.map((component) => {
+                (0, index_1.srvcTransactionCacheByObject)(component.Transactions);
+            });
+        }
+    }
+    if (data && operation === "CREATE_MANY") {
+        srvcDeviceCacheByObject([data.device]);
+        (0, index_1.srvcComponentCacheByObject)(data.components);
+        (0, index_1.srvcItemCacheByObject)([data.device.Item]);
+        (0, index_1.srvcConnectionPolicyCacheByObject)([data.connectionPolicy]);
+        (0, index_1.srvcAccessPolicyCacheByObject)([data.device.AccessPolicy]);
+        (0, index_1.srvcCommunicationPolicyCacheByObject)([data.connectionPolicy.CommunicationPolicy]);
+        (0, index_1.srvcCertificateCacheByObject)([data.connectionPolicy.Certificate]);
+        if (data.components) {
+            data.components.map((component) => {
+                (0, index_1.srvcTransactionCacheByObject)(component.Transactions);
+            });
+        }
+    }
+}
+exports.srvcDeviceCache = srvcDeviceCache;
+function srvcDeviceCacheByObject(devices) {
+    if (devices) {
+        devices.map((e) => {
+            if (e?.id) {
+                prisma_1.mongo.device
+                    .findUnique({
+                    where: {
+                        id: e.id,
+                    },
+                    include: include,
+                })
+                    .then((device) => {
+                    if (device)
+                        (0, mw_cache_1.handleCacheData)("Write", [{ key: e.id, data: device }]);
+                    else
+                        (0, mw_cache_1.handleCacheData)("Delete", [{ key: e.id }]);
+                });
             }
-        },
-        Device: { connect: { id: device.id } }
-    };
-    await (0, srvc_asset_1.createOneAsset)(data, postgresTx, mongoTx);
-    return device;
+        });
+    }
 }
-exports.createOneDevice = createOneDevice;
+exports.srvcDeviceCacheByObject = srvcDeviceCacheByObject;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an device and an associated account in a database.
  *
- * @param {CreateOneDevice} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.DeviceCreateArgs} query - An object containing device and account data.
+ * @returns {Promise<srvcDeviceCreateType>} - A Promise that resolves to the created device.
  * @throws {Error} - If an error occurs during the creation process.
  */
-async function createManyDevice(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    let promises = [];
-    for (let createDevice of data) {
-        promises.push(createOneDevice(createDevice, postgresTx, mongoTx));
-    }
-    let devices = await Promise.all(promises);
-    return devices;
-}
-exports.createManyDevice = createManyDevice;
-/**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
- *
- * @param {DeleteOneDevice} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
- */
-async function deleteOneDevice(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    data.device.select = data.device.select || {
-        id: true,
-        deviceName: true,
-        itemId: true,
-        projectId: true,
-        deviceStatus: true,
-        pricingPolicy: true,
-        metadata: true,
-        isDeleted: true,
-        Item: true,
-        Asset: true,
-        ConnectionPolicy: true,
-        ConnectionHistory: true,
-        AccessPolicy: true,
-        PricingPolicy: true,
-        InteractionLog: true,
-        _count: true,
-    };
-    let device = await client["device"].delete({
-        where: data.device.where,
-        select: {
-            ...data.device.select,
-            ConnectionPolicy: true,
-            ConnectionHistory: true,
-            AccessPolicy: true,
-        },
+async function srvcDeviceCreate(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    let device = await client.device.create({
+        data: query.data,
+        include: include,
     });
-    if (device.ConnectionPolicy?.id) {
-        data.connectionPolicy = {
-            where: {
-                id: device.ConnectionPolicy.id,
-            },
-        };
-        (0, srvc_connectionPolicy_1.deleteOneConnectionPolicy)(data, postgresTx, mongoTx);
-    }
-    for (let connection of device.ConnectionHistory) {
-        data.connection = {
-            where: {
-                id: connection.id,
-            },
-        };
-        (0, srvc_connection_1.deleteOneConnection)(data, postgresTx, mongoTx);
-    }
-    for (let accessPolicy of device.AccessPolicy) {
-        data.accessPolicy = {
-            where: {
-                id: accessPolicy.id,
-            },
-        };
-        (0, srvc_accessPolicy_1.deleteOneAccessPolicy)(data, postgresTx, mongoTx);
+    if (!mongoTx) {
+        (0, mw_cache_1.handleCacheData)("Write", [{ key: device.id, data: device }]);
+        (0, index_1.srvcItemCacheByObject)([device.Item]);
     }
     return device;
 }
-exports.deleteOneDevice = deleteOneDevice;
+exports.srvcDeviceCreate = srvcDeviceCreate;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an device and an associated account in a database.
  *
- * @param {DeleteManyDevice} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.DeviceCreateManyArgs} query - An object containing device and account data.
+ * @returns {Promise<srvcDeviceCreateManyType>} - A Promise that resolves to the created device.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-async function deleteManyDevice(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    let promises = [];
-    for (let deleteDevice of data) {
-        promises.push(deleteOneDevice(deleteDevice, postgresTx, mongoTx));
+async function srvcDeviceCreateMany(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    await client.device.createMany(query);
+    let where = query.data;
+    let devices = await client.device.findMany({
+        where: where,
+        include: include,
+    });
+    if (!mongoTx) {
+        devices.map((device) => {
+            (0, mw_cache_1.handleCacheData)("Write", [{ key: device.id, data: device }]);
+            (0, index_1.srvcItemCacheByObject)([device.Item]);
+        });
     }
-    let devices = await Promise.all(promises);
     return devices;
 }
-exports.deleteManyDevice = deleteManyDevice;
+exports.srvcDeviceCreateMany = srvcDeviceCreateMany;
 /**
- * Finds and retrieves a device from a database based on specified criteria.
+ * Deletes an device, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadOneDevice} data - An object containing search criteria and options for device retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of devices that match the criteria.
+ * @param {mongoPrisma.DeviceDeleteArgs} query - An object containing information related to the device to be deleted.
+ * @returns {Promise<srvcDeviceDeleteType>} - A Promise that resolves to the deleted device if successful.
+ * @throws {Error} - If the device or associated entities are not found or the operation is not valid.
+ */
+async function srvcDeviceDelete(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    let device = await client.device.delete({
+        where: query.where,
+        include: include,
+    });
+    if (!mongoTx) {
+        (0, mw_cache_1.handleCacheData)("Delete", [{ key: device.id }]);
+        (0, index_1.srvcAccessPolicyCacheByObject)([device.AccessPolicy]);
+        (0, index_1.srvcComponentCacheByObject)(device.Components);
+        (0, index_1.srvcConnectionPolicyCacheByObject)([device.ConnectionPolicy]);
+        (0, index_1.srvcItemCacheByObject)([device.Item]);
+    }
+    return device;
+}
+exports.srvcDeviceDelete = srvcDeviceDelete;
+/**
+ * Deletes an device, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {mongoPrisma.DeviceDeleteManyArgs} query - An object containing information related to the device to be deleted.
+ * @returns {Promise<srvcDeviceDeleteManyType>} - A Promise that resolves to the deleted device if successful.
+ * @throws {Error} - If the device or associated entities are not found or the operation is not valid.
+ */
+async function srvcDeviceDeleteMany(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    let devices = await client.device.findMany({
+        where: query.where,
+        include: include,
+    });
+    await client.device.deleteMany(query);
+    if (!mongoTx) {
+        devices.map((device) => {
+            (0, mw_cache_1.handleCacheData)("Delete", [{ key: device.id }]);
+            (0, index_1.srvcAccessPolicyCacheByObject)([device.AccessPolicy]);
+            (0, index_1.srvcComponentCacheByObject)(device.Components);
+            (0, index_1.srvcConnectionPolicyCacheByObject)([device.ConnectionPolicy]);
+            (0, index_1.srvcItemCacheByObject)([device.Item]);
+        });
+    }
+    return devices;
+}
+exports.srvcDeviceDeleteMany = srvcDeviceDeleteMany;
+/**
+ * Finds and retrieves an device from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.DeviceFindUniqueArgs} query - An object containing search criteria and options for device retrieval.
+ * @returns {Promise<srvcDeviceReadType>} - A Promise that resolves to an array of devices that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-async function readOneDevice(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    if (!data.device) {
-        throw new Error("device is mandatory and must be provided.");
+async function srvcDeviceRead(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    return await client.device.findUnique(query);
+}
+exports.srvcDeviceRead = srvcDeviceRead;
+/**
+ * Finds and retrieves an device from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for device retrieval.
+ * @returns {Promise<srvcDeviceReadByIdType>} - A Promise that resolves to an array of devices that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcDeviceReadById(id, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    let device = await (0, mw_cache_1.handleCacheData)("Read", [{ key: id }]);
+    if (!device[0]) {
+        device = client.device.findUnique({
+            where: {
+                id: id,
+            },
+            include: include,
+        });
+        if (device) {
+            (0, mw_cache_1.handleCacheData)("Write", [{ key: id, data: device }]);
+        }
+        return device;
     }
-    else {
-        if (!data.device.where) {
-            throw new Error("unique field is mandatory and must be provided in where object.");
+    device[0].Item = await (0, index_1.srvcItemReadById)(device[0].itemId);
+    delete device[0].Item.Device;
+    delete device[0].Item.ItemConfiguration;
+    delete device[0].Item.ItemType;
+    delete device[0].Item.CommunicationPolicy;
+    delete device[0].Item.Dashboard;
+    return device[0];
+}
+exports.srvcDeviceReadById = srvcDeviceReadById;
+/**
+ * Finds and retrieves devices from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for device retrieval.
+ * @returns {Promise<srvcDeviceReadManyByIdType>} - A Promise that resolves to an array of devices that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcDeviceReadManyById(ids, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    let devices = [];
+    await Promise.all(ids.map(async (id) => {
+        let device = await (0, mw_cache_1.handleCacheData)("Read", [{ key: id }]);
+        if (!device[0]) {
+            device = client.device.findUnique({
+                where: {
+                    id: id,
+                },
+                include: include,
+            });
+            if (device) {
+                (0, mw_cache_1.handleCacheData)("Write", [{ key: id, data: device }]);
+            }
+            devices.push(device);
         }
         else {
-            let device = await client["device"].findUnique(data.device);
-            return device;
+            device[0].Item = await (0, index_1.srvcItemReadById)(device[0].itemId);
+            delete device[0].Item.Device;
+            delete device[0].Item.ItemConfiguration;
+            delete device[0].Item.ItemType;
+            delete device[0].Item.CommunicationPolicy;
+            delete device[0].Item.Dashboard;
+            devices.push(device[0]);
         }
-    }
+    }));
+    return devices;
 }
-exports.readOneDevice = readOneDevice;
+exports.srvcDeviceReadManyById = srvcDeviceReadManyById;
+/**
+ * Finds and retrieves first device from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.DeviceFindFirstArgs} query - An object containing search criteria and options for device retrieval.
+ * @returns {Promise<srvcDeviceReadFirstType>} - A Promise that resolves to an array of devices that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcDeviceReadFirst(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    return await client.device.findFirst(query);
+}
+exports.srvcDeviceReadFirst = srvcDeviceReadFirst;
+/**
+ * Finds and retrieves first device from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {mongoPrisma.DeviceFindFirstOrThrowArgs} query - An object containing search criteria and options for device retrieval.
+ * @returns {Promise<srvcDeviceReadFirstorThrowType>} - A Promise that resolves to an array of devices that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcDeviceReadFirstorThrow(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    return await client.device.findFirstOrThrow(query);
+}
+exports.srvcDeviceReadFirstorThrow = srvcDeviceReadFirstorThrow;
 /**
  * Finds and retrieves devices from a database based on specified criteria.
  *
- * @param {ReadManyDevice} data - An object containing search criteria and options for device retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of devices that match the criteria.
+ * @param {mongoPrisma.DeviceFindManyArgs} query - An object containing search criteria and options for device retrieval.
+ * @returns {Promise<srvcDeviceReadManyType>} - A Promise that resolves to an array of devices that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-async function readManyDevice(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    if (!data.device) {
-        throw new Error("device is mandatory and must be provided.");
-    }
-    else {
-        let device = await client["device"].findMany(data.device);
-        return device;
-    }
+async function srvcDeviceReadMany(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    return await client.device.findMany(query);
 }
-exports.readManyDevice = readManyDevice;
+exports.srvcDeviceReadMany = srvcDeviceReadMany;
 /**
  * Updates a device in a database based on the provided data.
  *
- * @param {UpdateOneDevice} data - An object containing information for updating the device.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated device if successful.
+ * @param {mongoPrisma.DeviceUpdateArgs} query - An object containing information for updating the device.
+ * @returns {Promise<srvcDeviceUpdateType>} - A Promise that resolves to the updated device if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-async function updateOneDevice(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    if (!data.device) {
-        throw new Error("device is mandatory and must be provided.");
+async function srvcDeviceUpdate(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    let device = await client.device.update({
+        where: query.where,
+        data: query.data,
+        include: include,
+    });
+    if (!mongoTx) {
+        (0, mw_cache_1.handleCacheData)("Write", [{ key: device.id, data: device }]);
+        (0, index_1.srvcAccessPolicyCacheByObject)([device.AccessPolicy]);
+        (0, index_1.srvcConnectionPolicyCacheByObject)([device.ConnectionPolicy]);
+        (0, index_1.srvcItemCacheByObject)([device.Item]);
     }
-    else {
-        if (!data.device.where) {
-            throw new Error("unique field is mandatory and must be provided in where object.");
-        }
-        else {
-            if (data.asset) {
-                let temp = {};
-                let keys = Object.keys(data.asset);
-                let values = Object.values(data.asset);
-                for (let i = 0; i < keys.length; i++) {
-                    temp[keys[i]] = { set: values[i] };
-                }
-                let temp2 = {};
-                let keys2 = Object.keys(data.device.where);
-                let values2 = Object.values(data.device.where);
-                for (let i = 0; i < keys2.length; i++) {
-                    temp2[keys2[i]] = { equals: values2[i] };
-                }
-                data.asset = { updateMany: { data: temp, where: temp2 } };
-                data.device.data.Asset = data.asset;
-            }
-            if (data.connectionPolicy) {
-                let temp = {};
-                let keys = Object.keys(data.connectionPolicy);
-                let values = Object.values(data.connectionPolicy);
-                for (let i = 0; i < keys.length; i++) {
-                    temp[keys[i]] = { set: values[i] };
-                }
-                data.connectionPolicy = { update: { data: temp } };
-                data.device.data.ConnectionPolicy = data.connectionPolicy;
-            }
-            if (data.pricingPolicy) {
-                let temp = {};
-                let keys = Object.keys(data.pricingPolicy);
-                let values = Object.values(data.pricingPolicy);
-                for (let i = 0; i < keys.length; i++) {
-                    temp[keys[i]] = { set: values[i] };
-                }
-                data.pricingPolicy = { update: { data: temp } };
-                data.device.data.PricingPolicy = data.pricingPolicy;
-            }
-            let device = await client["device"].update(data.device);
-            return device;
-        }
-    }
+    return device;
 }
-exports.updateOneDevice = updateOneDevice;
+exports.srvcDeviceUpdate = srvcDeviceUpdate;
 /**
  * Updates devices in a database based on the provided data.
  *
- * @param {UpdateManyDevice} data - An object containing information for updating the device.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated device if successful.
+ * @param {mongoPrisma.DeviceUpdateManyArgs} query - An object containing information for updating the device.
+ * @returns {Promise<srvcDeviceUpdateManyType>} - A Promise that resolves to the updated device if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-async function updateManyDevice(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    if (!data.device) {
-        throw new Error("device is mandatory and must be provided.");
+async function srvcDeviceUpdateMany(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    await client.device.updateMany(query);
+    let devices = await client.device.findMany({
+        where: query.where,
+        include: include,
+    });
+    if (!mongoTx) {
+        devices.map((device) => {
+            (0, mw_cache_1.handleCacheData)("Write", [{ key: device.id, data: device }]);
+            (0, index_1.srvcAccessPolicyCacheByObject)([device.AccessPolicy]);
+            (0, index_1.srvcConnectionPolicyCacheByObject)([device.ConnectionPolicy]);
+            (0, index_1.srvcItemCacheByObject)([device.Item]);
+        });
     }
-    else {
-        let temp2 = {};
-        if (data.device.where) {
-            let keys2 = Object.keys(data.device.where);
-            let values2 = Object.values(data.device.where);
-            for (let i = 0; i < keys2.length; i++) {
-                temp2[keys2[i]] = { equals: values2[i] };
-            }
-        }
-        if (data.asset) {
-            let temp = {};
-            let keys = Object.keys(data.asset);
-            let values = Object.values(data.asset);
-            for (let i = 0; i < keys.length; i++) {
-                temp[keys[i]] = { set: values[i] };
-            }
-            data.asset = { data: temp, where: { Device: temp2 } };
-            let asset = await client["asset"].updateMany(data.asset);
-        }
-        if (data.connectionPolicy) {
-            let temp = {};
-            let keys = Object.keys(data.connectionPolicy);
-            let values = Object.values(data.connectionPolicy);
-            for (let i = 0; i < keys.length; i++) {
-                temp[keys[i]] = { set: values[i] };
-            }
-            data.connectionPolicy = { data: temp, where: { Device: temp2 } };
-            let connectionPolicy = await client["connectionPolicy"].updateMany(data.connectionPolicy);
-        }
-        if (data.pricingPolicy) {
-            let temp = {};
-            let keys = Object.keys(data.pricingPolicy);
-            let values = Object.values(data.pricingPolicy);
-            for (let i = 0; i < keys.length; i++) {
-                temp[keys[i]] = { set: values[i] };
-            }
-            data.pricingPolicy = { data: temp, where: { Device: { some: temp2 } } };
-            let pricingPolicy = await client["pricingPolicy"].updateMany(data.pricingPolicy);
-        }
-        let device = await client["device"].updateMany(data.device);
-        return device;
-    }
+    return devices;
 }
-exports.updateManyDevice = updateManyDevice;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1kZXZpY2UuanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi9zcmMvZGF0YS9zZXJ2aWNlcy9zcnZjLWRldmljZS50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiOzs7QUFBQSwyREFBbUY7QUFDbkYsNkNBQThFO0FBQzlFLHVEQUE2RTtBQUM3RSxpRUFHeUM7QUFPekMsbUVBQW9FO0FBRXBFLHFEQUFxRDtBQUVyRCxNQUFNLFlBQVksR0FBRyxJQUFJLDBCQUFXLEVBQUUsQ0FBQztBQStDdkM7Ozs7Ozs7O0dBUUc7QUFDSSxLQUFLLFVBQVUsZUFBZSxDQUNwQyxJQUFxQixFQUNyQixVQUEyQixFQUMzQixPQUFxQjtJQUVyQixJQUFJLE1BQU0sR0FBRyxPQUFPLENBQUMsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxDQUFDLENBQUMsWUFBWSxDQUFDO0lBRTlDLElBQUksSUFBSSxHQUFHLE1BQU0sTUFBTSxDQUFDLE1BQU0sQ0FBQyxDQUFDLFNBQVMsQ0FBQztRQUN6QyxLQUFLLEVBQUU7WUFDTixFQUFFLEVBQUUsSUFBSSxDQUFDLE1BQU0sQ0FBQyxJQUFJLENBQUMsTUFBTTtTQUMzQjtLQUNELENBQUMsQ0FBQztJQUNILElBQUksQ0FBQyxJQUFJO1FBQUUsTUFBTSxrQ0FBa0MsQ0FBQztJQUVwRCxJQUFJLENBQUMsTUFBTSxDQUFDLElBQUksQ0FBQyxhQUFhLEdBQUcsSUFBSSxDQUFDLGFBQWEsQ0FBQztJQUNwRCxJQUFJLENBQUMsTUFBTSxDQUFDLElBQUksQ0FBQyxxQkFBcUIsR0FBRyxJQUFJLENBQUMscUJBQXFCLENBQUM7SUFDcEUsSUFBSSxNQUFNLEdBQUcsTUFBTSxNQUFNLENBQUMsUUFBUSxDQUFDLENBQUMsTUFBTSxDQUFDLElBQUksQ0FBQyxNQUFNLENBQUMsQ0FBQztJQUV4RCxJQUFJLENBQUMsS0FBSyxDQUFDLElBQUksR0FBRztRQUNqQixhQUFhLEVBQUU7WUFDZCxNQUFNLEVBQUU7Z0JBQ1AsR0FBRyxJQUFJLENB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
+exports.srvcDeviceUpdateMany = srvcDeviceUpdateMany;
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1kZXZpY2UuanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi9zcmMvZGF0YS9zZXJ2aWNlcy9zcnZjLWRldmljZS50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiOzs7QUFDQSxtQ0FhaUI7QUFFakIsa0RBQXNEO0FBQ3RELHNDQUFrQztBQTZEbEMsbUNBQW1DO0FBQ25DLHFCQUFxQjtBQUNyQixtQkFBbUI7QUFDbkIseUJBQXlCO0FBQ3pCLGFBQWE7QUFDYixtQkFBbUI7QUFDbkIsY0FBYztBQUVkLHlCQUF5QjtBQUN6QixJQUFJLE9BQU8sR0FBRztJQUNiLFlBQVksRUFBRSxJQUFJO0lBQ2xCLFVBQVUsRUFBRSxJQUFJO0lBQ2hCLGdCQUFnQixFQUFFLElBQUk7SUFDdEIsVUFBVSxFQUFFLElBQUk7SUFDaEIsZUFBZSxFQUFFLElBQUk7SUFDckIsSUFBSSxFQUFFLElBQUksRUFBRSxPQUFPO0NBQ25CLENBQUM7QUFFRixTQUFnQixlQUFlLENBQUMsSUFBUyxFQUFFLFNBQXdCO0lBQ2xFLElBQUksSUFBSSxJQUFJLFNBQVMsS0FBSyxRQUFRLEVBQUU7UUFDbkMsdUJBQXVCLENBQUMsQ0FBQyxJQUFJLENBQUMsTUFBTSxDQUFDLENBQUMsQ0FBQztRQUN2QyxJQUFBLGtDQUEwQixFQUFDLElBQUksQ0FBQyxVQUFVLENBQUMsQ0FBQztRQUM1QyxJQUFBLDZCQUFxQixFQUFDLENBQUMsSUFBSSxDQUFDLE1BQU0sQ0FBQyxJQUFJLENBQUMsQ0FBQyxDQUFDO1FBQzFDLElBQUEseUNBQWlDLEVBQUMsQ0FBQyxJQUFJLENBQUMsZ0JBQWdCLENBQUMsQ0FBQyxDQUFDO1FBQzNELElBQUEscUNBQTZCLEVBQUMsQ0FBQyxJQUFJLENBQUMsTUFBTSxDQUFDLFlBQVksQ0FBQyxDQUFDLENBQUM7UUFDMUQsSUFBQSw0Q0FBb0MsRUFBQyxDQUFDLElBQUksQ0FBQyxnQkFBZ0IsQ0FBQyxtQkFBbUIsQ0FBQyxDQUFDLENBQUM7UUFDbEYsSUFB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

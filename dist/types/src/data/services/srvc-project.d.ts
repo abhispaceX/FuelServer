@@ -1,122 +1,255 @@
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-export interface CreateProject {
-    project: postgresPrisma.XOR<postgresPrisma.ProjectCreateInput, postgresPrisma.ProjectUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteProject {
-    project: postgresPrisma.ProjectDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateProject {
-    project: postgresPrisma.ProjectUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadProject {
-    project: postgresPrisma.ProjectFindManyArgs;
-    [key: string]: any;
-}
+import { Address, Document, OperatingUnit, OperatingUnitType, Organization, PricingPolicy, Project, ProjectType, ServiceReport, Ticket, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { PostgresPrismaTransaction } from "./index";
+export type srvcProjectCreateType = Project & {
+    Address: Address | null;
+} & {
+    Documents: Document[];
+} & {
+    OperatingUnits: OperatingUnit[];
+} & {
+    OperatingUnitTypes: OperatingUnitType[];
+} & {
+    Organization: Organization;
+} & {
+    ProjectType: ProjectType | null;
+} & {
+    ServiceReports: ServiceReport[];
+} & {
+    Tickets: Ticket[];
+} & {
+    PricingPolicy: PricingPolicy;
+};
+export type srvcProjectCreateManyType = srvcProjectCreateType[];
+export type srvcProjectUpdateType = Project & {
+    Address: Address | null;
+} & {
+    Documents: Document[];
+} & {
+    OperatingUnits: OperatingUnit[];
+} & {
+    OperatingUnitTypes: OperatingUnitType[];
+} & {
+    Organization: Organization;
+} & {
+    ProjectType: ProjectType | null;
+} & {
+    ServiceReports: ServiceReport[];
+} & {
+    Tickets: Ticket[];
+} & {
+    PricingPolicy: PricingPolicy;
+};
+export type srvcProjectUpdateManyType = srvcProjectUpdateType[];
+export type srvcProjectDeleteType = Project & {
+    Address: Address | null;
+} & {
+    Documents: Document[];
+} & {
+    OperatingUnits: OperatingUnit[];
+} & {
+    OperatingUnitTypes: OperatingUnitType[];
+} & {
+    Organization: Organization;
+} & {
+    ProjectType: ProjectType | null;
+} & {
+    ServiceReports: ServiceReport[];
+} & {
+    Tickets: Ticket[];
+} & {
+    PricingPolicy: PricingPolicy;
+};
+export type srvcProjectDeleteManyType = srvcProjectDeleteType[];
+export type srvcProjectReadByIdType = (Project & {
+    Address: Address | null;
+} & {
+    Documents: Document[];
+} & {
+    OperatingUnits: OperatingUnit[];
+} & {
+    OperatingUnitTypes: OperatingUnitType[];
+} & {
+    Organization: Organization;
+} & {
+    ProjectType: ProjectType | null;
+} & {
+    ServiceReports: ServiceReport[];
+} & {
+    Tickets: Ticket[];
+} & {
+    PricingPolicy: PricingPolicy;
+}) | null;
+export type srvcProjectReadManyByIdType = srvcProjectReadByIdType[];
+export type srvcProjectReadType = (Project & {
+    Address?: Address | null;
+} & {
+    Documents?: Document[];
+} & {
+    OperatingUnits?: OperatingUnit[];
+} & {
+    OperatingUnitTypes?: OperatingUnitType[];
+} & {
+    Organization?: Organization;
+} & {
+    ProjectType?: ProjectType | null;
+} & {
+    ServiceReports?: ServiceReport[];
+} & {
+    Tickets?: Ticket[];
+} & {
+    PricingPolicy?: PricingPolicy;
+}) | null;
+export type srvcProjectReadManyType = (Project & {
+    Address?: Address | null;
+} & {
+    Documents?: Document[];
+} & {
+    OperatingUnits?: OperatingUnit[];
+} & {
+    OperatingUnitTypes?: OperatingUnitType[];
+} & {
+    Organization?: Organization;
+} & {
+    ProjectType?: ProjectType | null;
+} & {
+    ServiceReports?: ServiceReport[];
+} & {
+    Tickets?: Ticket[];
+} & {
+    PricingPolicy?: PricingPolicy;
+})[];
+export type srvcProjectReadFirstorThrowType = Project & {
+    Address?: Address | null;
+} & {
+    Documents?: Document[];
+} & {
+    OperatingUnits?: OperatingUnit[];
+} & {
+    OperatingUnitTypes?: OperatingUnitType[];
+} & {
+    Organization?: Organization;
+} & {
+    ProjectType?: ProjectType | null;
+} & {
+    ServiceReports?: ServiceReport[];
+} & {
+    Tickets?: Ticket[];
+} & {
+    PricingPolicy?: PricingPolicy;
+};
+export type srvcProjectReadFirstType = srvcProjectReadFirstorThrowType | null;
+export declare function srvcProjectCacheByObject(projects: srvcProjectReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an project and an associated account in a database.
  *
- * @param {CreateProject} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.ProjectCreateArgs} query - An object containing project and account data.
+ * @returns {Promise<srvcProjectCreateType>} - A Promise that resolves to the created project.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createProject(data: CreateProject, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    description: string | null;
-    status: boolean | null;
-    projectTypeId: string | null;
-    assets: string[];
-    accessCategory: string | null;
-    installationDate: Date | null;
-    serviceReport: string | null;
-    isLocked: boolean;
-    isDeleted: boolean;
-    organizationId: string;
-    addressId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcProjectCreate(query: postgresPrisma.ProjectCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectCreateType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an project and an associated account in a database.
  *
- * @param {DeleteProject} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.ProjectCreateManyArgs} query - An object containing project and account data.
+ * @returns {Promise<srvcProjectCreateManyType>} - A Promise that resolves to the created project.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteProject(data: DeleteProject, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    description: string | null;
-    status: boolean | null;
-    projectTypeId: string | null;
-    assets: string[];
-    accessCategory: string | null;
-    installationDate: Date | null;
-    serviceReport: string | null;
-    isLocked: boolean;
-    isDeleted: boolean;
-    organizationId: string;
-    addressId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcProjectCreateMany(query: postgresPrisma.ProjectCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectCreateManyType>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an project, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadProject} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.ProjectDeleteArgs} query - An object containing information related to the project to be deleted.
+ * @returns {Promise<srvcProjectDeleteType>} - A Promise that resolves to the deleted project if successful.
+ * @throws {Error} - If the project or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcProjectDelete(query: postgresPrisma.ProjectDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectDeleteType>;
+/**
+ * Deletes an project, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.ProjectDeleteManyArgs} query - An object containing information related to the project to be deleted.
+ * @returns {Promise<srvcProjectDeleteManyType>} - A Promise that resolves to the deleted project if successful.
+ * @throws {Error} - If the project or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcProjectDeleteMany(query: postgresPrisma.ProjectDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectDeleteManyType>;
+/**
+ * Finds and retrieves an project from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ProjectFindUniqueArgs} query - An object containing search criteria and options for project retrieval.
+ * @returns {Promise<srvcProjectReadType>} - A Promise that resolves to an array of projects that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllProject(data: ReadProject, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    description: string | null;
-    status: boolean | null;
-    projectTypeId: string | null;
-    assets: string[];
-    accessCategory: string | null;
-    installationDate: Date | null;
-    serviceReport: string | null;
-    isLocked: boolean;
-    isDeleted: boolean;
-    organizationId: string;
-    addressId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcProjectRead(query: postgresPrisma.ProjectFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectReadType>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Finds and retrieves an project from a database based on its ID.
  *
- * @param {UpdateProject} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {string} id - An object containing search criteria and options for project retrieval.
+ * @returns {Promise<srvcProjectReadByIdType>} - A Promise that resolves to an array of projects that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcProjectReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectReadByIdType>;
+/**
+ * Finds and retrieves projects from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for project retrieval.
+ * @returns {Promise<srvcProjectReadManyByIdType>} - A Promise that resolves to an array of projects that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcProjectReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectReadManyByIdType>;
+/**
+ * Finds and retrieves first project from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ProjectFindFirstArgs} query - An object containing search criteria and options for project retrieval.
+ * @returns {Promise<srvcProjectReadFirstType>} - A Promise that resolves to an array of projects that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcProjectReadFirst(query: postgresPrisma.ProjectFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectReadFirstType>;
+/**
+ * Finds and retrieves first project from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.ProjectFindFirstOrThrowArgs} query - An object containing search criteria and options for project retrieval.
+ * @returns {Promise<srvcProjectReadFirstorThrowType>} - A Promise that resolves to an array of projects that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcProjectReadFirstorThrow(query: postgresPrisma.ProjectFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectReadFirstorThrowType>;
+/**
+ * Finds and retrieves projects from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ProjectFindManyArgs} query - An object containing search criteria and options for project retrieval.
+ * @returns {Promise<srvcProjectReadManyType>} - A Promise that resolves to an array of projects that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcProjectReadMany(query: postgresPrisma.ProjectFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectReadManyType>;
+/**
+ * Updates a project in a database based on the provided data.
+ *
+ * @param {postgresPrisma.ProjectUpdateArgs} query - An object containing information for updating the project.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated project if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateProject(data: UpdateProject, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    description: string | null;
-    status: boolean | null;
-    projectTypeId: string | null;
-    assets: string[];
-    accessCategory: string | null;
-    installationDate: Date | null;
-    serviceReport: string | null;
-    isLocked: boolean;
-    isDeleted: boolean;
-    organizationId: string;
-    addressId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
+export declare function srvcProjectUpdate(query: postgresPrisma.ProjectUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<Project & {
+    Address: Address | null;
+} & {
+    Documents: Document[];
+} & {
+    OperatingUnits: OperatingUnit[];
+} & {
+    OperatingUnitTypes: OperatingUnitType[];
+} & {
+    Organization: Organization | null;
+} & {
+    ProjectType: ProjectType | null;
+} & {
+    ServiceReports: ServiceReport[];
+} & {
+    Tickets: Ticket[];
+} & {
+    PricingPolicy: PricingPolicy | null;
 }>;
+/**
+ * Updates projects in a database based on the provided data.
+ *
+ * @param {postgresPrisma.ProjectUpdateManyArgs} query - An object containing information for updating the project.
+ * @returns {Promise<srvcProjectUpdateManyType>} - A Promise that resolves to the updated project if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcProjectUpdateMany(query: postgresPrisma.ProjectUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectUpdateManyType>;

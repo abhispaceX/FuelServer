@@ -1,85 +1,226 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateCycle = exports.readAllCycle = exports.deleteCycle = exports.createCycle = void 0;
-const postgresClient_1 = require("../prisma/generated/postgresClient");
-const _postgresClient = new postgresClient_1.PrismaClient();
+exports.srvcCycleUpdateMany = exports.srvcCycleUpdate = exports.srvcCycleReadMany = exports.srvcCycleReadFirstorThrow = exports.srvcCycleReadFirst = exports.srvcCycleReadManyById = exports.srvcCycleReadById = exports.srvcCycleRead = exports.srvcCycleDeleteMany = exports.srvcCycleDelete = exports.srvcCycleCreateMany = exports.srvcCycleCreate = void 0;
+const mw_cache_1 = require("../caching/mw-cache");
+const prisma_1 = require("../prisma");
+let include = {
+    Schedules: true,
+};
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an cycle and an associated account in a database.
  *
- * @param {CreateCycle} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.CycleCreateArgs} query - An object containing cycle and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created cycle.
  * @throws {Error} - If an error occurs during the creation process.
  */
-async function createCycle(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    let cycle = await client["cycle"].create({
-        data: data.cycle,
+async function srvcCycleCreate(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let cycle = await client.cycle.create({
+        data: query.data,
+        include: include
     });
+    (0, mw_cache_1.handleCacheData)("Write", [{ key: cycle.id, data: cycle }]);
     return cycle;
 }
-exports.createCycle = createCycle;
+exports.srvcCycleCreate = srvcCycleCreate;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an cycle and an associated account in a database.
  *
- * @param {DeleteCycle} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.CycleCreateManyArgs} query - An object containing cycle and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created cycle.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-async function deleteCycle(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    data.cycle.select = data.cycle.select || {
-        "id": true,
-        "occurance": true,
-        "Schedule": true,
-        "_count": true
-    };
-    let cycle = await client["cycle"].delete(data.cycle);
+async function srvcCycleCreateMany(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    await client.cycle.createMany(query);
+    let where = query.data;
+    let cycles = await client.cycle.findMany({
+        where: where,
+        include: include
+    });
+    for (let cycle of cycles) {
+        (0, mw_cache_1.handleCacheData)("Write", [{ key: cycle.id, data: cycle }]);
+    }
+    return cycles;
+}
+exports.srvcCycleCreateMany = srvcCycleCreateMany;
+/**
+ * Deletes an cycle, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.CycleDeleteArgs} query - An object containing information related to the cycle to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted cycle if successful.
+ * @throws {Error} - If the cycle or associated entities are not found or the operation is not valid.
+ */
+async function srvcCycleDelete(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let cycle = await client.cycle.delete({
+        where: query.where,
+        include: include
+    });
+    (0, mw_cache_1.handleCacheData)("Delete", [{ key: cycle.id }]);
     return cycle;
 }
-exports.deleteCycle = deleteCycle;
+exports.srvcCycleDelete = srvcCycleDelete;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an cycle, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadCycle} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.CycleDeleteManyArgs} query - An object containing information related to the cycle to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted cycle if successful.
+ * @throws {Error} - If the cycle or associated entities are not found or the operation is not valid.
+ */
+async function srvcCycleDeleteMany(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let cycles = await client.cycle.findMany({
+        where: query.where,
+        include: include
+    });
+    await client.cycle.deleteMany(query);
+    for (let cycle of cycles) {
+        (0, mw_cache_1.handleCacheData)("Delete", [{ key: cycle.id }]);
+    }
+    return cycles;
+}
+exports.srvcCycleDeleteMany = srvcCycleDeleteMany;
+/**
+ * Finds and retrieves an cycle from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.CycleFindUniqueArgs} query - An object containing search criteria and options for cycle retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of cycles that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-async function readAllCycle(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    if (!data.cycle) {
-        throw new Error("cycle is mandatory and must be provided.");
-    }
-    else {
-        data.cycle.select = data.cycle.select || {
-            "id": true,
-            "occurance": true,
-            "Schedule": true,
-            "_count": true
-        };
-        let cycle = await client["cycle"].findMany(data.cycle);
+async function srvcCycleRead(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    return await client.cycle.findUnique(query);
+}
+exports.srvcCycleRead = srvcCycleRead;
+/**
+ * Finds and retrieves an cycle from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for cycle retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of cycles that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcCycleReadById(id, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let cycle = await (0, mw_cache_1.handleCacheData)("Read", [{ key: id }]);
+    if (!cycle[0]) {
+        cycle = await client.cycle.findUnique({
+            where: {
+                id: id,
+            },
+            include: include
+        });
+        if (cycle) {
+            (0, mw_cache_1.handleCacheData)("Write", [{ key: id, data: cycle }]);
+        }
         return cycle;
     }
+    return cycle[0];
 }
-exports.readAllCycle = readAllCycle;
+exports.srvcCycleReadById = srvcCycleReadById;
 /**
- * Updates an organization in a database based on the provided data.
+ * Finds and retrieves cycles from a database based on its ID.
  *
- * @param {UpdateCycle} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {string[]} ids - An object containing search criteria and options for cycle retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of cycles that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcCycleReadManyById(ids, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let cycles = [];
+    await Promise.all(ids.map(async (id) => {
+        let cycle = await (0, mw_cache_1.handleCacheData)("Read", [{ key: id }]);
+        if (!cycle[0]) {
+            cycle = await client.cycle.findUnique({
+                where: {
+                    id: id,
+                },
+                include: include
+            });
+            if (cycle) {
+                (0, mw_cache_1.handleCacheData)("Write", [{ key: id, data: cycle }]);
+            }
+            cycles.push(cycle);
+        }
+        else {
+            cycles.push(cycle[0]);
+        }
+    }));
+    return cycles;
+}
+exports.srvcCycleReadManyById = srvcCycleReadManyById;
+/**
+ * Finds and retrieves first cycle from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.CycleFindFirstArgs} query - An object containing search criteria and options for cycle retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of cycles that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcCycleReadFirst(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    return await client.cycle.findFirst(query);
+}
+exports.srvcCycleReadFirst = srvcCycleReadFirst;
+/**
+ * Finds and retrieves first cycle from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.CycleFindFirstOrThrowArgs} query - An object containing search criteria and options for cycle retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of cycles that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcCycleReadFirstorThrow(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    return await client.cycle.findFirstOrThrow(query);
+}
+exports.srvcCycleReadFirstorThrow = srvcCycleReadFirstorThrow;
+/**
+ * Finds and retrieves cycles from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.CycleFindManyArgs} query - An object containing search criteria and options for cycle retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of cycles that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcCycleReadMany(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    return await client.cycle.findMany(query);
+}
+exports.srvcCycleReadMany = srvcCycleReadMany;
+/**
+ * Updates a cycle in a database based on the provided data.
+ *
+ * @param {postgresPrisma.CycleUpdateArgs} query - An object containing information for updating the cycle.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated cycle if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-async function updateCycle(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    let cycle = await client["cycle"].update(data.cycle);
+async function srvcCycleUpdate(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let cycle = await client.cycle.update({
+        where: query.where,
+        data: query.data,
+        include: include
+    });
+    (0, mw_cache_1.handleCacheData)("Write", [{ key: cycle.id, data: cycle }]);
     return cycle;
 }
-exports.updateCycle = updateCycle;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1jeWNsZS5qcyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9kYXRhL3NlcnZpY2VzL3NydmMtY3ljbGUudHMiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6Ijs7O0FBQUEsdUVBRzRDO0FBRzVDLE1BQU0sZUFBZSxHQUFHLElBQUksNkJBQWMsRUFBRSxDQUFDO0FBeUI3Qzs7Ozs7Ozs7R0FRRztBQUNJLEtBQUssVUFBVSxXQUFXLENBQ2hDLElBQWlCLEVBQ2pCLFVBQTJCLEVBQzNCLE9BQXFCO0lBRXJCLElBQUksTUFBTSxHQUFHLFVBQVUsQ0FBQyxDQUFDLENBQUMsVUFBVSxDQUFDLENBQUMsQ0FBQyxlQUFlLENBQUM7SUFFdkQsSUFBSSxLQUFLLEdBQUcsTUFBTSxNQUFNLENBQUMsT0FBTyxDQUFDLENBQUMsTUFBTSxDQUFDO1FBQ3hDLElBQUksRUFBRSxJQUFJLENBQUMsS0FBSztLQUNoQixDQUFDLENBQUM7SUFDSCxPQUFPLEtBQUssQ0FBQztBQUNkLENBQUM7QUFYRCxrQ0FXQztBQUVEOzs7Ozs7OztHQVFHO0FBQ0ksS0FBSyxVQUFVLFdBQVcsQ0FBQyxJQUFpQixFQUFFLFVBQTJCLEVBQUUsT0FBcUI7SUFDbkcsSUFBSSxNQUFNLEdBQUcsVUFBVSxDQUFBLENBQUMsQ0FBQyxVQUFVLENBQUEsQ0FBQyxDQUFDLGVBQWUsQ0FBQztJQUVyRCxJQUFJLENBQUMsS0FBSyxDQUFDLE1BQU0sR0FBRyxJQUFJLENBQUMsS0FBSyxDQUFDLE1BQU0sSUFBSTtRQUNyQyxJQUFJLEVBQUUsSUFBSTtRQUNWLFdBQVcsRUFBRSxJQUFJO1FBQ2pCLFVBQVUsRUFBRSxJQUFJO1FBQ2hCLFFBQVEsRUFBRSxJQUFJO0tBQ2pCLENBQUE7SUFFSixJQUFJLEtBQUssR0FBRyxNQUFNLE1BQU0sQ0FBQyxPQUFPLENBQUMsQ0FBQyxNQUFNLENBQUMsSUFBSSxDQUFDLEtBQUssQ0FBQyxDQUFDO0lBQ2xELE9BQU8sS0FBSyxDQUFDO0FBQ2pCLENBQUM7QUFaRCxrQ0FZQztBQUVEOzs7Ozs7OztHQVFHO0FBQ0ksS0FBSyxVQUFVLFlBQVksQ0FDOUIsSUFBZSxFQUNmLFVBQTJCLEVBQzNCLE9BQXFCO0lBRXJCLElBQUksTUFBTSxHQUFHLFVBQVUsQ0FBQyxDQUFDLENBQUMsVUFBVSxDQUFDLENBQUMsQ0FBQyxlQUFlLENBQUE7SUFFdEQsSUFBSSxDQUFDLElBQUksQ0FBQyxLQUFLLEVBQUU7UUFDYixNQUFNLElBQUksS0FBSyxDQUFDLDBDQUEwQyxDQUFDLENBQUM7S0FDL0Q7U0FBTTtRQUNILElBQUksQ0FBQyxLQUFLLENBQUMsTUFBTSxHQUFHLElBQUksQ0FBQyxLQUFLLENBQUMsTUFBTSxJQUFJO1lBQ3JDLElBQUksRUFBRSxJQUFJO1lBQ1YsV0FBVyxFQUFFLElBQUk7WUFDakIsVUFBVSxFQUFFLElBQUk7WUFDaEIsUUFBUSxFQUFFLElBQUk7U0FDakIsQ0FBQTtRQUVELElBQUksS0FBSyxHQUFHLE1BQU0sTUFBTSxDQUFDLE9BQU8sQ0FBQyxDQUFDLFFBQVEsQ0FBQyxJQUFJLENBQUMsS0FBSyxDQUFDLENBQUM7UUFDdkQsT0FBTyxLQUFLLENBQUM7S0FDaEI7QUFDTCxDQUFDO0FBcEJELG9DQW9CQztBQUVEOzs7Ozs7OztHQVFHO0FBQ0ksS0FBSyxVQUFVLFdBQVcsQ0FDN0IsSUFBaUIsRUFDakIsVUFBMkIsRUFDM0IsT0FBcUI7SUFFckIsSUFBSSxNQUFNLEdBQUcsVUFBVSxDQUFDLENBQUMsQ0FBQyxVQUFVLENBQUMsQ0FBQyxDQUFDLGVBQWUsQ0FBQTtJQUN0RCxJQUFJLEtBQUssR0FBRyxNQUFNLE1BQU0sQ0FBQyxPQUFPLENBQUMsQ0FBQyxNQUFNLENBQUMsSUFBSSxDQUFDLEtBQUssQ0FBQyxDQUFBO0lBRXBELE9BQU8sS0FBSyxDQUFBO0FBQ2hCLENBQUM7QUFURCxrQ0FTQyJ9
+exports.srvcCycleUpdate = srvcCycleUpdate;
+/**
+ * Updates cycles in a database based on the provided data.
+ *
+ * @param {postgresPrisma.CycleUpdateManyArgs} query - An object containing information for updating the cycle.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated cycle if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+async function srvcCycleUpdateMany(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    await client.cycle.updateMany(query);
+    let cycles = await client.cycle.findMany({
+        where: query.where,
+        include: include
+    });
+    for (let cycle of cycles) {
+        (0, mw_cache_1.handleCacheData)("Write", [{ key: cycle.id, data: cycle }]);
+    }
+    return cycles;
+}
+exports.srvcCycleUpdateMany = srvcCycleUpdateMany;
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1jeWNsZS5qcyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9kYXRhL3NlcnZpY2VzL3NydmMtY3ljbGUudHMiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6Ijs7O0FBQ0Esa0RBQXNEO0FBQ3RELHNDQUFxQztBQUtyQyxJQUFJLE9BQU8sR0FBRztJQUNWLFNBQVMsRUFBRSxJQUFJO0NBQ2xCLENBQUE7QUFFRDs7Ozs7O0dBTUc7QUFDSSxLQUFLLFVBQVUsZUFBZSxDQUFFLEtBQXFDLEVBQUUsVUFBc0M7SUFDbkgsSUFBSSxNQUFNLEdBQUcsVUFBVSxDQUFDLENBQUMsQ0FBQyxVQUFVLENBQUMsQ0FBQyxDQUFDLGlCQUFRLENBQUM7SUFDaEQsSUFBSSxLQUFLLEdBQUcsTUFBTSxNQUFNLENBQUMsS0FBSyxDQUFDLE1BQU0sQ0FBQztRQUNyQyxJQUFJLEVBQUUsS0FBSyxDQUFDLElBQUk7UUFDaEIsT0FBTyxFQUFFLE9BQU87S0FDaEIsQ0FBQyxDQUFDO0lBQ0gsSUFBQSwwQkFBZSxFQUFDLE9BQU8sRUFBRSxDQUFDLEVBQUMsR0FBRyxFQUFFLEtBQUssQ0FBQyxFQUFFLEVBQUUsSUFBSSxFQUFFLEtBQUssRUFBQyxDQUFDLENBQUMsQ0FBQTtJQUN4RCxPQUFPLEtBQUssQ0FBQTtBQUNiLENBQUM7QUFSRCwwQ0FRQztBQUVEOzs7Ozs7R0FNRztBQUNJLEtBQUssVUFBVSxtQkFBbUIsQ0FBRSxLQUF5QyxFQUFFLFVBQXNDO0lBQzNILElBQUksTUFBTSxHQUFHLFVBQVUsQ0FBQyxDQUFDLENBQUMsVUFBVSxDQUFDLENBQUMsQ0FBQyxpQkFBUSxDQUFDO0lBQ2hELE1BQU0sTUFBTSxDQUFDLEtBQUssQ0FBQyxVQUFVLENBQUMsS0FBSyxDQUFDLENBQUM7SUFDckMsSUFBSSxLQUFLLEdBQVEsS0FBSyxDQUFDLElBQUksQ0FBQTtJQUMzQixJQUFJLE1BQU0sR0FBRyxNQUFNLE1BQU0sQ0FBQyxLQUFLLENBQUMsUUFBUSxDQUFDO1FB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

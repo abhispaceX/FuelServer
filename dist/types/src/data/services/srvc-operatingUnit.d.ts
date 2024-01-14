@@ -1,172 +1,195 @@
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-export interface CreateOperatingUnit {
-    operatingUnit: postgresPrisma.XOR<postgresPrisma.OperatingUnitCreateInput, postgresPrisma.OperatingUnitUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteOperatingUnit {
-    operatingUnit: postgresPrisma.OperatingUnitDeleteArgs;
-    segment: postgresPrisma.SegmentDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateOperatingUnit {
-    operatingUnit: postgresPrisma.OperatingUnitUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadOperatingUnit {
-    operatingUnit: postgresPrisma.OperatingUnitFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { Address, OperatingUnit, OperatingUnitType, Project, Segment, SegmentType, Trigger, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type srvcOperatingUnitCreateType = OperatingUnit & {
+    Address: Address | null;
+} & {
+    OperatingUnitType: OperatingUnitType | null;
+} & {
+    Project: Project;
+} & {
+    Segments: Segment[];
+} & {
+    SegmentTypes: SegmentType[];
+} & {
+    Triggers: Trigger[];
+};
+export type srvcOperatingUnitCreateManyType = srvcOperatingUnitCreateType[];
+export type srvcOperatingUnitUpdateType = OperatingUnit & {
+    Address: Address | null;
+} & {
+    OperatingUnitType: OperatingUnitType | null;
+} & {
+    Project: Project;
+} & {
+    Segments: Segment[];
+} & {
+    SegmentTypes: SegmentType[];
+} & {
+    Triggers: Trigger[];
+};
+export type srvcOperatingUnitUpdateManyType = srvcOperatingUnitUpdateType[];
+export type srvcOperatingUnitDeleteType = OperatingUnit & {
+    Address: Address | null;
+} & {
+    OperatingUnitType: OperatingUnitType | null;
+} & {
+    Project: Project;
+} & {
+    Segments: Segment[];
+} & {
+    SegmentTypes: SegmentType[];
+} & {
+    Triggers: Trigger[];
+};
+export type srvcOperatingUnitDeleteManyType = srvcOperatingUnitDeleteType[];
+export type srvcOperatingUnitReadByIdType = (OperatingUnit & {
+    Address: Address | null;
+} & {
+    OperatingUnitType: OperatingUnitType | null;
+} & {
+    Project: Project;
+} & {
+    Segments: Segment[];
+} & {
+    SegmentTypes: SegmentType[];
+} & {
+    Triggers: Trigger[];
+}) | null;
+export type srvcOperatingUnitReadManyByIdType = srvcOperatingUnitReadByIdType[];
+export type srvcOperatingUnitReadType = (OperatingUnit & {
+    Address?: Address | null;
+} & {
+    OperatingUnitType?: OperatingUnitType | null;
+} & {
+    Project?: Project;
+} & {
+    Segments?: Segment[];
+} & {
+    SegmentTypes?: SegmentType[];
+} & {
+    Triggers?: Trigger[];
+}) | null;
+export type srvcOperatingUnitReadManyType = (OperatingUnit & {
+    Address?: Address | null;
+} & {
+    OperatingUnitType?: OperatingUnitType | null;
+} & {
+    Project?: Project;
+} & {
+    Segments?: Segment[];
+} & {
+    SegmentTypes?: SegmentType[];
+} & {
+    Triggers?: Trigger[];
+})[];
+export type srvcOperatingUnitReadFirstorThrowType = OperatingUnit & {
+    Address?: Address | null;
+} & {
+    OperatingUnitType?: OperatingUnitType | null;
+} & {
+    Project?: Project;
+} & {
+    Segments?: Segment[];
+} & {
+    SegmentTypes?: SegmentType[];
+} & {
+    Triggers?: Trigger[];
+};
+export type srvcOperatingUnitReadFirstType = srvcOperatingUnitReadFirstorThrowType | null;
+export declare function srvcOperatingUnitCacheByObject(operatingUnits: srvcOperatingUnitReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an operatingUnit and an associated account in a database.
  *
- * @param {CreateOperatingUnit} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.OperatingUnitCreateArgs} query - An object containing operatingUnit and account data.
+ * @returns {Promise<srvcOperatingUnitCreateType>} - A Promise that resolves to the created operatingUnit.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createOperatingUnit(data: CreateOperatingUnit, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    operatingUnitId: string;
-    projectId: string;
-    name: string;
-    operatingUnitTypeId: string | null;
-    assets: string[];
-    addressId: string | null;
-    isDeleted: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcOperatingUnitCreate(query: postgresPrisma.OperatingUnitCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcOperatingUnitCreateType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an operatingUnit and an associated account in a database.
  *
- * @param {DeleteOperatingUnit} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.OperatingUnitCreateManyArgs} query - An object containing operatingUnit and account data.
+ * @returns {Promise<srvcOperatingUnitCreateManyType>} - A Promise that resolves to the created operatingUnit.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteOperatingUnit(data: DeleteOperatingUnit, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        assets: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    OperatingUnitType: {
-        id: string;
-        name: string;
-        projectId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    SegmentType: {
-        id: string;
-        name: string;
-        operatingUnitId: string;
-        projectId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    Segment: {
-        segmentId: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        asset: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    Trigger: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    Address: {
-        id: string;
-        house: string | null;
-        block: string | null;
-        street: string | null;
-        city: string | null;
-        state: string | null;
-        country: string | null;
-        zip: number;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    createdAt: Date;
-    updatedAt: Date;
-    _count: {
-        Project: number;
-        Address: number;
-        OperatingUnitType: number;
-        Segment: number;
-        Trigger: number;
-        SegmentType: number;
-    };
-    name: string;
-    isDeleted: boolean;
-    projectId: string;
-    addressId: string | null;
-    assets: string[];
-    operatingUnitId: string;
-    operatingUnitTypeId: string | null;
-}>;
+export declare function srvcOperatingUnitCreateMany(query: postgresPrisma.OperatingUnitCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcOperatingUnitCreateManyType>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an operatingUnit, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadOperatingUnit} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.OperatingUnitDeleteArgs} query - An object containing information related to the operatingUnit to be deleted.
+ * @returns {Promise<srvcOperatingUnitDeleteType>} - A Promise that resolves to the deleted operatingUnit if successful.
+ * @throws {Error} - If the operatingUnit or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcOperatingUnitDelete(query: postgresPrisma.OperatingUnitDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcOperatingUnitDeleteType>;
+/**
+ * Deletes an operatingUnit, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.OperatingUnitDeleteManyArgs} query - An object containing information related to the operatingUnit to be deleted.
+ * @returns {Promise<srvcOperatingUnitDeleteManyType>} - A Promise that resolves to the deleted operatingUnit if successful.
+ * @throws {Error} - If the operatingUnit or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcOperatingUnitDeleteMany(query: postgresPrisma.OperatingUnitDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcOperatingUnitDeleteManyType>;
+/**
+ * Finds and retrieves an operatingUnit from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.OperatingUnitFindUniqueArgs} query - An object containing search criteria and options for operatingUnit retrieval.
+ * @returns {Promise<srvcOperatingUnitReadType>} - A Promise that resolves to an array of operatingUnits that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllOperatingUnit(data: ReadOperatingUnit, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    operatingUnitId: string;
-    projectId: string;
-    name: string;
-    operatingUnitTypeId: string | null;
-    assets: string[];
-    addressId: string | null;
-    isDeleted: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcOperatingUnitRead(query: postgresPrisma.OperatingUnitFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcOperatingUnitReadType>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Finds and retrieves an operatingUnit from a database based on its ID.
  *
- * @param {UpdateOperatingUnit} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {string} id - An object containing search criteria and options for operatingUnit retrieval.
+ * @returns {Promise<srvcOperatingUnitReadByIdType>} - A Promise that resolves to an array of operatingUnits that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcOperatingUnitReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcOperatingUnitReadByIdType>;
+/**
+ * Finds and retrieves operatingUnits from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for operatingUnit retrieval.
+ * @returns {Promise<srvcOperatingUnitReadManyByIdType>} - A Promise that resolves to an array of operatingUnits that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcOperatingUnitReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcOperatingUnitReadManyByIdType>;
+/**
+ * Finds and retrieves first operatingUnit from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.OperatingUnitFindFirstArgs} query - An object containing search criteria and options for operatingUnit retrieval.
+ * @returns {Promise<srvcOperatingUnitReadFirstType>} - A Promise that resolves to an array of operatingUnits that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcOperatingUnitReadFirst(query: postgresPrisma.OperatingUnitFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcOperatingUnitReadFirstType>;
+/**
+ * Finds and retrieves first operatingUnit from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.OperatingUnitFindFirstOrThrowArgs} query - An object containing search criteria and options for operatingUnit retrieval.
+ * @returns {Promise<srvcOperatingUnitReadFirstorThrowType>} - A Promise that resolves to an array of operatingUnits that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcOperatingUnitReadFirstorThrow(query: postgresPrisma.OperatingUnitFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcOperatingUnitReadFirstorThrowType>;
+/**
+ * Finds and retrieves operatingUnits from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.OperatingUnitFindManyArgs} query - An object containing search criteria and options for operatingUnit retrieval.
+ * @returns {Promise<srvcOperatingUnitReadManyType>} - A Promise that resolves to an array of operatingUnits that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcOperatingUnitReadMany(query: postgresPrisma.OperatingUnitFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcOperatingUnitReadManyType>;
+/**
+ * Updates a operatingUnit in a database based on the provided data.
+ *
+ * @param {postgresPrisma.OperatingUnitUpdateArgs} query - An object containing information for updating the operatingUnit.
+ * @returns {Promise<srvcOperatingUnitUpdateType>} - A Promise that resolves to the updated operatingUnit if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateOperatingUnit(data: UpdateOperatingUnit, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    operatingUnitId: string;
-    projectId: string;
-    name: string;
-    operatingUnitTypeId: string | null;
-    assets: string[];
-    addressId: string | null;
-    isDeleted: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcOperatingUnitUpdate(query: postgresPrisma.OperatingUnitUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcOperatingUnitUpdateType>;
+/**
+ * Updates operatingUnits in a database based on the provided data.
+ *
+ * @param {postgresPrisma.OperatingUnitUpdateManyArgs} query - An object containing information for updating the operatingUnit.
+ * @returns {Promise<srvcOperatingUnitUpdateManyType>} - A Promise that resolves to the updated operatingUnit if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcOperatingUnitUpdateMany(query: postgresPrisma.OperatingUnitUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcOperatingUnitUpdateManyType>;

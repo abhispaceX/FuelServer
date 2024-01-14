@@ -1,33 +1,37 @@
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-export interface CreateServiceLog {
-    serviceLog: postgresPrisma.XOR<postgresPrisma.ServiceLogCreateInput, postgresPrisma.ServiceLogUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteServiceLog {
-    serviceLog: postgresPrisma.ServiceLogDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateServiceLog {
-    serviceLog: postgresPrisma.ServiceLogUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadServiceLog {
-    serviceLog: postgresPrisma.ServiceLogFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an serviceLog and an associated account in a database.
  *
- * @param {CreateServiceLog} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.ServiceLogCreateArgs} query - An object containing serviceLog and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created serviceLog.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createServiceLog(data: CreateServiceLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcServiceLogCreate(query: postgresPrisma.ServiceLogCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    MaintenanceReports: {
+        id: string;
+        documentId: string;
+        serviceLogId: string | null;
+        serviceReportId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    ServiceStaff: {
+        id: string;
+        SilhouetteId: string | null;
+        firstName: string;
+        lastName: string;
+        dob: Date | null;
+        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
+        profileStatus: boolean | null;
+        addressId: string | null;
+        isDeleted: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+} & {
     id: string;
-    deviceLogs: string[];
+    DeviceLogIds: string[];
     issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
     issueRaised: Date | null;
     serviceDate: Date | null;
@@ -36,17 +40,76 @@ export declare function createServiceLog(data: CreateServiceLog, postgresTx?: po
     updatedAt: Date;
 }>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an serviceLog and an associated account in a database.
  *
- * @param {DeleteServiceLog} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.ServiceLogCreateManyArgs} query - An object containing serviceLog and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created serviceLog.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteServiceLog(data: DeleteServiceLog, postgresTx?: postgresClient, mongoTx?: postgresClient): Promise<{
+export declare function srvcServiceLogCreateMany(query: postgresPrisma.ServiceLogCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    MaintenanceReports: {
+        id: string;
+        documentId: string;
+        serviceLogId: string | null;
+        serviceReportId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    ServiceStaff: {
+        id: string;
+        SilhouetteId: string | null;
+        firstName: string;
+        lastName: string;
+        dob: Date | null;
+        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
+        profileStatus: boolean | null;
+        addressId: string | null;
+        isDeleted: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+} & {
     id: string;
-    deviceLogs: string[];
+    DeviceLogIds: string[];
+    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
+    issueRaised: Date | null;
+    serviceDate: Date | null;
+    serviceStaff: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Deletes an serviceLog, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.ServiceLogDeleteArgs} query - An object containing information related to the serviceLog to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted serviceLog if successful.
+ * @throws {Error} - If the serviceLog or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcServiceLogDelete(query: postgresPrisma.ServiceLogDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    MaintenanceReports: {
+        id: string;
+        documentId: string;
+        serviceLogId: string | null;
+        serviceReportId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    ServiceStaff: {
+        id: string;
+        SilhouetteId: string | null;
+        firstName: string;
+        lastName: string;
+        dob: Date | null;
+        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
+        profileStatus: boolean | null;
+        addressId: string | null;
+        isDeleted: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+} & {
+    id: string;
+    DeviceLogIds: string[];
     issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
     issueRaised: Date | null;
     serviceDate: Date | null;
@@ -55,17 +118,121 @@ export declare function deleteServiceLog(data: DeleteServiceLog, postgresTx?: po
     updatedAt: Date;
 }>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an serviceLog, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadServiceLog} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.ServiceLogDeleteManyArgs} query - An object containing information related to the serviceLog to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted serviceLog if successful.
+ * @throws {Error} - If the serviceLog or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcServiceLogDeleteMany(query: postgresPrisma.ServiceLogDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    MaintenanceReports: {
+        id: string;
+        documentId: string;
+        serviceLogId: string | null;
+        serviceReportId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    ServiceStaff: {
+        id: string;
+        SilhouetteId: string | null;
+        firstName: string;
+        lastName: string;
+        dob: Date | null;
+        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
+        profileStatus: boolean | null;
+        addressId: string | null;
+        isDeleted: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+} & {
+    id: string;
+    DeviceLogIds: string[];
+    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
+    issueRaised: Date | null;
+    serviceDate: Date | null;
+    serviceStaff: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Finds and retrieves an serviceLog from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ServiceLogFindUniqueArgs} query - An object containing search criteria and options for serviceLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceLogs that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllServiceLog(data: ReadServiceLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcServiceLogRead(query: postgresPrisma.ServiceLogFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
     id: string;
-    deviceLogs: string[];
+    DeviceLogIds: string[];
+    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
+    issueRaised: Date | null;
+    serviceDate: Date | null;
+    serviceStaff: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves an serviceLog from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for serviceLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcServiceLogReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves serviceLogs from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for serviceLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcServiceLogReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves first serviceLog from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ServiceLogFindFirstArgs} query - An object containing search criteria and options for serviceLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcServiceLogReadFirst(query: postgresPrisma.ServiceLogFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    DeviceLogIds: string[];
+    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
+    issueRaised: Date | null;
+    serviceDate: Date | null;
+    serviceStaff: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves first serviceLog from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.ServiceLogFindFirstOrThrowArgs} query - An object containing search criteria and options for serviceLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcServiceLogReadFirstorThrow(query: postgresPrisma.ServiceLogFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    DeviceLogIds: string[];
+    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
+    issueRaised: Date | null;
+    serviceDate: Date | null;
+    serviceStaff: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+/**
+ * Finds and retrieves serviceLogs from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ServiceLogFindManyArgs} query - An object containing search criteria and options for serviceLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcServiceLogReadMany(query: postgresPrisma.ServiceLogFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    DeviceLogIds: string[];
     issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
     issueRaised: Date | null;
     serviceDate: Date | null;
@@ -74,17 +241,37 @@ export declare function readAllServiceLog(data: ReadServiceLog, postgresTx?: pos
     updatedAt: Date;
 }[]>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a serviceLog in a database based on the provided data.
  *
- * @param {UpdateServiceLog} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {postgresPrisma.ServiceLogUpdateArgs} query - An object containing information for updating the serviceLog.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated serviceLog if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateServiceLog(data: UpdateServiceLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcServiceLogUpdate(query: postgresPrisma.ServiceLogUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    MaintenanceReports: {
+        id: string;
+        documentId: string;
+        serviceLogId: string | null;
+        serviceReportId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    ServiceStaff: {
+        id: string;
+        SilhouetteId: string | null;
+        firstName: string;
+        lastName: string;
+        dob: Date | null;
+        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
+        profileStatus: boolean | null;
+        addressId: string | null;
+        isDeleted: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+} & {
     id: string;
-    deviceLogs: string[];
+    DeviceLogIds: string[];
     issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
     issueRaised: Date | null;
     serviceDate: Date | null;
@@ -92,3 +279,42 @@ export declare function updateServiceLog(data: UpdateServiceLog, postgresTx?: po
     createdAt: Date;
     updatedAt: Date;
 }>;
+/**
+ * Updates serviceLogs in a database based on the provided data.
+ *
+ * @param {postgresPrisma.ServiceLogUpdateManyArgs} query - An object containing information for updating the serviceLog.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated serviceLog if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcServiceLogUpdateMany(query: postgresPrisma.ServiceLogUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    MaintenanceReports: {
+        id: string;
+        documentId: string;
+        serviceLogId: string | null;
+        serviceReportId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    ServiceStaff: {
+        id: string;
+        SilhouetteId: string | null;
+        firstName: string;
+        lastName: string;
+        dob: Date | null;
+        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
+        profileStatus: boolean | null;
+        addressId: string | null;
+        isDeleted: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+} & {
+    id: string;
+    DeviceLogIds: string[];
+    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
+    issueRaised: Date | null;
+    serviceDate: Date | null;
+    serviceStaff: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;

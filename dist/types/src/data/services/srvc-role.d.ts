@@ -1,88 +1,181 @@
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-export interface CreateRole {
-    role: postgresPrisma.XOR<postgresPrisma.RoleCreateInput, postgresPrisma.RoleUncheckedCreateInput>;
-    accessContext: postgresPrisma.XOR<postgresPrisma.AccessContextCreateInput, postgresPrisma.AccessContextUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteRole {
-    role: postgresPrisma.RoleDeleteArgs;
-    accessContext?: postgresPrisma.AccessContextDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateRole {
-    role: postgresPrisma.RoleUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadRole {
-    role: postgresPrisma.RoleFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { Role, AccessContext, ApplicationRoleContext, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type srvcRoleCreateType = Role & {
+    AccessContext: AccessContext;
+} & {
+    PSMApplicationRoleContexts: ApplicationRoleContext[];
+} & {
+    LHTApplicationRoleContexts: ApplicationRoleContext[];
+} & {
+    FUSApplicationRoleContexts: ApplicationRoleContext[];
+} & {
+    HLOApplicationRoleContexts: ApplicationRoleContext[];
+};
+export type srvcRoleCreateManyType = srvcRoleCreateType[];
+export type srvcRoleUpdateType = Role & {
+    AccessContext: AccessContext;
+} & {
+    PSMApplicationRoleContexts: ApplicationRoleContext[];
+} & {
+    LHTApplicationRoleContexts: ApplicationRoleContext[];
+} & {
+    FUSApplicationRoleContexts: ApplicationRoleContext[];
+} & {
+    HLOApplicationRoleContexts: ApplicationRoleContext[];
+};
+export type srvcRoleUpdateManyType = srvcRoleUpdateType[];
+export type srvcRoleDeleteType = Role & {
+    AccessContext: AccessContext;
+} & {
+    PSMApplicationRoleContexts: ApplicationRoleContext[];
+} & {
+    LHTApplicationRoleContexts: ApplicationRoleContext[];
+} & {
+    FUSApplicationRoleContexts: ApplicationRoleContext[];
+} & {
+    HLOApplicationRoleContexts: ApplicationRoleContext[];
+};
+export type srvcRoleDeleteManyType = srvcRoleDeleteType[];
+export type srvcRoleReadByIdType = (Role & {
+    AccessContext: AccessContext;
+} & {
+    PSMApplicationRoleContexts: ApplicationRoleContext[];
+} & {
+    LHTApplicationRoleContexts: ApplicationRoleContext[];
+} & {
+    FUSApplicationRoleContexts: ApplicationRoleContext[];
+} & {
+    HLOApplicationRoleContexts: ApplicationRoleContext[];
+}) | null;
+export type srvcRoleReadManyByIdType = srvcRoleReadByIdType[];
+export type srvcRoleReadType = (Role & {
+    AccessContext?: AccessContext;
+} & {
+    PSMApplicationRoleContexts?: ApplicationRoleContext[];
+} & {
+    LHTApplicationRoleContexts?: ApplicationRoleContext[];
+} & {
+    FUSApplicationRoleContexts?: ApplicationRoleContext[];
+} & {
+    HLOApplicationRoleContexts?: ApplicationRoleContext[];
+}) | null;
+export type srvcRoleReadManyType = (Role & {
+    AccessContext?: AccessContext;
+} & {
+    PSMApplicationRoleContexts?: ApplicationRoleContext[];
+} & {
+    LHTApplicationRoleContexts?: ApplicationRoleContext[];
+} & {
+    FUSApplicationRoleContexts?: ApplicationRoleContext[];
+} & {
+    HLOApplicationRoleContexts?: ApplicationRoleContext[];
+})[];
+export type srvcRoleReadFirstorThrowType = Role & {
+    AccessContext?: AccessContext;
+} & {
+    PSMApplicationRoleContexts?: ApplicationRoleContext[];
+} & {
+    LHTApplicationRoleContexts?: ApplicationRoleContext[];
+} & {
+    FUSApplicationRoleContexts?: ApplicationRoleContext[];
+} & {
+    HLOApplicationRoleContexts?: ApplicationRoleContext[];
+};
+export type srvcRoleReadFirstType = srvcRoleReadFirstorThrowType | null;
+export declare function srvcRoleCacheByObject(roles: srvcRoleReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an role and an associated account in a database.
  *
- * @param {CreateRole} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.RoleCreateArgs} query - An object containing role and account data.
+ * @returns {Promise<srvcRoleCreateType>} - A Promise that resolves to the created role.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createRole(data: CreateRole, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    accessContextId: string;
-    organizationId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcRoleCreate(query: postgresPrisma.RoleCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoleCreateType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an role and an associated account in a database.
  *
- * @param {DeleteRole} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.RoleCreateManyArgs} query - An object containing role and account data.
+ * @returns {Promise<srvcRoleCreateManyType>} - A Promise that resolves to the created role.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteRole(data: DeleteRole, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    accessContextId: string;
-    organizationId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcRoleCreateMany(query: postgresPrisma.RoleCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoleCreateManyType>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an role, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadRole} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.RoleDeleteArgs} query - An object containing information related to the role to be deleted.
+ * @returns {Promise<srvcRoleDeleteType>} - A Promise that resolves to the deleted role if successful.
+ * @throws {Error} - If the role or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcRoleDelete(query: postgresPrisma.RoleDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoleDeleteType>;
+/**
+ * Deletes an role, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.RoleDeleteManyArgs} query - An object containing information related to the role to be deleted.
+ * @returns {Promise<srvcRoleDeleteManyType>} - A Promise that resolves to the deleted role if successful.
+ * @throws {Error} - If the role or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcRoleDeleteMany(query: postgresPrisma.RoleDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoleDeleteManyType>;
+/**
+ * Finds and retrieves an role from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.RoleFindUniqueArgs} query - An object containing search criteria and options for role retrieval.
+ * @returns {Promise<srvcRoleReadType>} - A Promise that resolves to an array of roles that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllRole(data: ReadRole, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    accessContextId: string;
-    organizationId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcRoleRead(query: postgresPrisma.RoleFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoleReadType>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Finds and retrieves an role from a database based on its ID.
  *
- * @param {UpdateRole} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {string} id - An object containing search criteria and options for role retrieval.
+ * @returns {Promise<srvcRoleReadByIdType>} - A Promise that resolves to an array of roles that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcRoleReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoleReadByIdType>;
+/**
+ * Finds and retrieves roles from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for role retrieval.
+ * @returns {Promise<srvcRoleReadManyByIdType>} - A Promise that resolves to an array of roles that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcRoleReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcRoleReadManyByIdType>;
+/**
+ * Finds and retrieves first role from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.RoleFindFirstArgs} query - An object containing search criteria and options for role retrieval.
+ * @returns {Promise<srvcRoleReadFirstType>} - A Promise that resolves to an array of roles that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcRoleReadFirst(query: postgresPrisma.RoleFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoleReadFirstType>;
+/**
+ * Finds and retrieves first role from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.RoleFindFirstOrThrowArgs} query - An object containing search criteria and options for role retrieval.
+ * @returns {Promise<srvcRoleReadFirstorThrowType>} - A Promise that resolves to an array of roles that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcRoleReadFirstorThrow(query: postgresPrisma.RoleFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoleReadFirstorThrowType>;
+/**
+ * Finds and retrieves roles from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.RoleFindManyArgs} query - An object containing search criteria and options for role retrieval.
+ * @returns {Promise<srvcRoleReadManyType>} - A Promise that resolves to an array of roles that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcRoleReadMany(query: postgresPrisma.RoleFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoleReadManyType>;
+/**
+ * Updates a role in a database based on the provided data.
+ *
+ * @param {postgresPrisma.RoleUpdateArgs} query - An object containing information for updating the role.
+ * @returns {Promise<srvcRoleUpdateType>} - A Promise that resolves to the updated role if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateRole(data: UpdateRole, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    accessContextId: string;
-    organizationId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcRoleUpdate(query: postgresPrisma.RoleUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoleUpdateType>;
+/**
+ * Updates roles in a database based on the provided data.
+ *
+ * @param {postgresPrisma.RoleUpdateManyArgs} query - An object containing information for updating the role.
+ * @returns {Promise<srvcRoleUpdateManyType>} - A Promise that resolves to the updated role if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcRoleUpdateMany(query: postgresPrisma.RoleUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoleUpdateManyType>;

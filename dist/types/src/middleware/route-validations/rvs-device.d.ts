@@ -1,0 +1,10 @@
+export declare const validateDeviceCreate: () => import("express-validator").ValidationChain[];
+export declare const validateDeviceRead: () => import("express-validator").ValidationChain[];
+export declare const validateDeviceUpdate: () => import("express-validator").ValidationChain[];
+export declare const validateDeviceDelete: () => import("express-validator").ValidationChain[];
+export declare const validateDevicesCreateMany: () => import("express-validator").ValidationChain[];
+export declare const validateDevicesReadMany: () => import("express-validator").ValidationChain[];
+export declare const validateDevicesUpdateMany: () => import("express-validator").ValidationChain[];
+export declare const validateDevicesDeleteMany: () => import("express-validator").ValidationChain[];
+export declare const validateDeviceProvision: () => import("express-validator").ValidationChain[];
+export declare const validateDeviceDeProvision: () => import("express-validator").ValidationChain[];

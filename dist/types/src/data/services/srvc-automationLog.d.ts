@@ -1,31 +1,56 @@
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-export interface CreateAutomationLog {
-    automationLog: postgresPrisma.XOR<postgresPrisma.AutomationLogCreateInput, postgresPrisma.AutomationLogUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteAutomationLog {
-    automationLog: postgresPrisma.AutomationLogDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateAutomationLog {
-    automationLog: postgresPrisma.AutomationLogUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadAutomationLog {
-    automationLog: postgresPrisma.AutomationLogFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an automationLog and an associated account in a database.
  *
- * @param {CreateAutomationLog} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.AutomationLogCreateArgs} query - An object containing automationLog and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created automationLog.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createAutomationLog(data: CreateAutomationLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcAutomationLogCreate(query: postgresPrisma.AutomationLogCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    Scene: {
+        id: string;
+        projectId: string;
+        segmentId: string;
+        operatingUnitId: string;
+        name: string;
+        status: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Routine: {
+        id: string;
+        name: string;
+        sceneId: string;
+        scheduleId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        segmentId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Trigger: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     fromDate: Date;
     toDate: Date | null;
@@ -36,15 +61,116 @@ export declare function createAutomationLog(data: CreateAutomationLog, postgresT
     updatedAt: Date;
 }>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an automationLog and an associated account in a database.
  *
- * @param {DeleteAutomationLog} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.AutomationLogCreateManyArgs} query - An object containing automationLog and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created automationLog.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteAutomationLog(data: DeleteAutomationLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcAutomationLogCreateMany(query: postgresPrisma.AutomationLogCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    Scene: {
+        id: string;
+        projectId: string;
+        segmentId: string;
+        operatingUnitId: string;
+        name: string;
+        status: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Routine: {
+        id: string;
+        name: string;
+        sceneId: string;
+        scheduleId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        segmentId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Trigger: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    fromDate: Date;
+    toDate: Date | null;
+    sceneId: string | null;
+    routineId: string | null;
+    triggerId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Deletes an automationLog, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.AutomationLogDeleteArgs} query - An object containing information related to the automationLog to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted automationLog if successful.
+ * @throws {Error} - If the automationLog or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcAutomationLogDelete(query: postgresPrisma.AutomationLogDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    Scene: {
+        id: string;
+        projectId: string;
+        segmentId: string;
+        operatingUnitId: string;
+        name: string;
+        status: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Routine: {
+        id: string;
+        name: string;
+        sceneId: string;
+        scheduleId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        segmentId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Trigger: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     fromDate: Date;
     toDate: Date | null;
@@ -55,15 +181,140 @@ export declare function deleteAutomationLog(data: DeleteAutomationLog, postgresT
     updatedAt: Date;
 }>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an automationLog, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadAutomationLog} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.AutomationLogDeleteManyArgs} query - An object containing information related to the automationLog to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted automationLog if successful.
+ * @throws {Error} - If the automationLog or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcAutomationLogDeleteMany(query: postgresPrisma.AutomationLogDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    Scene: {
+        id: string;
+        projectId: string;
+        segmentId: string;
+        operatingUnitId: string;
+        name: string;
+        status: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Routine: {
+        id: string;
+        name: string;
+        sceneId: string;
+        scheduleId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        segmentId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Trigger: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    fromDate: Date;
+    toDate: Date | null;
+    sceneId: string | null;
+    routineId: string | null;
+    triggerId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Finds and retrieves an automationLog from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.AutomationLogFindUniqueArgs} query - An object containing search criteria and options for automationLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of automationLogs that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllAutomationLog(data: ReadAutomationLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcAutomationLogRead(query: postgresPrisma.AutomationLogFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    fromDate: Date;
+    toDate: Date | null;
+    sceneId: string | null;
+    routineId: string | null;
+    triggerId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves an automationLog from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for automationLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of automationLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcAutomationLogReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves automationLogs from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for automationLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of automationLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcAutomationLogReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves first automationLog from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.AutomationLogFindFirstArgs} query - An object containing search criteria and options for automationLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of automationLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcAutomationLogReadFirst(query: postgresPrisma.AutomationLogFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    fromDate: Date;
+    toDate: Date | null;
+    sceneId: string | null;
+    routineId: string | null;
+    triggerId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves first automationLog from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.AutomationLogFindFirstOrThrowArgs} query - An object containing search criteria and options for automationLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of automationLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcAutomationLogReadFirstorThrow(query: postgresPrisma.AutomationLogFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    fromDate: Date;
+    toDate: Date | null;
+    sceneId: string | null;
+    routineId: string | null;
+    triggerId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+/**
+ * Finds and retrieves automationLogs from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.AutomationLogFindManyArgs} query - An object containing search criteria and options for automationLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of automationLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcAutomationLogReadMany(query: postgresPrisma.AutomationLogFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
     id: string;
     fromDate: Date;
     toDate: Date | null;
@@ -74,15 +325,56 @@ export declare function readAllAutomationLog(data: ReadAutomationLog, postgresTx
     updatedAt: Date;
 }[]>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a automationLog in a database based on the provided data.
  *
- * @param {UpdateAutomationLog} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {postgresPrisma.AutomationLogUpdateArgs} query - An object containing information for updating the automationLog.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated automationLog if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateAutomationLog(data: UpdateAutomationLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcAutomationLogUpdate(query: postgresPrisma.AutomationLogUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    Scene: {
+        id: string;
+        projectId: string;
+        segmentId: string;
+        operatingUnitId: string;
+        name: string;
+        status: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Routine: {
+        id: string;
+        name: string;
+        sceneId: string;
+        scheduleId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        segmentId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Trigger: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     fromDate: Date;
     toDate: Date | null;
@@ -92,3 +384,63 @@ export declare function updateAutomationLog(data: UpdateAutomationLog, postgresT
     createdAt: Date;
     updatedAt: Date;
 }>;
+/**
+ * Updates automationLogs in a database based on the provided data.
+ *
+ * @param {postgresPrisma.AutomationLogUpdateManyArgs} query - An object containing information for updating the automationLog.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated automationLog if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcAutomationLogUpdateMany(query: postgresPrisma.AutomationLogUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    Scene: {
+        id: string;
+        projectId: string;
+        segmentId: string;
+        operatingUnitId: string;
+        name: string;
+        status: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Routine: {
+        id: string;
+        name: string;
+        sceneId: string;
+        scheduleId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        segmentId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Trigger: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    fromDate: Date;
+    toDate: Date | null;
+    sceneId: string | null;
+    routineId: string | null;
+    triggerId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;

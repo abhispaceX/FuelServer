@@ -1,0 +1,18 @@
+import { Request } from "express";
+/**
+ * Generates an Arduino IoT sketch code based on the provided request data.
+ *
+ * @async
+ * @function
+ * @name generateInoFile
+ * @param {Request} req - The Express request object containing information to generate the Arduino code.
+ * @returns {Promise<string>} - Creates a file with Arduino IoT sketch code saves it and returns the file name.
+ * @throws {Error} Throws an error if there's an issue generating the code.
+ *   Example: `Error: Unable to generate Arduino code.`
+ */
+export declare const generateArduinoFirmware: (req: Request) => Promise<void>;
+export declare const downloadRecentFirmware: (deviceId: string, res: any) => Promise<void>;
+export declare function uploadFirmwareToS3(firmwares: {
+    fileName: string;
+    code: any;
+}[], deviceId: string): Promise<any>;

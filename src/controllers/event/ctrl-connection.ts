@@ -3,10 +3,20 @@ import { Certificate, ConnectionPolicy, Device } from "../../data/prisma/generat
 import { WebSocket, Server as WsServer } from "ws";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
-import { srvcCertificateRead, srvcCertificateReadById, srvcCertificateReadFirstorThrow, srvcDeviceReadById, srvcDeviceUpdate } from "../../data/services";
+import {
+	srvcCertificateRead,
+	srvcCertificateReadById,
+	srvcCertificateReadFirstorThrow,
+	srvcDeviceReadById,
+	srvcDeviceReadMany,
+	srvcDeviceUpdate,
+	srvcDeviceUpdateMany,
+} from "../../data/services";
 
 import { Server } from "http";
+import { logger } from "wavefuel-utils";
 import { mongo } from "../../data/prisma";
+import path from "path";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type decodedWSToken = {
@@ -88,7 +98,7 @@ export function initiateWebsocketServer(server: Application) {
 								"Unauthorized connection, Invalid Authorization Token. Connection String is not associated with this token."
 							);
 						} else {
-							let certificate: Certificate = await srvcCertificateReadFirstorThrow({where: {certificateId: decoded.certificateId}});
+							let certificate: Certificate = await srvcCertificateReadFirstorThrow({ where: { certificateId: decoded.certificateId } });
 							if (
 								!(
 									certificate &&
@@ -106,8 +116,8 @@ export function initiateWebsocketServer(server: Application) {
 							}
 						}
 					} catch (err: any) {
-						let msg = err ? err : "Something went wrong when connecting to Server. Try reconnecting..."
-						if(typeof msg === "string"){
+						let msg = err ? err : "Something went wrong when connecting to Server. Try reconnecting...";
+						if (typeof msg === "string") {
 							ws.send(msg);
 						}
 						ws.close();
@@ -133,48 +143,91 @@ export function initiateWebsocketServer(server: Application) {
  *
  * @throws {Error} If there is an error while initiating websockets, it will throw an error.
  */
-export async function generateDeviceBootLink(device: Device & { ConnectionPolicy: ConnectionPolicy }) {
+export async function generateDeviceConnections(device: Device & { ConnectionPolicy: ConnectionPolicy }, transaction: any) {
 	if (device.ConnectionPolicy?.connectionString) {
 		let name: string = device.ConnectionPolicy?.connectionString;
+		const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
+		const deviceLogger = logger.initiateLogger(deviceRoot, true);
 		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
 			let wss: WsServer = await spawnWebsocketClient(
 				device.ConnectionPolicy?.connectionString,
 				device as Device & { ConnectionPolicy: ConnectionPolicy },
 				pushWebsocketClient,
-				popWebsocketClient
+				popWebsocketClient,
+				deviceLogger
 			);
 			global.wssDict[name] = wss;
 		}
-		await srvcDeviceUpdate({
-			data: {
-				deviceStatus: "AVAILABLE",
-			},
-			where: {
-				id: device.id,
-			},
-		});
 		serverLogger.info(`Available ${device.ConnectionPolicy.communicationType} Connection: ${name}`);
+		deviceLogger.info(`Connection Initiated ${device.ConnectionPolicy.communicationType} Connection: ${name}`);
+		return device.id;
 	} else {
 		serverLogger.error(device.deviceName + " has no appropriate Connection String, cannot create a Sync Event.");
+		return null;
 	}
 }
 
-export function initiateDeviceConnections() {
-	mongo.device
-		.findMany({
+export async function initiateDeviceConnections() {
+	try {
+		let devices = await srvcDeviceReadMany({
 			where: {},
 			include: {
 				ConnectionPolicy: true,
 			},
-		})
-		.then((devices) => {
-			Promise.all(
-				devices.map(async (device) => {
-					await generateDeviceBootLink(device as Device & { ConnectionPolicy: ConnectionPolicy });
-				})
-			);
-		})
-		.catch((err) => {
-			serverLogger.error(err);
 		});
+		await mongo.$transaction(
+			async (transaction) => {
+				const deviceIds = await Promise.all(
+					devices.map(async (device) => {
+						return await generateDeviceConnections(device as Device & { ConnectionPolicy: ConnectionPolicy }, transaction);
+					})
+				);
+				const filteredDevices: any = deviceIds.filter((element) => element !== null);
+				await srvcDeviceUpdateMany(
+					{
+						data: {
+							deviceStatus: "AVAILABLE",
+						},
+						where: {
+							id: { in: filteredDevices },
+						},
+					},
+					transaction
+				);
+			},
+			{ maxWait: 3000, timeout: 20000 }
+		);
+	} catch (err) {
+		serverLogger.error(err);
+	}
+}
+export async function deActivateDeviceConnections() {
+	try {
+		let devices = await srvcDeviceReadMany({
+			where: {},
+			include: {
+				ConnectionPolicy: true,
+			},
+		});
+		await mongo.$transaction(
+			async (transaction) => {
+				const deviceIds = devices.map(e => e.id);
+				const filteredDevices: any = deviceIds.filter((element) => element !== null);
+				await srvcDeviceUpdateMany(
+					{
+						data: {
+							deviceStatus: "UNAVAILABLE",
+						},
+						where: {
+							id: { in: filteredDevices },
+						},
+					},
+					transaction
+				);
+			},
+			{ maxWait: 3000, timeout: 20000 }
+		);
+	} catch (err) {
+		serverLogger.error(err);
+	}
 }

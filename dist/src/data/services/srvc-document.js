@@ -1,175 +1,228 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateManyDocument = exports.updateOneDocument = exports.readManyDocument = exports.readOneDocument = exports.deleteManyDocument = exports.deleteOneDocument = exports.createManyDocument = exports.createOneDocument = void 0;
-const postgresClient_1 = require("../prisma/generated/postgresClient");
-const _postgresClient = new postgresClient_1.PrismaClient();
+exports.srvcDocumentUpdateMany = exports.srvcDocumentUpdate = exports.srvcDocumentReadMany = exports.srvcDocumentReadFirstorThrow = exports.srvcDocumentReadFirst = exports.srvcDocumentReadManyById = exports.srvcDocumentReadById = exports.srvcDocumentRead = exports.srvcDocumentDeleteMany = exports.srvcDocumentDelete = exports.srvcDocumentCreateMany = exports.srvcDocumentCreate = void 0;
+const mw_cache_1 = require("../caching/mw-cache");
+const prisma_1 = require("../prisma");
+let include = {
+    MaintenanceReports: true,
+    Project: true,
+    ServiceReports: true,
+};
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an document and an associated account in a database.
  *
- * @param {CreateOneDocument} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.DocumentCreateArgs} query - An object containing document and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created document.
  * @throws {Error} - If an error occurs during the creation process.
  */
-async function createOneDocument(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    let document = await client["document"].create(data.document);
+async function srvcDocumentCreate(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let document = await client.document.create({
+        data: query.data,
+        include: include
+    });
+    (0, mw_cache_1.handleCacheData)("Write", [{ key: document.id, data: document }]);
     return document;
 }
-exports.createOneDocument = createOneDocument;
+exports.srvcDocumentCreate = srvcDocumentCreate;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an document and an associated account in a database.
  *
- * @param {CreateManyDocument} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.DocumentCreateManyArgs} query - An object containing document and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created document.
  * @throws {Error} - If an error occurs during the creation process.
  */
-async function createManyDocument(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    let promises = [];
-    for (let createDocument of data) {
-        promises.push(createOneDocument(createDocument, postgresTx, mongoTx));
+async function srvcDocumentCreateMany(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    await client.document.createMany(query);
+    let where = query.data;
+    let documents = await client.document.findMany({
+        where: where,
+        include: include
+    });
+    for (let document of documents) {
+        (0, mw_cache_1.handleCacheData)("Write", [{ key: document.id, data: document }]);
     }
-    let documents = await Promise.all(promises);
     return documents;
 }
-exports.createManyDocument = createManyDocument;
+exports.srvcDocumentCreateMany = srvcDocumentCreateMany;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an document, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteOneDocument} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.DocumentDeleteArgs} query - An object containing information related to the document to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted document if successful.
+ * @throws {Error} - If the document or associated entities are not found or the operation is not valid.
  */
-async function deleteOneDocument(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    data.document.select = data.document.select || {
-        "id": true,
-        "name": true,
-        "type": true,
-        "url": true,
-        "projectId": true,
-        "Project": true,
-        "ServiceReport": true,
-        "MaintenanceReport": true,
-        "_count": true
-    };
-    let document = await client["document"].delete(data.document);
+async function srvcDocumentDelete(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let document = await client.document.delete({
+        where: query.where,
+        include: include
+    });
+    (0, mw_cache_1.handleCacheData)("Delete", [{ key: document.id }]);
     return document;
 }
-exports.deleteOneDocument = deleteOneDocument;
+exports.srvcDocumentDelete = srvcDocumentDelete;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an document, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteManyDocument} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.DocumentDeleteManyArgs} query - An object containing information related to the document to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted document if successful.
+ * @throws {Error} - If the document or associated entities are not found or the operation is not valid.
  */
-async function deleteManyDocument(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    let promises = [];
-    for (let deleteDocument of data) {
-        promises.push(deleteOneDocument(deleteDocument, postgresTx, mongoTx));
+async function srvcDocumentDeleteMany(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let documents = await client.document.findMany({
+        where: query.where,
+        include: include
+    });
+    await client.document.deleteMany(query);
+    for (let document of documents) {
+        (0, mw_cache_1.handleCacheData)("Delete", [{ key: document.id }]);
     }
-    let documents = await Promise.all(promises);
     return documents;
 }
-exports.deleteManyDocument = deleteManyDocument;
+exports.srvcDocumentDeleteMany = srvcDocumentDeleteMany;
 /**
- * Finds and retrieves a document from a database based on specified criteria.
+ * Finds and retrieves an document from a database based on specified criteria.
  *
- * @param {ReadOneDocument} data - An object containing search criteria and options for document retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {postgresPrisma.DocumentFindUniqueArgs} query - An object containing search criteria and options for document retrieval.
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of documents that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-async function readOneDocument(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    if (!data.document) {
-        throw new Error("document is mandatory and must be provided.");
+async function srvcDocumentRead(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    return await client.document.findUnique(query);
+}
+exports.srvcDocumentRead = srvcDocumentRead;
+/**
+ * Finds and retrieves an document from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for document retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of documents that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcDocumentReadById(id, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let document = await (0, mw_cache_1.handleCacheData)("Read", [{ key: id }]);
+    if (!document[0]) {
+        document = await client.document.findUnique({
+            where: {
+                id: id,
+            },
+            include: include
+        });
+        if (document) {
+            (0, mw_cache_1.handleCacheData)("Write", [{ key: id, data: document }]);
+        }
+        return document;
     }
-    else {
-        if (!data.document.where) {
-            throw new Error("unique field is mandatory and must be provided in where object.");
+    return document[0];
+}
+exports.srvcDocumentReadById = srvcDocumentReadById;
+/**
+ * Finds and retrieves documents from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for document retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of documents that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcDocumentReadManyById(ids, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let documents = [];
+    await Promise.all(ids.map(async (id) => {
+        let document = await (0, mw_cache_1.handleCacheData)("Read", [{ key: id }]);
+        if (!document[0]) {
+            document = await client.document.findUnique({
+                where: {
+                    id: id,
+                },
+                include: include
+            });
+            if (document) {
+                (0, mw_cache_1.handleCacheData)("Write", [{ key: id, data: document }]);
+            }
+            documents.push(document);
         }
         else {
-            let document = await client["document"].findUnique(data.document);
-            return document;
+            documents.push(document[0]);
         }
-    }
+    }));
+    return documents;
 }
-exports.readOneDocument = readOneDocument;
+exports.srvcDocumentReadManyById = srvcDocumentReadManyById;
+/**
+ * Finds and retrieves first document from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.DocumentFindFirstArgs} query - An object containing search criteria and options for document retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of documents that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcDocumentReadFirst(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    return await client.document.findFirst(query);
+}
+exports.srvcDocumentReadFirst = srvcDocumentReadFirst;
+/**
+ * Finds and retrieves first document from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.DocumentFindFirstOrThrowArgs} query - An object containing search criteria and options for document retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of documents that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcDocumentReadFirstorThrow(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    return await client.document.findFirstOrThrow(query);
+}
+exports.srvcDocumentReadFirstorThrow = srvcDocumentReadFirstorThrow;
 /**
  * Finds and retrieves documents from a database based on specified criteria.
  *
- * @param {ReadManyDocument} data - An object containing search criteria and options for document retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {postgresPrisma.DocumentFindManyArgs} query - An object containing search criteria and options for document retrieval.
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of documents that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-async function readManyDocument(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    if (!data.document) {
-        throw new Error("document is mandatory and must be provided.");
-    }
-    else {
-        let document = await client["document"].findMany(data.document);
-        return document;
-    }
+async function srvcDocumentReadMany(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    return await client.document.findMany(query);
 }
-exports.readManyDocument = readManyDocument;
+exports.srvcDocumentReadMany = srvcDocumentReadMany;
 /**
  * Updates a document in a database based on the provided data.
  *
- * @param {UpdateOneDocument} data - An object containing information for updating the document.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {postgresPrisma.DocumentUpdateArgs} query - An object containing information for updating the document.
  * @returns {Promise<Object>} - A Promise that resolves to the updated document if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-async function updateOneDocument(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    if (!data.document) {
-        throw new Error("document is mandatory and must be provided.");
-    }
-    else {
-        if (!data.document.where) {
-            throw new Error("unique field is mandatory and must be provided in where object.");
-        }
-        else {
-            let document = await client["document"].update(data.document);
-            return document;
-        }
-    }
+async function srvcDocumentUpdate(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let document = await client.document.update({
+        where: query.where,
+        data: query.data,
+        include: include
+    });
+    (0, mw_cache_1.handleCacheData)("Write", [{ key: document.id, data: document }]);
+    return document;
 }
-exports.updateOneDocument = updateOneDocument;
+exports.srvcDocumentUpdate = srvcDocumentUpdate;
 /**
  * Updates documents in a database based on the provided data.
  *
- * @param {UpdateManyDocument} data - An object containing information for updating the document.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {postgresPrisma.DocumentUpdateManyArgs} query - An object containing information for updating the document.
  * @returns {Promise<Object>} - A Promise that resolves to the updated document if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-async function updateManyDocument(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    if (!data.document) {
-        throw new Error("document is mandatory and must be provided.");
+async function srvcDocumentUpdateMany(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    await client.document.updateMany(query);
+    let documents = await client.document.findMany({
+        where: query.where,
+        include: include
+    });
+    for (let document of documents) {
+        (0, mw_cache_1.handleCacheData)("Write", [{ key: document.id, data: document }]);
     }
-    else {
-        let document = await client["document"].updateMany(data.document);
-        return document;
-    }
+    return documents;
 }
-exports.updateManyDocument = updateManyDocument;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1kb2N1bWVudC5qcyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9kYXRhL3NlcnZpY2VzL3NydmMtZG9jdW1lbnQudHMiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6Ijs7O0FBQ0EsdUVBRzRDO0FBRTVDLE1BQU0sZUFBZSxHQUFHLElBQUksNkJBQWMsRUFBRSxDQUFDO0FBMEM3Qzs7Ozs7Ozs7R0FRRztBQUNJLEtBQUssVUFBVSxpQkFBaUIsQ0FDdEMsSUFBdUIsRUFDdkIsVUFBMkIsRUFDM0IsT0FBcUI7SUFFckIsSUFBSSxNQUFNLEdBQUcsVUFBVSxDQUFDLENBQUMsQ0FBQyxVQUFVLENBQUMsQ0FBQyxDQUFDLGVBQWUsQ0FBQztJQUN2RCxJQUFJLFFBQVEsR0FBRyxNQUFNLE1BQU0sQ0FBQyxVQUFVLENBQUMsQ0FBQyxNQUFNLENBQUMsSUFBSSxDQUFDLFFBQVEsQ0FBQyxDQUFDO0lBQzlELE9BQU8sUUFBUSxDQUFDO0FBQ2pCLENBQUM7QUFSRCw4Q0FRQztBQUVEOzs7Ozs7OztHQVFHO0FBQ0ksS0FBSyxVQUFVLGtCQUFrQixDQUN2QyxJQUF5QixFQUN6QixVQUEyQixFQUMzQixPQUFxQjtJQUVyQixJQUFJLE1BQU0sR0FBRyxVQUFVLENBQUEsQ0FBQyxDQUFDLFVBQVUsQ0FBQSxDQUFDLENBQUMsZUFBZSxDQUFDO0lBQ3JELElBQUksUUFBUSxHQUFtQixFQUFFLENBQUM7SUFDbEMsS0FBSyxJQUFJLGNBQWMsSUFBSSxJQUFJLEVBQUU7UUFDaEMsUUFBUSxDQUFDLElBQUksQ0FBQyxpQkFBaUIsQ0FBQyxjQUFjLEVBQUUsVUFBVSxFQUFFLE9BQU8sQ0FBQyxDQUFDLENBQUM7S0FDdEU7SUFFRCxJQUFJLFNBQVMsR0FBRyxNQUFNLE9BQU8sQ0FBQyxHQUFHLENBQUMsUUFBUSxDQUFDLENBQUM7SUFFNUMsT0FBTyxTQUFTLENBQUM7QUFDbEIsQ0FBQztBQWRELGdEQWNDO0FBRUQ7Ozs7Ozs7O0dBUUc7QUFDSSxLQUFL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
+exports.srvcDocumentUpdateMany = srvcDocumentUpdateMany;
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1kb2N1bWVudC5qcyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9kYXRhL3NlcnZpY2VzL3NydmMtZG9jdW1lbnQudHMiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6Ijs7O0FBQ0Esa0RBQXNEO0FBQ3RELHNDQUFxQztBQUtyQyxJQUFJLE9BQU8sR0FBRztJQUNiLGtCQUFrQixFQUFFLElBQUk7SUFDeEIsT0FBTyxFQUFFLElBQUk7SUFDYixjQUFjLEVBQUUsSUFBSTtDQUNwQixDQUFBO0FBRUQ7Ozs7OztHQU1HO0FBQ0ksS0FBSyxVQUFVLGtCQUFrQixDQUFFLEtBQXdDLEVBQUUsVUFBc0M7SUFDekgsSUFBSSxNQUFNLEdBQUcsVUFBVSxDQUFDLENBQUMsQ0FBQyxVQUFVLENBQUMsQ0FBQyxDQUFDLGlCQUFRLENBQUM7SUFDaEQsSUFBSSxRQUFRLEdBQUcsTUFBTSxNQUFNLENBQUMsUUFBUSxDQUFDLE1BQU0sQ0FBQztRQUMzQyxJQUFJLEVBQUUsS0FBSyxDQUFDLElBQUk7UUFDaEIsT0FBTyxFQUFFLE9BQU87S0FDaEIsQ0FBQyxDQUFDO0lBQ0gsSUFBQSwwQkFBZSxFQUFDLE9BQU8sRUFBRSxDQUFDLEVBQUMsR0FBRyxFQUFFLFFBQVEsQ0FBQyxFQUFFLEVBQUUsSUFBSSxFQUFFLFFBQVEsRUFBQyxDQUFDLENBQUMsQ0FBQTtJQUM5RCxPQUFPLFFBQVEsQ0FBQTtBQUNoQixDQUFDO0FBUkQsZ0RBUUM7QUFFRDs7Ozs7O0dBTUc7QUFDSSxLQUFLLFVBQVUsc0JBQXNCLENBQUUsS0FBNEMsRUFBRSxVQUFzQztJQUNqSSxJQUFJLE1BQU0sR0FBRyxVQUFVLENBQUMsQ0FBQyxDQUFDLFVBQVUsQ0FBQyxDQUFDLENBQUMsaUJBQVEsQ0FBQztJQUNoRCxNQUFNLE1BQU0sQ0FBQyxRQUFRLENBQUMsVUFBVSxDQUFDLEtBQUssQ0FBQyxDQUFDO0lBQ3hDLElBQUksS0FBSyxHQUFRLEtBQUssQ0FBQyxJQUFJLENBQUE7SUFDM0Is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

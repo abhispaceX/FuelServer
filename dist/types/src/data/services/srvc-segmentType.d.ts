@@ -1,86 +1,139 @@
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-export interface CreateSegmentType {
-    segmentType: postgresPrisma.XOR<postgresPrisma.SegmentTypeCreateInput, postgresPrisma.SegmentTypeUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteSegmentType {
-    segmentType: postgresPrisma.SegmentTypeDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateSegmentType {
-    segmentType: postgresPrisma.SegmentTypeUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadSegmentType {
-    segmentType: postgresPrisma.SegmentTypeFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { OperatingUnit, Segment, SegmentType, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type srvcSegmentTypeCreateType = SegmentType & {
+    Segments: Segment[];
+} & {
+    OperatingUnit: OperatingUnit;
+};
+export type srvcSegmentTypeCreateManyType = srvcSegmentTypeCreateType[];
+export type srvcSegmentTypeUpdateType = SegmentType & {
+    Segments: Segment[];
+} & {
+    OperatingUnit: OperatingUnit;
+};
+export type srvcSegmentTypeUpdateManyType = srvcSegmentTypeUpdateType[];
+export type srvcSegmentTypeDeleteType = SegmentType & {
+    Segments: Segment[];
+} & {
+    OperatingUnit: OperatingUnit;
+};
+export type srvcSegmentTypeDeleteManyType = srvcSegmentTypeDeleteType[];
+export type srvcSegmentTypeReadByIdType = (SegmentType & {
+    Segments: Segment[];
+} & {
+    OperatingUnit: OperatingUnit;
+}) | null;
+export type srvcSegmentTypeReadManyByIdType = srvcSegmentTypeReadByIdType[];
+export type srvcSegmentTypeReadType = (SegmentType & {
+    Segments?: Segment[];
+} & {
+    OperatingUnit?: OperatingUnit;
+}) | null;
+export type srvcSegmentTypeReadManyType = (SegmentType & {
+    Segments?: Segment[];
+} & {
+    OperatingUnit?: OperatingUnit;
+})[];
+export type srvcSegmentTypeReadFirstorThrowType = SegmentType & {
+    Segments?: Segment[];
+} & {
+    OperatingUnit?: OperatingUnit;
+};
+export type srvcSegmentTypeReadFirstType = srvcSegmentTypeReadFirstorThrowType | null;
+export declare function srvcSegmentTypeCacheByObject(segmentTypes: srvcSegmentTypeReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an segmentType and an associated account in a database.
  *
- * @param {CreateSegmentType} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.SegmentTypeCreateArgs} query - An object containing segmentType and account data.
+ * @returns {Promise<srvcSegmentTypeCreateType>} - A Promise that resolves to the created segmentType.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createSegmentType(data: CreateSegmentType, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    operatingUnitId: string;
-    projectId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcSegmentTypeCreate(query: postgresPrisma.SegmentTypeCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSegmentTypeCreateType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an segmentType and an associated account in a database.
  *
- * @param {DeleteSegmentType} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.SegmentTypeCreateManyArgs} query - An object containing segmentType and account data.
+ * @returns {Promise<srvcSegmentTypeCreateManyType>} - A Promise that resolves to the created segmentType.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteSegmentType(data: DeleteSegmentType, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    operatingUnitId: string;
-    projectId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcSegmentTypeCreateMany(query: postgresPrisma.SegmentTypeCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSegmentTypeCreateManyType>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an segmentType, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadSegmentType} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.SegmentTypeDeleteArgs} query - An object containing information related to the segmentType to be deleted.
+ * @returns {Promise<srvcSegmentTypeDeleteType>} - A Promise that resolves to the deleted segmentType if successful.
+ * @throws {Error} - If the segmentType or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcSegmentTypeDelete(query: postgresPrisma.SegmentTypeDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSegmentTypeDeleteType>;
+/**
+ * Deletes an segmentType, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.SegmentTypeDeleteManyArgs} query - An object containing information related to the segmentType to be deleted.
+ * @returns {Promise<srvcSegmentTypeDeleteManyType>} - A Promise that resolves to the deleted segmentType if successful.
+ * @throws {Error} - If the segmentType or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcSegmentTypeDeleteMany(query: postgresPrisma.SegmentTypeDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSegmentTypeDeleteManyType>;
+/**
+ * Finds and retrieves an segmentType from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.SegmentTypeFindUniqueArgs} query - An object containing search criteria and options for segmentType retrieval.
+ * @returns {Promise<srvcSegmentTypeReadType>} - A Promise that resolves to an array of segmentTypes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllSegmentType(data: ReadSegmentType, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    operatingUnitId: string;
-    projectId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcSegmentTypeRead(query: postgresPrisma.SegmentTypeFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSegmentTypeReadType>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Finds and retrieves an segmentType from a database based on its ID.
  *
- * @param {UpdateSegmentType} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {string} id - An object containing search criteria and options for segmentType retrieval.
+ * @returns {Promise<srvcSegmentTypeReadByIdType>} - A Promise that resolves to an array of segmentTypes that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcSegmentTypeReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcSegmentTypeReadByIdType>;
+/**
+ * Finds and retrieves segmentTypes from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for segmentType retrieval.
+ * @returns {Promise<srvcSegmentTypeReadManyByIdType>} - A Promise that resolves to an array of segmentTypes that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcSegmentTypeReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcSegmentTypeReadManyByIdType>;
+/**
+ * Finds and retrieves first segmentType from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.SegmentTypeFindFirstArgs} query - An object containing search criteria and options for segmentType retrieval.
+ * @returns {Promise<srvcSegmentTypeReadFirstType>} - A Promise that resolves to an array of segmentTypes that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcSegmentTypeReadFirst(query: postgresPrisma.SegmentTypeFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSegmentTypeReadFirstType>;
+/**
+ * Finds and retrieves first segmentType from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.SegmentTypeFindFirstOrThrowArgs} query - An object containing search criteria and options for segmentType retrieval.
+ * @returns {Promise<srvcSegmentTypeReadFirstorThrowType>} - A Promise that resolves to an array of segmentTypes that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcSegmentTypeReadFirstorThrow(query: postgresPrisma.SegmentTypeFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSegmentTypeReadFirstorThrowType>;
+/**
+ * Finds and retrieves segmentTypes from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.SegmentTypeFindManyArgs} query - An object containing search criteria and options for segmentType retrieval.
+ * @returns {Promise<srvcSegmentTypeReadManyType>} - A Promise that resolves to an array of segmentTypes that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcSegmentTypeReadMany(query: postgresPrisma.SegmentTypeFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSegmentTypeReadManyType>;
+/**
+ * Updates a segmentType in a database based on the provided data.
+ *
+ * @param {postgresPrisma.SegmentTypeUpdateArgs} query - An object containing information for updating the segmentType.
+ * @returns {Promise<srvcSegmentTypeUpdateType>} - A Promise that resolves to the updated segmentType if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateSegmentType(data: UpdateSegmentType, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    operatingUnitId: string;
-    projectId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcSegmentTypeUpdate(query: postgresPrisma.SegmentTypeUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSegmentTypeUpdateType>;
+/**
+ * Updates segmentTypes in a database based on the provided data.
+ *
+ * @param {postgresPrisma.SegmentTypeUpdateManyArgs} query - An object containing information for updating the segmentType.
+ * @returns {Promise<srvcSegmentTypeUpdateManyType>} - A Promise that resolves to the updated segmentType if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcSegmentTypeUpdateMany(query: postgresPrisma.SegmentTypeUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSegmentTypeUpdateManyType>;

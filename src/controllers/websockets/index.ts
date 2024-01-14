@@ -73,7 +73,8 @@ export async function spawnWebsocketClient(
 	endpoint: string,
 	device: Device & { ConnectionPolicy: ConnectionPolicy },
 	pushWebsocketClient: Function,
-	popWebsocketClient: Function
+	popWebsocketClient: Function,
+	logger: any
 ) {
 	const connectionPolicy: ConnectionPolicy & { Certificate: Certificate } = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
 	if (!(connectionPolicy.Certificate.certificatePEM && process.env.CACERT && connectionPolicy.Certificate.privateKey)) throw new Error("");
@@ -84,8 +85,6 @@ export async function spawnWebsocketClient(
 			return true;
 		},
 	});
-	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
-	const _logger = logger.initiateLogger(deviceRoot);
 	wss.on("connection", async (ws: WebSocket & { isAlive: Boolean; deviceName: string }, req: IncomingMessage) => {
 		try {
 			const socket: tls.TLSSocket = req.socket as tls.TLSSocket;
@@ -94,14 +93,14 @@ export async function spawnWebsocketClient(
 			ws.deviceName = device.ConnectionPolicy.connectionString;
 			if (ws.protocol === "logger") {
 				serverLogger.info("WEBSOCKET Server Connected to Logger Socket: " + req.url);
-				_logger.info("WEBSOCKET Server Connected to Logger Socket: " + req.url);
+				logger.info("WEBSOCKET Server Connected to Logger Socket: " + req.url);
 				ws.on("close", () => {
 					serverLogger.info("Logger Socket " + req.url + " closed");
-					_logger.info("Logger Socket " + req.url + " closed");
+					logger.info("Logger Socket " + req.url + " closed");
 				});
 				ws.on("error", (error: any) => {
 					serverLogger.error("Logger Socket Error: " + error);
-					_logger.error("Logger Socket Error: " + error);
+					logger.error("Logger Socket Error: " + error);
 				});
 			} else if (ws.protocol === "FUS") {
 				let wsUI: any, doc: any;
@@ -113,7 +112,7 @@ export async function spawnWebsocketClient(
 				let uiMsg = "WEBSOCKET Socket Server Connected to " + req.url;
 				sendUISocketMessage(wsUI, uiMsg);
 				serverLogger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
-				_logger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
+				logger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
 				let bootMsg = '[2,"000BOOTTRIG","TriggerMessage",{"requestedMessage":"BootNotification"}]';
 				ws.send(bootMsg);
 				ws.on("pong", () => {
@@ -160,7 +159,7 @@ export async function spawnWebsocketClient(
 							uiMsg = "WEBSOCKET Client " + req.url + " closed";
 							sendUISocketMessage(wsUI, uiMsg);
 							serverLogger.info(uiMsg);
-							_logger.info(uiMsg);
+							logger.info(uiMsg);
 							setWebsocketClientState(device, false);
 							popWebsocketClient(websocketClient);
 							ws.terminate();
@@ -178,7 +177,7 @@ export async function spawnWebsocketClient(
 					uiMsg = JSON.stringify(error);
 					sendUISocketMessage(wsUI, uiMsg);
 					serverLogger.error(error);
-					_logger.error(error);
+					logger.error(error);
 					ws.close();
 				});
 				ws.on("message", async (raw: any) => {
@@ -198,7 +197,6 @@ export async function spawnWebsocketClient(
 							//! This if else is sketchy.
 							uiMsg = "Message Received to Server by " + device.id + ": " + msg;
 							sendUISocketMessage(wsUI, uiMsg);
-							_logger.info("Message Received to Server by " + device.id + ": " + msg);
 							let freshDevice = await srvcDeviceReadById(device.id);
 							let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
 								freshDevice!.ConnectionPolicy!.communicationPolicyId

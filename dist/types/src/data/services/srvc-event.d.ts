@@ -1,34 +1,52 @@
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-export interface CreateEvent {
-    event: postgresPrisma.XOR<postgresPrisma.EventCreateInput, postgresPrisma.EventUncheckedCreateInput>;
-    condition: postgresPrisma.XOR<postgresPrisma.ConditionCreateInput, postgresPrisma.ConditionUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteEvent {
-    event: postgresPrisma.EventDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateEvent {
-    event: postgresPrisma.EventUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadEvent {
-    event: postgresPrisma.EventFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an event and an associated account in a database.
  *
- * @param {CreateEvent} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.EventCreateArgs} query - An object containing event and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created event.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createEvent(data: CreateEvent, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcEventCreate(query: postgresPrisma.EventCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    EventType: {
+        id: string;
+        name: string;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequence: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    Condition: {
+        id: string;
+        ParameterId: string;
+        rangeMin: number | null;
+        rangeMax: number | null;
+        isMet: boolean | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Triggers: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
-    device: string[];
+    DeviceId: string;
     conditionId: string | null;
     actionSequenceId: string;
     eventTypeId: string;
@@ -36,17 +54,105 @@ export declare function createEvent(data: CreateEvent, postgresTx?: postgresClie
     updatedAt: Date;
 }>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an event and an associated account in a database.
  *
- * @param {DeleteEvent} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.EventCreateManyArgs} query - An object containing event and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created event.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteEvent(data: DeleteEvent, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcEventCreateMany(query: postgresPrisma.EventCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    EventType: {
+        id: string;
+        name: string;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequence: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    Condition: {
+        id: string;
+        ParameterId: string;
+        rangeMin: number | null;
+        rangeMax: number | null;
+        isMet: boolean | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Triggers: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
-    device: string[];
+    DeviceId: string;
+    conditionId: string | null;
+    actionSequenceId: string;
+    eventTypeId: string;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Deletes an event, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.EventDeleteArgs} query - An object containing information related to the event to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted event if successful.
+ * @throws {Error} - If the event or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcEventDelete(query: postgresPrisma.EventDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    EventType: {
+        id: string;
+        name: string;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequence: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    Condition: {
+        id: string;
+        ParameterId: string;
+        rangeMin: number | null;
+        rangeMax: number | null;
+        isMet: boolean | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Triggers: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    DeviceId: string;
     conditionId: string | null;
     actionSequenceId: string;
     eventTypeId: string;
@@ -54,17 +160,132 @@ export declare function deleteEvent(data: DeleteEvent, postgresTx?: postgresClie
     updatedAt: Date;
 }>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an event, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadEvent} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.EventDeleteManyArgs} query - An object containing information related to the event to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted event if successful.
+ * @throws {Error} - If the event or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcEventDeleteMany(query: postgresPrisma.EventDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    EventType: {
+        id: string;
+        name: string;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequence: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    Condition: {
+        id: string;
+        ParameterId: string;
+        rangeMin: number | null;
+        rangeMax: number | null;
+        isMet: boolean | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Triggers: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    DeviceId: string;
+    conditionId: string | null;
+    actionSequenceId: string;
+    eventTypeId: string;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Finds and retrieves an event from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.EventFindUniqueArgs} query - An object containing search criteria and options for event retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of events that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllEvent(data: ReadEvent, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcEventRead(query: postgresPrisma.EventFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
     id: string;
-    device: string[];
+    DeviceId: string;
+    conditionId: string | null;
+    actionSequenceId: string;
+    eventTypeId: string;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves an event from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for event retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of events that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcEventReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves events from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for event retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of events that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcEventReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves first event from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.EventFindFirstArgs} query - An object containing search criteria and options for event retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of events that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcEventReadFirst(query: postgresPrisma.EventFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    DeviceId: string;
+    conditionId: string | null;
+    actionSequenceId: string;
+    eventTypeId: string;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves first event from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.EventFindFirstOrThrowArgs} query - An object containing search criteria and options for event retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of events that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcEventReadFirstorThrow(query: postgresPrisma.EventFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    DeviceId: string;
+    conditionId: string | null;
+    actionSequenceId: string;
+    eventTypeId: string;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+/**
+ * Finds and retrieves events from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.EventFindManyArgs} query - An object containing search criteria and options for event retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of events that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcEventReadMany(query: postgresPrisma.EventFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    DeviceId: string;
     conditionId: string | null;
     actionSequenceId: string;
     eventTypeId: string;
@@ -72,20 +293,108 @@ export declare function readAllEvent(data: ReadEvent, postgresTx?: postgresClien
     updatedAt: Date;
 }[]>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a event in a database based on the provided data.
  *
- * @param {UpdateEvent} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {postgresPrisma.EventUpdateArgs} query - An object containing information for updating the event.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated event if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateEvent(data: UpdateEvent, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcEventUpdate(query: postgresPrisma.EventUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    EventType: {
+        id: string;
+        name: string;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequence: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    Condition: {
+        id: string;
+        ParameterId: string;
+        rangeMin: number | null;
+        rangeMax: number | null;
+        isMet: boolean | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Triggers: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
-    device: string[];
+    DeviceId: string;
     conditionId: string | null;
     actionSequenceId: string;
     eventTypeId: string;
     createdAt: Date;
     updatedAt: Date;
 }>;
+/**
+ * Updates events in a database based on the provided data.
+ *
+ * @param {postgresPrisma.EventUpdateManyArgs} query - An object containing information for updating the event.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated event if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcEventUpdateMany(query: postgresPrisma.EventUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    EventType: {
+        id: string;
+        name: string;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequence: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    Condition: {
+        id: string;
+        ParameterId: string;
+        rangeMin: number | null;
+        rangeMax: number | null;
+        isMet: boolean | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Triggers: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    DeviceId: string;
+    conditionId: string | null;
+    actionSequenceId: string;
+    eventTypeId: string;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;

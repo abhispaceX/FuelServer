@@ -1,0 +1,13 @@
+import { Parameter } from "../../data/prisma/generated/mongoClient";
+export declare function conditionTemplate(parameter: Parameter, parameterType: string): string;
+export declare function writeTemplate(parameter: Parameter): string | undefined;
+export declare function readTemplate(parameter: Parameter): string | undefined;
+export declare function syncTemplate(): string;
+export declare function otaTemplate(): string;
+export declare function bootTemplate(): string;
+export declare function lockTemplate(): string;
+export declare function componentReadFunction(parameterName: string, index: number): string;
+export declare function deviceReadFunction(parameterName: string): string;
+export declare function topicTemplate(topicName: string, condition: any): string;
+export declare function topicConditionTemplate(topicName: string): string;
+export declare function getPinsTemplate(): string;

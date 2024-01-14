@@ -1,0 +1,225 @@
+import { $Enums, CommunicationPolicy, MessagingPolicy } from "../../data/prisma/generated/mongoClient";
+import { MongoPrismaTransaction } from "../../data/services/index";
+type handleCommunicationPolicyData = {
+    name: string;
+    protocol: $Enums.ProtocolType;
+    itemTypeId: string;
+    isFirmwareControlled: boolean;
+    messageStructure: string;
+    messageFormat?: $Enums.MessageFormat;
+    defaultConfMessage?: string;
+};
+type handleMessagingPolicyData = {
+    topic: string;
+    parameterIds: string[];
+    communicationPolicyId: string;
+    payloadFormat?: string;
+    confPayloadFormat?: string;
+    QOS?: number;
+    retain?: boolean;
+    messageExpiry?: number;
+    correlationData?: string;
+    frequency?: number;
+    isLoggedMessage?: boolean;
+    messageType?: $Enums.MessageType;
+    commandType?: $Enums.CommandType;
+    policyType?: $Enums.PolicyType;
+};
+/**
+ * Handles the creation of a communication policy with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleCommunicationPolicyCreate
+ * @param {handleCommunicationPolicyData} data - The data needed to create the communication policy.
+ * @returns {Promise<Object>} - A promise that resolves to an object containing the created communication policy and base messaging policies.
+ *
+ * @throws {Error} If there is an error during the communication policy creation.
+ *
+ */
+export declare function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData): Promise<{
+    communicationPolicy: any;
+    baseMessagingPolicies: any;
+}>;
+/**
+ * Handles the creation of a communication policy with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleCommunicationPolicyCreate
+ * @param {handleCommunicationPolicyData} data - The data needed to create the communication policy.
+ * @returns {Promise<Object>} - A promise that resolves to an object containing the created communication policy and base messaging policies.
+ *
+ * @throws {Error} If there is an error during the communication policy creation.
+ *
+ */
+export declare function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[]): Promise<any[]>;
+/**
+ * Handles the update of a communication policy with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleCommunicationPolicyUpdate
+ * @param {CommunicationPolicy&{Messages?: MessagingPolicy[]}} communicationPolicy - The existing communication policy object.
+ * @param {handleCommunicationPolicyData} data - The data to update the communication policy.
+ * @returns {Promise<Object>} - A promise that resolves to the updated communication policy.
+ *
+ * @throws {Error} If there is an error during the communication policy update.
+ *
+ */
+export declare function handleCommunicationPolicyUpdate(communicationPolicy: CommunicationPolicy & {
+    Messages?: MessagingPolicy[];
+}, data: handleCommunicationPolicyData): Promise<import("../../data/services").srvcCommunicationPolicyUpdateType>;
+/**
+ * Handles the creation of a messaging policy for a communication policy with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleMessagingPolicyCreate
+ * @param {CommunicationPolicy&{Messages?: MessagingPolicy[]}} communicationPolicy - The existing communication policy object.
+ * @param {handleMessagingPolicyData} data - The data for creating the messaging policy.
+ * @returns {Promise<Object>} - A promise that resolves to the created messaging policy.
+ *
+ * @throws {Error} If there is an error during the messaging policy creation.
+ *
+ */
+export declare function handleMessagingPolicyCreate(communicationPolicy: CommunicationPolicy & {
+    Messages?: MessagingPolicy[];
+}, data: handleMessagingPolicyData, transaction?: MongoPrismaTransaction): Promise<import("../../data/services").srvcMessagingPolicyCreateType>;
+/**
+ * Handles the creation of a messaging policy for a communication policy with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleMessagingPolicyCreate
+ * @param {CommunicationPolicy&{Messages?: MessagingPolicy[]}} communicationPolicy - The existing communication policy object.
+ * @param {handleMessagingPolicyData} data - The data for creating the messaging policy.
+ * @returns {Promise<Object>} - A promise that resolves to the created messaging policy.
+ *
+ * @throws {Error} If there is an error during the messaging policy creation.
+ *
+ */
+export declare function handleMessagingPolicyCreateMany(communicationPolicy: CommunicationPolicy & {
+    Messages?: MessagingPolicy[];
+}, data: handleMessagingPolicyData[]): Promise<PromiseSettledResult<{
+    id: string;
+    parameterIds: string[];
+    topic: string;
+    QOS: number | null;
+    retain: boolean | null;
+    messageExpiry: number | null;
+    correlationData: string | null;
+    payloadFormat: string | null;
+    confPayloadFormat: string | null;
+    frequency: number | null;
+    accessToken: string | null;
+    isLoggedMessage: boolean;
+    messageType: $Enums.MessageType;
+    commandType: $Enums.CommandType;
+    policyType: $Enums.PolicyType;
+    communicationPolicyId: string;
+    createdAt: Date;
+    updatedAt: Date;
+} & {
+    CommunicationPolicy: {
+        id: string;
+        name: string;
+        itemTypeId: string;
+        version: number | null;
+        messageFormat: $Enums.MessageFormat | null;
+        messageStructure: string;
+        defaultConfMessage: string | null;
+        protocol: $Enums.ProtocolType;
+        isFirmwareControlled: boolean | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+} & {
+    Parameters: {
+        id: string;
+        name: string;
+        value: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
+        type: $Enums.VariableType;
+        pinCount: number | null;
+        pinType: $Enums.PinType | null;
+        vendorId: string;
+        itemTypeIds: string[];
+        messagingPolicyIds: string[];
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    Transactions: {
+        id: string;
+        topic: string;
+        QOS: number | null;
+        payload: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
+        isConfirmation: boolean | null;
+        messagingPolicyId: string;
+        actionId: string | null;
+        componentId: string | null;
+        expiryDate: Date | null;
+        metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+}>[]>;
+/**
+ * Handles the update of a messaging policy for a communication policy with the provided data.
+ *
+ * @async
+ * @function
+ * @name handleMessagingPolicyUpdate
+ * @param {MessagingPolicy} messagingPolicy - The existing messaging policy object.
+ * @param {CommunicationPolicy&{Messages?: MessagingPolicy[]}} communicationPolicy - The existing communication policy object.
+ * @param {handleMessagingPolicyData} data - The data for updating the messaging policy.
+ * @returns {Promise<Object>} - A promise that resolves to the updated messaging policy.
+ *
+ * @throws {Error} If there is an error during the messaging policy update.
+ *
+ */
+export declare function handleMessagingPolicyUpdate(messagingPolicyId: string | undefined, communicationPolicy: CommunicationPolicy & {
+    Messages?: MessagingPolicy[];
+}, data: handleMessagingPolicyData): Promise<import("../../data/services").srvcMessagingPolicyUpdateType>;
+/**
+ * Generates and creates base messaging policies for a communication policy.
+ *
+ * @async
+ * @function
+ * @name generateBaseMessagingPolicies
+ * @param {CommunicationPolicy} communicationPolicy - The communication policy for which to generate base messaging policies.
+ * @param {MongoPrismaTransaction} transaction - The database transaction object.
+ * @returns {Promise<Object>} - A promise that resolves to an object containing the generated base messaging policies.
+ *
+ * @throws {Error} If there is an error during the base messaging policy generation.
+ *
+ */
+export declare function generateBaseMessagingPolicies(communicationPolicy: CommunicationPolicy, transaction: MongoPrismaTransaction): Promise<{
+    syncMessagePolicy: any;
+    lockUnlockMessagePolicy: any;
+    publishMessagePolicy: any;
+    otaRequestMessagePolicy: any;
+    otaValidateMessagePolicy: any;
+    otaInitializeMessagePolicy: any;
+    bootMessagePolicy: any;
+} | undefined>;
+/**
+ * Generates and retrieves base parameters for a communication policy.
+ *
+ * @async
+ * @function
+ * @name generateBaseParameters
+ * @param {CommunicationPolicy} communicationPolicy - The communication policy for which to generate base parameters.
+ * @param {MongoPrismaTransaction} transaction - The database transaction object.
+ * @returns {Promise<?Object>} - A promise that resolves to an object containing the generated base parameters, or `null` if any base parameter is not found.
+ *
+ * @throws {Error} If there is an error during the base parameter generation.
+ *
+ */
+export declare function generateBaseParameters(communicationPolicy: CommunicationPolicy, transaction: MongoPrismaTransaction): Promise<{
+    statusParam: any;
+    otaRequestActionId: any;
+    dataParam: any;
+    secret: any;
+} | null>;
+export {};

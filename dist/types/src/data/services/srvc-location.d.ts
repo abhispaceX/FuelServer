@@ -1,98 +1,125 @@
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-export interface CreateLocation {
-    location: postgresPrisma.XOR<postgresPrisma.LocationCreateInput, postgresPrisma.LocationUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteLocation {
-    location: postgresPrisma.LocationDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateLocation {
-    location: postgresPrisma.LocationUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadLocation {
-    location: postgresPrisma.LocationFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { Address, Location, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type srvcLocationCreateType = Location & {
+    Address: Address | null;
+};
+export type srvcLocationCreateManyType = srvcLocationCreateType[];
+export type srvcLocationUpdateType = Location & {
+    Address: Address | null;
+};
+export type srvcLocationUpdateManyType = srvcLocationUpdateType[];
+export type srvcLocationDeleteType = Location & {
+    Address: Address | null;
+};
+export type srvcLocationDeleteManyType = srvcLocationDeleteType[];
+export type srvcLocationReadByIdType = (Location & {
+    Address: Address | null;
+}) | null;
+export type srvcLocationReadManyByIdType = srvcLocationReadByIdType[];
+export type srvcLocationReadType = (Location & {
+    Address?: Address | null;
+}) | null;
+export type srvcLocationReadManyType = (Location & {
+    Address?: Address | null;
+})[];
+export type srvcLocationReadFirstorThrowType = Location & {
+    Address?: Address | null;
+};
+export type srvcLocationReadFirstType = srvcLocationReadFirstorThrowType | null;
+export declare function srvcLocationCacheByObject(locations: srvcLocationReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an location and an associated account in a database.
  *
- * @param {CreateLocation} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.LocationCreateArgs} query - An object containing location and account data.
+ * @returns {Promise<srvcLocationCreateType>} - A Promise that resolves to the created location.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createLocation(data: CreateLocation, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    addressId: string | null;
-    lat: number | null;
-    lon: number | null;
-    isDeleted: boolean;
-    LocationType: import("../prisma/generated/postgresClient").$Enums.LocationType;
-    hierarcy: postgresPrisma.JsonValue;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcLocationCreate(query: postgresPrisma.LocationCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcLocationCreateType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an location and an associated account in a database.
  *
- * @param {DeleteLocation} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.LocationCreateManyArgs} query - An object containing location and account data.
+ * @returns {Promise<srvcLocationCreateManyType>} - A Promise that resolves to the created location.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteLocation(data: DeleteLocation, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    addressId: string | null;
-    lat: number | null;
-    lon: number | null;
-    isDeleted: boolean;
-    LocationType: import("../prisma/generated/postgresClient").$Enums.LocationType;
-    hierarcy: postgresPrisma.JsonValue;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcLocationCreateMany(query: postgresPrisma.LocationCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcLocationCreateManyType>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an location, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadLocation} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.LocationDeleteArgs} query - An object containing information related to the location to be deleted.
+ * @returns {Promise<srvcLocationDeleteType>} - A Promise that resolves to the deleted location if successful.
+ * @throws {Error} - If the location or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcLocationDelete(query: postgresPrisma.LocationDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcLocationDeleteType>;
+/**
+ * Deletes an location, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.LocationDeleteManyArgs} query - An object containing information related to the location to be deleted.
+ * @returns {Promise<srvcLocationDeleteManyType>} - A Promise that resolves to the deleted location if successful.
+ * @throws {Error} - If the location or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcLocationDeleteMany(query: postgresPrisma.LocationDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcLocationDeleteManyType>;
+/**
+ * Finds and retrieves an location from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.LocationFindUniqueArgs} query - An object containing search criteria and options for location retrieval.
+ * @returns {Promise<srvcLocationReadType>} - A Promise that resolves to an array of locations that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllLocation(data: ReadLocation, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    addressId: string | null;
-    lat: number | null;
-    lon: number | null;
-    isDeleted: boolean;
-    LocationType: import("../prisma/generated/postgresClient").$Enums.LocationType;
-    hierarcy: postgresPrisma.JsonValue;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcLocationRead(query: postgresPrisma.LocationFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcLocationReadType>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Finds and retrieves an location from a database based on its ID.
  *
- * @param {UpdateLocation} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {string} id - An object containing search criteria and options for location retrieval.
+ * @returns {Promise<srvcLocationReadByIdType>} - A Promise that resolves to an array of locations that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcLocationReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcLocationReadByIdType>;
+/**
+ * Finds and retrieves locations from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for location retrieval.
+ * @returns {Promise<srvcLocationReadManyByIdType>} - A Promise that resolves to an array of locations that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcLocationReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcLocationReadManyByIdType>;
+/**
+ * Finds and retrieves first location from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.LocationFindFirstArgs} query - An object containing search criteria and options for location retrieval.
+ * @returns {Promise<srvcLocationReadFirstType>} - A Promise that resolves to an array of locations that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcLocationReadFirst(query: postgresPrisma.LocationFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcLocationReadFirstType>;
+/**
+ * Finds and retrieves first location from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.LocationFindFirstOrThrowArgs} query - An object containing search criteria and options for location retrieval.
+ * @returns {Promise<srvcLocationReadFirstorThrowType>} - A Promise that resolves to an array of locations that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcLocationReadFirstorThrow(query: postgresPrisma.LocationFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcLocationReadFirstorThrowType>;
+/**
+ * Finds and retrieves locations from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.LocationFindManyArgs} query - An object containing search criteria and options for location retrieval.
+ * @returns {Promise<srvcLocationReadManyType>} - A Promise that resolves to an array of locations that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcLocationReadMany(query: postgresPrisma.LocationFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcLocationReadManyType>;
+/**
+ * Updates a location in a database based on the provided data.
+ *
+ * @param {postgresPrisma.LocationUpdateArgs} query - An object containing information for updating the location.
+ * @returns {Promise<srvcLocationUpdateType>} - A Promise that resolves to the updated location if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateLocation(data: UpdateLocation, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    addressId: string | null;
-    lat: number | null;
-    lon: number | null;
-    isDeleted: boolean;
-    LocationType: import("../prisma/generated/postgresClient").$Enums.LocationType;
-    hierarcy: postgresPrisma.JsonValue;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcLocationUpdate(query: postgresPrisma.LocationUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcLocationUpdateType>;
+/**
+ * Updates locations in a database based on the provided data.
+ *
+ * @param {postgresPrisma.LocationUpdateManyArgs} query - An object containing information for updating the location.
+ * @returns {Promise<srvcLocationUpdateManyType>} - A Promise that resolves to the updated location if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcLocationUpdateMany(query: postgresPrisma.LocationUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcLocationUpdateManyType>;

@@ -1,3 +1,6 @@
+/**
+ * Sets up routes for the provided Express application
+ */
 import { Application } from "express";
 /**
  * Sets up routes for the provided Express application

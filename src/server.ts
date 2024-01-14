@@ -116,7 +116,6 @@ export function startServer(): Application {
 				if (!redisPool) throw new Error("Invalid Setup, No Redis Pool Connection.");
 				await redisPool.ready();
 				initiateWebsocketServer(server);
-				initiateDeviceConnections();
 				serverLogger.info("Database Connectors Instantiated and Connected");
 			} else {
 				serverLogger.error("Database Connectors Unable to Instantiate");

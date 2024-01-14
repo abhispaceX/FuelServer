@@ -1,134 +1,226 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateManyReciept = exports.updateOneReciept = exports.readManyReciept = exports.readOneReciept = exports.deleteReciept = exports.createReciept = void 0;
-const mongoClient_1 = require("../prisma/generated/mongoClient");
-const _mongoClient = new mongoClient_1.PrismaClient();
+exports.srvcRecieptUpdateMany = exports.srvcRecieptUpdate = exports.srvcRecieptReadMany = exports.srvcRecieptReadFirstorThrow = exports.srvcRecieptReadFirst = exports.srvcRecieptReadManyById = exports.srvcRecieptReadById = exports.srvcRecieptRead = exports.srvcRecieptDeleteMany = exports.srvcRecieptDelete = exports.srvcRecieptCreateMany = exports.srvcRecieptCreate = void 0;
+const mw_cache_1 = require("../caching/mw-cache");
+const prisma_1 = require("../prisma");
+let include = {
+    Notification: true,
+};
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an reciept and an associated account in a database.
  *
- * @param {CreateReciept} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.RecieptCreateArgs} query - An object containing reciept and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created reciept.
  * @throws {Error} - If an error occurs during the creation process.
  */
-async function createReciept(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    let reciept = await client["reciept"].create({
-        data: data.reciept,
+async function srvcRecieptCreate(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    let reciept = await client.reciept.create({
+        data: query.data,
+        include: include
     });
+    (0, mw_cache_1.handleCacheData)("Write", [{ key: reciept.id, data: reciept }]);
     return reciept;
 }
-exports.createReciept = createReciept;
+exports.srvcRecieptCreate = srvcRecieptCreate;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an reciept and an associated account in a database.
  *
- * @param {DeleteReciept} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.RecieptCreateManyArgs} query - An object containing reciept and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created reciept.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-async function deleteReciept(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    data.reciept.select = data.reciept.select || {
-        "id": true,
-        "notificationId": true,
-        "receipientId": true,
-        "Notification": true
-    };
-    let reciept = await client["reciept"].delete(data.reciept);
+async function srvcRecieptCreateMany(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    await client.reciept.createMany(query);
+    let where = query.data;
+    let reciepts = await client.reciept.findMany({
+        where: where,
+        include: include
+    });
+    for (let reciept of reciepts) {
+        (0, mw_cache_1.handleCacheData)("Write", [{ key: reciept.id, data: reciept }]);
+    }
+    return reciepts;
+}
+exports.srvcRecieptCreateMany = srvcRecieptCreateMany;
+/**
+ * Deletes an reciept, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {mongoPrisma.RecieptDeleteArgs} query - An object containing information related to the reciept to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted reciept if successful.
+ * @throws {Error} - If the reciept or associated entities are not found or the operation is not valid.
+ */
+async function srvcRecieptDelete(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    let reciept = await client.reciept.delete({
+        where: query.where,
+        include: include
+    });
+    (0, mw_cache_1.handleCacheData)("Delete", [{ key: reciept.id }]);
     return reciept;
 }
-exports.deleteReciept = deleteReciept;
+exports.srvcRecieptDelete = srvcRecieptDelete;
 /**
- * Finds and retrieves a reciept from a database based on specified criteria.
+ * Deletes an reciept, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadOneReciept} data - An object containing search criteria and options for reciept retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {mongoPrisma.RecieptDeleteManyArgs} query - An object containing information related to the reciept to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted reciept if successful.
+ * @throws {Error} - If the reciept or associated entities are not found or the operation is not valid.
+ */
+async function srvcRecieptDeleteMany(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    let reciepts = await client.reciept.findMany({
+        where: query.where,
+        include: include
+    });
+    await client.reciept.deleteMany(query);
+    for (let reciept of reciepts) {
+        (0, mw_cache_1.handleCacheData)("Delete", [{ key: reciept.id }]);
+    }
+    return reciepts;
+}
+exports.srvcRecieptDeleteMany = srvcRecieptDeleteMany;
+/**
+ * Finds and retrieves an reciept from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.RecieptFindUniqueArgs} query - An object containing search criteria and options for reciept retrieval.
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-async function readOneReciept(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    if (!data.reciept) {
-        throw new Error("reciept is mandatory and must be provided.");
+async function srvcRecieptRead(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    return await client.reciept.findUnique(query);
+}
+exports.srvcRecieptRead = srvcRecieptRead;
+/**
+ * Finds and retrieves an reciept from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for reciept retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcRecieptReadById(id, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    let reciept = await (0, mw_cache_1.handleCacheData)("Read", [{ key: id }]);
+    if (!reciept[0]) {
+        reciept = await client.reciept.findUnique({
+            where: {
+                id: id,
+            },
+            include: include
+        });
+        if (reciept) {
+            (0, mw_cache_1.handleCacheData)("Write", [{ key: id, data: reciept }]);
+        }
+        return reciept;
     }
-    else {
-        if (!data.reciept.where) {
-            throw new Error("unique field is mandatory and must be provided in where object.");
+    return reciept[0];
+}
+exports.srvcRecieptReadById = srvcRecieptReadById;
+/**
+ * Finds and retrieves reciepts from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for reciept retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcRecieptReadManyById(ids, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    let reciepts = [];
+    await Promise.all(ids.map(async (id) => {
+        let reciept = await (0, mw_cache_1.handleCacheData)("Read", [{ key: id }]);
+        if (!reciept[0]) {
+            reciept = await client.reciept.findUnique({
+                where: {
+                    id: id,
+                },
+                include: include
+            });
+            if (reciept) {
+                (0, mw_cache_1.handleCacheData)("Write", [{ key: id, data: reciept }]);
+            }
+            reciepts.push(reciept);
         }
         else {
-            let reciept = await client["reciept"].findUnique(data.reciept);
-            return reciept;
+            reciepts.push(reciept[0]);
         }
-    }
+    }));
+    return reciepts;
 }
-exports.readOneReciept = readOneReciept;
+exports.srvcRecieptReadManyById = srvcRecieptReadManyById;
+/**
+ * Finds and retrieves first reciept from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.RecieptFindFirstArgs} query - An object containing search criteria and options for reciept retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcRecieptReadFirst(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    return await client.reciept.findFirst(query);
+}
+exports.srvcRecieptReadFirst = srvcRecieptReadFirst;
+/**
+ * Finds and retrieves first reciept from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {mongoPrisma.RecieptFindFirstOrThrowArgs} query - An object containing search criteria and options for reciept retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcRecieptReadFirstorThrow(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    return await client.reciept.findFirstOrThrow(query);
+}
+exports.srvcRecieptReadFirstorThrow = srvcRecieptReadFirstorThrow;
 /**
  * Finds and retrieves reciepts from a database based on specified criteria.
  *
- * @param {ReadManyReciept} data - An object containing search criteria and options for reciept retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {mongoPrisma.RecieptFindManyArgs} query - An object containing search criteria and options for reciept retrieval.
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-async function readManyReciept(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    if (!data.reciept) {
-        throw new Error("reciept is mandatory and must be provided.");
-    }
-    else {
-        let reciept = await client["reciept"].findMany(data.reciept);
-        return reciept;
-    }
+async function srvcRecieptReadMany(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    return await client.reciept.findMany(query);
 }
-exports.readManyReciept = readManyReciept;
+exports.srvcRecieptReadMany = srvcRecieptReadMany;
 /**
  * Updates a reciept in a database based on the provided data.
  *
- * @param {UpdateOneReciept} data - An object containing information for updating the reciept.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {mongoPrisma.RecieptUpdateArgs} query - An object containing information for updating the reciept.
  * @returns {Promise<Object>} - A Promise that resolves to the updated reciept if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-async function updateOneReciept(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    if (!data.reciept) {
-        throw new Error("reciept is mandatory and must be provided.");
-    }
-    else {
-        if (!data.reciept.where) {
-            throw new Error("unique field is mandatory and must be provided in where object.");
-        }
-        else {
-            let reciept = await client["reciept"].update(data.reciept);
-            return reciept;
-        }
-    }
+async function srvcRecieptUpdate(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    let reciept = await client.reciept.update({
+        where: query.where,
+        data: query.data,
+        include: include
+    });
+    (0, mw_cache_1.handleCacheData)("Write", [{ key: reciept.id, data: reciept }]);
+    return reciept;
 }
-exports.updateOneReciept = updateOneReciept;
+exports.srvcRecieptUpdate = srvcRecieptUpdate;
 /**
  * Updates reciepts in a database based on the provided data.
  *
- * @param {UpdateManyReciept} data - An object containing information for updating the reciept.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {mongoPrisma.RecieptUpdateManyArgs} query - An object containing information for updating the reciept.
  * @returns {Promise<Object>} - A Promise that resolves to the updated reciept if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-async function updateManyReciept(data, postgresTx, mongoTx) {
-    let client = mongoTx ? mongoTx : _mongoClient;
-    if (!data.reciept) {
-        throw new Error("reciept is mandatory and must be provided.");
+async function srvcRecieptUpdateMany(query, mongoTx) {
+    let client = mongoTx ? mongoTx : prisma_1.mongo;
+    await client.reciept.updateMany(query);
+    let reciepts = await client.reciept.findMany({
+        where: query.where,
+        include: include
+    });
+    for (let reciept of reciepts) {
+        (0, mw_cache_1.handleCacheData)("Write", [{ key: reciept.id, data: reciept }]);
     }
-    else {
-        let reciept = await client["reciept"].updateMany(data.reciept);
-        return reciept;
-    }
+    return reciepts;
 }
-exports.updateManyReciept = updateManyReciept;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1yZWNpZXB0LmpzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vLi4vLi4vc3JjL2RhdGEvc2VydmljZXMvc3J2Yy1yZWNpZXB0LnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7OztBQUFBLGlFQUd5QztBQUd6QyxNQUFNLFlBQVksR0FBRyxJQUFJLDBCQUFXLEVBQUUsQ0FBQztBQW1DdkM7Ozs7Ozs7O0dBUUc7QUFDSSxLQUFLLFVBQVUsYUFBYSxDQUNsQyxJQUFtQixFQUNuQixVQUEyQixFQUMzQixPQUFxQjtJQUVyQixJQUFJLE1BQU0sR0FBRyxPQUFPLENBQUMsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxDQUFDLENBQUMsWUFBWSxDQUFDO0lBQzlDLElBQUksT0FBTyxHQUFHLE1BQU0sTUFBTSxDQUFDLFNBQVMsQ0FBQyxDQUFDLE1BQU0sQ0FBQztRQUM1QyxJQUFJLEVBQUUsSUFBSSxDQUFDLE9BQU87S0FDbEIsQ0FBQyxDQUFDO0lBQ0gsT0FBTyxPQUFPLENBQUM7QUFDaEIsQ0FBQztBQVZELHNDQVVDO0FBRUQ7Ozs7Ozs7O0dBUUc7QUFDSSxLQUFLLFVBQVUsYUFBYSxDQUNsQyxJQUFtQixFQUNuQixVQUEyQixFQUMzQixPQUFxQjtJQUVyQixJQUFJLE1BQU0sR0FBRyxPQUFPLENBQUMsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxDQUFDLENBQUMsWUFBWSxDQUFDO0lBRTlDLElBQUksQ0FBQyxPQUFPLENBQUMsTUFBTSxHQUFHLElBQUksQ0FBQyxPQUFPLENBQUMsTUFBTSxJQUFJO1FBQzVDLElBQUksRUFBRSxJQUFJO1FBQ1YsZ0JBQWdCLEVBQUUsSUFBSTtRQUN0QixjQUFjLEVBQUUsSUFBSTtRQUNwQixjQUFjLEVBQUUsSUFBSTtLQUNwQixDQUFBO0lBRUQsSUFBSSxPQUFPLEdBQUcsTUFBTSxNQUFNLENBQUMsU0FBUyxDQUFDLENBQUMsTUFBTSxDQUFDLElBQUksQ0FBQyxPQUFPLENBQUMsQ0FBQztJQUUzRCxPQUFPLE9BQU8sQ0FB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
+exports.srvcRecieptUpdateMany = srvcRecieptUpdateMany;
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1yZWNpZXB0LmpzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vLi4vLi4vc3JjL2RhdGEvc2VydmljZXMvc3J2Yy1yZWNpZXB0LnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7OztBQUNBLGtEQUFzRDtBQUN0RCxzQ0FBa0M7QUFLbEMsSUFBSSxPQUFPLEdBQUc7SUFDVixZQUFZLEVBQUUsSUFBSTtDQUNyQixDQUFBO0FBRUQ7Ozs7OztHQU1HO0FBQ0ksS0FBSyxVQUFVLGlCQUFpQixDQUFFLEtBQW9DLEVBQUUsT0FBZ0M7SUFDOUcsSUFBSSxNQUFNLEdBQUcsT0FBTyxDQUFDLENBQUMsQ0FBQyxPQUFPLENBQUMsQ0FBQyxDQUFDLGNBQUssQ0FBQztJQUN2QyxJQUFJLE9BQU8sR0FBRyxNQUFNLE1BQU0sQ0FBQyxPQUFPLENBQUMsTUFBTSxDQUFDO1FBQ3pDLElBQUksRUFBRSxLQUFLLENBQUMsSUFBSTtRQUNoQixPQUFPLEVBQUUsT0FBTztLQUNoQixDQUFDLENBQUM7SUFDSCxJQUFBLDBCQUFlLEVBQUMsT0FBTyxFQUFFLENBQUMsRUFBQyxHQUFHLEVBQUUsT0FBTyxDQUFDLEVBQUUsRUFBRSxJQUFJLEVBQUUsT0FBTyxFQUFDLENBQUMsQ0FBQyxDQUFBO0lBQzVELE9BQU8sT0FBTyxDQUFBO0FBQ2YsQ0FBQztBQVJELDhDQVFDO0FBRUQ7Ozs7OztHQU1HO0FBQ0ksS0FBSyxVQUFVLHFCQUFxQixDQUFFLEtBQXdDLEVBQUUsT0FBZ0M7SUFDdEgsSUFBSSxNQUFNLEdBQUcsT0FBTyxDQUFDLENBQUMsQ0FBQyxPQUFPLENBQUMsQ0FBQyxDQUFDLGNBQUssQ0FBQztJQUN2QyxNQUFNLE1BQU0sQ0FBQyxPQUFPLENBQUMsVUFBVSxDQUFDLEtBQUssQ0FBQyxDQUFDO0lBQ3ZDLElBQUksS0FBSyxHQUFRLEtBQUssQ0FBQyxJQUFJLENBQUE7SUFDM0IsSUFBSSxRQUFRLEdBQUcsTUFBTSxNQUFNLENBQUMsT0FBTyxDQUFDLFFBQVEsQ0FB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

@@ -1,4 +1,4 @@
-import type { Prisma, Organization, VendorType, Vendor, Account, User, ApplicationRoleContext, ApplicationAccessContext, AccessContext, Role, Document, ProjectType, Project, OperatingUnitType, OperatingUnit, SegmentType, Segment, Scene, Routine, Trigger, AutomationLog, Cycle, Schedule, EventType, Event, ActionSequence, Condition, Address, Location, ServiceReport, Ticket, ServiceLog, MaintenanceReport } from "../generated/postgresClient";
+import type { Prisma, Organization, Vendor, Account, Session, VerificationToken, User, ApplicationRoleContext, ApplicationAccessContext, AccessContext, Role, Document, ProjectType, Project, OperatingUnitType, OperatingUnit, SegmentType, Segment, Scene, Routine, Trigger, AutomationLog, Cycle, Schedule, EventType, Event, ActionSequence, Condition, Address, Location, ServiceReport, Ticket, ServiceLog, MaintenanceReport, PricingPolicy } from "../generated/postgresClient";
 export default interface PrismaTypes {
     Organization: {
         Name: "Organization";
@@ -10,55 +10,28 @@ export default interface PrismaTypes {
         Where: Prisma.OrganizationWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Account" | "Project" | "Vendor" | "VendorType" | "Role" | "ProjectType";
-        ListRelations: "Account" | "Project" | "Vendor" | "VendorType" | "Role" | "ProjectType";
+        RelationName: "Accounts" | "Projects" | "Vendors" | "Roles" | "ProjectTypes";
+        ListRelations: "Accounts" | "Projects" | "Vendors" | "Roles" | "ProjectTypes";
         Relations: {
-            Account: {
+            Accounts: {
                 Shape: Account[];
                 Name: "Account";
             };
-            Project: {
+            Projects: {
                 Shape: Project[];
                 Name: "Project";
             };
-            Vendor: {
+            Vendors: {
                 Shape: Vendor[];
                 Name: "Vendor";
             };
-            VendorType: {
-                Shape: VendorType[];
-                Name: "VendorType";
-            };
-            Role: {
+            Roles: {
                 Shape: Role[];
                 Name: "Role";
             };
-            ProjectType: {
+            ProjectTypes: {
                 Shape: ProjectType[];
                 Name: "ProjectType";
-            };
-        };
-    };
-    VendorType: {
-        Name: "VendorType";
-        Shape: VendorType;
-        Include: Prisma.VendorTypeInclude;
-        Select: Prisma.VendorTypeSelect;
-        OrderBy: Prisma.VendorTypeOrderByWithRelationInput;
-        WhereUnique: Prisma.VendorTypeWhereUniqueInput;
-        Where: Prisma.VendorTypeWhereInput;
-        Create: {};
-        Update: {};
-        RelationName: "Organization" | "Vendor";
-        ListRelations: "Vendor";
-        Relations: {
-            Organization: {
-                Shape: Organization;
-                Name: "Organization";
-            };
-            Vendor: {
-                Shape: Vendor[];
-                Name: "Vendor";
             };
         };
     };
@@ -72,16 +45,12 @@ export default interface PrismaTypes {
         Where: Prisma.VendorWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Organization" | "VendorType";
+        RelationName: "Organization";
         ListRelations: never;
         Relations: {
             Organization: {
                 Shape: Organization;
                 Name: "Organization";
-            };
-            VendorType: {
-                Shape: VendorType | null;
-                Name: "VendorType";
             };
         };
     };
@@ -95,8 +64,8 @@ export default interface PrismaTypes {
         Where: Prisma.AccountWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Organization" | "User" | "AccessContext" | "Role" | "Project";
-        ListRelations: "Project";
+        RelationName: "Organization" | "User" | "AccessContext" | "Role" | "Projects";
+        ListRelations: "Projects";
         Relations: {
             Organization: {
                 Shape: Organization;
@@ -114,11 +83,44 @@ export default interface PrismaTypes {
                 Shape: ApplicationRoleContext;
                 Name: "ApplicationRoleContext";
             };
-            Project: {
+            Projects: {
                 Shape: Project[];
                 Name: "Project";
             };
         };
+    };
+    Session: {
+        Name: "Session";
+        Shape: Session;
+        Include: Prisma.SessionInclude;
+        Select: Prisma.SessionSelect;
+        OrderBy: Prisma.SessionOrderByWithRelationInput;
+        WhereUnique: Prisma.SessionWhereUniqueInput;
+        Where: Prisma.SessionWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: "User";
+        ListRelations: never;
+        Relations: {
+            User: {
+                Shape: User;
+                Name: "User";
+            };
+        };
+    };
+    VerificationToken: {
+        Name: "VerificationToken";
+        Shape: VerificationToken;
+        Include: never;
+        Select: Prisma.VerificationTokenSelect;
+        OrderBy: Prisma.VerificationTokenOrderByWithRelationInput;
+        WhereUnique: Prisma.VerificationTokenWhereUniqueInput;
+        Where: Prisma.VerificationTokenWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: never;
+        ListRelations: never;
+        Relations: {};
     };
     User: {
         Name: "User";
@@ -130,8 +132,8 @@ export default interface PrismaTypes {
         Where: Prisma.UserWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Address" | "Account" | "Ticket" | "ServiceReport" | "ServiceLog";
-        ListRelations: "Ticket" | "ServiceReport" | "ServiceLog";
+        RelationName: "Address" | "Account" | "Sessions" | "Tickets" | "ServiceReports" | "ServiceLogs";
+        ListRelations: "Sessions" | "Tickets" | "ServiceReports" | "ServiceLogs";
         Relations: {
             Address: {
                 Shape: Address | null;
@@ -141,15 +143,19 @@ export default interface PrismaTypes {
                 Shape: Account | null;
                 Name: "Account";
             };
-            Ticket: {
+            Sessions: {
+                Shape: Session[];
+                Name: "Session";
+            };
+            Tickets: {
                 Shape: Ticket[];
                 Name: "Ticket";
             };
-            ServiceReport: {
+            ServiceReports: {
                 Shape: ServiceReport[];
                 Name: "ServiceReport";
             };
-            ServiceLog: {
+            ServiceLogs: {
                 Shape: ServiceLog[];
                 Name: "ServiceLog";
             };
@@ -165,8 +171,8 @@ export default interface PrismaTypes {
         Where: Prisma.ApplicationRoleContextWhereInput;
         Create: {};
         Update: {};
-        RelationName: "PSM" | "LHT" | "HLO" | "FUS" | "Account";
-        ListRelations: "Account";
+        RelationName: "PSM" | "LHT" | "HLO" | "FUS" | "Accounts";
+        ListRelations: "Accounts";
         Relations: {
             PSM: {
                 Shape: Role | null;
@@ -184,7 +190,7 @@ export default interface PrismaTypes {
                 Shape: Role | null;
                 Name: "Role";
             };
-            Account: {
+            Accounts: {
                 Shape: Account[];
                 Name: "Account";
             };
@@ -235,26 +241,26 @@ export default interface PrismaTypes {
         Where: Prisma.AccessContextWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Role" | "PSMApplicationAccessContext" | "LHTApplicationAccessContext" | "HLOApplicationAccessContext" | "FUSApplicationAccessContext";
-        ListRelations: "Role" | "PSMApplicationAccessContext" | "LHTApplicationAccessContext" | "HLOApplicationAccessContext" | "FUSApplicationAccessContext";
+        RelationName: "Roles" | "PSMApplicationAccessContexts" | "LHTApplicationAccessContexts" | "HLOApplicationAccessContexts" | "FUSApplicationAccessContexts";
+        ListRelations: "Roles" | "PSMApplicationAccessContexts" | "LHTApplicationAccessContexts" | "HLOApplicationAccessContexts" | "FUSApplicationAccessContexts";
         Relations: {
-            Role: {
+            Roles: {
                 Shape: Role[];
                 Name: "Role";
             };
-            PSMApplicationAccessContext: {
+            PSMApplicationAccessContexts: {
                 Shape: ApplicationAccessContext[];
                 Name: "ApplicationAccessContext";
             };
-            LHTApplicationAccessContext: {
+            LHTApplicationAccessContexts: {
                 Shape: ApplicationAccessContext[];
                 Name: "ApplicationAccessContext";
             };
-            HLOApplicationAccessContext: {
+            HLOApplicationAccessContexts: {
                 Shape: ApplicationAccessContext[];
                 Name: "ApplicationAccessContext";
             };
-            FUSApplicationAccessContext: {
+            FUSApplicationAccessContexts: {
                 Shape: ApplicationAccessContext[];
                 Name: "ApplicationAccessContext";
             };
@@ -270,26 +276,26 @@ export default interface PrismaTypes {
         Where: Prisma.RoleWhereInput;
         Create: {};
         Update: {};
-        RelationName: "AccessContext" | "PSMApplicationRoleContext" | "LHTApplicationRoleContext" | "HLOApplicationRoleContext" | "FUSApplicationRoleContext" | "Organization";
-        ListRelations: "PSMApplicationRoleContext" | "LHTApplicationRoleContext" | "HLOApplicationRoleContext" | "FUSApplicationRoleContext";
+        RelationName: "AccessContext" | "PSMApplicationRoleContexts" | "LHTApplicationRoleContexts" | "HLOApplicationRoleContexts" | "FUSApplicationRoleContexts" | "Organization";
+        ListRelations: "PSMApplicationRoleContexts" | "LHTApplicationRoleContexts" | "HLOApplicationRoleContexts" | "FUSApplicationRoleContexts";
         Relations: {
             AccessContext: {
                 Shape: AccessContext;
                 Name: "AccessContext";
             };
-            PSMApplicationRoleContext: {
+            PSMApplicationRoleContexts: {
                 Shape: ApplicationRoleContext[];
                 Name: "ApplicationRoleContext";
             };
-            LHTApplicationRoleContext: {
+            LHTApplicationRoleContexts: {
                 Shape: ApplicationRoleContext[];
                 Name: "ApplicationRoleContext";
             };
-            HLOApplicationRoleContext: {
+            HLOApplicationRoleContexts: {
                 Shape: ApplicationRoleContext[];
                 Name: "ApplicationRoleContext";
             };
-            FUSApplicationRoleContext: {
+            FUSApplicationRoleContexts: {
                 Shape: ApplicationRoleContext[];
                 Name: "ApplicationRoleContext";
             };
@@ -309,18 +315,18 @@ export default interface PrismaTypes {
         Where: Prisma.DocumentWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Project" | "ServiceReport" | "MaintenanceReport";
-        ListRelations: "ServiceReport" | "MaintenanceReport";
+        RelationName: "Project" | "ServiceReports" | "MaintenanceReports";
+        ListRelations: "ServiceReports" | "MaintenanceReports";
         Relations: {
             Project: {
                 Shape: Project | null;
                 Name: "Project";
             };
-            ServiceReport: {
+            ServiceReports: {
                 Shape: ServiceReport[];
                 Name: "ServiceReport";
             };
-            MaintenanceReport: {
+            MaintenanceReports: {
                 Shape: MaintenanceReport[];
                 Name: "MaintenanceReport";
             };
@@ -336,10 +342,10 @@ export default interface PrismaTypes {
         Where: Prisma.ProjectTypeWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Project" | "Organization";
-        ListRelations: "Project";
+        RelationName: "Projects" | "Organization";
+        ListRelations: "Projects";
         Relations: {
-            Project: {
+            Projects: {
                 Shape: Project[];
                 Name: "Project";
             };
@@ -359,18 +365,22 @@ export default interface PrismaTypes {
         Where: Prisma.ProjectWhereInput;
         Create: {};
         Update: {};
-        RelationName: "ProjectType" | "OperatingUnit" | "Account" | "Address" | "Document" | "Organization" | "ServiceReport" | "Ticket" | "OperatingUnitType";
-        ListRelations: "OperatingUnit" | "Account" | "Document" | "ServiceReport" | "Ticket" | "OperatingUnitType";
+        RelationName: "ProjectType" | "PricingPolicy" | "OperatingUnits" | "Accounts" | "Address" | "Documents" | "Organization" | "ServiceReports" | "Tickets" | "OperatingUnitTypes";
+        ListRelations: "OperatingUnits" | "Accounts" | "Documents" | "ServiceReports" | "Tickets" | "OperatingUnitTypes";
         Relations: {
             ProjectType: {
                 Shape: ProjectType | null;
                 Name: "ProjectType";
             };
-            OperatingUnit: {
+            PricingPolicy: {
+                Shape: PricingPolicy;
+                Name: "PricingPolicy";
+            };
+            OperatingUnits: {
                 Shape: OperatingUnit[];
                 Name: "OperatingUnit";
             };
-            Account: {
+            Accounts: {
                 Shape: Account[];
                 Name: "Account";
             };
@@ -378,7 +388,7 @@ export default interface PrismaTypes {
                 Shape: Address | null;
                 Name: "Address";
             };
-            Document: {
+            Documents: {
                 Shape: Document[];
                 Name: "Document";
             };
@@ -386,15 +396,15 @@ export default interface PrismaTypes {
                 Shape: Organization;
                 Name: "Organization";
             };
-            ServiceReport: {
+            ServiceReports: {
                 Shape: ServiceReport[];
                 Name: "ServiceReport";
             };
-            Ticket: {
+            Tickets: {
                 Shape: Ticket[];
                 Name: "Ticket";
             };
-            OperatingUnitType: {
+            OperatingUnitTypes: {
                 Shape: OperatingUnitType[];
                 Name: "OperatingUnitType";
             };
@@ -410,10 +420,10 @@ export default interface PrismaTypes {
         Where: Prisma.OperatingUnitTypeWhereInput;
         Create: {};
         Update: {};
-        RelationName: "OperatingUnit" | "Project";
-        ListRelations: "OperatingUnit";
+        RelationName: "OperatingUnits" | "Project";
+        ListRelations: "OperatingUnits";
         Relations: {
-            OperatingUnit: {
+            OperatingUnits: {
                 Shape: OperatingUnit[];
                 Name: "OperatingUnit";
             };
@@ -433,8 +443,8 @@ export default interface PrismaTypes {
         Where: Prisma.OperatingUnitWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Project" | "Address" | "OperatingUnitType" | "Segment" | "Trigger" | "SegmentType";
-        ListRelations: "Segment" | "Trigger" | "SegmentType";
+        RelationName: "Project" | "Address" | "OperatingUnitType" | "Segments" | "Triggers" | "SegmentTypes";
+        ListRelations: "Segments" | "Triggers" | "SegmentTypes";
         Relations: {
             Project: {
                 Shape: Project;
@@ -448,15 +458,15 @@ export default interface PrismaTypes {
                 Shape: OperatingUnitType | null;
                 Name: "OperatingUnitType";
             };
-            Segment: {
+            Segments: {
                 Shape: Segment[];
                 Name: "Segment";
             };
-            Trigger: {
+            Triggers: {
                 Shape: Trigger[];
                 Name: "Trigger";
             };
-            SegmentType: {
+            SegmentTypes: {
                 Shape: SegmentType[];
                 Name: "SegmentType";
             };
@@ -472,10 +482,10 @@ export default interface PrismaTypes {
         Where: Prisma.SegmentTypeWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Segment" | "OperatingUnit";
-        ListRelations: "Segment";
+        RelationName: "Segments" | "OperatingUnit";
+        ListRelations: "Segments";
         Relations: {
-            Segment: {
+            Segments: {
                 Shape: Segment[];
                 Name: "Segment";
             };
@@ -495,8 +505,8 @@ export default interface PrismaTypes {
         Where: Prisma.SegmentWhereInput;
         Create: {};
         Update: {};
-        RelationName: "OperatingUnit" | "SegmentType" | "Routine" | "Scene";
-        ListRelations: "Routine" | "Scene";
+        RelationName: "OperatingUnit" | "SegmentType" | "Routines" | "Scenes";
+        ListRelations: "Routines" | "Scenes";
         Relations: {
             OperatingUnit: {
                 Shape: OperatingUnit;
@@ -506,11 +516,11 @@ export default interface PrismaTypes {
                 Shape: SegmentType | null;
                 Name: "SegmentType";
             };
-            Routine: {
+            Routines: {
                 Shape: Routine[];
                 Name: "Routine";
             };
-            Scene: {
+            Scenes: {
                 Shape: Scene[];
                 Name: "Scene";
             };
@@ -526,22 +536,22 @@ export default interface PrismaTypes {
         Where: Prisma.SceneWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Segment" | "ActionSequence" | "AutomationLog" | "Routine";
-        ListRelations: "ActionSequence" | "AutomationLog" | "Routine";
+        RelationName: "Segment" | "ActionSequences" | "AutomationLogs" | "Routines";
+        ListRelations: "ActionSequences" | "AutomationLogs" | "Routines";
         Relations: {
             Segment: {
                 Shape: Segment;
                 Name: "Segment";
             };
-            ActionSequence: {
+            ActionSequences: {
                 Shape: ActionSequence[];
                 Name: "ActionSequence";
             };
-            AutomationLog: {
+            AutomationLogs: {
                 Shape: AutomationLog[];
                 Name: "AutomationLog";
             };
-            Routine: {
+            Routines: {
                 Shape: Routine[];
                 Name: "Routine";
             };
@@ -557,8 +567,8 @@ export default interface PrismaTypes {
         Where: Prisma.RoutineWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Scene" | "Schedule" | "AutomationLog" | "Segment";
-        ListRelations: "AutomationLog";
+        RelationName: "Scene" | "Schedule" | "AutomationLogs" | "Segment";
+        ListRelations: "AutomationLogs";
         Relations: {
             Scene: {
                 Shape: Scene;
@@ -568,7 +578,7 @@ export default interface PrismaTypes {
                 Shape: Schedule;
                 Name: "Schedule";
             };
-            AutomationLog: {
+            AutomationLogs: {
                 Shape: AutomationLog[];
                 Name: "AutomationLog";
             };
@@ -588,18 +598,18 @@ export default interface PrismaTypes {
         Where: Prisma.TriggerWhereInput;
         Create: {};
         Update: {};
-        RelationName: "ActionSequence" | "event" | "AutomationLog" | "OperatingUnit";
-        ListRelations: "ActionSequence" | "AutomationLog";
+        RelationName: "ActionSequences" | "Event" | "AutomationLogs" | "OperatingUnit";
+        ListRelations: "ActionSequences" | "AutomationLogs";
         Relations: {
-            ActionSequence: {
+            ActionSequences: {
                 Shape: ActionSequence[];
                 Name: "ActionSequence";
             };
-            event: {
+            Event: {
                 Shape: Event;
                 Name: "Event";
             };
-            AutomationLog: {
+            AutomationLogs: {
                 Shape: AutomationLog[];
                 Name: "AutomationLog";
             };
@@ -619,10 +629,10 @@ export default interface PrismaTypes {
         Where: Prisma.AutomationLogWhereInput;
         Create: {};
         Update: {};
-        RelationName: "ActionSequence" | "Scene" | "Routine" | "Trigger";
-        ListRelations: "ActionSequence";
+        RelationName: "ActionSequences" | "Scene" | "Routine" | "Trigger";
+        ListRelations: "ActionSequences";
         Relations: {
-            ActionSequence: {
+            ActionSequences: {
                 Shape: ActionSequence[];
                 Name: "ActionSequence";
             };
@@ -650,10 +660,10 @@ export default interface PrismaTypes {
         Where: Prisma.CycleWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Schedule";
-        ListRelations: "Schedule";
+        RelationName: "Schedules";
+        ListRelations: "Schedules";
         Relations: {
-            Schedule: {
+            Schedules: {
                 Shape: Schedule[];
                 Name: "Schedule";
             };
@@ -669,18 +679,18 @@ export default interface PrismaTypes {
         Where: Prisma.ScheduleWhereInput;
         Create: {};
         Update: {};
-        RelationName: "ActionSequence" | "cycle" | "Routine";
-        ListRelations: "ActionSequence" | "Routine";
+        RelationName: "ActionSequences" | "Cycle" | "Routines";
+        ListRelations: "ActionSequences" | "Routines";
         Relations: {
-            ActionSequence: {
+            ActionSequences: {
                 Shape: ActionSequence[];
                 Name: "ActionSequence";
             };
-            cycle: {
+            Cycle: {
                 Shape: Cycle;
                 Name: "Cycle";
             };
-            Routine: {
+            Routines: {
                 Shape: Routine[];
                 Name: "Routine";
             };
@@ -696,10 +706,10 @@ export default interface PrismaTypes {
         Where: Prisma.EventTypeWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Event";
-        ListRelations: "Event";
+        RelationName: "Events";
+        ListRelations: "Events";
         Relations: {
-            Event: {
+            Events: {
                 Shape: Event[];
                 Name: "Event";
             };
@@ -715,8 +725,8 @@ export default interface PrismaTypes {
         Where: Prisma.EventWhereInput;
         Create: {};
         Update: {};
-        RelationName: "EventType" | "Condition" | "ActionSequence" | "Trigger";
-        ListRelations: "Trigger";
+        RelationName: "EventType" | "Condition" | "ActionSequence" | "Triggers";
+        ListRelations: "Triggers";
         Relations: {
             EventType: {
                 Shape: EventType;
@@ -730,7 +740,7 @@ export default interface PrismaTypes {
                 Shape: ActionSequence;
                 Name: "ActionSequence";
             };
-            Trigger: {
+            Triggers: {
                 Shape: Trigger[];
                 Name: "Trigger";
             };
@@ -746,8 +756,8 @@ export default interface PrismaTypes {
         Where: Prisma.ActionSequenceWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Scene" | "Trigger" | "AutomationLog" | "Schedule" | "Event";
-        ListRelations: "Event";
+        RelationName: "Scene" | "Trigger" | "AutomationLog" | "Schedule" | "Events";
+        ListRelations: "Events";
         Relations: {
             Scene: {
                 Shape: Scene | null;
@@ -765,7 +775,7 @@ export default interface PrismaTypes {
                 Shape: Schedule | null;
                 Name: "Schedule";
             };
-            Event: {
+            Events: {
                 Shape: Event[];
                 Name: "Event";
             };
@@ -781,10 +791,10 @@ export default interface PrismaTypes {
         Where: Prisma.ConditionWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Event";
-        ListRelations: "Event";
+        RelationName: "Events";
+        ListRelations: "Events";
         Relations: {
-            Event: {
+            Events: {
                 Shape: Event[];
                 Name: "Event";
             };
@@ -800,22 +810,22 @@ export default interface PrismaTypes {
         Where: Prisma.AddressWhereInput;
         Create: {};
         Update: {};
-        RelationName: "User" | "Project" | "OperatingUnit" | "Location";
-        ListRelations: "User" | "Project" | "OperatingUnit" | "Location";
+        RelationName: "Users" | "Projects" | "OperatingUnits" | "Locations";
+        ListRelations: "Users" | "Projects" | "OperatingUnits" | "Locations";
         Relations: {
-            User: {
+            Users: {
                 Shape: User[];
                 Name: "User";
             };
-            Project: {
+            Projects: {
                 Shape: Project[];
                 Name: "Project";
             };
-            OperatingUnit: {
+            OperatingUnits: {
                 Shape: OperatingUnit[];
                 Name: "OperatingUnit";
             };
-            Location: {
+            Locations: {
                 Shape: Location[];
                 Name: "Location";
             };
@@ -850,10 +860,10 @@ export default interface PrismaTypes {
         Where: Prisma.ServiceReportWhereInput;
         Create: {};
         Update: {};
-        RelationName: "MaintenanceReport" | "Ticket" | "Project" | "Document" | "User";
-        ListRelations: "MaintenanceReport";
+        RelationName: "MaintenanceReports" | "Ticket" | "Project" | "Document" | "User";
+        ListRelations: "MaintenanceReports";
         Relations: {
-            MaintenanceReport: {
+            MaintenanceReports: {
                 Shape: MaintenanceReport[];
                 Name: "MaintenanceReport";
             };
@@ -885,10 +895,10 @@ export default interface PrismaTypes {
         Where: Prisma.TicketWhereInput;
         Create: {};
         Update: {};
-        RelationName: "ServiceReport" | "Project" | "User";
-        ListRelations: "ServiceReport";
+        RelationName: "ServiceReports" | "Project" | "User";
+        ListRelations: "ServiceReports";
         Relations: {
-            ServiceReport: {
+            ServiceReports: {
                 Shape: ServiceReport[];
                 Name: "ServiceReport";
             };
@@ -912,14 +922,14 @@ export default interface PrismaTypes {
         Where: Prisma.ServiceLogWhereInput;
         Create: {};
         Update: {};
-        RelationName: "ServiceStaff" | "MaintenanceReport";
-        ListRelations: "MaintenanceReport";
+        RelationName: "ServiceStaff" | "MaintenanceReports";
+        ListRelations: "MaintenanceReports";
         Relations: {
             ServiceStaff: {
                 Shape: User | null;
                 Name: "User";
             };
-            MaintenanceReport: {
+            MaintenanceReports: {
                 Shape: MaintenanceReport[];
                 Name: "MaintenanceReport";
             };
@@ -949,6 +959,25 @@ export default interface PrismaTypes {
             ServiceReport: {
                 Shape: ServiceReport | null;
                 Name: "ServiceReport";
+            };
+        };
+    };
+    PricingPolicy: {
+        Name: "PricingPolicy";
+        Shape: PricingPolicy;
+        Include: Prisma.PricingPolicyInclude;
+        Select: Prisma.PricingPolicySelect;
+        OrderBy: Prisma.PricingPolicyOrderByWithRelationInput;
+        WhereUnique: Prisma.PricingPolicyWhereUniqueInput;
+        Where: Prisma.PricingPolicyWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: "Projects";
+        ListRelations: "Projects";
+        Relations: {
+            Projects: {
+                Shape: Project[];
+                Name: "Project";
             };
         };
     };

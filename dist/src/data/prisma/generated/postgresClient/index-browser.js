@@ -16,12 +16,12 @@ exports.Prisma = Prisma
 exports.$Enums = {}
 
 /**
- * Prisma Client JS version: 5.4.2
- * Query Engine version: ac9d7041ed77bcc8a8dbd2ab6616b39013829574
+ * Prisma Client JS version: 5.5.2
+ * Query Engine version: aebc046ce8b88ebbcb45efe31cbe7d06fd6abc0a
  */
 Prisma.prismaVersion = {
-  client: "5.4.2",
-  engine: "ac9d7041ed77bcc8a8dbd2ab6616b39013829574"
+  client: "5.5.2",
+  engine: "aebc046ce8b88ebbcb45efe31cbe7d06fd6abc0a"
 }
 
 Prisma.PrismaClientKnownRequestError = () => {
@@ -110,18 +110,13 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
 exports.Prisma.OrganizationScalarFieldEnum = {
   id: 'id',
   name: 'name',
-  serviceType: 'serviceType',
-  asset: 'asset',
-  item: 'item',
+  industry: 'industry',
+  DeviceIds: 'DeviceIds',
+  ItemIds: 'ItemIds',
+  ItemTypeIds: 'ItemTypeIds',
+  CommunicationPolicyIds: 'CommunicationPolicyIds',
+  ParameterIds: 'ParameterIds',
   isDeleted: 'isDeleted',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-};
-
-exports.Prisma.VendorTypeScalarFieldEnum = {
-  id: 'id',
-  name: 'name',
-  organizationId: 'organizationId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -130,8 +125,11 @@ exports.Prisma.VendorScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
   name: 'name',
-  vendorTypeId: 'vendorTypeId',
+  apiToken: 'apiToken',
+  itemIds: 'itemIds',
+  itemTypeIds: 'itemTypeIds',
   industry: 'industry',
+  isPrimary: 'isPrimary',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -144,17 +142,44 @@ exports.Prisma.AccountScalarFieldEnum = {
   salt: 'salt',
   phoneNumber: 'phoneNumber',
   userId: 'userId',
-  asset: 'asset',
   accessContextId: 'accessContextId',
+  DeviceIds: 'DeviceIds',
   roleId: 'roleId',
   isDeleted: 'isDeleted',
+  provider: 'provider',
+  providerAccountId: 'providerAccountId',
+  refresh_token: 'refresh_token',
+  access_token: 'access_token',
+  expires_at: 'expires_at',
+  token_type: 'token_type',
+  scope: 'scope',
+  id_token: 'id_token',
+  session_state: 'session_state',
+  isOnline: 'isOnline',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.SessionScalarFieldEnum = {
+  id: 'id',
+  sessionToken: 'sessionToken',
+  userId: 'userId',
+  expires: 'expires',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.VerificationTokenScalarFieldEnum = {
+  identifier: 'identifier',
+  token: 'token',
+  expires: 'expires',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
 
 exports.Prisma.UserScalarFieldEnum = {
   id: 'id',
-  silhouetteId: 'silhouetteId',
+  SilhouetteId: 'SilhouetteId',
   firstName: 'firstName',
   lastName: 'lastName',
   dob: 'dob',
@@ -183,6 +208,7 @@ exports.Prisma.ApplicationAccessContextScalarFieldEnum = {
   lhtAccessContextId: 'lhtAccessContextId',
   hloAccessContextId: 'hloAccessContextId',
   fusAccessContextId: 'fusAccessContextId',
+  isApiAccessEnabled: 'isApiAccessEnabled',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -232,7 +258,8 @@ exports.Prisma.ProjectScalarFieldEnum = {
   description: 'description',
   status: 'status',
   projectTypeId: 'projectTypeId',
-  assets: 'assets',
+  pricingPolicyId: 'pricingPolicyId',
+  DeviceIds: 'DeviceIds',
   accessCategory: 'accessCategory',
   installationDate: 'installationDate',
   serviceReport: 'serviceReport',
@@ -253,11 +280,11 @@ exports.Prisma.OperatingUnitTypeScalarFieldEnum = {
 };
 
 exports.Prisma.OperatingUnitScalarFieldEnum = {
-  operatingUnitId: 'operatingUnitId',
+  id: 'id',
   projectId: 'projectId',
   name: 'name',
   operatingUnitTypeId: 'operatingUnitTypeId',
-  assets: 'assets',
+  DeviceIds: 'DeviceIds',
   addressId: 'addressId',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
@@ -274,12 +301,12 @@ exports.Prisma.SegmentTypeScalarFieldEnum = {
 };
 
 exports.Prisma.SegmentScalarFieldEnum = {
-  segmentId: 'segmentId',
+  id: 'id',
   operatingUnitId: 'operatingUnitId',
   projectId: 'projectId',
   name: 'name',
   segmentTypeId: 'segmentTypeId',
-  asset: 'asset',
+  DeviceIds: 'DeviceIds',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -331,7 +358,7 @@ exports.Prisma.AutomationLogScalarFieldEnum = {
 
 exports.Prisma.CycleScalarFieldEnum = {
   id: 'id',
-  occurance: 'occurance',
+  Occurance: 'Occurance',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -352,7 +379,7 @@ exports.Prisma.EventTypeScalarFieldEnum = {
 
 exports.Prisma.EventScalarFieldEnum = {
   id: 'id',
-  device: 'device',
+  DeviceId: 'DeviceId',
   conditionId: 'conditionId',
   actionSequenceId: 'actionSequenceId',
   eventTypeId: 'eventTypeId',
@@ -362,7 +389,7 @@ exports.Prisma.EventScalarFieldEnum = {
 
 exports.Prisma.ActionSequenceScalarFieldEnum = {
   id: 'id',
-  action: 'action',
+  ActionId: 'ActionId',
   time: 'time',
   order: 'order',
   sceneId: 'sceneId',
@@ -375,7 +402,7 @@ exports.Prisma.ActionSequenceScalarFieldEnum = {
 
 exports.Prisma.ConditionScalarFieldEnum = {
   id: 'id',
-  parameter: 'parameter',
+  ParameterId: 'ParameterId',
   rangeMin: 'rangeMin',
   rangeMax: 'rangeMax',
   isMet: 'isMet',
@@ -425,7 +452,7 @@ exports.Prisma.TicketScalarFieldEnum = {
   issueType: 'issueType',
   issueRaised: 'issueRaised',
   ticketDescription: 'ticketDescription',
-  deviceId: 'deviceId',
+  DeviceId: 'DeviceId',
   projectId: 'projectId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -433,7 +460,7 @@ exports.Prisma.TicketScalarFieldEnum = {
 
 exports.Prisma.ServiceLogScalarFieldEnum = {
   id: 'id',
-  deviceLogs: 'deviceLogs',
+  DeviceLogIds: 'DeviceLogIds',
   issueType: 'issueType',
   issueRaised: 'issueRaised',
   serviceDate: 'serviceDate',
@@ -447,6 +474,14 @@ exports.Prisma.MaintenanceReportScalarFieldEnum = {
   documentId: 'documentId',
   serviceLogId: 'serviceLogId',
   serviceReportId: 'serviceReportId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.PricingPolicyScalarFieldEnum = {
+  id: 'id',
+  amount: 'amount',
+  currency: 'currency',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -476,24 +511,6 @@ exports.Prisma.JsonNullValueFilter = {
   JsonNull: Prisma.JsonNull,
   AnyNull: Prisma.AnyNull
 };
-exports.ServiceType = exports.$Enums.ServiceType = {
-  IT_SERVICES: 'IT_SERVICES',
-  CONSULTING: 'CONSULTING',
-  MARKETING: 'MARKETING',
-  FINANCIAL_SERVICES: 'FINANCIAL_SERVICES',
-  HEALTHCARE: 'HEALTHCARE',
-  EDUCATION: 'EDUCATION',
-  RETAIL: 'RETAIL',
-  MANUFACTURING: 'MANUFACTURING',
-  TRANSPORTATION: 'TRANSPORTATION',
-  HOSPITALITY: 'HOSPITALITY',
-  TELECOMMUNICATIONS: 'TELECOMMUNICATIONS',
-  ENERGY: 'ENERGY',
-  MEDIA: 'MEDIA',
-  IOT: 'IOT',
-  OTHER: 'OTHER'
-};
-
 exports.Industry = exports.$Enums.Industry = {
   AGRICULTURE: 'AGRICULTURE',
   AUTOMOTIVE: 'AUTOMOTIVE',
@@ -510,6 +527,10 @@ exports.Industry = exports.$Enums.Industry = {
   RETAIL: 'RETAIL',
   TELECOMMUNICATIONS: 'TELECOMMUNICATIONS',
   TRANSPORTATION: 'TRANSPORTATION',
+  IOT: 'IOT',
+  MARKETING: 'MARKETING',
+  CONSULTING: 'CONSULTING',
+  LOGISTICS: 'LOGISTICS',
   OTHER: 'OTHER'
 };
 
@@ -597,11 +618,25 @@ exports.IssueType = exports.$Enums.IssueType = {
   OTHER: 'OTHER'
 };
 
+exports.CurrencyType = exports.$Enums.CurrencyType = {
+  USD: 'USD',
+  EUR: 'EUR',
+  GBP: 'GBP',
+  JPY: 'JPY',
+  AUD: 'AUD',
+  CAD: 'CAD',
+  CNY: 'CNY',
+  INR: 'INR',
+  BRL: 'BRL',
+  MXN: 'MXN'
+};
+
 exports.Prisma.ModelName = {
   Organization: 'Organization',
-  VendorType: 'VendorType',
   Vendor: 'Vendor',
   Account: 'Account',
+  Session: 'Session',
+  VerificationToken: 'VerificationToken',
   User: 'User',
   ApplicationRoleContext: 'ApplicationRoleContext',
   ApplicationAccessContext: 'ApplicationAccessContext',
@@ -629,7 +664,8 @@ exports.Prisma.ModelName = {
   ServiceReport: 'ServiceReport',
   Ticket: 'Ticket',
   ServiceLog: 'ServiceLog',
-  MaintenanceReport: 'MaintenanceReport'
+  MaintenanceReport: 'MaintenanceReport',
+  PricingPolicy: 'PricingPolicy'
 };
 
 /**

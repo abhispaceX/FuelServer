@@ -1,194 +1,184 @@
-import { PrismaClient as mongoClient, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient } from "../prisma/generated/postgresClient";
-export interface CreateOneItem {
-    item: mongoPrisma.ItemCreateArgs;
-    communicationPolicy: mongoPrisma.CommunicationPolicyWhereUniqueInput;
-    itemType: mongoPrisma.ItemTypeWhereUniqueInput;
-    configuration: mongoPrisma.ConfigurationCreateInput;
-    [key: string]: any;
-}
-export interface DeleteOneItem {
-    item: mongoPrisma.ItemDeleteArgs;
-    configuration?: mongoPrisma.ConfigurationDeleteArgs;
-    [key: string]: any;
-}
-export interface DeleteManyItem {
-    item: mongoPrisma.ItemDeleteManyArgs;
-    [key: string]: any;
-}
-export interface UpdateOneItem {
-    item: mongoPrisma.ItemUpdateArgs;
-    [key: string]: any;
-}
-export interface UpdateManyItem {
-    item: mongoPrisma.ItemUpdateManyArgs;
-    [key: string]: any;
-}
-export interface ReadOneItem {
-    item: mongoPrisma.ItemFindUniqueArgs;
-    [key: string]: any;
-}
-export interface ReadManyItem {
-    item: mongoPrisma.ItemFindManyArgs;
-    [key: string]: any;
-}
+import { CommunicationPolicy, Device, Item, ItemConfiguration, ItemType, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { MongoPrismaTransaction, operationType } from "./index";
+export type srvcItemCreateType = Item & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    ItemConfiguration: ItemConfiguration | null;
+} & {
+    ItemType: ItemType;
+} & {
+    Devices: Device[];
+};
+export type srvcItemCreateManyType = srvcItemCreateType[];
+export type srvcItemUpdateType = Item & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    ItemConfiguration: ItemConfiguration | null;
+} & {
+    ItemType: ItemType;
+} & {
+    Devices: Device[];
+};
+export type srvcItemUpdateManyType = srvcItemUpdateType[];
+export type srvcItemDeleteType = Item & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    ItemConfiguration: ItemConfiguration | null;
+} & {
+    ItemType: ItemType;
+} & {
+    Devices: Device[];
+};
+export type srvcItemDeleteManyType = srvcItemDeleteType[];
+export type srvcItemReadByIdType = (Item & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    ItemConfiguration: ItemConfiguration | null;
+} & {
+    ItemType: ItemType;
+} & {
+    Devices: Device[];
+}) | null;
+export type srvcItemReadManyByIdType = (Item & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    ItemConfiguration: ItemConfiguration | null;
+} & {
+    ItemType: ItemType;
+} & {
+    Devices: Device[];
+})[];
+export type srvcItemReadType = (Item & {
+    CommunicationPolicy?: CommunicationPolicy;
+} & {
+    ItemConfiguration?: ItemConfiguration | null;
+} & {
+    ItemType?: ItemType;
+} & {
+    Devices?: Device[];
+}) | null;
+export type srvcItemReadManyType = (Item & {
+    CommunicationPolicy?: CommunicationPolicy;
+} & {
+    ItemConfiguration?: ItemConfiguration | null;
+} & {
+    ItemType?: ItemType;
+} & {
+    Devices?: Device[];
+})[];
+export type srvcItemReadFirstorThrowType = Item & {
+    CommunicationPolicy?: CommunicationPolicy;
+} & {
+    ItemConfiguration?: ItemConfiguration | null;
+} & {
+    ItemType?: ItemType;
+} & {
+    Devices?: Device[];
+};
+export type srvcItemReadFirstType = srvcItemReadFirstorThrowType | null;
+export declare function srvcItemCache(data: any, operation: operationType): void;
+export declare function srvcItemCacheByObject(items: srvcItemReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an item and an associated account in a database.
  *
- * @param {CreateOneItem} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.ItemCreateArgs} query - An object containing item and account data.
+ * @returns {Promise<srvcItemCreateType>} - A Promise that resolves to the created item.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createOneItem(data: CreateOneItem, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    image: string | null;
-    vendor: string;
-    itemCode: string;
-    itemTypeId: string;
-    metadata: mongoPrisma.JsonValue;
-    configuration: string;
-    communicationPolicyId: string;
-    firmware: string | null;
-    description: string | null;
-    tags: string[];
-    isDeleted: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcItemCreate(query: mongoPrisma.ItemCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcItemCreateType>;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an item and an associated account in a database.
  *
- * @param {CreateManyItem} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.ItemCreateManyArgs} query - An object containing item and account data.
+ * @returns {Promise<srvcItemCreateManyType>} - A Promise that resolves to the created item.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createManyItem(data: CreateOneItem[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+export declare function srvcItemCreateMany(query: mongoPrisma.ItemCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcItemCreateManyType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an item, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteOneItem} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.ItemDeleteArgs} query - An object containing information related to the item to be deleted.
+ * @returns {Promise<srvcItemDeleteType>} - A Promise that resolves to the deleted item if successful.
+ * @throws {Error} - If the item or associated entities are not found or the operation is not valid.
  */
-export declare function deleteOneItem(data: DeleteOneItem, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    image: string | null;
-    vendor: string;
-    itemCode: string;
-    itemTypeId: string;
-    metadata: mongoPrisma.JsonValue;
-    configuration: string;
-    communicationPolicyId: string;
-    firmware: string | null;
-    description: string | null;
-    tags: string[];
-    isDeleted: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcItemDelete(query: mongoPrisma.ItemDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcItemDeleteType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an item, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteManyItem} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.ItemDeleteManyArgs} query - An object containing information related to the item to be deleted.
+ * @returns {Promise<srvcItemDeleteManyType>} - A Promise that resolves to the deleted item if successful.
+ * @throws {Error} - If the item or associated entities are not found or the operation is not valid.
  */
-export declare function deleteManyItem(data: DeleteOneItem[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+export declare function srvcItemDeleteMany(query: mongoPrisma.ItemDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcItemDeleteManyType>;
 /**
- * Finds and retrieves a item from a database based on specified criteria.
+ * Finds and retrieves an item from a database based on specified criteria.
  *
- * @param {ReadOneItem} data - An object containing search criteria and options for item retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of items that match the criteria.
+ * @param {mongoPrisma.ItemFindUniqueArgs} query - An object containing search criteria and options for item retrieval.
+ * @returns {Promise<srvcItemReadType>} - A Promise that resolves to an array of items that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readOneItem(data: ReadOneItem, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    image: string | null;
-    vendor: string;
-    itemCode: string;
-    itemTypeId: string;
-    metadata: mongoPrisma.JsonValue;
-    configuration: string;
-    communicationPolicyId: string;
-    firmware: string | null;
-    description: string | null;
-    tags: string[];
-    isDeleted: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcItemRead(query: mongoPrisma.ItemFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcItemReadType>;
+/**
+ * Finds and retrieves an item from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for item retrieval.
+ * @returns {Promise<srvcItemReadByIdType>} - A Promise that resolves to an array of items that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcItemReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<srvcItemReadByIdType>;
+/**
+ * Finds and retrieves items from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for item retrieval.
+ * @returns {Promise<srvcItemReadManyByIdType>} - A Promise that resolves to an array of items that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcItemReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<srvcItemReadManyByIdType>;
+/**
+ * Finds and retrieves first item from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.ItemFindFirstArgs} query - An object containing search criteria and options for item retrieval.
+ * @returns {Promise<srvcItemReadFirstType>} - A Promise that resolves to an array of items that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcItemReadFirst(query: mongoPrisma.ItemFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcItemReadFirstType>;
+/**
+ * Finds and retrieves first item from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {mongoPrisma.ItemFindFirstOrThrowArgs} query - An object containing search criteria and options for item retrieval.
+ * @returns {Promise<srvcItemReadFirstorThrowType>} - A Promise that resolves to an array of items that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcItemReadFirstorThrow(query: mongoPrisma.ItemFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcItemReadFirstorThrowType>;
 /**
  * Finds and retrieves items from a database based on specified criteria.
  *
- * @param {ReadManyItem} data - An object containing search criteria and options for item retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {mongoPrisma.ItemFindManyArgs} query - An object containing search criteria and options for item retrieval.
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of items that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readManyItem(data: ReadManyItem, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    image: string | null;
-    vendor: string;
-    itemCode: string;
-    itemTypeId: string;
-    metadata: mongoPrisma.JsonValue;
-    configuration: string;
-    communicationPolicyId: string;
-    firmware: string | null;
-    description: string | null;
-    tags: string[];
-    isDeleted: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcItemReadMany(query: mongoPrisma.ItemFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<(Item & {
+    CommunicationPolicy?: CommunicationPolicy;
+} & {
+    ItemConfiguration?: ItemConfiguration | null;
+} & {
+    ItemType?: ItemType;
+} & {
+    Devices?: Device[];
+})[]>;
 /**
  * Updates a item in a database based on the provided data.
  *
- * @param {UpdateOneItem} data - An object containing information for updating the item.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated item if successful.
+ * @param {mongoPrisma.ItemUpdateArgs} query - An object containing information for updating the item.
+ * @returns {Promise<srvcItemUpdateType>} - A Promise that resolves to the updated item if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateOneItem(data: UpdateOneItem, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    image: string | null;
-    vendor: string;
-    itemCode: string;
-    itemTypeId: string;
-    metadata: mongoPrisma.JsonValue;
-    configuration: string;
-    communicationPolicyId: string;
-    firmware: string | null;
-    description: string | null;
-    tags: string[];
-    isDeleted: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcItemUpdate(query: mongoPrisma.ItemUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcItemUpdateType>;
 /**
  * Updates items in a database based on the provided data.
  *
- * @param {UpdateManyItem} data - An object containing information for updating the item.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated item if successful.
+ * @param {mongoPrisma.ItemUpdateManyArgs} query - An object containing information for updating the item.
+ * @returns {Promise<srvcItemUpdateManyType>} - A Promise that resolves to the updated item if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateManyItem(data: UpdateManyItem, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<mongoPrisma.BatchPayload>;
+export declare function srvcItemUpdateMany(query: mongoPrisma.ItemUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcItemUpdateManyType>;

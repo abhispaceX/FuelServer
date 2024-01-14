@@ -1,115 +1,230 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateServiceReport = exports.readAllServiceReport = exports.deleteServiceReport = exports.createServiceReport = void 0;
-const srvc_document_1 = require("./srvc-document");
-const srvc_maintenanceReport_1 = require("./srvc-maintenanceReport");
-const postgresClient_1 = require("../prisma/generated/postgresClient");
-const _postgresClient = new postgresClient_1.PrismaClient();
+exports.srvcServiceReportUpdateMany = exports.srvcServiceReportUpdate = exports.srvcServiceReportReadMany = exports.srvcServiceReportReadFirstorThrow = exports.srvcServiceReportReadFirst = exports.srvcServiceReportReadManyById = exports.srvcServiceReportReadById = exports.srvcServiceReportRead = exports.srvcServiceReportDeleteMany = exports.srvcServiceReportDelete = exports.srvcServiceReportCreateMany = exports.srvcServiceReportCreate = void 0;
+const mw_cache_1 = require("../caching/mw-cache");
+const prisma_1 = require("../prisma");
+let include = {
+    Document: true,
+    MaintenanceReports: true,
+    Project: true,
+    Ticket: true,
+    User: true,
+};
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an serviceReport and an associated account in a database.
  *
- * @param {CreateServiceReport} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.ServiceReportCreateArgs} query - An object containing serviceReport and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created serviceReport.
  * @throws {Error} - If an error occurs during the creation process.
  */
-async function createServiceReport(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    let serviceReport = await client["serviceReport"].create({
-        data: data.serviceReport,
+async function srvcServiceReportCreate(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let serviceReport = await client.serviceReport.create({
+        data: query.data,
+        include: include
     });
+    (0, mw_cache_1.handleCacheData)("Write", [{ key: serviceReport.id, data: serviceReport }]);
     return serviceReport;
 }
-exports.createServiceReport = createServiceReport;
+exports.srvcServiceReportCreate = srvcServiceReportCreate;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an serviceReport and an associated account in a database.
  *
- * @param {DeleteServiceReport} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.ServiceReportCreateManyArgs} query - An object containing serviceReport and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created serviceReport.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-async function deleteServiceReport(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    data.serviceReport.select = data.serviceReport.select || {
-        "id": true,
-        "projectId": true,
-        "maintenanceUser": true,
-        "warrantyDocument": true,
-        "ticketId": true,
-        "MaintenanceReport": true,
-        "Ticket": true,
-        "Project": true,
-        "Document": true,
-        "User": true,
-        "_count": true
-    };
-    let serviceReport = await client["serviceReport"].delete(data.serviceReport);
-    data.maintenanceReport = {
-        where: {
-            id: serviceReport.maintenanceUser,
-        }
-    };
-    (0, srvc_maintenanceReport_1.deleteMaintenanceReport)(data, postgresTx, mongoTx);
-    if (serviceReport.warrantyDocument) {
-        data.document = {
-            where: {
-                id: serviceReport.warrantyDocument,
-            }
-        };
-        (0, srvc_document_1.deleteOneDocument)(data, postgresTx, mongoTx);
+async function srvcServiceReportCreateMany(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    await client.serviceReport.createMany(query);
+    let where = query.data;
+    let serviceReports = await client.serviceReport.findMany({
+        where: where,
+        include: include
+    });
+    for (let serviceReport of serviceReports) {
+        (0, mw_cache_1.handleCacheData)("Write", [{ key: serviceReport.id, data: serviceReport }]);
     }
+    return serviceReports;
+}
+exports.srvcServiceReportCreateMany = srvcServiceReportCreateMany;
+/**
+ * Deletes an serviceReport, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.ServiceReportDeleteArgs} query - An object containing information related to the serviceReport to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted serviceReport if successful.
+ * @throws {Error} - If the serviceReport or associated entities are not found or the operation is not valid.
+ */
+async function srvcServiceReportDelete(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let serviceReport = await client.serviceReport.delete({
+        where: query.where,
+        include: include
+    });
+    (0, mw_cache_1.handleCacheData)("Delete", [{ key: serviceReport.id }]);
     return serviceReport;
 }
-exports.deleteServiceReport = deleteServiceReport;
+exports.srvcServiceReportDelete = srvcServiceReportDelete;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an serviceReport, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadServiceReport} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.ServiceReportDeleteManyArgs} query - An object containing information related to the serviceReport to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted serviceReport if successful.
+ * @throws {Error} - If the serviceReport or associated entities are not found or the operation is not valid.
+ */
+async function srvcServiceReportDeleteMany(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let serviceReports = await client.serviceReport.findMany({
+        where: query.where,
+        include: include
+    });
+    await client.serviceReport.deleteMany(query);
+    for (let serviceReport of serviceReports) {
+        (0, mw_cache_1.handleCacheData)("Delete", [{ key: serviceReport.id }]);
+    }
+    return serviceReports;
+}
+exports.srvcServiceReportDeleteMany = srvcServiceReportDeleteMany;
+/**
+ * Finds and retrieves an serviceReport from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ServiceReportFindUniqueArgs} query - An object containing search criteria and options for serviceReport retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceReports that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-async function readAllServiceReport(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    if (!data.serviceReport) {
-        throw new Error("serviceReport is mandatory and must be provided.");
-    }
-    else {
-        data.serviceReport.select = data.serviceReport.select || {
-            "id": true,
-            "projectId": true,
-            "maintenanceUser": true,
-            "warrantyDocument": true,
-            "ticketId": true,
-            "MaintenanceReport": true,
-            "Ticket": true,
-            "Project": true,
-            "Document": true,
-            "User": true,
-            "_count": true
-        };
-        let serviceReport = await client["serviceReport"].findMany(data.serviceReport);
+async function srvcServiceReportRead(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    return await client.serviceReport.findUnique(query);
+}
+exports.srvcServiceReportRead = srvcServiceReportRead;
+/**
+ * Finds and retrieves an serviceReport from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for serviceReport retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceReports that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcServiceReportReadById(id, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let serviceReport = await (0, mw_cache_1.handleCacheData)("Read", [{ key: id }]);
+    if (!serviceReport[0]) {
+        serviceReport = await client.serviceReport.findUnique({
+            where: {
+                id: id,
+            },
+            include: include
+        });
+        if (serviceReport) {
+            (0, mw_cache_1.handleCacheData)("Write", [{ key: id, data: serviceReport }]);
+        }
         return serviceReport;
     }
+    return serviceReport[0];
 }
-exports.readAllServiceReport = readAllServiceReport;
+exports.srvcServiceReportReadById = srvcServiceReportReadById;
 /**
- * Updates an organization in a database based on the provided data.
+ * Finds and retrieves serviceReports from a database based on its ID.
  *
- * @param {UpdateServiceReport} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {string[]} ids - An object containing search criteria and options for serviceReport retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceReports that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcServiceReportReadManyById(ids, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let serviceReports = [];
+    await Promise.all(ids.map(async (id) => {
+        let serviceReport = await (0, mw_cache_1.handleCacheData)("Read", [{ key: id }]);
+        if (!serviceReport[0]) {
+            serviceReport = await client.serviceReport.findUnique({
+                where: {
+                    id: id,
+                },
+                include: include
+            });
+            if (serviceReport) {
+                (0, mw_cache_1.handleCacheData)("Write", [{ key: id, data: serviceReport }]);
+            }
+            serviceReports.push(serviceReport);
+        }
+        else {
+            serviceReports.push(serviceReport[0]);
+        }
+    }));
+    return serviceReports;
+}
+exports.srvcServiceReportReadManyById = srvcServiceReportReadManyById;
+/**
+ * Finds and retrieves first serviceReport from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ServiceReportFindFirstArgs} query - An object containing search criteria and options for serviceReport retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceReports that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcServiceReportReadFirst(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    return await client.serviceReport.findFirst(query);
+}
+exports.srvcServiceReportReadFirst = srvcServiceReportReadFirst;
+/**
+ * Finds and retrieves first serviceReport from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.ServiceReportFindFirstOrThrowArgs} query - An object containing search criteria and options for serviceReport retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceReports that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcServiceReportReadFirstorThrow(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    return await client.serviceReport.findFirstOrThrow(query);
+}
+exports.srvcServiceReportReadFirstorThrow = srvcServiceReportReadFirstorThrow;
+/**
+ * Finds and retrieves serviceReports from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ServiceReportFindManyArgs} query - An object containing search criteria and options for serviceReport retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceReports that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+async function srvcServiceReportReadMany(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    return await client.serviceReport.findMany(query);
+}
+exports.srvcServiceReportReadMany = srvcServiceReportReadMany;
+/**
+ * Updates a serviceReport in a database based on the provided data.
+ *
+ * @param {postgresPrisma.ServiceReportUpdateArgs} query - An object containing information for updating the serviceReport.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated serviceReport if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-async function updateServiceReport(data, postgresTx, mongoTx) {
-    let client = postgresTx ? postgresTx : _postgresClient;
-    let serviceReport = await client["serviceReport"].update(data.serviceReport);
+async function srvcServiceReportUpdate(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    let serviceReport = await client.serviceReport.update({
+        where: query.where,
+        data: query.data,
+        include: include
+    });
+    (0, mw_cache_1.handleCacheData)("Write", [{ key: serviceReport.id, data: serviceReport }]);
     return serviceReport;
 }
-exports.updateServiceReport = updateServiceReport;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1zZXJ2aWNlUmVwb3J0LmpzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vLi4vLi4vc3JjL2RhdGEvc2VydmljZXMvc3J2Yy1zZXJ2aWNlUmVwb3J0LnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7OztBQUFBLG1EQUF1RTtBQUN2RSxxRUFHa0M7QUFDbEMsdUVBSTRDO0FBRzVDLE1BQU0sZUFBZSxHQUFHLElBQUksNkJBQWMsRUFBRSxDQUFDO0FBNEI3Qzs7Ozs7Ozs7R0FRRztBQUNJLEtBQUssVUFBVSxtQkFBbUIsQ0FDeEMsSUFBeUIsRUFDekIsVUFBMkIsRUFDM0IsT0FBcUI7SUFFckIsSUFBSSxNQUFNLEdBQUcsVUFBVSxDQUFDLENBQUMsQ0FBQyxVQUFVLENBQUMsQ0FBQyxDQUFDLGVBQWUsQ0FBQztJQUN2RCxJQUFJLGFBQWEsR0FBRyxNQUFNLE1BQU0sQ0FBQyxlQUFlLENBQUMsQ0FBQyxNQUFNLENBQUM7UUFDeEQsSUFBSSxFQUFFLElBQUksQ0FBQyxhQUFhO0tBQ3hCLENBQUMsQ0FBQztJQUNILE9BQU8sYUFBYSxDQUFDO0FBQ3RCLENBQUM7QUFWRCxrREFVQztBQUVEOzs7Ozs7OztHQVFHO0FBQ0ksS0FBSyxVQUFVLG1CQUFtQixDQUN4QyxJQUF5QixFQUN6QixVQUEyQixFQUMzQixPQUFxQjtJQUVyQixJQUFJLE1BQU0sR0FBRyxVQUFVLENBQUMsQ0FBQyxDQUFDLFVBQVUsQ0FBQyxDQUFDLENBQUMsZUFBZSxDQUFDO0lBRXZELElBQUksQ0FBQyxhQUFhLENBQUMsTUFBTSxHQUFHLElBQUksQ0FBQyxhQUFhLENBQUMsTUFBTSxJQUFJO1FBQ3hELElBQUksRUFBRSxJQUFJO1FBQ1YsV0FBVyxFQUFFLElBQUk7UUFDakIsaUJBQWlCLEVBQUUsSUFBSTtRQUN2QixrQkFBa0IsRUFBRSxJQUFJO1FBQ3hCLFVBQVUsRUFBRSxJQUFJO1FBQ2hCLG1CQUFtQixFQUFFLElBQUk7UUFDekIsUUFBUSxFQUFFLElBQUk7UUFDZCxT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
+exports.srvcServiceReportUpdate = srvcServiceReportUpdate;
+/**
+ * Updates serviceReports in a database based on the provided data.
+ *
+ * @param {postgresPrisma.ServiceReportUpdateManyArgs} query - An object containing information for updating the serviceReport.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated serviceReport if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+async function srvcServiceReportUpdateMany(query, postgresTx) {
+    let client = postgresTx ? postgresTx : prisma_1.postgres;
+    await client.serviceReport.updateMany(query);
+    let serviceReports = await client.serviceReport.findMany({
+        where: query.where,
+        include: include
+    });
+    for (let serviceReport of serviceReports) {
+        (0, mw_cache_1.handleCacheData)("Write", [{ key: serviceReport.id, data: serviceReport }]);
+    }
+    return serviceReports;
+}
+exports.srvcServiceReportUpdateMany = srvcServiceReportUpdateMany;
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic3J2Yy1zZXJ2aWNlUmVwb3J0LmpzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vLi4vLi4vc3JjL2RhdGEvc2VydmljZXMvc3J2Yy1zZXJ2aWNlUmVwb3J0LnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7OztBQUNBLGtEQUFzRDtBQUN0RCxzQ0FBcUM7QUFLckMsSUFBSSxPQUFPLEdBQUc7SUFDYixRQUFRLEVBQUUsSUFBSTtJQUNkLGtCQUFrQixFQUFFLElBQUk7SUFDeEIsT0FBTyxFQUFFLElBQUk7SUFDYixNQUFNLEVBQUUsSUFBSTtJQUNaLElBQUksRUFBRSxJQUFJO0NBQ1YsQ0FBQTtBQUVEOzs7Ozs7R0FNRztBQUNJLEtBQUssVUFBVSx1QkFBdUIsQ0FBRSxLQUE2QyxFQUFFLFVBQXNDO0lBQ25JLElBQUksTUFBTSxHQUFHLFVBQVUsQ0FBQyxDQUFDLENBQUMsVUFBVSxDQUFDLENBQUMsQ0FBQyxpQkFBUSxDQUFDO0lBQ2hELElBQUksYUFBYSxHQUFHLE1BQU0sTUFBTSxDQUFDLGFBQWEsQ0FBQyxNQUFNLENBQUM7UUFDckQsSUFBSSxFQUFFLEtBQUssQ0FBQyxJQUFJO1FBQ2hCLE9BQU8sRUFBRSxPQUFPO0tBQ2hCLENBQUMsQ0FBQztJQUNILElBQUEsMEJBQWUsRUFBQyxPQUFPLEVBQUUsQ0FBQyxFQUFDLEdBQUcsRUFBRSxhQUFhLENBQUMsRUFBRSxFQUFFLElBQUksRUFBRSxhQUFhLEVBQUMsQ0FBQyxDQUFDLENBQUE7SUFDeEUsT0FBTyxhQUFhLENBQUE7QUFDckIsQ0FBQztBQVJELDBEQVFDO0FBRUQ7Ozs7OztHQU1HO0FBQ0ksS0FBSyxVQUFVLDJCQUEyQixDQUFFLEtBQWlELEVBQUUsVUFBc0M7SUFDM0ksSUFBSSxNQUFNLEdBQUcsVUFBVSxDQUFDLENBQUMsQ0FBQyxVQUFVLENBQUMsQ0FBQyxDQUFDLGlCQUFRLENBQUM7SUFDaEQsTUFBTSxNQUFNLENBQUMsYUFBYSxDQUFDLFVBQVUsQ0FBQyxLQUFLLENBQUMsQ0FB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

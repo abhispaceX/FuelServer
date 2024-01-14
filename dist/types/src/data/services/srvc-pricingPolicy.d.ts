@@ -1,82 +1,125 @@
-import { PrismaClient as mongoClient, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient } from "../prisma/generated/postgresClient";
-export interface CreatePricingPolicy {
-    pricingPolicy: mongoPrisma.XOR<mongoPrisma.PricingPolicyCreateInput, mongoPrisma.PricingPolicyUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeletePricingPolicy {
-    pricingPolicy: mongoPrisma.PricingPolicyDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdatePricingPolicy {
-    pricingPolicy: mongoPrisma.PricingPolicyUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadPricingPolicy {
-    pricingPolicy: mongoPrisma.PricingPolicyFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { PricingPolicy, Project, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type srvcPricingPolicyCreateType = PricingPolicy & {
+    Projects: Project[];
+};
+export type srvcPricingPolicyCreateManyType = srvcPricingPolicyCreateType[];
+export type srvcPricingPolicyUpdateType = PricingPolicy & {
+    Projects: Project[];
+};
+export type srvcPricingPolicyUpdateManyType = srvcPricingPolicyUpdateType[];
+export type srvcPricingPolicyDeleteType = PricingPolicy & {
+    Projects: Project[];
+};
+export type srvcPricingPolicyDeleteManyType = srvcPricingPolicyDeleteType[];
+export type srvcPricingPolicyReadByIdType = (PricingPolicy & {
+    Projects: Project[];
+}) | null;
+export type srvcPricingPolicyReadManyByIdType = srvcPricingPolicyReadByIdType[];
+export type srvcPricingPolicyReadType = (PricingPolicy & {
+    Projects?: Project[];
+}) | null;
+export type srvcPricingPolicyReadManyType = (PricingPolicy & {
+    Projects?: Project[];
+})[];
+export type srvcPricingPolicyReadFirstorThrowType = PricingPolicy & {
+    Projects?: Project[];
+};
+export type srvcPricingPolicyReadFirstType = srvcPricingPolicyReadFirstorThrowType | null;
+export declare function srvcPricingPolicyCacheByObject(pricingPolicys: srvcPricingPolicyReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an pricingPolicy and an associated account in a database.
  *
- * @param {CreatePricingPolicy} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.PricingPolicyCreateArgs} query - An object containing pricingPolicy and account data.
+ * @returns {Promise<srvcPricingPolicyCreateType>} - A Promise that resolves to the created pricingPolicy.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createPricingPolicy(data: CreatePricingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    amount: number;
-    currency: import("../prisma/generated/mongoClient").$Enums.CurrencyType;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcPricingPolicyCreate(query: postgresPrisma.PricingPolicyCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcPricingPolicyCreateType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an pricingPolicy and an associated account in a database.
  *
- * @param {DeletePricingPolicy} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.PricingPolicyCreateManyArgs} query - An object containing pricingPolicy and account data.
+ * @returns {Promise<srvcPricingPolicyCreateManyType>} - A Promise that resolves to the created pricingPolicy.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deletePricingPolicy(data: DeletePricingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    amount: number;
-    currency: import("../prisma/generated/mongoClient").$Enums.CurrencyType;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcPricingPolicyCreateMany(query: postgresPrisma.PricingPolicyCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcPricingPolicyCreateManyType>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Deletes an pricingPolicy, its associated accounts, vendors, and projects from the database.
  *
- * @param {UpdatePricingPolicy} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
- * @throws {Error} - If an error occurs during the update process.
+ * @param {postgresPrisma.PricingPolicyDeleteArgs} query - An object containing information related to the pricingPolicy to be deleted.
+ * @returns {Promise<srvcPricingPolicyDeleteType>} - A Promise that resolves to the deleted pricingPolicy if successful.
+ * @throws {Error} - If the pricingPolicy or associated entities are not found or the operation is not valid.
  */
-export declare function updatePricingPolicy(data: UpdatePricingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    amount: number;
-    currency: import("../prisma/generated/mongoClient").$Enums.CurrencyType;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcPricingPolicyDelete(query: postgresPrisma.PricingPolicyDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcPricingPolicyDeleteType>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an pricingPolicy, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadPricingPolicy} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.PricingPolicyDeleteManyArgs} query - An object containing information related to the pricingPolicy to be deleted.
+ * @returns {Promise<srvcPricingPolicyDeleteManyType>} - A Promise that resolves to the deleted pricingPolicy if successful.
+ * @throws {Error} - If the pricingPolicy or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcPricingPolicyDeleteMany(query: postgresPrisma.PricingPolicyDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcPricingPolicyDeleteManyType>;
+/**
+ * Finds and retrieves an pricingPolicy from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.PricingPolicyFindUniqueArgs} query - An object containing search criteria and options for pricingPolicy retrieval.
+ * @returns {Promise<srvcPricingPolicyReadType>} - A Promise that resolves to an array of pricingPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllPricingPolicy(data: ReadPricingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    amount: number;
-    currency: import("../prisma/generated/mongoClient").$Enums.CurrencyType;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcPricingPolicyRead(query: postgresPrisma.PricingPolicyFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcPricingPolicyReadType>;
+/**
+ * Finds and retrieves an pricingPolicy from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for pricingPolicy retrieval.
+ * @returns {Promise<srvcPricingPolicyReadByIdType>} - A Promise that resolves to an array of pricingPolicys that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcPricingPolicyReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcPricingPolicyReadByIdType>;
+/**
+ * Finds and retrieves pricingPolicys from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for pricingPolicy retrieval.
+ * @returns {Promise<srvcPricingPolicyReadManyByIdType>} - A Promise that resolves to an array of pricingPolicys that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcPricingPolicyReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcPricingPolicyReadManyByIdType>;
+/**
+ * Finds and retrieves first pricingPolicy from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.PricingPolicyFindFirstArgs} query - An object containing search criteria and options for pricingPolicy retrieval.
+ * @returns {Promise<srvcPricingPolicyReadFirstType>} - A Promise that resolves to an array of pricingPolicys that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcPricingPolicyReadFirst(query: postgresPrisma.PricingPolicyFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcPricingPolicyReadFirstType>;
+/**
+ * Finds and retrieves first pricingPolicy from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.PricingPolicyFindFirstOrThrowArgs} query - An object containing search criteria and options for pricingPolicy retrieval.
+ * @returns {Promise<srvcPricingPolicyReadFirstorThrowType>} - A Promise that resolves to an array of pricingPolicys that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcPricingPolicyReadFirstorThrow(query: postgresPrisma.PricingPolicyFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcPricingPolicyReadFirstorThrowType>;
+/**
+ * Finds and retrieves pricingPolicys from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.PricingPolicyFindManyArgs} query - An object containing search criteria and options for pricingPolicy retrieval.
+ * @returns {Promise<srvcPricingPolicyReadManyType>} - A Promise that resolves to an array of pricingPolicys that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcPricingPolicyReadMany(query: postgresPrisma.PricingPolicyFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcPricingPolicyReadManyType>;
+/**
+ * Updates a pricingPolicy in a database based on the provided data.
+ *
+ * @param {postgresPrisma.PricingPolicyUpdateArgs} query - An object containing information for updating the pricingPolicy.
+ * @returns {Promise<srvcPricingPolicyUpdateType>} - A Promise that resolves to the updated pricingPolicy if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcPricingPolicyUpdate(query: postgresPrisma.PricingPolicyUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcPricingPolicyUpdateType>;
+/**
+ * Updates pricingPolicys in a database based on the provided data.
+ *
+ * @param {postgresPrisma.PricingPolicyUpdateManyArgs} query - An object containing information for updating the pricingPolicy.
+ * @returns {Promise<srvcPricingPolicyUpdateManyType>} - A Promise that resolves to the updated pricingPolicy if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcPricingPolicyUpdateMany(query: postgresPrisma.PricingPolicyUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcPricingPolicyUpdateManyType>;

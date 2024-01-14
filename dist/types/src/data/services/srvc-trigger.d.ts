@@ -1,84 +1,36 @@
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-export interface CreateTrigger {
-    trigger: postgresPrisma.XOR<postgresPrisma.TriggerCreateInput, postgresPrisma.TriggerUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteTrigger {
-    trigger: postgresPrisma.TriggerDeleteArgs;
-    event?: postgresPrisma.EventDeleteArgs;
-    actionSequence?: postgresPrisma.ActionSequenceDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateTrigger {
-    trigger: postgresPrisma.TriggerUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadTrigger {
-    trigger: postgresPrisma.TriggerFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an trigger and an associated account in a database.
  *
- * @param {CreateTrigger} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.TriggerCreateArgs} query - An object containing trigger and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created trigger.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createTrigger(data: CreateTrigger, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    eventId: string;
-    projectId: string | null;
-    operatingUnitId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
-/**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
- *
- * @param {DeleteTrigger} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
- */
-export declare function deleteTrigger(data: DeleteTrigger, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    event: {
+export declare function srvcTriggerCreate(query: postgresPrisma.TriggerCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    OperatingUnit: {
         id: string;
-        device: string[];
+        projectId: string;
+        name: string;
+        operatingUnitTypeId: string | null;
+        DeviceIds: string[];
+        addressId: string | null;
+        isDeleted: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Event: {
+        id: string;
+        DeviceId: string;
         conditionId: string | null;
         actionSequenceId: string;
         eventTypeId: string;
         createdAt: Date;
         updatedAt: Date;
     };
-    OperatingUnit: {
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        operatingUnitTypeId: string | null;
-        assets: string[];
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    AutomationLog: {
+    ActionSequences: {
         id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    ActionSequence: {
-        id: string;
-        action: string;
+        ActionId: string;
         time: Date;
         order: number;
         sceneId: string | null;
@@ -88,30 +40,274 @@ export declare function deleteTrigger(data: DeleteTrigger, postgresTx?: postgres
         createdAt: Date;
         updatedAt: Date;
     }[];
+    AutomationLogs: {
+        id: string;
+        fromDate: Date;
+        toDate: Date | null;
+        sceneId: string | null;
+        routineId: string | null;
+        triggerId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
-    createdAt: Date;
-    updatedAt: Date;
-    _count: {
-        ActionSequence: number;
-        event: number;
-        AutomationLog: number;
-        OperatingUnit: number;
-    };
     name: string;
+    eventId: string;
     projectId: string | null;
     operatingUnitId: string | null;
-    eventId: string;
+    createdAt: Date;
+    updatedAt: Date;
 }>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Creates an trigger and an associated account in a database.
  *
- * @param {ReadTrigger} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.TriggerCreateManyArgs} query - An object containing trigger and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created trigger.
+ * @throws {Error} - If an error occurs during the creation process.
+ */
+export declare function srvcTriggerCreateMany(query: postgresPrisma.TriggerCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    OperatingUnit: {
+        id: string;
+        projectId: string;
+        name: string;
+        operatingUnitTypeId: string | null;
+        DeviceIds: string[];
+        addressId: string | null;
+        isDeleted: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Event: {
+        id: string;
+        DeviceId: string;
+        conditionId: string | null;
+        actionSequenceId: string;
+        eventTypeId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    AutomationLogs: {
+        id: string;
+        fromDate: Date;
+        toDate: Date | null;
+        sceneId: string | null;
+        routineId: string | null;
+        triggerId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    name: string;
+    eventId: string;
+    projectId: string | null;
+    operatingUnitId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Deletes an trigger, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.TriggerDeleteArgs} query - An object containing information related to the trigger to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted trigger if successful.
+ * @throws {Error} - If the trigger or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcTriggerDelete(query: postgresPrisma.TriggerDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    OperatingUnit: {
+        id: string;
+        projectId: string;
+        name: string;
+        operatingUnitTypeId: string | null;
+        DeviceIds: string[];
+        addressId: string | null;
+        isDeleted: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Event: {
+        id: string;
+        DeviceId: string;
+        conditionId: string | null;
+        actionSequenceId: string;
+        eventTypeId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    AutomationLogs: {
+        id: string;
+        fromDate: Date;
+        toDate: Date | null;
+        sceneId: string | null;
+        routineId: string | null;
+        triggerId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    name: string;
+    eventId: string;
+    projectId: string | null;
+    operatingUnitId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+/**
+ * Deletes an trigger, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.TriggerDeleteManyArgs} query - An object containing information related to the trigger to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted trigger if successful.
+ * @throws {Error} - If the trigger or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcTriggerDeleteMany(query: postgresPrisma.TriggerDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    OperatingUnit: {
+        id: string;
+        projectId: string;
+        name: string;
+        operatingUnitTypeId: string | null;
+        DeviceIds: string[];
+        addressId: string | null;
+        isDeleted: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Event: {
+        id: string;
+        DeviceId: string;
+        conditionId: string | null;
+        actionSequenceId: string;
+        eventTypeId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    AutomationLogs: {
+        id: string;
+        fromDate: Date;
+        toDate: Date | null;
+        sceneId: string | null;
+        routineId: string | null;
+        triggerId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    name: string;
+    eventId: string;
+    projectId: string | null;
+    operatingUnitId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Finds and retrieves an trigger from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.TriggerFindUniqueArgs} query - An object containing search criteria and options for trigger retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of triggers that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllTrigger(data: ReadTrigger, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcTriggerRead(query: postgresPrisma.TriggerFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    name: string;
+    eventId: string;
+    projectId: string | null;
+    operatingUnitId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves an trigger from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for trigger retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of triggers that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcTriggerReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves triggers from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for trigger retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of triggers that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcTriggerReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves first trigger from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.TriggerFindFirstArgs} query - An object containing search criteria and options for trigger retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of triggers that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcTriggerReadFirst(query: postgresPrisma.TriggerFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    name: string;
+    eventId: string;
+    projectId: string | null;
+    operatingUnitId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves first trigger from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.TriggerFindFirstOrThrowArgs} query - An object containing search criteria and options for trigger retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of triggers that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcTriggerReadFirstorThrow(query: postgresPrisma.TriggerFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    name: string;
+    eventId: string;
+    projectId: string | null;
+    operatingUnitId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+/**
+ * Finds and retrieves triggers from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.TriggerFindManyArgs} query - An object containing search criteria and options for trigger retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of triggers that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcTriggerReadMany(query: postgresPrisma.TriggerFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
     id: string;
     name: string;
     eventId: string;
@@ -121,15 +317,56 @@ export declare function readAllTrigger(data: ReadTrigger, postgresTx?: postgresC
     updatedAt: Date;
 }[]>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a trigger in a database based on the provided data.
  *
- * @param {UpdateTrigger} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {postgresPrisma.TriggerUpdateArgs} query - An object containing information for updating the trigger.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated trigger if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateTrigger(data: UpdateTrigger, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcTriggerUpdate(query: postgresPrisma.TriggerUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    OperatingUnit: {
+        id: string;
+        projectId: string;
+        name: string;
+        operatingUnitTypeId: string | null;
+        DeviceIds: string[];
+        addressId: string | null;
+        isDeleted: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Event: {
+        id: string;
+        DeviceId: string;
+        conditionId: string | null;
+        actionSequenceId: string;
+        eventTypeId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    AutomationLogs: {
+        id: string;
+        fromDate: Date;
+        toDate: Date | null;
+        sceneId: string | null;
+        routineId: string | null;
+        triggerId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     name: string;
     eventId: string;
@@ -138,3 +375,62 @@ export declare function updateTrigger(data: UpdateTrigger, postgresTx?: postgres
     createdAt: Date;
     updatedAt: Date;
 }>;
+/**
+ * Updates triggers in a database based on the provided data.
+ *
+ * @param {postgresPrisma.TriggerUpdateManyArgs} query - An object containing information for updating the trigger.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated trigger if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcTriggerUpdateMany(query: postgresPrisma.TriggerUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    OperatingUnit: {
+        id: string;
+        projectId: string;
+        name: string;
+        operatingUnitTypeId: string | null;
+        DeviceIds: string[];
+        addressId: string | null;
+        isDeleted: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Event: {
+        id: string;
+        DeviceId: string;
+        conditionId: string | null;
+        actionSequenceId: string;
+        eventTypeId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    AutomationLogs: {
+        id: string;
+        fromDate: Date;
+        toDate: Date | null;
+        sceneId: string | null;
+        routineId: string | null;
+        triggerId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    name: string;
+    eventId: string;
+    projectId: string | null;
+    operatingUnitId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;

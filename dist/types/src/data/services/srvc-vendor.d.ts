@@ -1,150 +1,125 @@
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-export interface CreateOneVendor {
-    vendor: postgresPrisma.VendorCreateArgs;
-    [key: string]: any;
-}
-export interface DeleteOneVendor {
-    vendor: postgresPrisma.VendorDeleteArgs;
-    [key: string]: any;
-}
-export interface DeleteManyVendors {
-    vendor: postgresPrisma.VendorDeleteManyArgs;
-    [key: string]: any;
-}
-export interface UpdateOneVendor {
-    vendor: postgresPrisma.VendorUpdateArgs;
-    [key: string]: any;
-}
-export interface UpdateManyVendor {
-    vendor: postgresPrisma.VendorUpdateManyArgs;
-    [key: string]: any;
-}
-export interface ReadOneVendor {
-    vendor: postgresPrisma.VendorFindUniqueArgs;
-    [key: string]: any;
-}
-export interface ReadManyVendor {
-    vendor: postgresPrisma.VendorFindManyArgs;
-    [key: string]: any;
-}
+import { Organization, Vendor, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { PostgresPrismaTransaction } from "./index";
+export type srvcVendorCreateType = Vendor & {
+    Organization: Organization;
+};
+export type srvcVendorCreateManyType = srvcVendorCreateType[];
+export type srvcVendorUpdateType = Vendor & {
+    Organization: Organization;
+};
+export type srvcVendorUpdateManyType = srvcVendorUpdateType[];
+export type srvcVendorDeleteType = Vendor & {
+    Organization: Organization;
+};
+export type srvcVendorDeleteManyType = srvcVendorDeleteType[];
+export type srvcVendorReadByIdType = (Vendor & {
+    Organization: Organization;
+}) | null;
+export type srvcVendorReadManyByIdType = srvcVendorReadByIdType[];
+export type srvcVendorReadType = (Vendor & {
+    Organization?: Organization;
+}) | null;
+export type srvcVendorReadManyType = (Vendor & {
+    Organization?: Organization;
+})[];
+export type srvcVendorReadFirstorThrowType = Vendor & {
+    Organization?: Organization;
+};
+export type srvcVendorReadFirstType = srvcVendorReadFirstorThrowType | null;
+export declare function srvcVendorCacheByObject(vendors: srvcVendorReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an vendor and an associated account in a database.
  *
- * @param {CreateOneVendor} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.VendorCreateArgs} query - An object containing vendor and account data.
+ * @returns {Promise<srvcVendorCreateType>} - A Promise that resolves to the created vendor.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createOneVendor(data: CreateOneVendor, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    organizationId: string;
-    name: string;
-    vendorTypeId: string | null;
-    industry: import("../prisma/generated/postgresClient").$Enums.Industry;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcVendorCreate(query: postgresPrisma.VendorCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorCreateType>;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an vendor and an associated account in a database.
  *
- * @param {CreateManyVendor} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.VendorCreateManyArgs} query - An object containing vendor and account data.
+ * @returns {Promise<srvcVendorCreateManyType>} - A Promise that resolves to the created vendor.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createManyVendors(data: CreateOneVendor[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+export declare function srvcVendorCreateMany(query: postgresPrisma.VendorCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorCreateManyType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an vendor, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteOneVendor} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.VendorDeleteArgs} query - An object containing information related to the vendor to be deleted.
+ * @returns {Promise<srvcVendorDeleteType>} - A Promise that resolves to the deleted vendor if successful.
+ * @throws {Error} - If the vendor or associated entities are not found or the operation is not valid.
  */
-export declare function deleteOneVendor(data: DeleteOneVendor, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    organizationId: string;
-    name: string;
-    vendorTypeId: string | null;
-    industry: import("../prisma/generated/postgresClient").$Enums.Industry;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcVendorDelete(query: postgresPrisma.VendorDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorDeleteType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an vendor, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteManyVendors} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.VendorDeleteManyArgs} query - An object containing information related to the vendor to be deleted.
+ * @returns {Promise<srvcVendorDeleteManyType>} - A Promise that resolves to the deleted vendor if successful.
+ * @throws {Error} - If the vendor or associated entities are not found or the operation is not valid.
  */
-export declare function deleteManyVendor(data: DeleteOneVendor[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+export declare function srvcVendorDeleteMany(query: postgresPrisma.VendorDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorDeleteManyType>;
 /**
- * Finds and retrieves a vendor from a database based on specified criteria.
+ * Finds and retrieves an vendor from a database based on specified criteria.
  *
- * @param {ReadOneVendor} data - An object containing search criteria and options for vendor retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of vendors that match the criteria.
+ * @param {postgresPrisma.VendorFindUniqueArgs} query - An object containing search criteria and options for vendor retrieval.
+ * @returns {Promise<srvcVendorReadType>} - A Promise that resolves to an array of vendors that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readOneVendor(data: ReadOneVendor, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    organizationId: string;
-    name: string;
-    vendorTypeId: string | null;
-    industry: import("../prisma/generated/postgresClient").$Enums.Industry;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcVendorRead(query: postgresPrisma.VendorFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorReadType>;
+/**
+ * Finds and retrieves an vendor from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for vendor retrieval.
+ * @returns {Promise<srvcVendorReadByIdType>} - A Promise that resolves to an array of vendors that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcVendorReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorReadByIdType>;
+/**
+ * Finds and retrieves vendors from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for vendor retrieval.
+ * @returns {Promise<srvcVendorReadManyByIdType>} - A Promise that resolves to an array of vendors that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcVendorReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorReadManyByIdType>;
+/**
+ * Finds and retrieves first vendor from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.VendorFindFirstArgs} query - An object containing search criteria and options for vendor retrieval.
+ * @returns {Promise<srvcVendorReadFirstType>} - A Promise that resolves to an array of vendors that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcVendorReadFirst(query: postgresPrisma.VendorFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorReadFirstType>;
+/**
+ * Finds and retrieves first vendor from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.VendorFindFirstOrThrowArgs} query - An object containing search criteria and options for vendor retrieval.
+ * @returns {Promise<srvcVendorReadFirstorThrowType>} - A Promise that resolves to an array of vendors that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcVendorReadFirstorThrow(query: postgresPrisma.VendorFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorReadFirstorThrowType>;
 /**
  * Finds and retrieves vendors from a database based on specified criteria.
  *
- * @param {ReadManyVendor} data - An object containing search criteria and options for vendor retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of vendors that match the criteria.
+ * @param {postgresPrisma.VendorFindManyArgs} query - An object containing search criteria and options for vendor retrieval.
+ * @returns {Promise<srvcVendorReadManyType>} - A Promise that resolves to an array of vendors that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readManyVendor(data: ReadManyVendor, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    organizationId: string;
-    name: string;
-    vendorTypeId: string | null;
-    industry: import("../prisma/generated/postgresClient").$Enums.Industry;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcVendorReadMany(query: postgresPrisma.VendorFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorReadManyType>;
 /**
  * Updates a vendor in a database based on the provided data.
  *
- * @param {UpdateOneVendor} data - An object containing information for updating the vendor.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated vendor if successful.
+ * @param {postgresPrisma.VendorUpdateArgs} query - An object containing information for updating the vendor.
+ * @returns {Promise<srvcVendorUpdateType>} - A Promise that resolves to the updated vendor if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateOneVendor(data: UpdateOneVendor, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    organizationId: string;
-    name: string;
-    vendorTypeId: string | null;
-    industry: import("../prisma/generated/postgresClient").$Enums.Industry;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcVendorUpdate(query: postgresPrisma.VendorUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorUpdateType>;
 /**
  * Updates vendors in a database based on the provided data.
  *
- * @param {UpdateManyVendor} data - An object containing information for updating the vendor.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated vendor if successful.
+ * @param {postgresPrisma.VendorUpdateManyArgs} query - An object containing information for updating the vendor.
+ * @returns {Promise<srvcVendorUpdateManyType>} - A Promise that resolves to the updated vendor if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateManyVendor(data: UpdateManyVendor, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<postgresPrisma.BatchPayload>;
+export declare function srvcVendorUpdateMany(query: postgresPrisma.VendorUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorUpdateManyType>;

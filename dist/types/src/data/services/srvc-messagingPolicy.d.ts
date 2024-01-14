@@ -1,216 +1,155 @@
-import { PrismaClient as mongoClient, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient } from "../prisma/generated/postgresClient";
-export interface CreateOneMessagingPolicy {
-    messagingPolicy: mongoPrisma.MessagingPolicyCreateArgs;
-    [key: string]: any;
-}
-export interface CreateManyMessagingPolicy {
-    messagingPolicy: mongoPrisma.MessagingPolicyCreateManyInput | mongoPrisma.MessagingPolicyCreateManyInput[];
-    [key: string]: any;
-}
-export interface DeleteOneMessagingPolicy {
-    messagingPolicy: mongoPrisma.MessagingPolicyDeleteArgs;
-    parameter?: mongoPrisma.ParameterDeleteArgs;
-    transaction?: mongoPrisma.TransactionDeleteArgs;
-    [key: string]: any;
-}
-export interface DeleteManyMessagingPolicy {
-    messagingPolicy: mongoPrisma.MessagingPolicyDeleteManyArgs;
-    [key: string]: any;
-}
-export interface UpdateOneMessagingPolicy {
-    messagingPolicy: mongoPrisma.MessagingPolicyUpdateArgs;
-    [key: string]: any;
-}
-export interface UpdateManyMessagingPolicy {
-    messagingPolicy: mongoPrisma.MessagingPolicyUpdateManyArgs;
-    [key: string]: any;
-}
-export interface ReadOneMessagingPolicy {
-    messagingPolicy: mongoPrisma.MessagingPolicyFindUniqueArgs;
-    [key: string]: any;
-}
-export interface ReadManyMessagingPolicy {
-    messagingPolicy: mongoPrisma.MessagingPolicyFindManyArgs;
-    [key: string]: any;
-}
+import { CommunicationPolicy, MessagingPolicy, Parameter, Transaction, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { MongoPrismaTransaction, operationType } from "./index";
+export type srvcMessagingPolicyCreateType = MessagingPolicy & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    Parameters: Parameter[];
+} & {
+    Transactions: Transaction[];
+};
+export type srvcMessagingPolicyCreateManyType = srvcMessagingPolicyCreateType[];
+export type srvcMessagingPolicyUpdateType = MessagingPolicy & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    Parameters: Parameter[];
+} & {
+    Transactions: Transaction[];
+};
+export type srvcMessagingPolicyUpdateManyType = srvcMessagingPolicyUpdateType[];
+export type srvcMessagingPolicyDeleteType = MessagingPolicy & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    Parameters: Parameter[];
+} & {
+    Transactions: Transaction[];
+};
+export type srvcMessagingPolicyDeleteManyType = srvcMessagingPolicyDeleteType[];
+export type srvcMessagingPolicyReadByIdType = (MessagingPolicy & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    Parameters: Parameter[];
+} & {
+    Transactions: Transaction[];
+}) | null;
+export type srvcMessagingPolicyReadManyByIdType = srvcMessagingPolicyReadByIdType[];
+export type srvcMessagingPolicyReadType = (MessagingPolicy & {
+    CommunicationPolicy?: CommunicationPolicy;
+} & {
+    Parameters?: Parameter[];
+} & {
+    Transactions?: Transaction[];
+}) | null;
+export type srvcMessagingPolicyReadManyType = (MessagingPolicy & {
+    CommunicationPolicy?: CommunicationPolicy;
+} & {
+    Parameters?: Parameter[];
+} & {
+    Transactions?: Transaction[];
+})[];
+export type srvcMessagingPolicyReadFirstorThrowType = MessagingPolicy & {
+    CommunicationPolicy?: CommunicationPolicy;
+} & {
+    Parameters?: Parameter[];
+} & {
+    Transactions?: Transaction[];
+};
+export type srvcMessagingPolicyReadFirstType = srvcMessagingPolicyReadFirstorThrowType | null;
+export declare function srvcMessagingPolicyCache(data: any, operation: operationType): void;
+export declare function srvcMessagingPolicyCacheById(messagingPolicyIds: string[]): void;
+export declare function srvcMessagingPolicyCacheByObject(messagingPolicies: srvcMessagingPolicyReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an messagingPolicy and an associated account in a database.
  *
- * @param {CreateOneMessagingPolicy} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.MessagingPolicyCreateArgs} query - An object containing messagingPolicy and account data.
+ * @returns {Promise<srvcMessagingPolicyCreateType>} - A Promise that resolves to the created messagingPolicy.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createOneMessagingPolicy(data: CreateOneMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    parameter: string[];
-    topic: string;
-    QOS: number;
-    retain: boolean | null;
-    messageExpiry: number | null;
-    correlationData: string | null;
-    payloadFormat: string[];
-    confPayloadFormat: string[];
-    frequency: number | null;
-    isLoggedMessage: boolean;
-    messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
-    commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
-    bootMessage: string | null;
-    statusValidateMessage: string | null;
-    terminateMessage: string | null;
-    customMessage: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcMessagingPolicyCreate(query: mongoPrisma.MessagingPolicyCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcMessagingPolicyCreateType>;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an messagingPolicy and an associated account in a database.
  *
- * @param {CreateManyMessagingPolicy} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.MessagingPolicyCreateManyArgs} query - An object containing messagingPolicy and account data.
+ * @returns {Promise<srvcMessagingPolicyCreateManyType>} - A Promise that resolves to the created messagingPolicy.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createManyMessagingPolicy(data: CreateOneMessagingPolicy[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+export declare function srvcMessagingPolicyCreateMany(query: mongoPrisma.MessagingPolicyCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcMessagingPolicyCreateManyType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an messagingPolicy, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteOneMessagingPolicy} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.MessagingPolicyDeleteArgs} query - An object containing information related to the messagingPolicy to be deleted.
+ * @returns {Promise<srvcMessagingPolicyDeleteType>} - A Promise that resolves to the deleted messagingPolicy if successful.
+ * @throws {Error} - If the messagingPolicy or associated entities are not found or the operation is not valid.
  */
-export declare function deleteOneMessagingPolicy(data: DeleteOneMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    parameter: string[];
-    topic: string;
-    QOS: number;
-    retain: boolean | null;
-    messageExpiry: number | null;
-    correlationData: string | null;
-    payloadFormat: string[];
-    confPayloadFormat: string[];
-    frequency: number | null;
-    isLoggedMessage: boolean;
-    messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
-    commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
-    bootMessage: string | null;
-    statusValidateMessage: string | null;
-    terminateMessage: string | null;
-    customMessage: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcMessagingPolicyDelete(query: mongoPrisma.MessagingPolicyDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcMessagingPolicyDeleteType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an messagingPolicy, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteManyMessagingPolicy} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.MessagingPolicyDeleteManyArgs} query - An object containing information related to the messagingPolicy to be deleted.
+ * @returns {Promise<srvcMessagingPolicyDeleteManyType>} - A Promise that resolves to the deleted messagingPolicy if successful.
+ * @throws {Error} - If the messagingPolicy or associated entities are not found or the operation is not valid.
  */
-export declare function deleteManyMessagingPolicy(data: DeleteOneMessagingPolicy[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+export declare function srvcMessagingPolicyDeleteMany(query: mongoPrisma.MessagingPolicyDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcMessagingPolicyDeleteManyType>;
 /**
- * Finds and retrieves a messagingPolicy from a database based on specified criteria.
+ * Finds and retrieves an messagingPolicy from a database based on specified criteria.
  *
- * @param {ReadOneMessagingPolicy} data - An object containing search criteria and options for messagingPolicy retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of messagingPolicys that match the criteria.
+ * @param {mongoPrisma.MessagingPolicyFindUniqueArgs} query - An object containing search criteria and options for messagingPolicy retrieval.
+ * @returns {Promise<srvcMessagingPolicyReadType>} - A Promise that resolves to an array of messagingPolicies that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readOneMessagingPolicy(data: ReadOneMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    parameter: string[];
-    topic: string;
-    QOS: number;
-    retain: boolean | null;
-    messageExpiry: number | null;
-    correlationData: string | null;
-    payloadFormat: string[];
-    confPayloadFormat: string[];
-    frequency: number | null;
-    isLoggedMessage: boolean;
-    messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
-    commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
-    bootMessage: string | null;
-    statusValidateMessage: string | null;
-    terminateMessage: string | null;
-    customMessage: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcMessagingPolicyRead(query: mongoPrisma.MessagingPolicyFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcMessagingPolicyReadType>;
 /**
- * Finds and retrieves messagingPolicys from a database based on specified criteria.
+ * Finds and retrieves an messagingPolicy from a database based on its ID.
  *
- * @param {ReadManyMessagingPolicy} data - An object containing search criteria and options for messagingPolicy retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of messagingPolicys that match the criteria.
+ * @param {string} id - An object containing search criteria and options for messagingPolicy retrieval.
+ * @returns {Promise<srvcMessagingPolicyReadByIdType>} - A Promise that resolves to an array of messagingPolicies that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readManyMessagingPolicy(data: ReadManyMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    parameter: string[];
-    topic: string;
-    QOS: number;
-    retain: boolean | null;
-    messageExpiry: number | null;
-    correlationData: string | null;
-    payloadFormat: string[];
-    confPayloadFormat: string[];
-    frequency: number | null;
-    isLoggedMessage: boolean;
-    messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
-    commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
-    bootMessage: string | null;
-    statusValidateMessage: string | null;
-    terminateMessage: string | null;
-    customMessage: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcMessagingPolicyReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<srvcMessagingPolicyReadByIdType>;
+/**
+ * Finds and retrieves messagingPolicies from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for messagingPolicy retrieval.
+ * @returns {Promise<srvcMessagingPolicyReadManyByIdType>} - A Promise that resolves to an array of messagingPolicies that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcMessagingPolicyReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<srvcMessagingPolicyReadManyByIdType>;
+/**
+ * Finds and retrieves first messagingPolicy from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.MessagingPolicyFindFirstArgs} query - An object containing search criteria and options for messagingPolicy retrieval.
+ * @returns {Promise<srvcMessagingPolicyReadFirstType>} - A Promise that resolves to an array of messagingPolicies that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcMessagingPolicyReadFirst(query: mongoPrisma.MessagingPolicyFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcMessagingPolicyReadFirstType>;
+/**
+ * Finds and retrieves first messagingPolicy from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {mongoPrisma.MessagingPolicyFindFirstOrThrowArgs} query - An object containing search criteria and options for messagingPolicy retrieval.
+ * @returns {Promise<srvcMessagingPolicyReadFirstorThrowType>} - A Promise that resolves to an array of messagingPolicies that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcMessagingPolicyReadFirstorThrow(query: mongoPrisma.MessagingPolicyFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcMessagingPolicyReadFirstorThrowType>;
+/**
+ * Finds and retrieves messagingPolicies from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.MessagingPolicyFindManyArgs} query - An object containing search criteria and options for messagingPolicy retrieval.
+ * @returns {Promise<srvcMessagingPolicyReadManyType>} - A Promise that resolves to an array of messagingPolicies that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcMessagingPolicyReadMany(query: mongoPrisma.MessagingPolicyFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcMessagingPolicyReadManyType>;
 /**
  * Updates a messagingPolicy in a database based on the provided data.
  *
- * @param {UpdateOneMessagingPolicy} data - An object containing information for updating the messagingPolicy.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated messagingPolicy if successful.
+ * @param {mongoPrisma.MessagingPolicyUpdateArgs} query - An object containing information for updating the messagingPolicy.
+ * @returns {Promise<srvcMessagingPolicyUpdateType>} - A Promise that resolves to the updated messagingPolicy if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateOneMessagingPolicy(data: UpdateOneMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    parameter: string[];
-    topic: string;
-    QOS: number;
-    retain: boolean | null;
-    messageExpiry: number | null;
-    correlationData: string | null;
-    payloadFormat: string[];
-    confPayloadFormat: string[];
-    frequency: number | null;
-    isLoggedMessage: boolean;
-    messageType: import("../prisma/generated/mongoClient").$Enums.MessageType;
-    commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
-    bootMessage: string | null;
-    statusValidateMessage: string | null;
-    terminateMessage: string | null;
-    customMessage: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcMessagingPolicyUpdate(query: mongoPrisma.MessagingPolicyUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcMessagingPolicyUpdateType>;
 /**
- * Updates messagingPolicys in a database based on the provided data.
+ * Updates messagingPolicies in a database based on the provided data.
  *
- * @param {UpdateManyMessagingPolicy} data - An object containing information for updating the messagingPolicy.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated messagingPolicy if successful.
+ * @param {mongoPrisma.MessagingPolicyUpdateManyArgs} query - An object containing information for updating the messagingPolicy.
+ * @returns {Promise<srvcMessagingPolicyUpdateManyType>} - A Promise that resolves to the updated messagingPolicy if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateManyMessagingPolicy(data: UpdateManyMessagingPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<mongoPrisma.BatchPayload>;
+export declare function srvcMessagingPolicyUpdateMany(query: mongoPrisma.MessagingPolicyUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcMessagingPolicyUpdateManyType>;

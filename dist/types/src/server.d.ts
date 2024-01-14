@@ -1,7 +1,41 @@
 /**
  * Module dependencies.
  */
+import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "./data/prisma/generated/postgresClient";
 import { Application } from "express";
+import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcCommunicationPolicyReadByIdType, srvcDeviceReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType } from "./data/services";
+declare global {
+    var wssDict: Record<string, any>;
+    var webSocketClients: any[];
+    var server: any;
+    namespace Express {
+        interface Request {
+            isCached?: Boolean;
+            account?: srvcAccountReadByIdType;
+            organization?: srvcOrganizationReadByIdType & {
+                VendorIds: string[];
+                AccountIds: string[];
+                ProjectIds: string[];
+            };
+            device?: srvcDeviceReadByIdType;
+            item?: srvcItemReadByIdType;
+            itemType?: srvcItemTypeReadByIdType;
+            parameter?: srvcParameterReadByIdType;
+            project?: srvcProjectReadByIdType;
+            auth?: ApplicationAccessContext & {
+                FUS: AccessContext;
+                Account: Account & {
+                    Organization: Organization;
+                    Role: Role;
+                    Projects: Project[];
+                };
+            };
+            action?: srvcActionReadByIdType;
+            communicationPolicy?: srvcCommunicationPolicyReadByIdType;
+            messagingPolicy?: srvcMessagingPolicyReadByIdType;
+        }
+    }
+}
 /**
  * Start the server
  * @return {Application} Express application instance

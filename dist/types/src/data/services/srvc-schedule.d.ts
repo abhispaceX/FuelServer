@@ -1,78 +1,328 @@
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-export interface CreateSchedule {
-    schedule: postgresPrisma.XOR<postgresPrisma.ScheduleCreateInput, postgresPrisma.ScheduleUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteSchedule {
-    schedule: postgresPrisma.ScheduleDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateSchedule {
-    schedule: postgresPrisma.ScheduleUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadSchedule {
-    schedule: postgresPrisma.ScheduleFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an schedule and an associated account in a database.
  *
- * @param {CreateSchedule} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.ScheduleCreateArgs} query - An object containing schedule and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created schedule.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createSchedule(data: CreateSchedule, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcScheduleCreate(query: postgresPrisma.ScheduleCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    Cycle: {
+        id: string;
+        Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    Routines: {
+        id: string;
+        name: string;
+        sceneId: string;
+        scheduleId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        segmentId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     cycleId: string;
     createdAt: Date;
     updatedAt: Date;
 }>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an schedule and an associated account in a database.
  *
- * @param {DeleteSchedule} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.ScheduleCreateManyArgs} query - An object containing schedule and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created schedule.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteSchedule(data: DeleteSchedule, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcScheduleCreateMany(query: postgresPrisma.ScheduleCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    Cycle: {
+        id: string;
+        Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    Routines: {
+        id: string;
+        name: string;
+        sceneId: string;
+        scheduleId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        segmentId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    cycleId: string;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Deletes an schedule, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.ScheduleDeleteArgs} query - An object containing information related to the schedule to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted schedule if successful.
+ * @throws {Error} - If the schedule or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcScheduleDelete(query: postgresPrisma.ScheduleDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    Cycle: {
+        id: string;
+        Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    Routines: {
+        id: string;
+        name: string;
+        sceneId: string;
+        scheduleId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        segmentId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     cycleId: string;
     createdAt: Date;
     updatedAt: Date;
 }>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an schedule, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadSchedule} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.ScheduleDeleteManyArgs} query - An object containing information related to the schedule to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted schedule if successful.
+ * @throws {Error} - If the schedule or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcScheduleDeleteMany(query: postgresPrisma.ScheduleDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    Cycle: {
+        id: string;
+        Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    Routines: {
+        id: string;
+        name: string;
+        sceneId: string;
+        scheduleId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        segmentId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    cycleId: string;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Finds and retrieves an schedule from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ScheduleFindUniqueArgs} query - An object containing search criteria and options for schedule retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of schedules that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllSchedule(data: ReadSchedule, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcScheduleRead(query: postgresPrisma.ScheduleFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    cycleId: string;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves an schedule from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for schedule retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of schedules that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcScheduleReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves schedules from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for schedule retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of schedules that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcScheduleReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves first schedule from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ScheduleFindFirstArgs} query - An object containing search criteria and options for schedule retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of schedules that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcScheduleReadFirst(query: postgresPrisma.ScheduleFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    cycleId: string;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves first schedule from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.ScheduleFindFirstOrThrowArgs} query - An object containing search criteria and options for schedule retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of schedules that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcScheduleReadFirstorThrow(query: postgresPrisma.ScheduleFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    cycleId: string;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+/**
+ * Finds and retrieves schedules from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ScheduleFindManyArgs} query - An object containing search criteria and options for schedule retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of schedules that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcScheduleReadMany(query: postgresPrisma.ScheduleFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
     id: string;
     cycleId: string;
     createdAt: Date;
     updatedAt: Date;
 }[]>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a schedule in a database based on the provided data.
  *
- * @param {UpdateSchedule} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {postgresPrisma.ScheduleUpdateArgs} query - An object containing information for updating the schedule.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated schedule if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateSchedule(data: UpdateSchedule, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcScheduleUpdate(query: postgresPrisma.ScheduleUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    Cycle: {
+        id: string;
+        Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    Routines: {
+        id: string;
+        name: string;
+        sceneId: string;
+        scheduleId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        segmentId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     cycleId: string;
     createdAt: Date;
     updatedAt: Date;
 }>;
+/**
+ * Updates schedules in a database based on the provided data.
+ *
+ * @param {postgresPrisma.ScheduleUpdateManyArgs} query - An object containing information for updating the schedule.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated schedule if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcScheduleUpdateMany(query: postgresPrisma.ScheduleUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    Cycle: {
+        id: string;
+        Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ActionSequences: {
+        id: string;
+        ActionId: string;
+        time: Date;
+        order: number;
+        sceneId: string | null;
+        triggerId: string | null;
+        automationLogId: string | null;
+        scheduleId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    Routines: {
+        id: string;
+        name: string;
+        sceneId: string;
+        scheduleId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        segmentId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    cycleId: string;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;

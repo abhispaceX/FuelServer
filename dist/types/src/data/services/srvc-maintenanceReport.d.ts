@@ -1,32 +1,42 @@
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-export interface CreateMaintenanceReport {
-    maintenanceReport: postgresPrisma.XOR<postgresPrisma.MaintenanceReportCreateInput, postgresPrisma.MaintenanceReportUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteMaintenanceReport {
-    maintenanceReport: postgresPrisma.MaintenanceReportDeleteArgs;
-    document?: postgresPrisma.DocumentDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateMaintenanceReport {
-    maintenanceReport: postgresPrisma.MaintenanceReportUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadMaintenanceReport {
-    maintenanceReport: postgresPrisma.MaintenanceReportFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an maintenanceReport and an associated account in a database.
  *
- * @param {CreateMaintenanceReport} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.MaintenanceReportCreateArgs} query - An object containing maintenanceReport and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created maintenanceReport.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createMaintenanceReport(data: CreateMaintenanceReport, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcMaintenanceReportCreate(query: postgresPrisma.MaintenanceReportCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    Document: {
+        id: string;
+        name: string;
+        type: string | null;
+        url: string;
+        projectId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ServiceReport: {
+        id: string;
+        projectId: string;
+        maintenanceUser: string;
+        warrantyDocument: string | null;
+        ticketId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    ServiceLog: {
+        id: string;
+        DeviceLogIds: string[];
+        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
+        issueRaised: Date | null;
+        serviceDate: Date | null;
+        serviceStaff: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+} & {
     id: string;
     documentId: string;
     serviceLogId: string | null;
@@ -35,15 +45,86 @@ export declare function createMaintenanceReport(data: CreateMaintenanceReport, p
     updatedAt: Date;
 }>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an maintenanceReport and an associated account in a database.
  *
- * @param {DeleteMaintenanceReport} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.MaintenanceReportCreateManyArgs} query - An object containing maintenanceReport and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created maintenanceReport.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteMaintenanceReport(data: DeleteMaintenanceReport, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcMaintenanceReportCreateMany(query: postgresPrisma.MaintenanceReportCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    Document: {
+        id: string;
+        name: string;
+        type: string | null;
+        url: string;
+        projectId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ServiceReport: {
+        id: string;
+        projectId: string;
+        maintenanceUser: string;
+        warrantyDocument: string | null;
+        ticketId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    ServiceLog: {
+        id: string;
+        DeviceLogIds: string[];
+        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
+        issueRaised: Date | null;
+        serviceDate: Date | null;
+        serviceStaff: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+} & {
+    id: string;
+    documentId: string;
+    serviceLogId: string | null;
+    serviceReportId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Deletes an maintenanceReport, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.MaintenanceReportDeleteArgs} query - An object containing information related to the maintenanceReport to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted maintenanceReport if successful.
+ * @throws {Error} - If the maintenanceReport or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcMaintenanceReportDelete(query: postgresPrisma.MaintenanceReportDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    Document: {
+        id: string;
+        name: string;
+        type: string | null;
+        url: string;
+        projectId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ServiceReport: {
+        id: string;
+        projectId: string;
+        maintenanceUser: string;
+        warrantyDocument: string | null;
+        ticketId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    ServiceLog: {
+        id: string;
+        DeviceLogIds: string[];
+        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
+        issueRaised: Date | null;
+        serviceDate: Date | null;
+        serviceStaff: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+} & {
     id: string;
     documentId: string;
     serviceLogId: string | null;
@@ -52,15 +133,118 @@ export declare function deleteMaintenanceReport(data: DeleteMaintenanceReport, p
     updatedAt: Date;
 }>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an maintenanceReport, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadMaintenanceReport} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.MaintenanceReportDeleteManyArgs} query - An object containing information related to the maintenanceReport to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted maintenanceReport if successful.
+ * @throws {Error} - If the maintenanceReport or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcMaintenanceReportDeleteMany(query: postgresPrisma.MaintenanceReportDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    Document: {
+        id: string;
+        name: string;
+        type: string | null;
+        url: string;
+        projectId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ServiceReport: {
+        id: string;
+        projectId: string;
+        maintenanceUser: string;
+        warrantyDocument: string | null;
+        ticketId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    ServiceLog: {
+        id: string;
+        DeviceLogIds: string[];
+        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
+        issueRaised: Date | null;
+        serviceDate: Date | null;
+        serviceStaff: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+} & {
+    id: string;
+    documentId: string;
+    serviceLogId: string | null;
+    serviceReportId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Finds and retrieves an maintenanceReport from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.MaintenanceReportFindUniqueArgs} query - An object containing search criteria and options for maintenanceReport retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of maintenanceReports that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllMaintenanceReport(data: ReadMaintenanceReport, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcMaintenanceReportRead(query: postgresPrisma.MaintenanceReportFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    documentId: string;
+    serviceLogId: string | null;
+    serviceReportId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves an maintenanceReport from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for maintenanceReport retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of maintenanceReports that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcMaintenanceReportReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves maintenanceReports from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for maintenanceReport retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of maintenanceReports that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcMaintenanceReportReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves first maintenanceReport from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.MaintenanceReportFindFirstArgs} query - An object containing search criteria and options for maintenanceReport retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of maintenanceReports that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcMaintenanceReportReadFirst(query: postgresPrisma.MaintenanceReportFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    documentId: string;
+    serviceLogId: string | null;
+    serviceReportId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves first maintenanceReport from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.MaintenanceReportFindFirstOrThrowArgs} query - An object containing search criteria and options for maintenanceReport retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of maintenanceReports that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcMaintenanceReportReadFirstorThrow(query: postgresPrisma.MaintenanceReportFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    documentId: string;
+    serviceLogId: string | null;
+    serviceReportId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+/**
+ * Finds and retrieves maintenanceReports from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.MaintenanceReportFindManyArgs} query - An object containing search criteria and options for maintenanceReport retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of maintenanceReports that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcMaintenanceReportReadMany(query: postgresPrisma.MaintenanceReportFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
     id: string;
     documentId: string;
     serviceLogId: string | null;
@@ -69,15 +253,42 @@ export declare function readAllMaintenanceReport(data: ReadMaintenanceReport, po
     updatedAt: Date;
 }[]>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a maintenanceReport in a database based on the provided data.
  *
- * @param {UpdateMaintenanceReport} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {postgresPrisma.MaintenanceReportUpdateArgs} query - An object containing information for updating the maintenanceReport.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated maintenanceReport if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateMaintenanceReport(data: UpdateMaintenanceReport, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcMaintenanceReportUpdate(query: postgresPrisma.MaintenanceReportUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    Document: {
+        id: string;
+        name: string;
+        type: string | null;
+        url: string;
+        projectId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ServiceReport: {
+        id: string;
+        projectId: string;
+        maintenanceUser: string;
+        warrantyDocument: string | null;
+        ticketId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    ServiceLog: {
+        id: string;
+        DeviceLogIds: string[];
+        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
+        issueRaised: Date | null;
+        serviceDate: Date | null;
+        serviceStaff: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+} & {
     id: string;
     documentId: string;
     serviceLogId: string | null;
@@ -85,3 +296,47 @@ export declare function updateMaintenanceReport(data: UpdateMaintenanceReport, p
     createdAt: Date;
     updatedAt: Date;
 }>;
+/**
+ * Updates maintenanceReports in a database based on the provided data.
+ *
+ * @param {postgresPrisma.MaintenanceReportUpdateManyArgs} query - An object containing information for updating the maintenanceReport.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated maintenanceReport if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcMaintenanceReportUpdateMany(query: postgresPrisma.MaintenanceReportUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    Document: {
+        id: string;
+        name: string;
+        type: string | null;
+        url: string;
+        projectId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+    ServiceReport: {
+        id: string;
+        projectId: string;
+        maintenanceUser: string;
+        warrantyDocument: string | null;
+        ticketId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    ServiceLog: {
+        id: string;
+        DeviceLogIds: string[];
+        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
+        issueRaised: Date | null;
+        serviceDate: Date | null;
+        serviceStaff: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+} & {
+    id: string;
+    documentId: string;
+    serviceLogId: string | null;
+    serviceReportId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;

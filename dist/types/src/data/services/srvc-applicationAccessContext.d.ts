@@ -1,95 +1,181 @@
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-export interface CreateApplicationAccessContext {
-    applicationAccessContext: postgresPrisma.XOR<postgresPrisma.ApplicationAccessContextCreateInput, postgresPrisma.ApplicationAccessContextUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteApplicationAccessContext {
-    applicationAccessContext: postgresPrisma.ApplicationAccessContextDeleteArgs;
-    accessContext?: postgresPrisma.AccessContextDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateApplicationAccessContext {
-    applicationAccessContext: postgresPrisma.ApplicationAccessContextUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadApplicationAccessContext {
-    applicationAccessContext: postgresPrisma.ApplicationAccessContextFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { ApplicationAccessContext, Account, AccessContext, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type srvcApplicationAccessContextCreateType = ApplicationAccessContext & {
+    Account: Account | null;
+} & {
+    PSM: AccessContext | null;
+} & {
+    LHT: AccessContext | null;
+} & {
+    HLO: AccessContext | null;
+} & {
+    FUS: AccessContext | null;
+};
+export type srvcApplicationAccessContextCreateManyType = srvcApplicationAccessContextCreateType[];
+export type srvcApplicationAccessContextUpdateType = ApplicationAccessContext & {
+    Account: Account | null;
+} & {
+    PSM: AccessContext | null;
+} & {
+    LHT: AccessContext | null;
+} & {
+    HLO: AccessContext | null;
+} & {
+    FUS: AccessContext | null;
+};
+export type srvcApplicationAccessContextUpdateManyType = srvcApplicationAccessContextUpdateType[];
+export type srvcApplicationAccessContextDeleteType = ApplicationAccessContext & {
+    Account: Account | null;
+} & {
+    PSM: AccessContext | null;
+} & {
+    LHT: AccessContext | null;
+} & {
+    HLO: AccessContext | null;
+} & {
+    FUS: AccessContext | null;
+};
+export type srvcApplicationAccessContextDeleteManyType = srvcApplicationAccessContextDeleteType[];
+export type srvcApplicationAccessContextReadByIdType = (ApplicationAccessContext & {
+    Account: Account | null;
+} & {
+    PSM: AccessContext | null;
+} & {
+    LHT: AccessContext | null;
+} & {
+    HLO: AccessContext | null;
+} & {
+    FUS: AccessContext | null;
+}) | null;
+export type srvcApplicationAccessContextReadManyByIdType = srvcApplicationAccessContextReadByIdType[];
+export type srvcApplicationAccessContextReadType = (ApplicationAccessContext & {
+    Account?: Account | null;
+} & {
+    PSM?: AccessContext | null;
+} & {
+    LHT?: AccessContext | null;
+} & {
+    HLO?: AccessContext | null;
+} & {
+    FUS?: AccessContext | null;
+}) | null;
+export type srvcApplicationAccessContextReadManyType = (ApplicationAccessContext & {
+    Account?: Account | null;
+} & {
+    PSM?: AccessContext | null;
+} & {
+    LHT?: AccessContext | null;
+} & {
+    HLO?: AccessContext | null;
+} & {
+    FUS?: AccessContext | null;
+})[];
+export type srvcApplicationAccessContextReadFirstorThrowType = ApplicationAccessContext & {
+    Account?: Account | null;
+} & {
+    PSM?: AccessContext | null;
+} & {
+    LHT?: AccessContext | null;
+} & {
+    HLO?: AccessContext | null;
+} & {
+    FUS?: AccessContext | null;
+};
+export type srvcApplicationAccessContextReadFirstType = srvcApplicationAccessContextReadFirstorThrowType | null;
+export declare function srvcApplicationAccessContextCacheByObject(applicationAccessContexts: srvcApplicationAccessContextReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an applicationAccessContext and an associated account in a database.
  *
- * @param {CreateApplicationAccessContext} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.ApplicationAccessContextCreateArgs} query - An object containing applicationAccessContext and account data.
+ * @returns {Promise<srvcApplicationAccessContextCreateType>} - A Promise that resolves to the created applicationAccessContext.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createApplicationAccessContext(data: CreateApplicationAccessContext, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    accessToken: string | null;
-    psmAccessContextId: string | null;
-    lhtAccessContextId: string | null;
-    hloAccessContextId: string | null;
-    fusAccessContextId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcApplicationAccessContextCreate(query: postgresPrisma.ApplicationAccessContextCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcApplicationAccessContextCreateType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an applicationAccessContext and an associated account in a database.
  *
- * @param {DeleteApplicationAccessContext} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.ApplicationAccessContextCreateManyArgs} query - An object containing applicationAccessContext and account data.
+ * @returns {Promise<srvcApplicationAccessContextCreateManyType>} - A Promise that resolves to the created applicationAccessContext.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteApplicationAccessContext(data: DeleteApplicationAccessContext, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    accessToken: string | null;
-    psmAccessContextId: string | null;
-    lhtAccessContextId: string | null;
-    hloAccessContextId: string | null;
-    fusAccessContextId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcApplicationAccessContextCreateMany(query: postgresPrisma.ApplicationAccessContextCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcApplicationAccessContextCreateManyType>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an applicationAccessContext, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadApplicationAccessContext} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.ApplicationAccessContextDeleteArgs} query - An object containing information related to the applicationAccessContext to be deleted.
+ * @returns {Promise<srvcApplicationAccessContextDeleteType>} - A Promise that resolves to the deleted applicationAccessContext if successful.
+ * @throws {Error} - If the applicationAccessContext or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcApplicationAccessContextDelete(query: postgresPrisma.ApplicationAccessContextDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcApplicationAccessContextDeleteType>;
+/**
+ * Deletes an applicationAccessContext, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.ApplicationAccessContextDeleteManyArgs} query - An object containing information related to the applicationAccessContext to be deleted.
+ * @returns {Promise<srvcApplicationAccessContextDeleteManyType>} - A Promise that resolves to the deleted applicationAccessContext if successful.
+ * @throws {Error} - If the applicationAccessContext or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcApplicationAccessContextDeleteMany(query: postgresPrisma.ApplicationAccessContextDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcApplicationAccessContextDeleteManyType>;
+/**
+ * Finds and retrieves an applicationAccessContext from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ApplicationAccessContextFindUniqueArgs} query - An object containing search criteria and options for applicationAccessContext retrieval.
+ * @returns {Promise<srvcApplicationAccessContextReadType>} - A Promise that resolves to an array of applicationAccessContexts that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllApplicationAccessContext(data: ReadApplicationAccessContext, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    accessToken: string | null;
-    psmAccessContextId: string | null;
-    lhtAccessContextId: string | null;
-    hloAccessContextId: string | null;
-    fusAccessContextId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcApplicationAccessContextRead(query: postgresPrisma.ApplicationAccessContextFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcApplicationAccessContextReadType>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Finds and retrieves an applicationAccessContext from a database based on its ID.
  *
- * @param {UpdateApplicationAccessContext} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {string} id - An object containing search criteria and options for applicationAccessContext retrieval.
+ * @returns {Promise<srvcApplicationAccessContextReadByIdType>} - A Promise that resolves to an array of applicationAccessContexts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcApplicationAccessContextReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcApplicationAccessContextReadByIdType>;
+/**
+ * Finds and retrieves applicationAccessContexts from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for applicationAccessContext retrieval.
+ * @returns {Promise<srvcApplicationAccessContextReadManyByIdType>} - A Promise that resolves to an array of applicationAccessContexts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcApplicationAccessContextReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcApplicationAccessContextReadManyByIdType>;
+/**
+ * Finds and retrieves first applicationAccessContext from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ApplicationAccessContextFindFirstArgs} query - An object containing search criteria and options for applicationAccessContext retrieval.
+ * @returns {Promise<srvcApplicationAccessContextReadFirstType>} - A Promise that resolves to an array of applicationAccessContexts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcApplicationAccessContextReadFirst(query: postgresPrisma.ApplicationAccessContextFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcApplicationAccessContextReadFirstType>;
+/**
+ * Finds and retrieves first applicationAccessContext from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.ApplicationAccessContextFindFirstOrThrowArgs} query - An object containing search criteria and options for applicationAccessContext retrieval.
+ * @returns {Promise<srvcApplicationAccessContextReadFirstorThrowType>} - A Promise that resolves to an array of applicationAccessContexts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcApplicationAccessContextReadFirstorThrow(query: postgresPrisma.ApplicationAccessContextFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcApplicationAccessContextReadFirstorThrowType>;
+/**
+ * Finds and retrieves applicationAccessContexts from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ApplicationAccessContextFindManyArgs} query - An object containing search criteria and options for applicationAccessContext retrieval.
+ * @returns {Promise<srvcApplicationAccessContextReadManyType>} - A Promise that resolves to an array of applicationAccessContexts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcApplicationAccessContextReadMany(query: postgresPrisma.ApplicationAccessContextFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcApplicationAccessContextReadManyType>;
+/**
+ * Updates a applicationAccessContext in a database based on the provided data.
+ *
+ * @param {postgresPrisma.ApplicationAccessContextUpdateArgs} query - An object containing information for updating the applicationAccessContext.
+ * @returns {Promise<srvcApplicationAccessContextUpdateType>} - A Promise that resolves to the updated applicationAccessContext if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateApplicationAccessContext(data: UpdateApplicationAccessContext, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    accessToken: string | null;
-    psmAccessContextId: string | null;
-    lhtAccessContextId: string | null;
-    hloAccessContextId: string | null;
-    fusAccessContextId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcApplicationAccessContextUpdate(query: postgresPrisma.ApplicationAccessContextUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcApplicationAccessContextUpdateType>;
+/**
+ * Updates applicationAccessContexts in a database based on the provided data.
+ *
+ * @param {postgresPrisma.ApplicationAccessContextUpdateManyArgs} query - An object containing information for updating the applicationAccessContext.
+ * @returns {Promise<srvcApplicationAccessContextUpdateManyType>} - A Promise that resolves to the updated applicationAccessContext if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcApplicationAccessContextUpdateMany(query: postgresPrisma.ApplicationAccessContextUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcApplicationAccessContextUpdateManyType>;

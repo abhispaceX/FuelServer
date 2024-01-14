@@ -1,82 +1,139 @@
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-export interface CreateProjectType {
-    projectType: postgresPrisma.XOR<postgresPrisma.ProjectTypeCreateInput, postgresPrisma.ProjectTypeUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteProjectType {
-    projectType: postgresPrisma.ProjectTypeDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateProjectType {
-    projectType: postgresPrisma.ProjectTypeUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadProjectType {
-    projectType: postgresPrisma.ProjectTypeFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { Organization, Project, ProjectType, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type srvcProjectTypeCreateType = ProjectType & {
+    Organization: Organization;
+} & {
+    Projects: Project[];
+};
+export type srvcProjectTypeCreateManyType = srvcProjectTypeCreateType[];
+export type srvcProjectTypeUpdateType = ProjectType & {
+    Organization: Organization;
+} & {
+    Projects: Project[];
+};
+export type srvcProjectTypeUpdateManyType = srvcProjectTypeUpdateType[];
+export type srvcProjectTypeDeleteType = ProjectType & {
+    Organization: Organization;
+} & {
+    Projects: Project[];
+};
+export type srvcProjectTypeDeleteManyType = srvcProjectTypeDeleteType[];
+export type srvcProjectTypeReadByIdType = (ProjectType & {
+    Organization: Organization;
+} & {
+    Projects: Project[];
+}) | null;
+export type srvcProjectTypeReadManyByIdType = srvcProjectTypeReadByIdType[];
+export type srvcProjectTypeReadType = (ProjectType & {
+    Organization?: Organization;
+} & {
+    Projects?: Project[];
+}) | null;
+export type srvcProjectTypeReadManyType = (ProjectType & {
+    Organization?: Organization;
+} & {
+    Projects?: Project[];
+})[];
+export type srvcProjectTypeReadFirstorThrowType = ProjectType & {
+    Organization?: Organization;
+} & {
+    Projects?: Project[];
+};
+export type srvcProjectTypeReadFirstType = srvcProjectTypeReadFirstorThrowType | null;
+export declare function srvcProjectTypeCacheByObject(projectTypes: srvcProjectTypeReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an projectType and an associated account in a database.
  *
- * @param {CreateProjectType} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.ProjectTypeCreateArgs} query - An object containing projectType and account data.
+ * @returns {Promise<srvcProjectTypeCreateType>} - A Promise that resolves to the created projectType.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createProjectType(data: CreateProjectType, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    organizationId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcProjectTypeCreate(query: postgresPrisma.ProjectTypeCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectTypeCreateType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an projectType and an associated account in a database.
  *
- * @param {DeleteProjectType} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.ProjectTypeCreateManyArgs} query - An object containing projectType and account data.
+ * @returns {Promise<srvcProjectTypeCreateManyType>} - A Promise that resolves to the created projectType.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteProjectType(data: DeleteProjectType, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    organizationId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcProjectTypeCreateMany(query: postgresPrisma.ProjectTypeCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectTypeCreateManyType>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an projectType, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadProjectType} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.ProjectTypeDeleteArgs} query - An object containing information related to the projectType to be deleted.
+ * @returns {Promise<srvcProjectTypeDeleteType>} - A Promise that resolves to the deleted projectType if successful.
+ * @throws {Error} - If the projectType or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcProjectTypeDelete(query: postgresPrisma.ProjectTypeDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectTypeDeleteType>;
+/**
+ * Deletes an projectType, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.ProjectTypeDeleteManyArgs} query - An object containing information related to the projectType to be deleted.
+ * @returns {Promise<srvcProjectTypeDeleteManyType>} - A Promise that resolves to the deleted projectType if successful.
+ * @throws {Error} - If the projectType or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcProjectTypeDeleteMany(query: postgresPrisma.ProjectTypeDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectTypeDeleteManyType>;
+/**
+ * Finds and retrieves an projectType from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ProjectTypeFindUniqueArgs} query - An object containing search criteria and options for projectType retrieval.
+ * @returns {Promise<srvcProjectTypeReadType>} - A Promise that resolves to an array of projectTypes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllProjectType(data: ReadProjectType, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    organizationId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcProjectTypeRead(query: postgresPrisma.ProjectTypeFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectTypeReadType>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Finds and retrieves an projectType from a database based on its ID.
  *
- * @param {UpdateProjectType} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {string} id - An object containing search criteria and options for projectType retrieval.
+ * @returns {Promise<srvcProjectTypeReadByIdType>} - A Promise that resolves to an array of projectTypes that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcProjectTypeReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectTypeReadByIdType>;
+/**
+ * Finds and retrieves projectTypes from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for projectType retrieval.
+ * @returns {Promise<srvcProjectTypeReadManyByIdType>} - A Promise that resolves to an array of projectTypes that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcProjectTypeReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectTypeReadManyByIdType>;
+/**
+ * Finds and retrieves first projectType from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ProjectTypeFindFirstArgs} query - An object containing search criteria and options for projectType retrieval.
+ * @returns {Promise<srvcProjectTypeReadFirstType>} - A Promise that resolves to an array of projectTypes that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcProjectTypeReadFirst(query: postgresPrisma.ProjectTypeFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectTypeReadFirstType>;
+/**
+ * Finds and retrieves first projectType from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.ProjectTypeFindFirstOrThrowArgs} query - An object containing search criteria and options for projectType retrieval.
+ * @returns {Promise<srvcProjectTypeReadFirstorThrowType>} - A Promise that resolves to an array of projectTypes that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcProjectTypeReadFirstorThrow(query: postgresPrisma.ProjectTypeFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectTypeReadFirstorThrowType>;
+/**
+ * Finds and retrieves projectTypes from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ProjectTypeFindManyArgs} query - An object containing search criteria and options for projectType retrieval.
+ * @returns {Promise<srvcProjectTypeReadManyType>} - A Promise that resolves to an array of projectTypes that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcProjectTypeReadMany(query: postgresPrisma.ProjectTypeFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectTypeReadManyType>;
+/**
+ * Updates a projectType in a database based on the provided data.
+ *
+ * @param {postgresPrisma.ProjectTypeUpdateArgs} query - An object containing information for updating the projectType.
+ * @returns {Promise<srvcProjectTypeDeleteType>} - A Promise that resolves to the updated projectType if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateProjectType(data: UpdateProjectType, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    organizationId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcProjectTypeUpdate(query: postgresPrisma.ProjectTypeUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectTypeDeleteType>;
+/**
+ * Updates projectTypes in a database based on the provided data.
+ *
+ * @param {postgresPrisma.ProjectTypeUpdateManyArgs} query - An object containing information for updating the projectType.
+ * @returns {Promise<srvcProjectTypeDeleteManyType>} - A Promise that resolves to the updated projectType if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcProjectTypeUpdateMany(query: postgresPrisma.ProjectTypeUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectTypeDeleteManyType>;

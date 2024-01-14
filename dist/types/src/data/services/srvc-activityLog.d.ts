@@ -1,74 +1,468 @@
-import { PrismaClient as mongoClient, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient } from "../prisma/generated/postgresClient";
-export interface CreateActivityLog {
-    activityLog: mongoPrisma.XOR<mongoPrisma.ActivityLogCreateInput, mongoPrisma.ActivityLogUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteActivityLog {
-    activityLog: mongoPrisma.ActivityLogDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateActivityLog {
-    activityLog: mongoPrisma.ActivityLogUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadActivityLog {
-    activityLog: mongoPrisma.ActivityLogFindManyArgs;
-    [key: string]: any;
-}
+import { MongoPrismaTransaction } from "./index";
+import { Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an activityLog and an associated account in a database.
  *
- * @param {CreateActivityLog} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.ActivityLogCreateArgs} query - An object containing activityLog and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created activityLog.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createActivityLog(data: CreateActivityLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcActivityLogCreate(query: mongoPrisma.ActivityLogCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    HistoricActivityLogs: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    SessionActivityLogs: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    HighlightedActivities: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     createdAt: Date;
     updatedAt: Date;
 }>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an activityLog and an associated account in a database.
  *
- * @param {DeleteActivityLog} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.ActivityLogCreateManyArgs} query - An object containing activityLog and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created activityLog.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteActivityLog(data: DeleteActivityLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcActivityLogCreateMany(query: mongoPrisma.ActivityLogCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
+    HistoricActivityLogs: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    SessionActivityLogs: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    HighlightedActivities: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Deletes an activityLog, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {mongoPrisma.ActivityLogDeleteArgs} query - An object containing information related to the activityLog to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted activityLog if successful.
+ * @throws {Error} - If the activityLog or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcActivityLogDelete(query: mongoPrisma.ActivityLogDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    HistoricActivityLogs: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    SessionActivityLogs: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    HighlightedActivities: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     createdAt: Date;
     updatedAt: Date;
 }>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an activityLog, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadActivityLog} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {mongoPrisma.ActivityLogDeleteManyArgs} query - An object containing information related to the activityLog to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted activityLog if successful.
+ * @throws {Error} - If the activityLog or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcActivityLogDeleteMany(query: mongoPrisma.ActivityLogDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
+    HistoricActivityLogs: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    SessionActivityLogs: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    HighlightedActivities: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Finds and retrieves an activityLog from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.ActivityLogFindUniqueArgs} query - An object containing search criteria and options for activityLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of activityLogs that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readAllActivityLog(data: ReadActivityLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcActivityLogRead(query: mongoPrisma.ActivityLogFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    id: string;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves an activityLog from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for activityLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of activityLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActivityLogReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves activityLogs from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for activityLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of activityLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActivityLogReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves first activityLog from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.ActivityLogFindFirstArgs} query - An object containing search criteria and options for activityLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of activityLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActivityLogReadFirst(query: mongoPrisma.ActivityLogFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    id: string;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves first activityLog from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {mongoPrisma.ActivityLogFindFirstOrThrowArgs} query - An object containing search criteria and options for activityLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of activityLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActivityLogReadFirstorThrow(query: mongoPrisma.ActivityLogFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    id: string;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+/**
+ * Finds and retrieves activityLogs from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.ActivityLogFindManyArgs} query - An object containing search criteria and options for activityLog retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of activityLogs that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActivityLogReadMany(query: mongoPrisma.ActivityLogFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<{
     id: string;
     createdAt: Date;
     updatedAt: Date;
 }[]>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a activityLog in a database based on the provided data.
  *
- * @param {UpdateActivityLog} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {mongoPrisma.ActivityLogUpdateArgs} query - An object containing information for updating the activityLog.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated activityLog if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateActivityLog(data: UpdateActivityLog, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcActivityLogUpdate(query: mongoPrisma.ActivityLogUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    HistoricActivityLogs: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    SessionActivityLogs: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    HighlightedActivities: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
     createdAt: Date;
     updatedAt: Date;
 }>;
+/**
+ * Updates activityLogs in a database based on the provided data.
+ *
+ * @param {mongoPrisma.ActivityLogUpdateManyArgs} query - An object containing information for updating the activityLog.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated activityLog if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcActivityLogUpdateMany(query: mongoPrisma.ActivityLogUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
+    HistoricActivityLogs: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    SessionActivityLogs: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+    HighlightedActivities: {
+        id: string;
+        log: mongoPrisma.JsonValue;
+        ipAddress: string | null;
+        deviceId: string;
+        os: string | null;
+        metadata: mongoPrisma.JsonValue;
+        fromDate: Date | null;
+        toDate: Date | null;
+        historicViewLogId: string | null;
+        sessionViewLogId: string | null;
+        highlightedViewLogId: string | null;
+        historicActivityLogId: string | null;
+        sessionActivityLogId: string | null;
+        highlightedActivityLogId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;

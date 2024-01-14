@@ -1,33 +1,60 @@
-import { PrismaClient as mongoClient } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-export interface CreateActionSequence {
-    actionSequence: postgresPrisma.XOR<postgresPrisma.ActionSequenceCreateInput, postgresPrisma.ActionSequenceUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteActionSequence {
-    actionSequence: postgresPrisma.ActionSequenceDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateActionSequence {
-    actionSequence: postgresPrisma.ActionSequenceUpdateArgs;
-    [key: string]: any;
-}
-export interface ReadActionSequence {
-    actionSequence: postgresPrisma.ActionSequenceFindManyArgs;
-    [key: string]: any;
-}
+import { PostgresPrismaTransaction } from "./index";
+import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an actionSequence and an associated account in a database.
  *
- * @param {CreateActionSequence} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {postgresPrisma.ActionSequenceCreateArgs} query - An object containing actionSequence and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created actionSequence.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createActionSequence(data: CreateActionSequence, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcActionSequenceCreate(query: postgresPrisma.ActionSequenceCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    Scene: {
+        id: string;
+        projectId: string;
+        segmentId: string;
+        operatingUnitId: string;
+        name: string;
+        status: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Trigger: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    AutomationLog: {
+        id: string;
+        fromDate: Date;
+        toDate: Date | null;
+        sceneId: string | null;
+        routineId: string | null;
+        triggerId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Schedule: {
+        id: string;
+        cycleId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Events: {
+        id: string;
+        DeviceId: string;
+        conditionId: string | null;
+        actionSequenceId: string;
+        eventTypeId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
-    action: string;
+    ActionId: string;
     time: Date;
     order: number;
     sceneId: string | null;
@@ -38,17 +65,124 @@ export declare function createActionSequence(data: CreateActionSequence, postgre
     updatedAt: Date;
 }>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an actionSequence and an associated account in a database.
  *
- * @param {DeleteActionSequence} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {postgresPrisma.ActionSequenceCreateManyArgs} query - An object containing actionSequence and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created actionSequence.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteActionSequence(data: DeleteActionSequence, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcActionSequenceCreateMany(query: postgresPrisma.ActionSequenceCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    Scene: {
+        id: string;
+        projectId: string;
+        segmentId: string;
+        operatingUnitId: string;
+        name: string;
+        status: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Trigger: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    AutomationLog: {
+        id: string;
+        fromDate: Date;
+        toDate: Date | null;
+        sceneId: string | null;
+        routineId: string | null;
+        triggerId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Schedule: {
+        id: string;
+        cycleId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Events: {
+        id: string;
+        DeviceId: string;
+        conditionId: string | null;
+        actionSequenceId: string;
+        eventTypeId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
-    action: string;
+    ActionId: string;
+    time: Date;
+    order: number;
+    sceneId: string | null;
+    triggerId: string | null;
+    automationLogId: string | null;
+    scheduleId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Deletes an actionSequence, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {postgresPrisma.ActionSequenceDeleteArgs} query - An object containing information related to the actionSequence to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted actionSequence if successful.
+ * @throws {Error} - If the actionSequence or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcActionSequenceDelete(query: postgresPrisma.ActionSequenceDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    Scene: {
+        id: string;
+        projectId: string;
+        segmentId: string;
+        operatingUnitId: string;
+        name: string;
+        status: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Trigger: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    AutomationLog: {
+        id: string;
+        fromDate: Date;
+        toDate: Date | null;
+        sceneId: string | null;
+        routineId: string | null;
+        triggerId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Schedule: {
+        id: string;
+        cycleId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Events: {
+        id: string;
+        DeviceId: string;
+        conditionId: string | null;
+        actionSequenceId: string;
+        eventTypeId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    ActionId: string;
     time: Date;
     order: number;
     sceneId: string | null;
@@ -59,18 +193,152 @@ export declare function deleteActionSequence(data: DeleteActionSequence, postgre
     updatedAt: Date;
 }>;
 /**
- * Finds and retrieves organizations from a database based on specified criteria.
+ * Deletes an actionSequence, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadActionSequence} data - An object containing search criteria and options for organization retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of organizations that match the criteria.
+ * @param {postgresPrisma.ActionSequenceDeleteManyArgs} query - An object containing information related to the actionSequence to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted actionSequence if successful.
+ * @throws {Error} - If the actionSequence or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcActionSequenceDeleteMany(query: postgresPrisma.ActionSequenceDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    Scene: {
+        id: string;
+        projectId: string;
+        segmentId: string;
+        operatingUnitId: string;
+        name: string;
+        status: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Trigger: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    AutomationLog: {
+        id: string;
+        fromDate: Date;
+        toDate: Date | null;
+        sceneId: string | null;
+        routineId: string | null;
+        triggerId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Schedule: {
+        id: string;
+        cycleId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Events: {
+        id: string;
+        DeviceId: string;
+        conditionId: string | null;
+        actionSequenceId: string;
+        eventTypeId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    ActionId: string;
+    time: Date;
+    order: number;
+    sceneId: string | null;
+    triggerId: string | null;
+    automationLogId: string | null;
+    scheduleId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Finds and retrieves an actionSequence from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ActionSequenceFindUniqueArgs} query - An object containing search criteria and options for actionSequence retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of actionSequences that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
- * event,scene,trigger,automationLog
  */
-export declare function readAllActionSequence(data: ReadActionSequence, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcActionSequenceRead(query: postgresPrisma.ActionSequenceFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
     id: string;
-    action: string;
+    ActionId: string;
+    time: Date;
+    order: number;
+    sceneId: string | null;
+    triggerId: string | null;
+    automationLogId: string | null;
+    scheduleId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves an actionSequence from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for actionSequence retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of actionSequences that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActionSequenceReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves actionSequences from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for actionSequence retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of actionSequences that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActionSequenceReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves first actionSequence from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ActionSequenceFindFirstArgs} query - An object containing search criteria and options for actionSequence retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of actionSequences that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActionSequenceReadFirst(query: postgresPrisma.ActionSequenceFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    ActionId: string;
+    time: Date;
+    order: number;
+    sceneId: string | null;
+    triggerId: string | null;
+    automationLogId: string | null;
+    scheduleId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves first actionSequence from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {postgresPrisma.ActionSequenceFindFirstOrThrowArgs} query - An object containing search criteria and options for actionSequence retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of actionSequences that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActionSequenceReadFirstorThrow(query: postgresPrisma.ActionSequenceFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    ActionId: string;
+    time: Date;
+    order: number;
+    sceneId: string | null;
+    triggerId: string | null;
+    automationLogId: string | null;
+    scheduleId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+/**
+ * Finds and retrieves actionSequences from a database based on specified criteria.
+ *
+ * @param {postgresPrisma.ActionSequenceFindManyArgs} query - An object containing search criteria and options for actionSequence retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of actionSequences that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActionSequenceReadMany(query: postgresPrisma.ActionSequenceFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    id: string;
+    ActionId: string;
     time: Date;
     order: number;
     sceneId: string | null;
@@ -81,17 +349,60 @@ export declare function readAllActionSequence(data: ReadActionSequence, postgres
     updatedAt: Date;
 }[]>;
 /**
- * Updates an organization in a database based on the provided data.
+ * Updates a actionSequence in a database based on the provided data.
  *
- * @param {UpdateActionSequence} data - An object containing information for updating the organization.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated organization if successful.
+ * @param {postgresPrisma.ActionSequenceUpdateArgs} query - An object containing information for updating the actionSequence.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated actionSequence if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateActionSequence(data: UpdateActionSequence, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcActionSequenceUpdate(query: postgresPrisma.ActionSequenceUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
+    Scene: {
+        id: string;
+        projectId: string;
+        segmentId: string;
+        operatingUnitId: string;
+        name: string;
+        status: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Trigger: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    AutomationLog: {
+        id: string;
+        fromDate: Date;
+        toDate: Date | null;
+        sceneId: string | null;
+        routineId: string | null;
+        triggerId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Schedule: {
+        id: string;
+        cycleId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Events: {
+        id: string;
+        DeviceId: string;
+        conditionId: string | null;
+        actionSequenceId: string;
+        eventTypeId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
     id: string;
-    action: string;
+    ActionId: string;
     time: Date;
     order: number;
     sceneId: string | null;
@@ -101,3 +412,67 @@ export declare function updateActionSequence(data: UpdateActionSequence, postgre
     createdAt: Date;
     updatedAt: Date;
 }>;
+/**
+ * Updates actionSequences in a database based on the provided data.
+ *
+ * @param {postgresPrisma.ActionSequenceUpdateManyArgs} query - An object containing information for updating the actionSequence.
+ * @returns {Promise<Object>} - A Promise that resolves to the updated actionSequence if successful.
+ * @throws {Error} - If an error occurs during the update process.
+ */
+export declare function srvcActionSequenceUpdateMany(query: postgresPrisma.ActionSequenceUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
+    Scene: {
+        id: string;
+        projectId: string;
+        segmentId: string;
+        operatingUnitId: string;
+        name: string;
+        status: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Trigger: {
+        id: string;
+        name: string;
+        eventId: string;
+        projectId: string | null;
+        operatingUnitId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    AutomationLog: {
+        id: string;
+        fromDate: Date;
+        toDate: Date | null;
+        sceneId: string | null;
+        routineId: string | null;
+        triggerId: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Schedule: {
+        id: string;
+        cycleId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    } | null;
+    Events: {
+        id: string;
+        DeviceId: string;
+        conditionId: string | null;
+        actionSequenceId: string;
+        eventTypeId: string;
+        createdAt: Date;
+        updatedAt: Date;
+    }[];
+} & {
+    id: string;
+    ActionId: string;
+    time: Date;
+    order: number;
+    sceneId: string | null;
+    triggerId: string | null;
+    automationLogId: string | null;
+    scheduleId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;

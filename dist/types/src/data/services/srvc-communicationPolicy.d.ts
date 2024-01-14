@@ -1,149 +1,168 @@
-import { PrismaClient as mongoClient, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient } from "../prisma/generated/postgresClient";
-export interface CreateOneCommunicationPolicy {
-    communicationPolicy: mongoPrisma.CommunicationPolicyCreateArgs;
-    [key: string]: any;
-}
-export interface CreateManyCommunicationPolicy {
-    communicationPolicy: mongoPrisma.CommunicationPolicyCreateManyInput | mongoPrisma.CommunicationPolicyCreateManyInput[];
-    [key: string]: any;
-}
-export interface DeleteOneCommunicationPolicy {
-    communicationPolicy: mongoPrisma.CommunicationPolicyDeleteArgs;
-    [key: string]: any;
-}
-export interface DeleteManyCommunicationPolicy {
-    communicationPolicy: mongoPrisma.CommunicationPolicyDeleteManyArgs;
-    [key: string]: any;
-}
-export interface UpdateOneCommunicationPolicy {
-    communicationPolicy: mongoPrisma.CommunicationPolicyUpdateArgs;
-    [key: string]: any;
-}
-export interface UpdateManyCommunicationPolicy {
-    communicationPolicy: mongoPrisma.CommunicationPolicyUpdateManyArgs;
-    [key: string]: any;
-}
-export interface ReadOneCommunicationPolicy {
-    communicationPolicy: mongoPrisma.CommunicationPolicyFindUniqueArgs;
-    [key: string]: any;
-}
-export interface ReadManyCommunicationPolicy {
-    communicationPolicy: mongoPrisma.CommunicationPolicyFindManyArgs;
-    [key: string]: any;
-}
+import { CommunicationPolicy, ConnectionPolicy, Item, ItemType, MessagingPolicy, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { MongoPrismaTransaction, operationType } from ".";
+export type srvcCommunicationPolicyCreateType = CommunicationPolicy & {
+    ItemType: ItemType;
+} & {
+    Messages: MessagingPolicy[];
+} & {
+    ConnectionPolicies: ConnectionPolicy[];
+} & {
+    Items: Item[];
+};
+export type srvcCommunicationPolicyCreateManyType = srvcCommunicationPolicyCreateType[];
+export type srvcCommunicationPolicyUpdateType = CommunicationPolicy & {
+    ItemType: ItemType;
+} & {
+    Messages: MessagingPolicy[];
+} & {
+    ConnectionPolicies: ConnectionPolicy[];
+} & {
+    Items: Item[];
+};
+export type srvcCommunicationPolicyUpdateManyType = srvcCommunicationPolicyUpdateType[];
+export type srvcCommunicationPolicyDeleteType = CommunicationPolicy & {
+    ItemType: ItemType;
+} & {
+    Messages: MessagingPolicy[];
+} & {
+    ConnectionPolicies: ConnectionPolicy[];
+} & {
+    Items: Item[];
+};
+export type srvcCommunicationPolicyDeleteManyType = srvcCommunicationPolicyDeleteType[];
+export type srvcCommunicationPolicyReadByIdType = (CommunicationPolicy & {
+    ItemType: ItemType;
+} & {
+    Messages: MessagingPolicy[];
+} & {
+    ConnectionPolicies: ConnectionPolicy[];
+} & {
+    Items: Item[];
+}) | null;
+export type srvcCommunicationPolicyReadManyByIdType = srvcCommunicationPolicyReadByIdType[];
+export type srvcCommunicationPolicyReadType = (CommunicationPolicy & {
+    ItemType?: ItemType;
+} & {
+    Messages?: MessagingPolicy[];
+} & {
+    ConnectionPolicies?: ConnectionPolicy[];
+} & {
+    Items?: Item[];
+}) | null;
+export type srvcCommunicationPolicyReadManyType = (CommunicationPolicy & {
+    ItemType?: ItemType;
+} & {
+    Messages?: MessagingPolicy[];
+} & {
+    ConnectionPolicies?: ConnectionPolicy[];
+} & {
+    Items?: Item[];
+})[];
+export type srvcCommunicationPolicyReadFirstorThrowType = CommunicationPolicy & {
+    ItemType?: ItemType;
+} & {
+    Messages?: MessagingPolicy[];
+} & {
+    ConnectionPolicies?: ConnectionPolicy[];
+} & {
+    Items?: Item[];
+};
+export type srvcCommunicationPolicyReadFirstType = srvcCommunicationPolicyReadFirstorThrowType | null;
+export declare function srvcCommunicationPolicyCache(data: any, operation: operationType): void;
+export declare function srvcCommunicationPolicyCacheByObject(communicationPolicies: srvcCommunicationPolicyReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an communicationPolicy and an associated account in a database.
  *
- * @param {CreateOneCommunicationPolicy} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.CommunicationPolicyCreateArgs} query - An object containing communicationPolicy and account data.
+ * @returns {Promise<srvcCommunicationPolicyCreateType>} - A Promise that resolves to the created communicationPolicy.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createOneCommunicationPolicy(data: CreateOneCommunicationPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    version: number | null;
-    protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcCommunicationPolicyCreate(query: mongoPrisma.CommunicationPolicyCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCommunicationPolicyCreateType>;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an communicationPolicy and an associated account in a database.
  *
- * @param {CreateManyCommunicationPolicy} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.CommunicationPolicyCreateManyArgs} query - An object containing communicationPolicy and account data.
+ * @returns {Promise<srvcCommunicationPolicyCreateManyType>} - A Promise that resolves to the created communicationPolicy.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createManyCommunicationPolicy(data: CreateOneCommunicationPolicy[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+export declare function srvcCommunicationPolicyCreateMany(query: mongoPrisma.CommunicationPolicyCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCommunicationPolicyCreateManyType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an communicationPolicy, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteOneCommunicationPolicy} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.CommunicationPolicyDeleteArgs} query - An object containing information related to the communicationPolicy to be deleted.
+ * @returns {Promise<srvcCommunicationPolicyDeleteType>} - A Promise that resolves to the deleted communicationPolicy if successful.
+ * @throws {Error} - If the communicationPolicy or associated entities are not found or the operation is not valid.
  */
-export declare function deleteOneCommunicationPolicy(data: DeleteOneCommunicationPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    version: number | null;
-    protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcCommunicationPolicyDelete(query: mongoPrisma.CommunicationPolicyDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCommunicationPolicyDeleteType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an communicationPolicy, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteManyCommunicationPolicy} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.CommunicationPolicyDeleteManyArgs} query - An object containing information related to the communicationPolicy to be deleted.
+ * @returns {Promise<srvcCommunicationPolicyDeleteManyType>} - A Promise that resolves to the deleted communicationPolicy if successful.
+ * @throws {Error} - If the communicationPolicy or associated entities are not found or the operation is not valid.
  */
-export declare function deleteManyCommunicationPolicy(data: DeleteOneCommunicationPolicy[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+export declare function srvcCommunicationPolicyDeleteMany(query: mongoPrisma.CommunicationPolicyDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCommunicationPolicyDeleteManyType>;
 /**
- * Finds and retrieves a communicationPolicy from a database based on specified criteria.
+ * Finds and retrieves an communicationPolicy from a database based on specified criteria.
  *
- * @param {ReadOneCommunicationPolicy} data - An object containing search criteria and options for communicationPolicy retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of communicationPolicys that match the criteria.
+ * @param {mongoPrisma.CommunicationPolicyFindUniqueArgs} query - An object containing search criteria and options for communicationPolicy retrieval.
+ * @returns {Promise<srvcCommunicationPolicyReadType>} - A Promise that resolves to an array of communicationPolicies that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readOneCommunicationPolicy(data: ReadOneCommunicationPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    version: number | null;
-    protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcCommunicationPolicyRead(query: mongoPrisma.CommunicationPolicyFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCommunicationPolicyReadType>;
 /**
- * Finds and retrieves communicationPolicys from a database based on specified criteria.
+ * Finds and retrieves an communicationPolicy from a database based on its ID.
  *
- * @param {ReadManyCommunicationPolicy} data - An object containing search criteria and options for communicationPolicy retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of communicationPolicys that match the criteria.
+ * @param {string} id - An object containing search criteria and options for communicationPolicy retrieval.
+ * @returns {Promise<srvcCommunicationPolicyReadByIdType>} - A Promise that resolves to an array of communicationPolicies that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readManyCommunicationPolicy(data: ReadManyCommunicationPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    version: number | null;
-    protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcCommunicationPolicyReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<srvcCommunicationPolicyReadByIdType>;
+/**
+ * Finds and retrieves communicationPolicies from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for communicationPolicy retrieval.
+ * @returns {Promise<srvcCommunicationPolicyReadManyByIdType>} - A Promise that resolves to an array of communicationPolicies that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcCommunicationPolicyReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<srvcCommunicationPolicyReadManyByIdType>;
+/**
+ * Finds and retrieves first communicationPolicy from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.CommunicationPolicyFindFirstArgs} query - An object containing search criteria and options for communicationPolicy retrieval.
+ * @returns {Promise<srvcCommunicationPolicyReadFirstType>} - A Promise that resolves to an array of communicationPolicies that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcCommunicationPolicyReadFirst(query: mongoPrisma.CommunicationPolicyFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCommunicationPolicyReadFirstType>;
+/**
+ * Finds and retrieves first communicationPolicy from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {mongoPrisma.CommunicationPolicyFindFirstOrThrowArgs} query - An object containing search criteria and options for communicationPolicy retrieval.
+ * @returns {Promise<srvcCommunicationPolicyReadFirstorThrowType>} - A Promise that resolves to an array of communicationPolicies that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcCommunicationPolicyReadFirstorThrow(query: mongoPrisma.CommunicationPolicyFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCommunicationPolicyReadFirstorThrowType>;
+/**
+ * Finds and retrieves communicationPolicies from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.CommunicationPolicyFindManyArgs} query - An object containing search criteria and options for communicationPolicy retrieval.
+ * @returns {Promise<srvcCommunicationPolicyReadManyType>} - A Promise that resolves to an array of communicationPolicies that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcCommunicationPolicyReadMany(query: mongoPrisma.CommunicationPolicyFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCommunicationPolicyReadManyType>;
 /**
  * Updates a communicationPolicy in a database based on the provided data.
  *
- * @param {UpdateOneCommunicationPolicy} data - An object containing information for updating the communicationPolicy.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated communicationPolicy if successful.
+ * @param {mongoPrisma.CommunicationPolicyUpdateArgs} query - An object containing information for updating the communicationPolicy.
+ * @returns {Promise<srvcCommunicationPolicyUpdateType>} - A Promise that resolves to the updated communicationPolicy if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateOneCommunicationPolicy(data: UpdateOneCommunicationPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    name: string;
-    version: number | null;
-    protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcCommunicationPolicyUpdate(query: mongoPrisma.CommunicationPolicyUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCommunicationPolicyUpdateType>;
 /**
- * Updates communicationPolicys in a database based on the provided data.
+ * Updates communicationPolicies in a database based on the provided data.
  *
- * @param {UpdateManyCommunicationPolicy} data - An object containing information for updating the communicationPolicy.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated communicationPolicy if successful.
+ * @param {mongoPrisma.CommunicationPolicyUpdateManyArgs} query - An object containing information for updating the communicationPolicy.
+ * @returns {Promise<srvcCommunicationPolicyUpdateManyType>} - A Promise that resolves to the updated communicationPolicy if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateManyCommunicationPolicy(data: UpdateManyCommunicationPolicy, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<mongoPrisma.BatchPayload>;
+export declare function srvcCommunicationPolicyUpdateMany(query: mongoPrisma.CommunicationPolicyUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCommunicationPolicyUpdateManyType>;

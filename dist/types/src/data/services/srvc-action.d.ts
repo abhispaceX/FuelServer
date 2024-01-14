@@ -1,177 +1,125 @@
-import { PrismaClient as mongoClient, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient } from "../prisma/generated/postgresClient";
-export interface CreateOneAction {
-    action: mongoPrisma.ActionCreateArgs;
-    [key: string]: any;
-}
-export interface DeleteOneAction {
-    action: mongoPrisma.ActionDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateOneAction {
-    action: mongoPrisma.ActionUpdateArgs;
-    [key: string]: any;
-}
-export interface UpdateManyAction {
-    action: mongoPrisma.ActionUpdateManyArgs;
-    [key: string]: any;
-}
-export interface ReadOneAction {
-    action: mongoPrisma.ActionFindUniqueArgs;
-    [key: string]: any;
-}
-export interface ReadManyAction {
-    action: mongoPrisma.ActionFindManyArgs;
-    [key: string]: any;
-}
+import { Action, Notification, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { MongoPrismaTransaction } from "./index";
+export type srvcActionCreateType = Action & {
+    Notifications: Notification[];
+};
+export type srvcActionCreateManyType = srvcActionCreateType[];
+export type srvcActionUpdateType = Action & {
+    Notifications: Notification[];
+};
+export type srvcActionUpdateManyType = srvcActionUpdateType[];
+export type srvcActionDeleteType = Action & {
+    Notifications: Notification[];
+};
+export type srvcActionDeleteManyType = srvcActionDeleteType[];
+export type srvcActionReadByIdType = (Action & {
+    Notifications: Notification[];
+}) | null;
+export type srvcActionReadManyByIdType = srvcActionReadByIdType[];
+export type srvcActionReadType = (Action & {
+    Notifications?: Notification[];
+}) | null;
+export type srvcActionReadManyType = (Action & {
+    Notifications?: Notification[];
+})[];
+export type srvcActionReadFirstorThrowType = Action & {
+    Notifications?: Notification[];
+};
+export type srvcActionReadFirstType = srvcActionReadFirstorThrowType | null;
+export declare function srvcActionCacheByObject(actions: srvcActionReadType[]): void;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an action and an associated account in a database.
  *
- * @param {CreateOneAction} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.ActionCreateArgs} query - An object containing action and account data.
+ * @returns {Promise<srvcActionCreateType>} - A Promise that resolves to the created action.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createOneAction(data: CreateOneAction, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    actionType: import("../prisma/generated/mongoClient").$Enums.ActionType;
-    account: string | null;
-    transaction: string[];
-    confTransaction: string[];
-    status: boolean | null;
-    isUserGenerated: boolean | null;
-    isautomated: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcActionCreate(query: mongoPrisma.ActionCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcActionCreateType>;
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an action and an associated account in a database.
  *
- * @param {CreateManyActions} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.ActionCreateManyArgs} query - An object containing action and account data.
+ * @returns {Promise<srvcActionCreateManyType>} - A Promise that resolves to the created action.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createManyAction(data: CreateOneAction[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+export declare function srvcActionCreateMany(query: mongoPrisma.ActionCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcActionCreateManyType>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Deletes an action, its associated accounts, vendors, and projects from the database.
  *
- * @param {DeleteOneAction} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.ActionDeleteArgs} query - An object containing information related to the action to be deleted.
+ * @returns {Promise<srvcActionDeleteType>} - A Promise that resolves to the deleted action if successful.
+ * @throws {Error} - If the action or associated entities are not found or the operation is not valid.
  */
-export declare function deleteOneAction(data: DeleteOneAction, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    transaction: string[];
-    Connection: {
-        id: string;
-        asset: string;
-        connectionString: string;
-        initiationTime: Date | null;
-        bootAction: string | null;
-        deviceId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    Notification: {
-        id: string;
-        message: string;
-        receipientId: string;
-        notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
-        applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
-        contextAction: string | null;
-        queueWeight: number | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    account: string | null;
-    id: string;
-    actionType: import("../prisma/generated/mongoClient").$Enums.ActionType;
-    confTransaction: string[];
-    status: boolean | null;
-    isUserGenerated: boolean | null;
-    isautomated: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-    _count: {
-        Connection: number;
-        Notification: number;
-    };
-}>;
-export declare function deleteManyAction(data: DeleteOneAction[], postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<any[]>;
+export declare function srvcActionDelete(query: mongoPrisma.ActionDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcActionDeleteType>;
 /**
- * Finds and retrieves a action from a database based on specified criteria.
+ * Deletes an action, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadOneAction} data - An object containing search criteria and options for action retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of actions that match the criteria.
+ * @param {mongoPrisma.ActionDeleteManyArgs} query - An object containing information related to the action to be deleted.
+ * @returns {Promise<srvcActionDeleteManyType>} - A Promise that resolves to the deleted action if successful.
+ * @throws {Error} - If the action or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcActionDeleteMany(query: mongoPrisma.ActionDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcActionDeleteManyType>;
+/**
+ * Finds and retrieves an action from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.ActionFindUniqueArgs} query - An object containing search criteria and options for action retrieval.
+ * @returns {Promise<srvcActionReadType>} - A Promise that resolves to an array of actions that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readOneAction(data: ReadOneAction, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    actionType: import("../prisma/generated/mongoClient").$Enums.ActionType;
-    account: string | null;
-    transaction: string[];
-    confTransaction: string[];
-    status: boolean | null;
-    isUserGenerated: boolean | null;
-    isautomated: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcActionRead(query: mongoPrisma.ActionFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcActionReadType>;
+/**
+ * Finds and retrieves an action from a database based on its ID.
+ *
+ * @param {string} id - An object containing search criteria and options for action retrieval.
+ * @returns {Promise<srvcActionReadByIdType>} - A Promise that resolves to an array of actions that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActionReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<srvcActionReadByIdType>;
+/**
+ * Finds and retrieves actions from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for action retrieval.
+ * @returns {Promise<srvcActionReadManyByIdType>} - A Promise that resolves to an array of actions that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActionReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<srvcActionReadManyByIdType>;
+/**
+ * Finds and retrieves first action from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.ActionFindFirstArgs} query - An object containing search criteria and options for action retrieval.
+ * @returns {Promise<srvcActionReadFirstType>} - A Promise that resolves to an array of actions that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActionReadFirst(query: mongoPrisma.ActionFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcActionReadFirstType>;
+/**
+ * Finds and retrieves first action from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {mongoPrisma.ActionFindFirstOrThrowArgs} query - An object containing search criteria and options for action retrieval.
+ * @returns {Promise<srvcActionReadFirstorThrowType>} - A Promise that resolves to an array of actions that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcActionReadFirstorThrow(query: mongoPrisma.ActionFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcActionReadFirstorThrowType>;
 /**
  * Finds and retrieves actions from a database based on specified criteria.
  *
- * @param {ReadManyAction} data - An object containing search criteria and options for action retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object[]>} - A Promise that resolves to an array of actions that match the criteria.
+ * @param {mongoPrisma.ActionFindManyArgs} query - An object containing search criteria and options for action retrieval.
+ * @returns {Promise<srvcActionReadManyType>} - A Promise that resolves to an array of actions that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readManyAction(data: ReadManyAction, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    actionType: import("../prisma/generated/mongoClient").$Enums.ActionType;
-    account: string | null;
-    transaction: string[];
-    confTransaction: string[];
-    status: boolean | null;
-    isUserGenerated: boolean | null;
-    isautomated: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcActionReadMany(query: mongoPrisma.ActionFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcActionReadManyType>;
 /**
  * Updates a action in a database based on the provided data.
  *
- * @param {UpdateOneAction} data - An object containing information for updating the action.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated action if successful.
+ * @param {mongoPrisma.ActionUpdateArgs} query - An object containing information for updating the action.
+ * @returns {Promise<srvcActionUpdateType>} - A Promise that resolves to the updated action if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateOneAction(data: UpdateOneAction, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
-    id: string;
-    actionType: import("../prisma/generated/mongoClient").$Enums.ActionType;
-    account: string | null;
-    transaction: string[];
-    confTransaction: string[];
-    status: boolean | null;
-    isUserGenerated: boolean | null;
-    isautomated: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcActionUpdate(query: mongoPrisma.ActionUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcActionUpdateType>;
 /**
  * Updates actions in a database based on the provided data.
  *
- * @param {UpdateManyAction} data - An object containing information for updating the action.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the updated action if successful.
+ * @param {mongoPrisma.ActionUpdateManyArgs} query - An object containing information for updating the action.
+ * @returns {Promise<srvcActionUpdateManyType>} - A Promise that resolves to the updated action if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateManyAction(data: UpdateManyAction, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<mongoPrisma.BatchPayload>;
+export declare function srvcActionUpdateMany(query: mongoPrisma.ActionUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcActionUpdateManyType>;

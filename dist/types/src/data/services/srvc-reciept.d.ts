@@ -1,39 +1,25 @@
-import { PrismaClient as mongoClient, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { PrismaClient as postgresClient } from "../prisma/generated/postgresClient";
-export interface CreateReciept {
-    reciept: mongoPrisma.XOR<mongoPrisma.RecieptCreateInput, mongoPrisma.RecieptUncheckedCreateInput>;
-    [key: string]: any;
-}
-export interface DeleteReciept {
-    reciept: mongoPrisma.RecieptDeleteArgs;
-    [key: string]: any;
-}
-export interface UpdateOneReciept {
-    reciept: mongoPrisma.RecieptUpdateArgs;
-    [key: string]: any;
-}
-export interface UpdateManyReciept {
-    reciept: mongoPrisma.RecieptUpdateManyArgs;
-    [key: string]: any;
-}
-export interface ReadOneReciept {
-    reciept: mongoPrisma.RecieptFindUniqueArgs;
-    [key: string]: any;
-}
-export interface ReadManyReciept {
-    reciept: mongoPrisma.RecieptFindManyArgs;
-    [key: string]: any;
-}
+import { MongoPrismaTransaction } from "./index";
+import { Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
 /**
- * Creates an organization and an associated account in a database.
+ * Creates an reciept and an associated account in a database.
  *
- * @param {CreateReciept} data - An object containing organization and account data.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the created organization.
+ * @param {mongoPrisma.RecieptCreateArgs} query - An object containing reciept and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created reciept.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function createReciept(data: CreateReciept, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcRecieptCreate(query: mongoPrisma.RecieptCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    Notification: {
+        id: string;
+        message: string;
+        receipientId: string;
+        notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
+        applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
+        contextActionId: string | null;
+        queueWeight: number | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+} & {
     id: string;
     notificationId: string;
     receipientId: string | null;
@@ -41,15 +27,51 @@ export declare function createReciept(data: CreateReciept, postgresTx?: postgres
     updatedAt: Date;
 }>;
 /**
- * Deletes an organization, its associated accounts, vendors, and projects from the database.
+ * Creates an reciept and an associated account in a database.
  *
- * @param {DeleteReciept} data - An object containing information related to the organization to be deleted.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
- * @returns {Promise<Object>} - A Promise that resolves to the deleted organization if successful.
- * @throws {Error} - If the organization or associated entities are not found or the operation is not valid.
+ * @param {mongoPrisma.RecieptCreateManyArgs} query - An object containing reciept and account data.
+ * @returns {Promise<Object>} - A Promise that resolves to the created reciept.
+ * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function deleteReciept(data: DeleteReciept, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcRecieptCreateMany(query: mongoPrisma.RecieptCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
+    Notification: {
+        id: string;
+        message: string;
+        receipientId: string;
+        notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
+        applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
+        contextActionId: string | null;
+        queueWeight: number | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+} & {
+    id: string;
+    notificationId: string;
+    receipientId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Deletes an reciept, its associated accounts, vendors, and projects from the database.
+ *
+ * @param {mongoPrisma.RecieptDeleteArgs} query - An object containing information related to the reciept to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted reciept if successful.
+ * @throws {Error} - If the reciept or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcRecieptDelete(query: mongoPrisma.RecieptDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    Notification: {
+        id: string;
+        message: string;
+        receipientId: string;
+        notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
+        applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
+        contextActionId: string | null;
+        queueWeight: number | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+} & {
     id: string;
     notificationId: string;
     receipientId: string | null;
@@ -57,15 +79,39 @@ export declare function deleteReciept(data: DeleteReciept, postgresTx?: postgres
     updatedAt: Date;
 }>;
 /**
- * Finds and retrieves a reciept from a database based on specified criteria.
+ * Deletes an reciept, its associated accounts, vendors, and projects from the database.
  *
- * @param {ReadOneReciept} data - An object containing search criteria and options for reciept retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {mongoPrisma.RecieptDeleteManyArgs} query - An object containing information related to the reciept to be deleted.
+ * @returns {Promise<Object>} - A Promise that resolves to the deleted reciept if successful.
+ * @throws {Error} - If the reciept or associated entities are not found or the operation is not valid.
+ */
+export declare function srvcRecieptDeleteMany(query: mongoPrisma.RecieptDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
+    Notification: {
+        id: string;
+        message: string;
+        receipientId: string;
+        notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
+        applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
+        contextActionId: string | null;
+        queueWeight: number | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+} & {
+    id: string;
+    notificationId: string;
+    receipientId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;
+/**
+ * Finds and retrieves an reciept from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.RecieptFindUniqueArgs} query - An object containing search criteria and options for reciept retrieval.
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readOneReciept(data: ReadOneReciept, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcRecieptRead(query: mongoPrisma.RecieptFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<{
     id: string;
     notificationId: string;
     receipientId: string | null;
@@ -73,15 +119,57 @@ export declare function readOneReciept(data: ReadOneReciept, postgresTx?: postgr
     updatedAt: Date;
 } | null>;
 /**
- * Finds and retrieves reciepts from a database based on specified criteria.
+ * Finds and retrieves an reciept from a database based on its ID.
  *
- * @param {ReadManyReciept} data - An object containing search criteria and options for reciept retrieval.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {string} id - An object containing search criteria and options for reciept retrieval.
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function readManyReciept(data: ReadManyReciept, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcRecieptReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves reciepts from a database based on its ID.
+ *
+ * @param {string[]} ids - An object containing search criteria and options for reciept retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcRecieptReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<any>;
+/**
+ * Finds and retrieves first reciept from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.RecieptFindFirstArgs} query - An object containing search criteria and options for reciept retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcRecieptReadFirst(query: mongoPrisma.RecieptFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    id: string;
+    notificationId: string;
+    receipientId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+} | null>;
+/**
+ * Finds and retrieves first reciept from a database based on specified criteria, if doesn't exist throws an error.
+ *
+ * @param {mongoPrisma.RecieptFindFirstOrThrowArgs} query - An object containing search criteria and options for reciept retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcRecieptReadFirstorThrow(query: mongoPrisma.RecieptFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    id: string;
+    notificationId: string;
+    receipientId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+/**
+ * Finds and retrieves reciepts from a database based on specified criteria.
+ *
+ * @param {mongoPrisma.RecieptFindManyArgs} query - An object containing search criteria and options for reciept retrieval.
+ * @returns {Promise<Object[]>} - A Promise that resolves to an array of reciepts that match the criteria.
+ * @throws {Error} - If an error occurs during the search process.
+ */
+export declare function srvcRecieptReadMany(query: mongoPrisma.RecieptFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<{
     id: string;
     notificationId: string;
     receipientId: string | null;
@@ -91,13 +179,23 @@ export declare function readManyReciept(data: ReadManyReciept, postgresTx?: post
 /**
  * Updates a reciept in a database based on the provided data.
  *
- * @param {UpdateOneReciept} data - An object containing information for updating the reciept.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {mongoPrisma.RecieptUpdateArgs} query - An object containing information for updating the reciept.
  * @returns {Promise<Object>} - A Promise that resolves to the updated reciept if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateOneReciept(data: UpdateOneReciept, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<{
+export declare function srvcRecieptUpdate(query: mongoPrisma.RecieptUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
+    Notification: {
+        id: string;
+        message: string;
+        receipientId: string;
+        notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
+        applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
+        contextActionId: string | null;
+        queueWeight: number | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+} & {
     id: string;
     notificationId: string;
     receipientId: string | null;
@@ -107,10 +205,26 @@ export declare function updateOneReciept(data: UpdateOneReciept, postgresTx?: po
 /**
  * Updates reciepts in a database based on the provided data.
  *
- * @param {UpdateManyReciept} data - An object containing information for updating the reciept.
- * @param {postgresClient} [postgresTx] - Optional Postgres transaction object.
- * @param {mongoClient} [mongoTx] - Optional MongoDB transaction object.
+ * @param {mongoPrisma.RecieptUpdateManyArgs} query - An object containing information for updating the reciept.
  * @returns {Promise<Object>} - A Promise that resolves to the updated reciept if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function updateManyReciept(data: UpdateManyReciept, postgresTx?: postgresClient, mongoTx?: mongoClient): Promise<mongoPrisma.BatchPayload>;
+export declare function srvcRecieptUpdateMany(query: mongoPrisma.RecieptUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
+    Notification: {
+        id: string;
+        message: string;
+        receipientId: string;
+        notificationType: import("../prisma/generated/mongoClient").$Enums.NotificationType;
+        applicationId: import("../prisma/generated/mongoClient").$Enums.ApplicationId;
+        contextActionId: string | null;
+        queueWeight: number | null;
+        createdAt: Date;
+        updatedAt: Date;
+    };
+} & {
+    id: string;
+    notificationId: string;
+    receipientId: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+})[]>;

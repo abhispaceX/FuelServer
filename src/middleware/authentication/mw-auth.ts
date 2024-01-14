@@ -1,6 +1,10 @@
+import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../data/prisma/generated/postgresClient";
+import { AccessPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item } from "../../data/prisma/generated/mongoClient";
 import express, { NextFunction, Request, Response } from "express";
+import { srvcAccountReadById, srvcAccountReadByIdType, srvcDeviceReadManyByIdType } from "../../data/services";
 
 import { postgres } from "../../data/prisma";
+import { serverLogger } from "../logger/serverLogger";
 
 // Throw an error if AUTH_SECRET environment variable is not set
 // if (!process.env.AUTH_SECRET) {
@@ -9,11 +13,6 @@ import { postgres } from "../../data/prisma";
 // const SECRET_KEY = process.env.AUTH_SECRET;
 
 // Define types for the payload in the JWT token
-interface AccessContext {
-	route: string;
-	method: string;
-	parameters?: any; // Define a more specific type based on your needs
-}
 
 function parseRequestRoute(inputString: string, char: string = "/"): string {
 	const routeArray = inputString.split(char);
@@ -48,33 +47,30 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 		}
 		if (!req.organization) throw new Error("Invalid API Call, no Organization Id found");
 		let parsedPath = parseRequestRoute(req.url);
-		let AccessContext = await postgres.applicationAccessContext.findFirst({
+		let accessContext: any = await postgres.applicationAccessContext.findFirst({
 			where: { accessToken: accessToken },
-			include: { Account: { include: { Organization: true, Role: true } }, FUS: true },
+			include: { Account: { include: { Organization: true, Role: true, Projects: true } }, FUS: true },
 		});
-		if (req.organization?.id !== AccessContext?.Account?.Organization.id)
+		if (!accessContext?.Account?.Organization || req.organization?.id !== accessContext?.Account?.Organization.id)
 			res.status(403).json({
 				error: "Access Denied, Organization Id is not associated with this AccessToken. Please provide appropriate values",
 				message: "Access Denied, Organization Id is not associated with this AccessToken. Please provide appropriate values",
 				data: null,
 			});
-		if (AccessContext && AccessContext.FUS && AccessContext.FUS.routes && AccessContext.FUS.methods) {
-			if (!(AccessContext.FUS.methods as string[]).includes(req.method)) {
+		if (accessContext && accessContext.FUS && accessContext.FUS.routes && accessContext.FUS.methods) {
+			if (!(accessContext.FUS.methods as string[]).includes(req.method)) {
 				return res.status(403).json({ error: "Access denied for this method.", message: "Access denied for this method.", data: null });
 			}
 			const currentParams = req.params;
-			let isValidRoute = AccessContext.FUS.routes[parsedPath];
+			const routes = accessContext.FUS?.routes as Record<string, any>;
+			let isValidRoute = routes[parsedPath];
 			if (isValidRoute) {
 				let requestParameterKeys = Object.keys(currentParams);
-				let isValidParams = requestParameterKeys.map((e, i) => {
-					if (AccessContext && AccessContext.FUS && AccessContext.FUS.routes) {
-						let accessContextParam = AccessContext.FUS.routes[parsedPath].params[e];
+				let isValidParams = requestParameterKeys.map((e: any, i: number) => {
+					if (accessContext && accessContext.FUS && accessContext.FUS.routes) {
+						let accessContextParam = routes.params[e];
 						let providedParam = currentParams[e];
-						if (
-							AccessContext.FUS.routes[parsedPath].params["base"] === "*" ||
-							accessContextParam.includes(providedParam) ||
-							accessContextParam.includes("*")
-						)
+						if (routes.params["base"] === "*" || accessContextParam.includes(providedParam) || accessContextParam.includes("*"))
 							return true;
 						return false;
 					}
@@ -82,6 +78,8 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 				if (isValidParams.includes(false)) {
 					return res.status(403).json({ error: "Access denied for this route.", message: "Access denied for this route.", data: null });
 				}
+				req.auth = accessContext;
+				if (accessContext.Account) req.account = await srvcAccountReadById(accessContext.Account.id);
 				next();
 			} else {
 				return res.status(403).json({ error: "Access denied for this route.", message: "Access denied for this route.", data: null });
@@ -94,7 +92,47 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 			});
 		}
 	} catch (error) {
-		res.status(400).json({ error: error, message: error.message, data: null });
+		res.status(400).json({ error: error, data: null });
+	}
+};
+
+export const isActionAllowedByAccount = async (
+	devices: srvcDeviceReadManyByIdType,
+	accessContext: ApplicationAccessContext & {
+		FUS: AccessContext;
+		Account: Account & { Organization: Organization; Role: Role; Projects: Project[] };
+	}
+) => {
+	// Extract the token from the request headers
+	try {
+		if (
+			devices &&
+			devices.length > 0 &&
+			accessContext.FUS &&
+			accessContext.FUS.routes &&
+			accessContext.Account?.Organization &&
+			accessContext.Account.Projects &&
+			accessContext.Account.DeviceIds
+		) {
+			let deviceIds: string[] = [];
+			let projectIds: string[] = [];
+			let accessContextProjectIds: string[] = accessContext.Account.Projects.map((e) => e.id);
+			devices.forEach((e) => {
+				if (e && e.id && e.projectId) {
+					deviceIds.push(e.id);
+					projectIds.push(e.projectId);
+				}
+			});
+			if (
+				projectIds.every((value) => accessContextProjectIds.includes(value)) &&
+				deviceIds.every((value) => accessContext.Account.DeviceIds.includes(value))
+			)
+				return true;
+			else return false;
+		} else return false;
+	} catch (err) {
+		serverLogger.error(err);
+		throw err;
 	}
 };
 

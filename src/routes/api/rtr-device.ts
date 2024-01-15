@@ -239,7 +239,7 @@ router.post("/create/many", [authMiddleware, sanitizeAndValidate(validateDevices
 router.post("/read/many", [authMiddleware, sanitizeAndValidate(validateDevicesReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let devices = await srvcDeviceReadMany({
-			where: {...req.body.where, itemId: {in: [req.organization?.ItemIds]}},
+			where: {...req.body.where, itemId: {in: req.organization?.ItemIds}},
 			select: req.body.select,
 			orderBy: req.body.orderBy,
 			skip: req.body.skip,

@@ -201,7 +201,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let actions = await srvcActionReadMany({
-				where: { ...req.body.where, accountId: { in: [req.organization?.AccountIds] } },
+				where: { ...req.body.where, accountId: { in: req.organization?.AccountIds } },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,

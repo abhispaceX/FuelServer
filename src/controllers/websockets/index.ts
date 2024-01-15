@@ -205,39 +205,9 @@ export async function spawnWebsocketClient(
 							if (!communicationPolicy) {
 								throw new Error("Communication Policy not found!");
 							}
-							let message: Record<string, any>, topic: string, body: Record<string, any>;
-							if (communicationPolicy.messageFormat === "JSON") {
-								message = JSON.parse(msg);
-							} else if (communicationPolicy.messageFormat === "ARRAY") {
-								message = JSON.parse(msg);
-							} else {
-								throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
-							}
+							
 
-							const paramRegex = /\$\{([^}]+)\}/g;
-
-							let newTemplateObject = JSON.parse(communicationPolicy.messageStructure.replace(paramRegex, (match) => `"${match}"`));
-
-							let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(
-								newTemplateObject,
-								message,
-								paramRegex,
-								extractData
-							);
-
-							topic = "websocket/device/@{deviceId}/" + extractedData["topic"][1];
-							body = extractedData["body"][1];
-
-							let _messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
-							if (!_messagingPolicy) {
-								throw new Error("No messaging Policy was found");
-							}
-							messagingPolicy = await srvcMessagingPolicyReadById(_messagingPolicy.id);
-							if (!messagingPolicy) {
-								throw new Error("No messaging Policy was found");
-							}
-
-							await processPublishData(body, freshDevice!, messagingPolicy);
+							await processPublishData(msg, freshDevice!);
 						} else {
 							ws.isAlive = true;
 							let websocketClient = setWebsocketClientState(device, true);

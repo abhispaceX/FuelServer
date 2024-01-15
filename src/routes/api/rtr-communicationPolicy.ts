@@ -446,7 +446,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let communicationPolicies = await srvcCommunicationPolicyReadMany({
-				where: { ...req.body.where, vendorId: { in: [req.organization?.VendorIds] } },
+				where: { ...req.body.where },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,

@@ -230,7 +230,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let itemTypes = await srvcItemTypeReadMany({
-				where: { ...req.body.where, vendorId: { in: [req.organization?.VendorIds] } },
+				where: { ...req.body.where, vendorId: { in: req.organization?.VendorIds } },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,

@@ -79,7 +79,7 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 						return false;
 					}
 				});
-				if (isValidParams.includes(false)) {
+				if (isValidParams.length === 0 || isValidParams.includes(false)) {
 					res.status(403).json({ error: "Access denied for this route.", message: "Access denied for this route.", data: null });
 					return;
 				}

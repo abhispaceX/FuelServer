@@ -243,7 +243,7 @@ router.post("/create/many", [authMiddleware, sanitizeAndValidate(validateItemsCr
 router.post("/read/many", [authMiddleware, sanitizeAndValidate(validateItemsReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let items = await srvcItemReadMany({
-			where:{...req.body.where, vendorId: {in: [req.organization?.VendorIds]}},
+			where:{...req.body.where, vendorId: {in: req.organization?.VendorIds}},
 			select: req.body.select,
 			orderBy: req.body.orderBy,
 			skip: req.body.skip,

@@ -16,8 +16,9 @@ import { serverLogger } from "../logger/serverLogger";
 
 function parseRequestRoute(inputString: string, char: string = "/"): string {
 	const routeArray = inputString.split(char);
-	routeArray.splice(0, 2);
-	let outputString = routeArray.join("/");
+	// Check if there are at least two parts before splicing
+	const firstTwoParts = routeArray.splice(1, 2);; // Start at index 1, extract 2 elements
+	let outputString = firstTwoParts.join("/");
 	return outputString;
 }
 
@@ -59,7 +60,7 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 			});
 		if (accessContext && accessContext.FUS && accessContext.FUS.routes && accessContext.FUS.methods) {
 			if (!(accessContext.FUS.methods as string[]).includes(req.method)) {
-				return res.status(403).json({ error: "Access denied for this method.", message: "Access denied for this method.", data: null });
+				res.status(403).json({ error: "Access denied for this method.", message: "Access denied for this method.", data: null });
 			}
 			const currentParams = req.params;
 			const routes = accessContext.FUS?.routes as Record<string, any>;
@@ -76,17 +77,16 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 					}
 				});
 				if (isValidParams.includes(false)) {
-					return res.status(403).json({ error: "Access denied for this route.", message: "Access denied for this route.", data: null });
+					res.status(403).json({ error: "Access denied for this route.", message: "Access denied for this route.", data: null });
 				}
 				req.auth = accessContext;
 				if (accessContext.Account) req.account = await srvcAccountReadById(accessContext.Account.id);
 				next();
 			} else {
-				return res.status(403).json({ error: "Access denied for this route.", message: "Access denied for this route.", data: null });
+				res.status(403).json({ error: "Access denied for this route.", message: "Access denied for this route.", data: null });
 			}
 		} else {
 			res.status(401).json({
-				error: "Access Denied",
 				message: "Your Account Access Context is structured improperly, you do not have the right provisions to call this method/route.",
 				data: null,
 			});

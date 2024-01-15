@@ -116,7 +116,7 @@ router.patch("/update/one/:deviceId", [authMiddleware, sanitizeAndValidate(valid
 	}
 });
 
-router.patch("/provision/:deviceId", [authMiddleware, sanitizeAndValidate(validateDeviceProvision())], async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/provision/one/:deviceId", [authMiddleware, sanitizeAndValidate(validateDeviceProvision())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if(!req.device) throw new Error("Invalid Device Id, Could not find Device.")
 		let provisionedDevice = await provisionDevice(req.device!);
@@ -138,7 +138,7 @@ router.patch("/provision/:deviceId", [authMiddleware, sanitizeAndValidate(valida
 });
 
 router.patch(
-	"/deprovision/:deviceId",
+	"/deprovision/one/:deviceId",
 	[authMiddleware, sanitizeAndValidate(validateDeviceDeProvision())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {

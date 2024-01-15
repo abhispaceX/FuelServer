@@ -30,7 +30,7 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
  * This file contains routes related to Device API router
  */
 
-const router = express.Router();
+const router = express.Router({mergeParams: true});
 
 /**
  * This is a router which is used to perform a create one operation on Device and return it in response.

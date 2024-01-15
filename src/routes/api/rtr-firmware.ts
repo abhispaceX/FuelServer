@@ -12,7 +12,7 @@ import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcDeviceReadById } from "../../data/services";
 
-const router = express.Router();
+const router = express.Router({mergeParams: true});
 /**
  * This is a router which is used to generate a file containing data about required details to generate a firmware that will let device to work with Fuel Server middleware.
  *

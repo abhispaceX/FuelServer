@@ -31,7 +31,7 @@ import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-const router = express.Router();
+const router = express.Router({mergeParams: true});
 
 /**
  * This is a router which is used to perform a create one operation on action and execute the created action.

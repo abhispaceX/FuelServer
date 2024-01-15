@@ -47,7 +47,7 @@ import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-const router = express.Router();
+const router = express.Router({mergeParams: true});
 
 /*
  * Communication Policy Routers

@@ -22,7 +22,7 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
  * This file contains routes related to Item API router
  */
 
-const router = express.Router();
+const router = express.Router({mergeParams: true});
 
 /**
  * @typedef {Object} ItemAndItemThingGroupResult

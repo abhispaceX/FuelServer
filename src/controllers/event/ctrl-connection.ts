@@ -143,7 +143,7 @@ export function initiateWebsocketServer(server: Application) {
  *
  * @throws {Error} If there is an error while initiating websockets, it will throw an error.
  */
-export async function generateDeviceConnections(device: Device & { ConnectionPolicy: ConnectionPolicy }, transaction: any) {
+export async function generateDeviceConnections(device: Device & { ConnectionPolicy: ConnectionPolicy }) {
 	if (device.ConnectionPolicy?.connectionString) {
 		let name: string = device.ConnectionPolicy?.connectionString;
 		const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
@@ -175,28 +175,20 @@ export async function initiateDeviceConnections() {
 				ConnectionPolicy: true,
 			},
 		});
-		await mongo.$transaction(
-			async (transaction) => {
-				const deviceIds = await Promise.all(
-					devices.map(async (device) => {
-						return await generateDeviceConnections(device as Device & { ConnectionPolicy: ConnectionPolicy }, transaction);
-					})
-				);
-				const filteredDevices: any = deviceIds.filter((element) => element !== null);
-				await srvcDeviceUpdateMany(
-					{
-						data: {
-							deviceStatus: "AVAILABLE",
-						},
-						where: {
-							id: { in: filteredDevices },
-						},
-					},
-					transaction
-				);
-			},
-			{ maxWait: 3000, timeout: 20000 }
+		const deviceIds = await Promise.all(
+			devices.map(async (device) => {
+				return await generateDeviceConnections(device as Device & { ConnectionPolicy: ConnectionPolicy });
+			})
 		);
+		const filteredDevices: any = deviceIds.filter((element) => element !== null);
+		await srvcDeviceUpdateMany({
+			data: {
+				deviceStatus: "AVAILABLE",
+			},
+			where: {
+				id: { in: filteredDevices },
+			},
+		});
 	} catch (err) {
 		serverLogger.error(err);
 	}
@@ -211,7 +203,7 @@ export async function deActivateDeviceConnections() {
 		});
 		await mongo.$transaction(
 			async (transaction) => {
-				const deviceIds = devices.map(e => e.id);
+				const deviceIds = devices.map((e) => e.id);
 				const filteredDevices: any = deviceIds.filter((element) => element !== null);
 				await srvcDeviceUpdateMany(
 					{

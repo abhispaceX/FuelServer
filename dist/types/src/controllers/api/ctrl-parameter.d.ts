@@ -19,7 +19,7 @@ type handleParameterData = {
  * @throws {Error} If an error occurs during the parameter creation process.
  *
  */
-export declare function handleParameterCreate(data: handleParameterData): Promise<{
+export declare function handleParameterCreate(data: handleParameterData, req: any): Promise<{
     parameter: {
         id: string;
         name: string;
@@ -38,8 +38,10 @@ export declare function handleParameterCreate(data: handleParameterData): Promis
         organizationId: string;
         name: string;
         apiToken: string | null;
-        itemIds: string[];
-        itemTypeIds: string[];
+        ItemIds: string[];
+        ItemTypeIds: string[];
+        CommunicationPolicyIds: string[];
+        ParameterIds: string[];
         industry: import("../../data/prisma/generated/postgresClient").$Enums.Industry;
         isPrimary: boolean;
         createdAt: Date;

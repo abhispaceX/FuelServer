@@ -95,21 +95,20 @@ services:
             - PORT=8050
             - OCPPPORT=8085
             - NODE_ENV=production
-            - OCPPServer= 'ws://localhost:3080/v1.6J'
-            - POSTGRES_DB_URI="postgresql://mrpurple:7Purple$amosa@localhost:5432/Wavefuel?connection_limit=5"
-            - POSTGRES_STG_DB_URI="postgresql://postgres:ACS123@ec2-65-0-185-23.ap-south-1.compute.amazonaws.com:5432/Wavefuel?connection_limit=5"
-            - MONGO_DB_URI="mongodb+srv://mrpurple:TXMGMH1OHDUmBrlG@wf-iot.pddojoy.mongodb.net/test?retryWrites=true&w=majority&maxPoolSize=10&minPoolSize=2"
+            - OCPPServer= ws://localhost:3080/v1.6J
+            - POSTGRES_DB_URI=postgresql://mrpurple:7Purple$amosa@localhost:5432/Wavefuel?connection_limit=5
+            - POSTGRES_STG_DB_URI=postgresql://postgres:ACS123@ec2-65-0-185-23.ap-south-1.compute.amazonaws.com:5432/Wavefuel?connection_limit=5
+            - MONGO_DB_URI=mongodb+srv://mrpurple:TXMGMH1OHDUmBrlG@wf-iot.pddojoy.mongodb.net/test?retryWrites=true&w=majority&maxPoolSize=10&minPoolSize=2
             - MONGOUSER=EC2-Fuel-Server
             - REDIS_URL=redis://65.0.185.23:6379
-            - REDIS_HOST="redis-12303.c305.ap-south-1-1.ec2.cloud.redislabs.com"
-            - REDIS_PWD="tLyIlIS7cnlRQE4lm1WIH1sqZa6IRAO8"
+            - REDIS_HOST=redis-12303.c305.ap-south-1-1.ec2.cloud.redislabs.com
+            - REDIS_PWD=tLyIlIS7cnlRQE4lm1WIH1sqZa6IRAO8
             - REDIS_PORT=12303
             - AUTH_SECRET=khye6+65XMk8pxgReZAqayPF+f4eFXLVjvSElTx8sRY=
-            - NODE_ENV=development
             - CACERT= "-----BEGIN CERTIFICATE-----MIIDQTCCAimgAwIBAgITBmyfz5m/jAo54vB4ikPmljZbyjANBgkqhkiG9w0BAQsFADA5MQswCQYDVQQGEwJVUzEPMA0GA1UEChMGQW1hem9uMRkwFwYDVQQDExBBbWF6b24gUm9vdCBDQSAxMB4XDTE1MDUyNjAwMDAwMFoXDTM4MDExNzAwMDAwMFowOTELMAkGA1UEBhMCVVMxDzANBgNVBAoTBkFtYXpvbjEZMBcGA1UEAxMQQW1hem9uIFJvb3QgQ0EgMTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALJ4gHHKeNXjca9HgFB0fW7Y14h29Jlo91ghYPl0hAEvrAIthtOgQ3pOsqTQNroBvo3bSMgHFzZM9O6II8c+6zf1tRn4SWiw3te5djgdYZ6k/oI2peVKVuRF4fn9tBb6dNqcmzU5L/qwIFAGbHrQgLKm+a/sRxmPUDgH3KKHOVj4utWp+UhnMJbulHheb4mjUcAwhmahRWa6VOujw5H5SNz/0egwLX0tdHA114gk957EWW67c4cX8jJGKLhD+rcdqsq08p8kDi1L93FcXmn/6pUCyziKrlA4b9v7LWIbxcceVOF34GfID5yHI9Y/QCB/IIDEgEw+OyQmjgSubJrIqg0CAwEAAaNCMEAwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAYYwHQYDVR0OBBYEFIQYzIU07LwMlJQuCFmcx7IQTgoIMA0GCSqGSIb3DQEBCwUAA4IBAQCY8jdaQZChGsV2USggNiMOruYou6r4lK5IpDB/G/wkjUu0yKGX9rbxenDIU5PMCCjjmCXPI6T53iHTfIUJrU6adTrCC2qJeHZERxhlbI1Bjjt/msv0tadQ1wUsN+gDS63pYaACbvXy8MWy7Vu33PqUXHeeE6V/Uq2V8viTO96LXFvKWlJbYK8U90vvo/ufQJVtMVT8QtPHRh8jrdkPSHCa2XV4cdFyQzR1bldZwgJcJmApzyMZFo6IQ6XU5MsI+yMRQ+hDKXJioaldXgjUkK642M4UwtBV8ob2xJNDd2ZhwLnoQdeXeGADbkpyrqXRfboQnoZsG4q5WTP468SQvvG5-----END CERTIFICATE-----"
         ports:
             - "8050:8050"
             - "8085:8085"
-        command: sh -c "node --max_old_space_size=1000 dist/index.js --production"
+        command: sh -c "npm run prod"
         networks:
             - monitoring

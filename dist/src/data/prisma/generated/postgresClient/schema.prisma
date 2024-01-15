@@ -188,17 +188,19 @@ model Organization {
 }
 
 model Vendor {
-  id             String       @id @default(uuid())
-  Organization   Organization @relation(fields: [organizationId], references: [id])
-  organizationId String
-  name           String
-  apiToken       String?
-  itemIds        String[]
-  itemTypeIds    String[]
-  industry       Industry     @default(MANUFACTURING)
-  isPrimary      Boolean      @default(false)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  id                     String       @id @default(uuid())
+  Organization           Organization @relation(fields: [organizationId], references: [id])
+  organizationId         String
+  name                   String
+  apiToken               String?
+  ItemIds                String[] //! Mongo ID - Item Table
+  ItemTypeIds            String[] //! Mongo ID - Item Type Table
+  CommunicationPolicyIds String[] //! Mongo ID - Communication Policy Table
+  ParameterIds           String[] //! Mongo ID - Parameter Table
+  industry               Industry     @default(MANUFACTURING)
+  isPrimary              Boolean      @default(false)
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
 
   @@unique([name, organizationId])
 }

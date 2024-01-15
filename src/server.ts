@@ -8,7 +8,6 @@ import { AccessContext, Account, ApplicationAccessContext, Organization, Project
 import { drainRedisPool, redisPool } from "./data/caching/redisConnectionHandler";
 import express, { Application } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
-import { initiateDeviceConnections, initiateWebsocketServer } from "./controllers/event/ctrl-connection";
 import { initiatePrismaConnectors, mongo, postgres } from "./data/prisma";
 import {
 	srvcAccountReadByIdType,
@@ -29,6 +28,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import dotenv from "dotenv";
 import { extendResponseJSON } from "./middleware/communication/mw-response";
+import { initiateWebsocketServer } from "./controllers/event/ctrl-connection";
 import logRequestsAndResponse from "./middleware/logger/requestResponseLogger";
 import path from "path";
 import rateLimit from "express-rate-limit";

@@ -21,6 +21,6 @@ export declare function initiateWebsocketServer(server: Application): void;
  */
 export declare function generateDeviceConnections(device: Device & {
     ConnectionPolicy: ConnectionPolicy;
-}, transaction: any): Promise<string | null>;
+}): Promise<string | null>;
 export declare function initiateDeviceConnections(): Promise<void>;
 export declare function deActivateDeviceConnections(): Promise<void>;

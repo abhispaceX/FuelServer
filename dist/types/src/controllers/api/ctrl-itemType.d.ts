@@ -18,7 +18,7 @@ type handleItemTypeData = {
  * @throws {Error} If an error occurs during the item type creation process.
  *
  */
-export declare function handleItemTypeCreate(data: handleItemTypeData): Promise<import("../../data/services").srvcItemTypeCreateType>;
+export declare function handleItemTypeCreate(data: handleItemTypeData, req: any): Promise<import("../../data/services").srvcItemTypeCreateType>;
 export declare function handleItemTypeCreateMany(data: handleItemTypeData[]): Promise<PromiseSettledResult<{
     itemType: import("../../data/services").srvcItemTypeCreateType;
     thingType: import("aws-sdk/clients/iot").CreateThingTypeResponse;

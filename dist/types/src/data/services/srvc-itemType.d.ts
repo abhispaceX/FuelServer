@@ -1,5 +1,5 @@
 import { CommunicationPolicy, Item, ItemType, Parameter, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { MongoPrismaTransaction, operationType } from "./index";
+import { MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType, srvcVendorReadByIdType } from "./index";
 export type srvcItemTypeCreateType = ItemType & {
     Parameters: Parameter[];
 } & {
@@ -54,6 +54,16 @@ export type srvcItemTypeReadFirstorThrowType = ItemType & {
     Items?: Item[];
 };
 export type srvcItemTypeReadFirstType = srvcItemTypeReadFirstorThrowType | null;
+export declare function srvcItemTypeUpdateOrganization(params: {
+    itemType: ItemType;
+    organization: srvcOrganizationReadByIdType & {
+        VendorIds: string[];
+        AccountIds: string[];
+        ProjectIds: string[];
+    };
+    vendor: srvcVendorReadByIdType;
+    type: "CREATE" | "DELETE";
+}): Promise<void>;
 export declare function srvcItemTypeCache(data: any, operation: operationType): void;
 export declare function srvcItemTypeCacheById(itemTypeIds: string[]): void;
 export declare function srvcItemTypeCacheByObject(itemTypes: srvcItemTypeReadType[]): void;

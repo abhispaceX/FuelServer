@@ -76,7 +76,7 @@ const router = express.Router({mergeParams: true});
  */
 
 router.post(
-	"/create",
+	"/create/one",
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -103,7 +103,7 @@ router.post(
  */
 
 router.get(
-	"/read/:communicationPolicyId",
+	"/read/one/:communicationPolicyId",
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -134,7 +134,7 @@ router.get(
  */
 
 router.patch(
-	"/update/:communicationPolicyId",
+	"/update/one/:communicationPolicyId",
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -183,7 +183,7 @@ router.patch(
  */
 
 router.delete(
-	"/delete/:communicationPolicyId",
+	"/delete/one/:communicationPolicyId",
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -237,7 +237,7 @@ router.delete(
  */
 
 router.post(
-	"/create/:communicationPolicyId/messagingPolicy",
+	"/create/one/:communicationPolicyId/messagingPolicy",
 	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -274,7 +274,7 @@ router.post(
  */
 
 router.get(
-	"/read/:communicationPolicyId/:messagingPolicyId",
+	"/read/one/:communicationPolicyId/:messagingPolicyId",
 	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -322,7 +322,7 @@ router.get(
  */
 
 router.patch(
-	"/update/:communicationPolicyId/:messagingPolicyId",
+	"/update/one/:communicationPolicyId/:messagingPolicyId",
 	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -366,7 +366,7 @@ router.patch(
  * @throws {Error} If there is an error while handling the action routing.
  */
 router.delete(
-	"/delete/:communicationPolicyId/:messagingPolicyId",
+	"/delete/one/:communicationPolicyId/:messagingPolicyId",
 	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -401,7 +401,7 @@ router.delete(
  */
 
 router.post(
-	"/createMany",
+	"/create/many",
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -441,7 +441,7 @@ router.post(
  */
 
 router.post(
-	"/readMany",
+	"/read/many",
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -480,7 +480,7 @@ router.post(
  */
 
 router.patch(
-	"/updateMany",
+	"/update/many",
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -531,7 +531,7 @@ router.patch(
  */
 
 router.delete(
-	"/deleteMany",
+	"/delete/many",
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -588,7 +588,7 @@ router.delete(
  */
 
 router.post(
-	"/createMany/:communicationPolicyId/messagingPolicy",
+	"/create/many/:communicationPolicyId/messagingPolicy",
 	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -642,7 +642,7 @@ router.post(
  */
 
 router.patch(
-	"/updateMany/:communicationPolicyId/messagingPolicy",
+	"/update/many/:communicationPolicyId/messagingPolicy",
 	[authMiddleware, sanitizeAndValidate(validateMessagingPoliciesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -698,7 +698,7 @@ router.patch(
  */
 
 router.delete(
-	"/deleteMany/:communicationPolicyId/messagingPolicy",
+	"/delete/many/:communicationPolicyId/messagingPolicy",
 	[authMiddleware, sanitizeAndValidate(validateMessagingPoliciesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {

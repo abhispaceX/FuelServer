@@ -14,52 +14,75 @@ export const objectFieldCheck = (object: any, validFields: any) => {
 };
 
 export const isAccountValid = (val: string, request: Meta) => {
-	if (!request.req.organization || !request.req.organization.AccoundIds || request.req.organization.AccountIds.length > 0) return false;
-	if (request.req.organization.AccoundIds.includes(val)) return true;
-	else return false;
+	if(request.req.organization && request.req.organization.AccoundIds && request.req.organization.AccoundIds.length > 0 && request.req.organization.AccoundIds.includes(val)){
+		return true;
+	}
+	else {
+		return false;
+	}
 };
 
 export const isVendorValid = (val: string, request: Meta) => {
-	if (!request.req.organization || !request.req.organization.VendorIds || request.req.organization.VendorIds.length > 0) return false;
-	if (request.req.organization.VendorIds.includes(val)) return true;
-	else return false;
+	if(request.req.organization && request.req.organization.VendorIds && request.req.organization.VendorIds.length > 0 && request.req.organization.VendorIds.includes(val)){
+		return true;
+	}
+	else {
+		return false;
+	}
 };
 
 export const isProjectValid = (val: string, request: Meta) => {
-	if (!request.req.organization || !request.req.organization.ProjectIds || request.req.organization.ProjectIds.length > 0) return false;
-	if (request.req.organization.ProjectIds.includes(val)) return true;
-	else return false;
+	if(request.req.organization && request.req.organization.ProjectIds && request.req.organization.ProjectIds.length > 0 && request.req.organization.ProjectIds.includes(val)){
+		return true;
+	}
+	else {
+		return false;
+	}
 };
 
 export const isParameterValid = (val: string, request: Meta) => {
-	if (!request.req.organization || !request.req.organization.ParameterIds || request.req.organization.ParameterIds.length > 0) return false;
-	if (request.req.organization.ParameterIds.includes(val)) return true;
-	else return false;
+	if(request.req.organization && request.req.organization.ParameterIds && request.req.organization.ParameterIds.length > 0 && request.req.organization.ParameterIds.includes(val)){
+		return true;
+	}
+	else {
+		return false;
+	}
 };
 
 export const isItemTypeValid = (val: string, request: Meta) => {
-	if (!request.req.organization || !request.req.organization.ItemTypeIds || request.req.organization.ItemTypeIds.length > 0) return false;
-	if (request.req.organization.ItemTypeIds.includes(val)) return true;
-	else return false;
+	if(request.req.organization && request.req.organization.ItemTypeIds && request.req.organization.ItemTypeIds.length > 0 && request.req.organization.ItemTypeIds.includes(val)){
+		return true;
+	}
+	else {
+		return false;
+	}
 };
 
 export const isItemValid = (val: string, request: Meta) => {
-	if (!request.req.organization || !request.req.organization.ItemIds || request.req.organization.ItemIds.length > 0) return false;
-	if (request.req.organization.ItemIds.includes(val)) return true;
-	else return false;
+	if(request.req.organization && request.req.organization.ItemIds && request.req.organization.ItemIds.length > 0 && request.req.organization.ItemIds.includes(val)){
+		return true;
+	}
+	else {
+		return false;
+	}
 };
 
 export const isCommunicationPolicyValid = (val: string, request: Meta) => {
-	if (!request.req.organization || !request.req.organization.CommunicationPolicyIds || request.req.organization.CommunicationPolicyIds.length > 0)
+	if(request.req.organization && request.req.organization.CommunicationPolicyIds && request.req.organization.CommunicationPolicyIds.length > 0 && request.req.organization.CommunicationPolicyIds.includes(val)){
+		return true;
+	}
+	else {
 		return false;
-	if (request.req.organization.CommunicationPolicyIds.includes(val)) return true;
-	else return false;
+	}
 };
 
 export const isDeviceValid = (val: string, request: Meta) => {
-	if (!request.req.organization || !request.req.organization.DeviceIds || request.req.organization.DeviceIds.length > 0) return false;
-	if (request.req.organization.DeviceIds.includes(val)) return true;
-	else return false;
+	if(request.req.organization && request.req.organization.DeviceIds && request.req.organization.DeviceIds.length > 0 && request.req.organization.DeviceIds.includes(val)){
+		return true;
+	}
+	else {
+		return false;
+	}
 };
 
 export const isPostgresId = (value: string) => {

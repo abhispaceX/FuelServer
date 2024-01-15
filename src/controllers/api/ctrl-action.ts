@@ -18,6 +18,7 @@ import {
 import { findWebsocketClient, getWebsocketClients, sendWEBSOCKETMessage } from "../websockets";
 import {
 	srvcActionCreate,
+	srvcActionReadById,
 	srvcActionReadFirstorThrow,
 	srvcActionUpdate,
 	srvcCommunicationPolicyReadById,
@@ -923,89 +924,106 @@ export async function handleMultipleActionRouting(actions: CreateActionRequest[]
 }
 
 export async function processPublishData(
-	msg: string,
+	msg: string | Record<string, any>,
 	device: Device & {
 		Components: Component[];
 		ConnectionPolicy: ConnectionPolicy | null;
 		InteractionLogs: InteractionLog[];
 		Item: Item;
 		AccessPolicy: AccessPolicy | null;
-	}
+	},
+	messagingPolicy?: MessagingPolicy & { CommunicationPolicy: CommunicationPolicy; Parameters: Parameter[]; Transactions: Transaction[] }
 ) {
+	const paramRegex = /\$\{([^}]+)\}/g;
+	const deviceRegex = /\@\{([^}]+)\}/g;
 	let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
 		device!.ConnectionPolicy!.communicationPolicyId
 	))!;
-	let messagingPolicy;
-	if (!device.ConnectionPolicy) {
-		throw new Error("Connection Policy is not available for device: " + device.id);
-	}
 	let message: Record<string, any>, topic: string, body: Record<string, any>;
-	if (communicationPolicy.messageFormat === "JSON") {
-		message = JSON.parse(msg);
-	} else if (communicationPolicy.messageFormat === "ARRAY") {
-		message = JSON.parse(msg);
-	} else {
-		throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
-	}
-
-	const paramRegex = /\$\{([^}]+)\}/g;
-	const deviceRegex = /\@\{([^}]+)\}/g;
-
-	let communicationPolicyTemplateObject = JSON.parse(communicationPolicy.messageStructure.replace(paramRegex, (match) => `"${match}"`));
-
-	let extractedCommunicationPolicyData: Record<string, [any, any]> = extractDataFromObjectTemplate(
-		communicationPolicyTemplateObject,
-		message,
-		paramRegex,
-		extractData
-	);
-
-	topic = "websocket/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
-	body = extractedCommunicationPolicyData["body"][1];
-
-	let _messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
-	if (!_messagingPolicy) {
-		throw new Error("No messaging Policy was found");
-	}
-	messagingPolicy = await srvcMessagingPolicyReadById(_messagingPolicy.id);
+	let _messagingPolicy;
+	let action;
 	if (!messagingPolicy) {
-		throw new Error("No messaging Policy was found");
+		if (typeof msg === "string") {
+			//! check this logic later
+			if (!device.ConnectionPolicy) {
+				throw new Error("Connection Policy is not available for device: " + device.id);
+			}
+			if (communicationPolicy.messageFormat === "JSON") {
+				message = JSON.parse(msg);
+			} else if (communicationPolicy.messageFormat === "ARRAY") {
+				message = JSON.parse(msg);
+			} else {
+				throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
+			}
+		} else {
+			message = msg;
+		}
+		let communicationPolicyTemplateObject = JSON.parse(communicationPolicy.messageStructure.replace(paramRegex, (match) => `"${match}"`));
+
+		let extractedCommunicationPolicyData: Record<string, [any, any]> = extractDataFromObjectTemplate(
+			communicationPolicyTemplateObject,
+			message,
+			paramRegex,
+			extractData
+		);
+
+		topic = "websocket/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
+		body = extractedCommunicationPolicyData["body"][1];
+		if(extractedCommunicationPolicyData["transactionId"][1]){
+			action = await srvcActionReadById(extractedCommunicationPolicyData["sessionId"][1]);
+		}
+
+
+		_messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
+		if (!_messagingPolicy) {
+			throw new Error("No messaging Policy was found");
+		}
+		_messagingPolicy = await srvcMessagingPolicyReadById(_messagingPolicy.id);
+		if (!_messagingPolicy) {
+			throw new Error("No messaging Policy was found");
+		}
+	} else {
+		_messagingPolicy = messagingPolicy;
+		topic = messagingPolicy.topic;
+		body = typeof msg === "string" ? JSON.parse(msg) : msg;
 	}
 	let _device: any = device;
 
 	let newTemplateObject = JSON.parse(
-		messagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+		_messagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 	);
 
 	let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, body, paramRegex, extractData);
 
-	let action = await srvcActionCreate({
-		data: {
-			actionType: "CONTROL",
-			status: true,
-			isAutomated: false,
-			isUserGenerated: false,
-			accountId: null,
-			isValid: false,
-			metadata: {},
-		},
-	});
+	if(!action){
+		action = await srvcActionCreate({
+			data: {
+				actionType: "CONTROL",
+				status: true,
+				isAutomated: false,
+				isUserGenerated: false,
+				accountId: null,
+				isValid: false,
+				metadata: {},
+			},
+		});
+	}
 
 	let transaction = await srvcTransactionCreate({
 		data: {
-			topic: messagingPolicy.topic,
+			topic: _messagingPolicy.topic,
 			actionId: action.id,
-			messagingPolicyId: messagingPolicy.id,
+			messagingPolicyId: _messagingPolicy.id,
 		},
 	});
-	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
+	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy!.connectionString); //! Make sure connection policy is not null for whatever device is sent
 	const deviceLogger = logger.initiateLogger(deviceRoot, true);
 	deviceLogger.info("Message Received to Server by " + device.id + ": " + msg);
 	if (Object.keys(extractedData).length) {
 		if (!device.deviceState) {
 			device.deviceState = {};
 		}
-		messagingPolicy.Parameters.forEach((parameter) => {
+		_messagingPolicy.Parameters.forEach((parameter: Parameter) => {
 			if (device.deviceState && extractedData[parameter.name] && isValidParam(parameter, extractedData[parameter.name][1])) {
 				(device.deviceState as Record<string, any>)[extractedData[parameter.name][0]] = extractedData[parameter.name][1];
 			}
@@ -1029,17 +1047,13 @@ export async function processPublishData(
 		state: device.deviceState,
 		ISOnow: new Date().toISOString(),
 		now: Date.now(),
-	}
+	};
 
-	if (messagingPolicy.confPayloadFormat) {
-		let payloadMessage = fillPayloadTemplateValues(
-			messagingPolicy.confPayloadFormat,
-			data,
-			deviceRegex
-		);
+	if (_messagingPolicy.confPayloadFormat) {
+		let payloadMessage = fillPayloadTemplateValues(_messagingPolicy.confPayloadFormat, data, deviceRegex);
 
-		if (device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-			global.wssDict[device.ConnectionPolicy.connectionString].clients.forEach((ws: any) => {
+		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET") {
+			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {
 				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
 					//! This should work with present logic later change it depending on new websocket logic.
 					serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
@@ -1047,15 +1061,11 @@ export async function processPublishData(
 				}
 			});
 		}
-	} else if (communicationPolicy.defaultConfMessage){
-		let payloadMessage = fillPayloadTemplateValues(
-			communicationPolicy.defaultConfMessage,
-			data,
-			deviceRegex
-		);
+	} else if (communicationPolicy.defaultConfMessage) {
+		let payloadMessage = fillPayloadTemplateValues(communicationPolicy.defaultConfMessage, data, deviceRegex);
 
-		if (device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-			global.wssDict[device.ConnectionPolicy.connectionString].clients.forEach((ws: any) => {
+		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET") {
+			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {
 				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
 					//! This should work with present logic later change it depending on new websocket logic.
 					serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);

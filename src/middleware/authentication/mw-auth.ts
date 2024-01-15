@@ -72,18 +72,23 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 			let isValidRoute = routes[parsedPath];
 			if (isValidRoute) {
 				let requestParameterKeys = Object.keys(currentParams);
-				let isValidParams = requestParameterKeys.map((e: any, i: number) => {
+				requestParameterKeys.forEach((e: any, i: number) => {
 					if (accessContext && accessContext.FUS && accessContext.FUS.routes) {
-						let accessContextParam = routes.params[e];
+						let accessContextParam = isValidRoute.params[e];
 						let providedParam = currentParams[e];
-						if (routes.params["base"] === "*" || accessContextParam.includes(providedParam) || accessContextParam.includes("*"))
-							return true;
-						return false;
+						if (accessContextParam) {
+							if (
+								!(
+									isValidRoute.params["base"] === "*" ||
+									accessContextParam?.includes(providedParam) ||
+									accessContextParam?.includes("*")
+								)
+							) {
+								throw { status: 403, error: new Error("Access denied for this route."), data: null };
+							}
+						}
 					}
 				});
-				if (isValidParams.length === 0 || isValidParams.includes(false)) {
-					throw { status: 403, error: new Error("Access denied for this route."), data: null };
-				}
 				req.auth = accessContext;
 				if (accessContext.Account) req.account = await srvcAccountReadById(accessContext.Account.id);
 				next();
@@ -102,8 +107,9 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 	} catch (error: any) {
 		if (error && error.status) {
 			res.status(error.status).json({ ...error });
+		} else {
+			res.status(400).json({ error: error, data: null });
 		}
-		res.status(400).json({ error: error, data: null });
 	}
 };
 

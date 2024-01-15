@@ -99,8 +99,8 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 				data: null,
 			};
 		}
-	} catch (error) {
-		if (typeof error === "object" && error.status) {
+	} catch (error: any) {
+		if (error && error.status) {
 			res.status(error.status).json({ ...error });
 		}
 		res.status(400).json({ error: error, data: null });

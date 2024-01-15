@@ -95,7 +95,6 @@ services:
             - PORT=8050
             - OCPPPORT=8085
             - NODE_ENV=production
-            - MONGODB_LOCAL_URL=mongodb://localhost:27017/FuelServer
             - OCPPServer= 'ws://localhost:3080/v1.6J'
             - POSTGRES_DB_URI="postgresql://mrpurple:7Purple$amosa@localhost:5432/Wavefuel?connection_limit=5"
             - POSTGRES_STG_DB_URI="postgresql://postgres:ACS123@ec2-65-0-185-23.ap-south-1.compute.amazonaws.com:5432/Wavefuel?connection_limit=5"

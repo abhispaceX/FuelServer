@@ -1,17 +1,18 @@
 import { $Enums, Parameter } from "../../data/prisma/generated/mongoClient";
+import { mongo, postgres } from "../../data/prisma";
 import {
 	srvcItemTypeCacheById,
 	srvcMessagingPolicyCacheById,
+	srvcOrganizationReadById,
 	srvcOrganizationUpdate,
 	srvcParameterCache,
 	srvcParameterCacheByObject,
 	srvcParameterCreate,
 	srvcParameterReadFirst,
 	srvcParameterUpdate,
+	srvcParameterUpdateOrganization,
 	srvcVendorReadById,
 } from "../../data/services";
-
-import { mongo } from "../../data/prisma";
 
 type handleParameterData = {
 	name: string;
@@ -34,7 +35,7 @@ type handleParameterData = {
  * @throws {Error} If an error occurs during the parameter creation process.
  *
  */
-export async function handleParameterCreate(data: handleParameterData) {
+export async function handleParameterCreate(data: handleParameterData, req: any) {
 	try {
 		data = {
 			name: data.name,
@@ -52,7 +53,7 @@ export async function handleParameterCreate(data: handleParameterData) {
 				if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
 				const modData = validateParameterTypes(data);
 				const parameter = await srvcParameterCreate({ data: { ...modData } }, transaction);
-				await srvcOrganizationUpdate({where: {id: vendor.organizationId}, data:{ ParameterIds: {push: parameter.id}}});
+				await srvcParameterUpdateOrganization({ parameter, organization: req.organization, vendor, type: "CREATE" });
 				return parameter;
 			},
 			{

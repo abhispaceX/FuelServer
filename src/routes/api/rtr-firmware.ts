@@ -26,7 +26,7 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.post("/generate/:deviceId", [authMiddleware, sanitizeAndValidate(validateGenerate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/generate/one:deviceId", [authMiddleware, sanitizeAndValidate(validateGenerate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let filepath = await controller.generateArduinoFirmware(req);
 		res.status(200).json({ data: "Successfully generated main.ino File." });

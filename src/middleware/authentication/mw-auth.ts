@@ -53,17 +53,19 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 			include: { Account: { include: { Organization: true, Role: true, Projects: true } }, FUS: true },
 		});
 		if (!accessContext?.Account?.Organization || req.organization?.id !== accessContext?.Account?.Organization.id) {
-			res.status(403).json({
-				error: "Access Denied, Organization Id is not associated with this AccessToken. Please provide appropriate values",
-				message: "Access Denied, Organization Id is not associated with this AccessToken. Please provide appropriate values",
+			throw {
+				status: 403,
+				error: new Error("Access Denied, Organization Id is not associated with this AccessToken. Please provide appropriate values"),
 				data: null,
-			});
-			return;
+			};
 		}
 		if (accessContext && accessContext.FUS && accessContext.FUS.routes && accessContext.FUS.methods) {
 			if (!(accessContext.FUS.methods as string[]).includes(req.method)) {
-				res.status(403).json({ error: "Access denied for this method.", message: "Access denied for this method.", data: null });
-				return;
+				throw {
+					status: 403,
+					error: new Error("Access denied for this method."),
+					data: null,
+				};
 			}
 			const currentParams = req.params;
 			const routes = accessContext.FUS?.routes as Record<string, any>;
@@ -80,24 +82,27 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 					}
 				});
 				if (isValidParams.length === 0 || isValidParams.includes(false)) {
-					res.status(403).json({ error: "Access denied for this route.", message: "Access denied for this route.", data: null });
-					return;
+					throw { status: 403, error: new Error("Access denied for this route."), data: null };
 				}
 				req.auth = accessContext;
 				if (accessContext.Account) req.account = await srvcAccountReadById(accessContext.Account.id);
 				next();
 			} else {
-				res.status(403).json({ error: "Access denied for this route.", message: "Access denied for this route.", data: null });
-				return;
+				throw { status: 403, error: new Error("Access denied for this route."), data: null };
 			}
 		} else {
-			res.status(401).json({
-				message: "Your Account Access Context is structured improperly, you do not have the right provisions to call this method/route.",
+			throw {
+				stats: 401,
+				error: new Error(
+					"Your Account Access Context is structured improperly, you do not have the right provisions to call this method/route."
+				),
 				data: null,
-			});
-			return;
+			};
 		}
 	} catch (error) {
+		if (typeof error === "object" && error.status) {
+			res.status(error.status).json({ ...error });
+		}
 		res.status(400).json({ error: error, data: null });
 	}
 };

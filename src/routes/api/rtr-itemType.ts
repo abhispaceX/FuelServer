@@ -59,7 +59,7 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let itemType = await handleItemTypeCreate(req.body);
+			let itemType = await handleItemTypeCreate(req.body, req);
 			res.status(200).json({ data: itemType, message: "Item Type Created Successfully" });
 		} catch (err) {
 			serverLogger.error(err);

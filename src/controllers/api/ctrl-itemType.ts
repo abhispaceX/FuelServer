@@ -6,6 +6,7 @@ import {
 	srvcItemTypeCacheByObject,
 	srvcItemTypeCreate,
 	srvcItemTypeUpdate,
+	srvcItemTypeUpdateOrganization,
 	srvcMessagingPolicyReadMany,
 	srvcOrganizationCacheByObject,
 	srvcOrganizationReadById,
@@ -43,7 +44,7 @@ type handleItemTypeData = {
  *
  */
 
-export async function handleItemTypeCreate(data: handleItemTypeData) {
+export async function handleItemTypeCreate(data: handleItemTypeData, req: any) {
 	try {
 		data = {
 			name: data.name,
@@ -78,6 +79,8 @@ export async function handleItemTypeCreate(data: handleItemTypeData) {
 					},
 					transaction
 				);
+				
+				await srvcItemTypeUpdateOrganization({ itemType, organization: req.organization, vendor, type: "CREATE" });
 				return { vendor, itemType };
 			},
 			{

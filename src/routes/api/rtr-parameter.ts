@@ -4,7 +4,16 @@
 
 import express, { NextFunction, Request, Response } from "express";
 import { handleParameterCreate, handleParameterUpdate } from "../../controllers/api/ctrl-parameter";
-import { srvcParameterDelete, srvcParameterDeleteMany, srvcParameterReadById, srvcParameterReadMany, srvcRevisionCreate, srvcRevisionCreateMany } from "../../data/services";
+import {
+	srvcParameterDelete,
+	srvcParameterDeleteMany,
+	srvcParameterReadById,
+	srvcParameterReadMany,
+	srvcParameterUpdateOrganization,
+	srvcRevisionCreate,
+	srvcRevisionCreateMany,
+	srvcVendorReadById,
+} from "../../data/services";
 import {
 	validateParameterCreate,
 	validateParameterDelete,
@@ -48,15 +57,19 @@ const router = express.Router();
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateParameterCreate())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let parameter = await handleParameterCreate(req.body);
-		res.status(200).json({ data: parameter, message: "Parameter Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.post(
+	"/create/one",
+	[authMiddleware, sanitizeAndValidate(validateParameterCreate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let parameter = await handleParameterCreate(req.body, req);
+			res.status(200).json({ data: parameter, message: "Parameter Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a read operation on Parameter and return it in response.
@@ -71,14 +84,18 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateParamete
  * @throws {Error} If there is an error while h andling the action routing.
  */
 
-router.get("/read/one/:parameterId", [authMiddleware, sanitizeAndValidate(validateParameterRead())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		res.status(200).json({ data: req.parameter, message: "Parameter Retrieved Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.get(
+	"/read/one/:parameterId",
+	[authMiddleware, sanitizeAndValidate(validateParameterRead())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			res.status(200).json({ data: req.parameter, message: "Parameter Retrieved Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a update operation on Parameter and return it in response.
@@ -147,14 +164,18 @@ router.delete(
 		try {
 			let _parameter = await mongo.parameter.findFirstOrThrow({
 				where: { id: req.parameter!.id },
-				select: { ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
+				select: { id: true, vendorId: true, ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
 			});
 			if (_parameter.ItemConfigParameters.length > 0 || _parameter.ItemTypes.length > 0 || _parameter.MessagingPolicies.length > 0) {
 				throw new Error(
 					"This Parameter has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter."
 				);
 			}
+			let vendor = await srvcVendorReadById(_parameter.vendorId);
 			let parameter = await srvcParameterDelete({ where: { id: req.parameter?.id } });
+			if (vendor && parameter && req.organization) {
+				await srvcParameterUpdateOrganization({ organization: req.organization, vendor, parameter, type: "DELETE" });
+			}
 			res.status(200).json({ data: parameter, message: "Parameter Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -182,26 +203,30 @@ router.delete(
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/many", [authMiddleware, sanitizeAndValidate(validateParametersCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let parameters = (
-			await Promise.allSettled(
-				req.body.data.map(async (e: any) => {
-					return await handleParameterCreate(e);
-				})
-			)
-		).map((parameter) => {
-			if (parameter.status === "rejected" && parameter.reason) {
-				parameter.reason = { message: parameter.reason.message, stack: parameter.reason.stack };
-			}
-			return parameter;
-		});
-		res.status(200).json({ data: parameters, message: "Parameters Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.post(
+	"/create/many",
+	[authMiddleware, sanitizeAndValidate(validateParametersCreateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let parameters = (
+				await Promise.allSettled(
+					req.body.data.map(async (e: any) => {
+						return await handleParameterCreate(e, req);
+					})
+				)
+			).map((parameter) => {
+				if (parameter.status === "rejected" && parameter.reason) {
+					parameter.reason = { message: parameter.reason.message, stack: parameter.reason.stack };
+				}
+				return parameter;
+			});
+			res.status(200).json({ data: parameters, message: "Parameters Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a read operation on multiple Parameter and return it in response.
@@ -261,40 +286,44 @@ router.post(
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/update/many", [authMiddleware, sanitizeAndValidate(validateParametersUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let documentStore: any[] = [];
-		let parameters = (
-			await Promise.allSettled(
-				req.body.data.map(async (e: any) => {
-					let parameter = await srvcParameterReadById(e.id);
-					e.id = undefined;
-					if (!parameter) throw new Error("Invalid Parameter Id");
-					let updatedParameter = await handleParameterUpdate({ parameter: parameter, data: e });
-					documentStore.push({
-						documentId: updatedParameter.id,
-						newDocument: updatedParameter,
-						oldDocument: parameter,
-						requestedUpdate: e,
-						documentName: "PARAMETER",
-						accountId: req.account?.id,
-					});
-					return updatedParameter
-				})
-			)
-		).map((parameter) => {
-			if (parameter.status === "rejected" && parameter.reason) {
-				parameter.reason = { message: parameter.reason.message, stack: parameter.reason.stack };
-			}
-			return parameter;
-		});
-		await srvcRevisionCreateMany({ data: documentStore });
-		res.status(200).json({ data: parameters, message: "Parameters Updated Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.patch(
+	"/update/many",
+	[authMiddleware, sanitizeAndValidate(validateParametersUpdateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let documentStore: any[] = [];
+			let parameters = (
+				await Promise.allSettled(
+					req.body.data.map(async (e: any) => {
+						let parameter = await srvcParameterReadById(e.id);
+						e.id = undefined;
+						if (!parameter) throw new Error("Invalid Parameter Id");
+						let updatedParameter = await handleParameterUpdate({ parameter: parameter, data: e });
+						documentStore.push({
+							documentId: updatedParameter.id,
+							newDocument: updatedParameter,
+							oldDocument: parameter,
+							requestedUpdate: e,
+							documentName: "PARAMETER",
+							accountId: req.account?.id,
+						});
+						return updatedParameter;
+					})
+				)
+			).map((parameter) => {
+				if (parameter.status === "rejected" && parameter.reason) {
+					parameter.reason = { message: parameter.reason.message, stack: parameter.reason.stack };
+				}
+				return parameter;
+			});
+			await srvcRevisionCreateMany({ data: documentStore });
+			res.status(200).json({ data: parameters, message: "Parameters Updated Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a delete operation on multiple Parameter and return it in response.
@@ -309,28 +338,32 @@ router.patch("/update/many", [authMiddleware, sanitizeAndValidate(validateParame
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/delete/many", [authMiddleware, sanitizeAndValidate(validateParametersDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let parameters = await mongo.parameter.findMany({
-			where: { id: { in: req.body.data.ids } },
-			include: { ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
-		});
-		if (parameters && parameters.length > 0) {
-			parameters.map((e) => {
-				if (e.ItemConfigParameters.length > 0 || e.ItemTypes.length > 0 || e.MessagingPolicies.length > 0) {
-					throw new Error(
-						`Parameter: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter.`
-					);
-				} else return e;
+router.delete(
+	"/delete/many",
+	[authMiddleware, sanitizeAndValidate(validateParametersDeleteMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let parameters = await mongo.parameter.findMany({
+				where: { id: { in: req.body.data.ids } },
+				include: { ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
 			});
-			await srvcParameterDeleteMany({ where: { id: { in: req.body.data.ids } } });
+			if (parameters && parameters.length > 0) {
+				parameters.map((e) => {
+					if (e.ItemConfigParameters.length > 0 || e.ItemTypes.length > 0 || e.MessagingPolicies.length > 0) {
+						throw new Error(
+							`Parameter: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter.`
+						);
+					} else return e;
+				});
+				await srvcParameterDeleteMany({ where: { id: { in: req.body.data.ids } } });
+			}
+			res.status(200).json({ data: parameters, message: "Parameters Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
 		}
-		res.status(200).json({ data: parameters, message: "Parameters Deleted Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
 	}
-});
+);
 
 router.param("parameterId", async (req, res, next) => {
 	try {

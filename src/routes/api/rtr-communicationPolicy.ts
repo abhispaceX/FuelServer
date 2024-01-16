@@ -80,7 +80,7 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let { communicationPolicy, baseMessagingPolicies } = await handleCommunicationPolicyCreate(req.body);
+			let { communicationPolicy, baseMessagingPolicies } = await handleCommunicationPolicyCreate(req.body, req);
 			res.status(200).json({ data: { communicationPolicy, baseMessagingPolicies }, message: "Communication Policy Created Successfully" });
 		} catch (err) {
 			serverLogger.error(err);

@@ -289,13 +289,13 @@ export async function addBaseParameters(params: {
 	transaction: MongoPrismaTransaction;
 }) {
 	if (!params.parameterIds) params.parameterIds = [];
-	let statusParam = await srvcParameterReadFirst({ where: { name: "status", type: "BOOLEAN", vendorId: "WAVEFUEL" } }, params.transaction);
-	let publishDataParam = await srvcParameterReadFirst({ where: { name: "data", type: "JSON", vendorId: "WAVEFUEL" } }, params.transaction);
+	let statusParam = await srvcParameterReadFirst({ where: { name: "status", type: "BOOLEAN", vendorId: params.vendorId } }, params.transaction);
+	let publishDataParam = await srvcParameterReadFirst({ where: { name: "data", type: "JSON", vendorId: params.vendorId } }, params.transaction);
 	let otaRequestActionId = await srvcParameterReadFirst(
-		{ where: { name: "otaActionIdRequest", type: "STRING", vendorId: "WAVEFUEL" } },
+		{ where: { name: "otaActionIdRequest", type: "STRING", vendorId: params.vendorId } },
 		params.transaction
 	);
-	let secretParam = await srvcParameterReadFirst({ where: { name: "secret", type: "STRING", vendorId: "WAVEFUEL" } }, params.transaction);
+	let secretParam = await srvcParameterReadFirst({ where: { name: "secret", type: "STRING", vendorId: params.vendorId } }, params.transaction);
 	if (!statusParam) {
 		statusParam = await srvcParameterCreate(
 			{

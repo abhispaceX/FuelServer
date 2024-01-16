@@ -70,7 +70,7 @@ export async function handleItemCreate(
 			componentCount: data.componentCount,
 			parameterConfiguration: data.parameterConfiguration,
 		};
-		const { item, itemConfiguration, itemParamConfigurations } = await mongo.$transaction(
+		const { item, itemConfiguration, itemParamConfigurations, communicationPolicy } = await mongo.$transaction(
 			async (transaction) => {
 				const communicationPolicy:
 					| (CommunicationPolicy & { ItemType?: ItemType | null } & { Messages?: MessagingPolicy[] } & {
@@ -117,7 +117,7 @@ export async function handleItemCreate(
 					throw new Error("Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten.");
 				if (!data.componentCount) data["componentCount"] = 1;
 				let { itemConfiguration, itemParamConfigurations } = await handleItemConfigCreate({ item, communicationPolicy, data, transaction });
-				return { item, itemConfiguration, itemParamConfigurations };
+				return { item, itemConfiguration, itemParamConfigurations, communicationPolicy};
 			},
 			{
 				maxWait: 3000,
@@ -145,7 +145,7 @@ export async function handleItemCreate(
 
 		srvcItemCache({ item: item, itemConfiguration: itemConfiguration, itemParamConfigurations: itemParamConfigurations }, "CREATE");
 
-		return { item, itemThingGroup };
+		return { item, itemThingGroup, communicationPolicy };
 	} catch (err) {
 		throw err;
 	}

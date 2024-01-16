@@ -69,8 +69,8 @@ router.post(
 		try {
 			let resp = await handleParameterCreate(req.body, req);
 			if (req.organization && resp.vendor && resp.parameter) {
-				srvcParameterUpdateOrganization(req.organization);
-				srvcParameterUpdateVendor(resp.vendor);
+				await srvcParameterUpdateOrganization(req.organization);
+				await srvcParameterUpdateVendor(resp.vendor);
 			}
 			res.status(200).json({ data: resp.parameter, message: "Parameter Created Successfully" });
 		} catch (err) {

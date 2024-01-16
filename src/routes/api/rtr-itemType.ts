@@ -229,10 +229,8 @@ router.post(
 					err: new Error("No ItemTypes were created, something went wrong."),
 					data: resp,
 				};
-			let _vendors = response.map((e) => e.value.vendor).filter((e) => e !== null || e !== undefined);
-			let _itemTypes = response.map((e) => e.value.itemType).filter((e) => e !== null || e !== undefined);
-			let vendors = [...new Set(_vendors)];
-			if (req.organization && vendors.length !== 0 && _itemTypes.length !== 0) {
+			let vendors = [...new Set(response.map((e) => e.value.vendor).filter((e) => e !== null || e !== undefined))];
+			if (req.organization && vendors.length !== 0) {
 				await srvcItemTypeUpdateOrganization(req.organization);
 				await Promise.all(
 					vendors.map(async (e) => {
@@ -377,8 +375,7 @@ router.delete(
 					} else return e;
 				});
 				let deletedItemTypes = await srvcItemTypeDeleteMany({ where: { id: { in: req.body.data.ids } } });
-				let _vendorIds = deletedItemTypes.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined);
-				let vendorIds = [...new Set(_vendorIds)];
+				let vendorIds = [...new Set(deletedItemTypes.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined))];
 				let vendors = await srvcVendorReadManyById(vendorIds);
 				if (req.organization && vendors.length !== 0 && deletedItemTypes.length !== 0) {
 					await srvcItemTypeUpdateOrganization(req.organization);

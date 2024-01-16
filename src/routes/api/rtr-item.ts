@@ -1,6 +1,17 @@
 import express, { NextFunction, Request, Response } from "express";
 import { handleItemCreate, handleItemCreateMany, handleItemUpdate, handleItemUpdateMany } from "../../controllers/api/ctrl-item";
-import { srvcItemDelete, srvcItemDeleteMany, srvcItemReadById, srvcItemReadByIdType, srvcItemReadMany, srvcRevisionCreate, srvcRevisionCreateMany } from "../../data/services";
+import {
+	srvcItemCreateType,
+	srvcItemDelete,
+	srvcItemDeleteMany,
+	srvcItemReadById,
+	srvcItemReadByIdType,
+	srvcItemReadMany,
+	srvcItemUpdateOrganization,
+	srvcItemUpdateVendor,
+	srvcRevisionCreate,
+	srvcRevisionCreateMany,
+} from "../../data/services";
 import {
 	validateItemCreate,
 	validateItemDelete,
@@ -12,6 +23,7 @@ import {
 	validateItemsUpdateMany,
 } from "../../middleware/route-validations/rvs-item";
 
+import { Iot } from "aws-sdk";
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
@@ -22,7 +34,7 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
  * This file contains routes related to Item API router
  */
 
-const router = express.Router({mergeParams: true});
+const router = express.Router({ mergeParams: true });
 
 /**
  * @typedef {Object} ItemAndItemThingGroupResult
@@ -60,7 +72,11 @@ const router = express.Router({mergeParams: true});
 
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let { item, itemThingGroup } = await handleItemCreate(req.body, req);
+		let { item, itemThingGroup, communicationPolicy } = await handleItemCreate(req.body, req);
+		if (req.organization && communicationPolicy && item) {
+			await srvcItemUpdateOrganization(req.organization);
+			await srvcItemUpdateVendor(item.vendorId);
+		}
 		res.status(200).json({ data: { item, itemThingGroup }, message: "Item Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -81,14 +97,18 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateItemCrea
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.get("/read/one/:itemId", [authMiddleware, sanitizeAndValidate(validateItemRead())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		res.status(200).json({ data: req.item, message: "Item Type Policy Retrieved Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.get(
+	"/read/one/:itemId",
+	[authMiddleware, sanitizeAndValidate(validateItemRead())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			res.status(200).json({ data: req.item, message: "Item Type Policy Retrieved Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a update operation on Item and return it in response.
@@ -120,26 +140,30 @@ router.get("/read/one/:itemId", [authMiddleware, sanitizeAndValidate(validateIte
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/update/one/:itemId", [authMiddleware, sanitizeAndValidate(validateItemUpdate())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		if (!req.item) throw new Error("Invalid Item Id");
-		let resp = await handleItemUpdate({ item: req.item, data: req.body });
-		await srvcRevisionCreate({
-			data: {
-				documentId: resp.updatedItem.id,
-				newDocument: resp.updatedItem,
-				oldDocument: req.item,
-				requestedUpdate: req.body,
-				documentName: "ITEM",
-				accountId: req.account?.id,
-			},
-		});
-		res.status(200).json({ data: resp, message: "Item Type Updated Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.patch(
+	"/update/one/:itemId",
+	[authMiddleware, sanitizeAndValidate(validateItemUpdate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.item) throw new Error("Invalid Item Id");
+			let resp = await handleItemUpdate({ item: req.item, data: req.body });
+			await srvcRevisionCreate({
+				data: {
+					documentId: resp.updatedItem.id,
+					newDocument: resp.updatedItem,
+					oldDocument: req.item,
+					requestedUpdate: req.body,
+					documentName: "ITEM",
+					accountId: req.account?.id,
+				},
+			});
+			res.status(200).json({ data: resp, message: "Item Type Updated Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /*
  * Protected Delete Route
@@ -162,24 +186,32 @@ router.patch("/update/one/:itemId", [authMiddleware, sanitizeAndValidate(validat
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/delete/one/:itemId", [authMiddleware, sanitizeAndValidate(validateItemDelete())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let _item = await mongo.item.findFirstOrThrow({
-			where: { id: req.item!.id },
-			select: { Devices: true },
-		});
-		if (_item.Devices.length > 0) {
-			throw new Error(
-				"This Item has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item."
-			);
+router.delete(
+	"/delete/one/:itemId",
+	[authMiddleware, sanitizeAndValidate(validateItemDelete())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let _item = await mongo.item.findFirstOrThrow({
+				where: { id: req.item!.id },
+				select: { Devices: true },
+			});
+			if (_item.Devices.length > 0) {
+				throw new Error(
+					"This Item has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item."
+				);
+			}
+			let item = await srvcItemDelete({ where: { id: req.item?.id } });
+			if (item && req.organization) {
+				await srvcItemUpdateOrganization(req.organization);
+				await srvcItemUpdateVendor(item.vendorId);
+			}
+			res.status(200).json({ data: item, message: "Item Type Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
 		}
-		let item = await srvcItemDelete({ where: { id: req.item?.id } });
-		res.status(200).json({ data: item, message: "Item Type Deleted Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a create operation on multiple Items and return array of Item and Item Thing Group in response.
@@ -210,18 +242,43 @@ router.delete("/delete/one/:itemId", [authMiddleware, sanitizeAndValidate(valida
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/many", [authMiddleware, sanitizeAndValidate(validateItemsCreateMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		if (req.body.data.length > 20) {
-			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+router.post(
+	"/create/many",
+	[authMiddleware, sanitizeAndValidate(validateItemsCreateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (req.body.data.length > 20) {
+				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+			}
+			let resp = await handleItemCreateMany(req.body.data, req);
+			const response = resp.filter((res) => res.status === "fulfilled") as
+				| PromiseFulfilledResult<{
+						item: srvcItemCreateType;
+						itemThingGroup: Iot.CreateThingGroupResponse;
+				  }>[]
+				| undefined;
+			if (!response)
+				throw {
+					status: 400,
+					err: new Error("No ItemTypes were created, something went wrong."),
+					data: resp,
+				};
+			let vendorIds = [...new Set(response.map((e) => e.value.item.vendorId).filter((e) => e !== null || e !== undefined))];
+			if (req.organization && vendorIds.length !== 0) {
+				await srvcItemUpdateOrganization(req.organization);
+				await Promise.all(
+					vendorIds.map(async (e) => {
+						return await srvcItemUpdateVendor(e);
+					})
+				);
+			}
+			res.status(200).json({ data: resp, message: "Items Created Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
 		}
-		let items = await handleItemCreateMany(req.body.data, req);
-		res.status(200).json({ data: items, message: "Items Created Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a read operation on multiple Item and return it in response.
@@ -240,22 +297,26 @@ router.post("/create/many", [authMiddleware, sanitizeAndValidate(validateItemsCr
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/read/many", [authMiddleware, sanitizeAndValidate(validateItemsReadMany()), cacheRoute()], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let items = await srvcItemReadMany({
-			where:{...req.body.where, vendorId: {in: req.organization?.VendorIds}},
-			select: req.body.select,
-			orderBy: req.body.orderBy,
-			skip: req.body.skip,
-			take: req.body.take,
-		});
-		res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items), 90);
-		res.status(200).json({ data: items, message: "Items Read Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+router.post(
+	"/read/many",
+	[authMiddleware, sanitizeAndValidate(validateItemsReadMany()), cacheRoute()],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let items = await srvcItemReadMany({
+				where: { ...req.body.where, vendorId: { in: req.organization?.VendorIds } },
+				select: req.body.select,
+				orderBy: req.body.orderBy,
+				skip: req.body.skip,
+				take: req.body.take,
+			});
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items), 90);
+			res.status(200).json({ data: items, message: "Items Read Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a update operation on multiple Items and return array of Items in response.
@@ -287,19 +348,23 @@ router.post("/read/many", [authMiddleware, sanitizeAndValidate(validateItemsRead
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.patch("/update/many", [authMiddleware, sanitizeAndValidate(validateItemsUpdateMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		if (req.body.data.length > 20) {
-			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+router.patch(
+	"/update/many",
+	[authMiddleware, sanitizeAndValidate(validateItemsUpdateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (req.body.data.length > 20) {
+				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+			}
+			let updatedItems = await handleItemUpdateMany({ data: req.body.data });
+			await srvcRevisionCreateMany({ data: updatedItems.documentStore });
+			res.status(200).json({ data: updatedItems.items, message: "Items Updated Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
 		}
-		let updatedItems = await handleItemUpdateMany({ data: req.body.data });
-		await srvcRevisionCreateMany({ data: updatedItems.documentStore });
-		res.status(200).json({ data: updatedItems.items, message: "Items Updated Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a delete operation on multiple Items and return array of Items in response.
@@ -314,28 +379,41 @@ router.patch("/update/many", [authMiddleware, sanitizeAndValidate(validateItemsU
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.delete("/delete/many", [authMiddleware, sanitizeAndValidate(validateItemsDeleteMany())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let items = await mongo.item.findMany({
-			where: { id: { in: req.body.data.ids } },
-			include: { Devices: true },
-		});
-		if (items && items.length > 0) {
-			items.forEach((e) => {
-				if (e.Devices.length > 0) {
-					throw new Error(
-						`Item: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item.`
+router.delete(
+	"/delete/many",
+	[authMiddleware, sanitizeAndValidate(validateItemsDeleteMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let items = await mongo.item.findMany({
+				where: { id: { in: req.body.data.ids } },
+				include: { Devices: true },
+			});
+			if (items && items.length > 0) {
+				items.forEach((e) => {
+					if (e.Devices.length > 0) {
+						throw new Error(
+							`Item: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item.`
+						);
+					}
+				});
+				let deletedItems = await srvcItemDeleteMany({ where: { id: { in: req.body.data.ids } } });
+				let vendorIds = [...new Set(deletedItems.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined))];
+				if (req.organization && vendorIds.length !== 0 && deletedItems.length !== 0) {
+					await srvcItemUpdateOrganization(req.organization);
+					await Promise.all(
+						vendorIds.map(async (e) => {
+							return await srvcItemUpdateVendor(e);
+						})
 					);
 				}
-			});
-			await srvcItemDeleteMany({ where: { id: { in: req.body.data.ids } } });
+			}
+			res.status(200).json({ data: items, message: "Items Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
 		}
-		res.status(200).json({ data: items, message: "Items Deleted Successfully" });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
 	}
-});
+);
 
 /**
  * This is a middleware to retrieve a Item by ID and attach it to the request object.

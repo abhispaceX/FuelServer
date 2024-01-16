@@ -373,7 +373,6 @@ export async function handleActionRouting(data: CreateActionRequest, req: Reques
 						isAutomated: (data.isAutomated as boolean) || false,
 						isUserGenerated: (data.isUserGenerated as boolean) || false,
 						accountId: data.accountId || req.account?.id || null,
-						organizationId: req.organization?.id,
 						isValid: false,
 						metadata: {
 							components: components,
@@ -1003,7 +1002,6 @@ export async function processPublishData(
 				actionType: "CONTROL",
 				status: true,
 				isAutomated: false,
-				organizationId: device.organizationId,
 				isUserGenerated: false,
 				accountId: null,
 				isValid: false,

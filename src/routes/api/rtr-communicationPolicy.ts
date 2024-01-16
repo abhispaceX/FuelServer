@@ -90,7 +90,7 @@ router.post(
 			let { communicationPolicy, baseMessagingPolicies, itemType } = await handleCommunicationPolicyCreate(req.body, req);
 			if (req.organization && communicationPolicy && itemType) {
 				await srvcCommunicationPolicyUpdateOrganization(req.organization);
-				await srvcCommunicationPolicyUpdateVendor(itemType.vendorId);
+				await srvcCommunicationPolicyUpdateVendor(communicationPolicy.vendorId);
 			}
 			res.status(200).json({ data: { communicationPolicy, baseMessagingPolicies }, message: "Communication Policy Created Successfully" });
 		} catch (err) {
@@ -208,7 +208,7 @@ router.delete(
 			});
 			if (req.communicationPolicy.itemTypeId && communicationPolicy && req.organization) {
 				await srvcCommunicationPolicyUpdateOrganization(req.organization);
-				await srvcCommunicationPolicyUpdateVendor(req.communicationPolicy.itemTypeId);
+				await srvcCommunicationPolicyUpdateVendor(req.communicationPolicy.vendorId);
 			}
 			res.status(200).json({ data: communicationPolicy, message: "Communication Policy Deleted Successfully" });
 		} catch (err) {
@@ -437,7 +437,7 @@ router.post(
 					err: new Error("No ItemTypes were created, something went wrong."),
 					data: resp,
 				};
-			let vendorIds = [...new Set(response.map((e) => e.value.itemType?.vendorId).filter((e) => e !== null || e !== undefined))];
+			let vendorIds = [...new Set(response.map((e) => e.value.communicationPolicy?.vendorId).filter((e) => e !== null || e !== undefined))];
 			if (req.organization && vendorIds.length !== 0) {
 				await srvcCommunicationPolicyUpdateOrganization(req.organization);
 				await Promise.all(
@@ -585,7 +585,7 @@ router.delete(
 					} else return e;
 				});
 				let deletedCommPolicies = await srvcCommunicationPolicyDeleteMany({ where: { id: { in: req.body.data.ids } } });
-				let vendorIds = [... new Set(deletedCommPolicies.map((e) => e.ItemType.vendorId).filter((e) => e !== null || e !== undefined))];
+				let vendorIds = [... new Set(deletedCommPolicies.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined))];
 				if (req.organization && vendorIds.length !== 0 && deletedCommPolicies.length !== 0) {
 					await srvcCommunicationPolicyUpdateOrganization(req.organization);
 					await Promise.all(

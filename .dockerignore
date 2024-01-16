@@ -1,0 +1,21 @@
+# Ignore node_modules, as we will install dependencies in the Docker image
+node_modules
+
+# Ignore TypeScript source files and configuration
+*.ts
+tsconfig.json
+tsconfig.build.json
+
+# Ignore development and build-related directories
+coverage
+test
+tests
+.tmp
+logs
+
+# Ignore version control files and directories
+.git
+.gitignore
+
+# Ignore npm debug logs
+npm-debug.log*

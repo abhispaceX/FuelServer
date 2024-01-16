@@ -144,7 +144,6 @@ export const validateCommunicationPolicyUpdate = () => {
 			.notEmpty()
 			.isIn(Object.keys($Enums.MessageFormat))
 			.withMessage("Invalid Message Structure"),
-
 	];
 };
 
@@ -189,7 +188,6 @@ export const validateCommunicationPoliciesUpdateMany = () => {
 			.notEmpty()
 			.isIn(Object.keys($Enums.MessageFormat))
 			.withMessage("Invalid Message Structure"),
-
 	];
 };
 
@@ -298,6 +296,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.custom(isParameterValid)
 			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("data.*.payloadFormat")
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()
@@ -305,6 +304,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
 		body("data.*.confPayloadFormat")
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()
@@ -337,8 +337,8 @@ export const validateMessagingPolicyRead = () => {
 			.notEmpty()
 			.withMessage("MessagingPolicyId Parameter must be a string, and cannot be empty")
 			.isMongoId()
-			.withMessage("MessagingPolicy Id needs to be a Database ID Key")
-		];
+			.withMessage("MessagingPolicy Id needs to be a Database ID Key"),
+	];
 };
 
 export const validateMessagingPolicyUpdate = () => {

@@ -12,15 +12,22 @@ import {
 	handleMessagingPolicyUpdate,
 } from "../../controllers/api/ctrl-communicationPolicy";
 import {
+	srvcCommunicationPolicyCreateType,
 	srvcCommunicationPolicyDelete,
 	srvcCommunicationPolicyDeleteMany,
 	srvcCommunicationPolicyReadById,
 	srvcCommunicationPolicyReadMany,
+	srvcCommunicationPolicyUpdateOrganization,
+	srvcCommunicationPolicyUpdateVendor,
+	srvcItemTypeReadById,
+	srvcItemTypeReadByIdType,
 	srvcMessagingPolicyDelete,
 	srvcMessagingPolicyDeleteMany,
 	srvcMessagingPolicyReadById,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
+	srvcVendorReadById,
+	srvcVendorReadMany,
 } from "../../data/services";
 import {
 	validateCommunicationPoliciesCreateMany,
@@ -47,7 +54,7 @@ import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-const router = express.Router({mergeParams: true});
+const router = express.Router({ mergeParams: true });
 
 /*
  * Communication Policy Routers
@@ -80,7 +87,11 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let { communicationPolicy, baseMessagingPolicies } = await handleCommunicationPolicyCreate(req.body, req);
+			let { communicationPolicy, baseMessagingPolicies, itemType } = await handleCommunicationPolicyCreate(req.body, req);
+			if (req.organization && communicationPolicy && itemType) {
+				await srvcCommunicationPolicyUpdateOrganization(req.organization);
+				await srvcCommunicationPolicyUpdateVendor(itemType.vendorId);
+			}
 			res.status(200).json({ data: { communicationPolicy, baseMessagingPolicies }, message: "Communication Policy Created Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -195,6 +206,10 @@ router.delete(
 			let communicationPolicy = await srvcCommunicationPolicyDelete({
 				where: { id: req.communicationPolicy?.id },
 			});
+			if (req.communicationPolicy.itemTypeId && communicationPolicy && req.organization) {
+				await srvcCommunicationPolicyUpdateOrganization(req.organization);
+				await srvcCommunicationPolicyUpdateVendor(req.communicationPolicy.itemTypeId);
+			}
 			res.status(200).json({ data: communicationPolicy, message: "Communication Policy Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -409,10 +424,32 @@ router.post(
 				throw new Error("Max Limit Breach: No More than 10 Documents can be created at one time.");
 			}
 
-			let communicationPolicies = await handleCommunicationPolicyCreateMany(req.body.data);
-
+			let resp = await handleCommunicationPolicyCreateMany(req.body.data);
+			const response = resp.filter((res) => res.status === "fulfilled") as
+				| PromiseFulfilledResult<{
+						itemType: srvcItemTypeReadByIdType;
+						communicationPolicy: srvcCommunicationPolicyCreateType;
+				  }>[]
+				| undefined;
+			if (!response)
+				throw {
+					status: 400,
+					err: new Error("No ItemTypes were created, something went wrong."),
+					data: resp,
+				};
+			let vendorIds = [...new Set(response.map((e) => e.value.itemType?.vendorId).filter((e) => e !== null || e !== undefined))];
+			if (req.organization && vendorIds.length !== 0) {
+				await srvcCommunicationPolicyUpdateOrganization(req.organization);
+				await Promise.all(
+					vendorIds.map(async (e) => {
+						if (e) {
+							return await srvcCommunicationPolicyUpdateVendor(e);
+						}
+					})
+				);
+			}
 			res.status(200).json({
-				data: communicationPolicies,
+				data: resp,
 				message: "CommunicationPolicies Created Successfully",
 			});
 		} catch (err) {
@@ -547,7 +584,16 @@ router.delete(
 						);
 					} else return e;
 				});
-				await srvcCommunicationPolicyDeleteMany({ where: { id: { in: req.body.data.ids } } });
+				let deletedCommPolicies = await srvcCommunicationPolicyDeleteMany({ where: { id: { in: req.body.data.ids } } });
+				let vendorIds = [... new Set(deletedCommPolicies.map((e) => e.ItemType.vendorId).filter((e) => e !== null || e !== undefined))];
+				if (req.organization && vendorIds.length !== 0 && deletedCommPolicies.length !== 0) {
+					await srvcCommunicationPolicyUpdateOrganization(req.organization);
+					await Promise.all(
+						vendorIds.map(async (e) => {
+							return await srvcCommunicationPolicyUpdateVendor(e);
+						})
+					);
+				}
 			}
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Deleted Successfully" });
 		} catch (err) {

@@ -75,10 +75,10 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 			confMessageStructure: data.messageStructure,
 			defaultConfMessage: data.defaultConfMessage,
 		};
-		const { communicationPolicy, baseMessagingPolicies }: { communicationPolicy: any; baseMessagingPolicies: any } = await mongo.$transaction(
+		const { communicationPolicy, baseMessagingPolicies, itemType } = await mongo.$transaction(
 			async (transaction) => {
-				const _itemType = await srvcItemTypeReadById(data.itemTypeId);
-				if (!_itemType) {
+				const itemType = await srvcItemTypeReadById(data.itemTypeId);
+				if (!itemType) {
 					throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 				}
 				const communicationPolicy = await srvcCommunicationPolicyCreate({ data: { ...data, organizationId: req.organization.id, version: 1.0 } }, transaction);
@@ -89,6 +89,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				return {
 					communicationPolicy,
 					baseMessagingPolicies,
+					itemType,
 				};
 			},
 			{
@@ -99,7 +100,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 
 		srvcCommunicationPolicyCache({ communicationPolicy: communicationPolicy, baseMessagingPolicies: baseMessagingPolicies }, "CREATE");
 
-		return { communicationPolicy, baseMessagingPolicies };
+		return { communicationPolicy, baseMessagingPolicies, itemType };
 	} catch (err) {
 		throw err;
 	}

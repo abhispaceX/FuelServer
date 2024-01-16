@@ -18,6 +18,7 @@ export const validateCommunicationPolicyCreate = () => {
 			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Organization"),
 		body("isFirmwareControlled").optional().isBoolean().withMessage("Invalid isFirmwareControl Value"),
 		body("messageStructure").isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("confMessageStructure").isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("messageFormat")
 			.optional()
@@ -44,6 +45,7 @@ export const validateCommunicationPoliciesCreateMany = () => {
 			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Organization"),
 		body("data.*.isFirmwareControlled").optional().isBoolean().withMessage("Invalid isFirmwareControl Value"),
 		body("data.*.messageStructure").isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.confMessageStructure").isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.messageFormat")
 			.optional()
@@ -137,6 +139,7 @@ export const validateCommunicationPolicyUpdate = () => {
 		body("version").optional().isFloat().notEmpty().withMessage("Version needs to be a Float Variable and cannot be Empty."),
 		body("messageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("confMessageStructure").isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("messageFormat")
 			.optional()
 			.isString()
@@ -180,6 +183,7 @@ export const validateCommunicationPoliciesUpdateMany = () => {
 			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Organization"),
 		body("data.*.version").optional().isFloat().notEmpty().withMessage("Version needs to be a Float Variable and cannot be Empty."),
 		body("data.*.messageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.confMessageStructure").isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.messageFormat")
 			.optional()

@@ -81,7 +81,10 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				if (!itemType) {
 					throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 				}
-				const communicationPolicy = await srvcCommunicationPolicyCreate({ data: { ...data, organizationId: req.organization.id, version: 1.0 } }, transaction);
+				const communicationPolicy = await srvcCommunicationPolicyCreate(
+					{ data: { ...data, organizationId: req.organization.id, version: 1.0 } },
+					transaction
+				);
 				let baseMessagingPolicies;
 				if (communicationPolicy.isFirmwareControlled) {
 					baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
@@ -131,8 +134,8 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 							name: e.name,
 							protocol: e.protocol,
 						};
-						const _itemType = await srvcItemTypeReadById(e.itemTypeId);
-						if (!_itemType) {
+						const itemType = await srvcItemTypeReadById(e.itemTypeId);
+						if (!itemType) {
 							throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 						}
 						const communicationPolicy = await srvcCommunicationPolicyCreate({ data: { ...e, version: 1.0 } }, transaction);
@@ -143,6 +146,7 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 						return {
 							communicationPolicy,
 							baseMessagingPolicies,
+							itemType,
 						};
 					})
 				);
@@ -167,7 +171,6 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 				);
 			}
 		});
-
 		return communicationPolicies;
 	} catch (err) {
 		throw err;

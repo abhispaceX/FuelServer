@@ -60,7 +60,7 @@ const router = express.Router({mergeParams: true});
 
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let { item, itemThingGroup } = await handleItemCreate(req.body);
+		let { item, itemThingGroup } = await handleItemCreate(req.body, req);
 		res.status(200).json({ data: { item, itemThingGroup }, message: "Item Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -215,7 +215,7 @@ router.post("/create/many", [authMiddleware, sanitizeAndValidate(validateItemsCr
 		if (req.body.data.length > 20) {
 			throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 		}
-		let items = await handleItemCreateMany(req.body.data);
+		let items = await handleItemCreateMany(req.body.data, req);
 		res.status(200).json({ data: items, message: "Items Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

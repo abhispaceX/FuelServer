@@ -5,12 +5,18 @@
 import express, { NextFunction, Request, Response } from "express";
 import { handleItemTypeCreate, handleItemTypeCreateMany, handleItemTypeUpdate } from "../../controllers/api/ctrl-itemType";
 import {
+	srvcItemTypeCreateType,
 	srvcItemTypeDelete,
 	srvcItemTypeDeleteMany,
 	srvcItemTypeReadById,
 	srvcItemTypeReadMany,
+	srvcItemTypeUpdateOrganization,
+	srvcItemTypeUpdateVendor,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
+	srvcVendorReadById,
+	srvcVendorReadByIdType,
+	srvcVendorReadManyById,
 } from "../../data/services";
 import {
 	validateItemTypeCreate,
@@ -23,13 +29,14 @@ import {
 	validateItemTypesUpdateMany,
 } from "../../middleware/route-validations/rvs-itemType";
 
+import { Iot } from "aws-sdk";
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-const router = express.Router({mergeParams: true});
+const router = express.Router();
 
 /**
  * @typedef {Object} ItemTypeAndThingTypeResult
@@ -59,8 +66,12 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let itemType = await handleItemTypeCreate(req.body, req);
-			res.status(200).json({ data: itemType, message: "Item Type Created Successfully" });
+			let resp = await handleItemTypeCreate(req.body, req);
+			if (req.organization && resp.vendor) {
+				await srvcItemTypeUpdateOrganization(req.organization);
+				await srvcItemTypeUpdateVendor(resp.vendor);
+			}
+			res.status(200).json({ data: resp.itemType, message: "Item Type Created Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });
@@ -118,7 +129,7 @@ router.patch(
 			let updatedItemType = await handleItemTypeUpdate({
 				itemType: req.itemType!,
 				data: req.body,
-			});
+			}, req);
 			await srvcRevisionCreate({
 				data: {
 					documentId: updatedItemType.id,
@@ -156,14 +167,20 @@ router.delete(
 		try {
 			let _itemType = await mongo.itemType.findFirstOrThrow({
 				where: { id: req.itemType!.id },
-				select: { CommunicationPolicies: true, Items: true },
+				select: { vendorId: true, CommunicationPolicies: true, Items: true },
 			});
 			if (_itemType.CommunicationPolicies.length > 0 || _itemType.Items.length > 0) {
 				throw new Error(
 					"This ItemType has Dependencies that need to be removed before it can be deleted. Delete or update the Communication Policies or Items associated with this ItemType."
 				);
 			}
+			let vendor = await srvcVendorReadById(_itemType.vendorId);
 			let itemType = await srvcItemTypeDelete({ where: { id: req.itemType?.id } });
+			if (vendor && itemType && req.organization) {
+				await srvcItemTypeUpdateOrganization(req.organization);
+				await srvcItemTypeUpdateVendor(vendor);
+			}
+
 			res.status(200).json({ data: itemType, message: "Item Type Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -198,8 +215,32 @@ router.post(
 			if (req.body.data.length > 20) {
 				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
-			let itemTypes = await handleItemTypeCreateMany(req.body.data);
-			res.status(200).json({ data: itemTypes, message: "ItemTypes Create Request Sent Successfully" });
+			let resp = await handleItemTypeCreateMany(req.body.data, req);
+			const response = resp.filter((res) => res.status === "fulfilled") as
+				| PromiseFulfilledResult<{
+						itemType: srvcItemTypeCreateType;
+						vendor: srvcVendorReadByIdType;
+						thingType: Iot.CreateThingTypeResponse;
+				  }>[]
+				| undefined;
+			if (!response)
+				throw {
+					status: 400,
+					err: new Error("No ItemTypes were created, something went wrong."),
+					data: resp,
+				};
+			let _vendors = response.map((e) => e.value.vendor).filter((e) => e !== null || e !== undefined);
+			let _itemTypes = response.map((e) => e.value.itemType).filter((e) => e !== null || e !== undefined);
+			let vendors = [...new Set(_vendors)];
+			if (req.organization && vendors.length !== 0 && _itemTypes.length !== 0) {
+				await srvcItemTypeUpdateOrganization(req.organization);
+				await Promise.all(
+					vendors.map(async (e) => {
+						return await srvcItemTypeUpdateVendor(e);
+					})
+				);
+			}
+			res.status(200).json({ data: resp, message: "ItemTypes Create Request Sent Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });
@@ -229,8 +270,9 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 			let itemTypes = await srvcItemTypeReadMany({
-				where: { ...req.body.where, vendorId: { in: req.organization?.VendorIds } },
+				where: { ...req.body.where, vendorId: { in: req.organization?.VendorIds }, organizationId: req.organization.id },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -276,7 +318,7 @@ router.patch(
 						let updatedItemType = await handleItemTypeUpdate({
 							itemType: itemType,
 							data: e,
-						});
+						}, req);
 						documentStore.push({
 							documentId: updatedItemType.id,
 							newDocument: updatedItemType,
@@ -321,8 +363,9 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 			let itemTypes = await mongo.itemType.findMany({
-				where: { id: { in: req.body.data.ids } },
+				where: { id: { in: req.body.data.ids }, organizationId: req.organization.id },
 				include: { CommunicationPolicies: true, Items: true },
 			});
 			if (itemTypes && itemTypes.length > 0) {
@@ -333,9 +376,21 @@ router.delete(
 						);
 					} else return e;
 				});
-				await srvcItemTypeDeleteMany({ where: { id: { in: req.body.data.ids } } });
+				let deletedItemTypes = await srvcItemTypeDeleteMany({ where: { id: { in: req.body.data.ids } } });
+				let _vendorIds = deletedItemTypes.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined);
+				let vendorIds = [...new Set(_vendorIds)];
+				let vendors = await srvcVendorReadManyById(vendorIds);
+				if (req.organization && vendors.length !== 0 && deletedItemTypes.length !== 0) {
+					await srvcItemTypeUpdateOrganization(req.organization);
+					await Promise.all(
+						vendors.map(async (e) => {
+							return await srvcItemTypeUpdateVendor(e);
+						})
+					);
+				}
+				res.status(200).json({ data: itemTypes, message: "ItemTypes Deleted Successfully" });
 			}
-			res.status(200).json({ data: itemTypes, message: "ItemTypes Deleted Successfully" });
+			else throw new Error("No Item Types found with these ids.")
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });

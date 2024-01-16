@@ -10,9 +10,12 @@ import {
 	srvcParameterReadById,
 	srvcParameterReadMany,
 	srvcParameterUpdateOrganization,
+	srvcParameterUpdateVendor,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
 	srvcVendorReadById,
+	srvcVendorReadByIdType,
+	srvcVendorReadManyById,
 } from "../../data/services";
 import {
 	validateParameterCreate,
@@ -25,13 +28,15 @@ import {
 	validateParametersUpdateMany,
 } from "../../middleware/route-validations/rvs-parameter";
 
+import { Parameter } from "../../data/prisma/generated/mongoClient";
+import { Vendor } from "../../data/prisma/generated/postgresClient";
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-const router = express.Router({mergeParams: true});
+const router = express.Router({ mergeParams: true });
 
 /**
  * @typedef {Object} ParameterAndVendorResult
@@ -62,8 +67,12 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParameterCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let parameter = await handleParameterCreate(req.body, req);
-			res.status(200).json({ data: parameter, message: "Parameter Created Successfully" });
+			let resp = await handleParameterCreate(req.body, req);
+			if (req.organization && resp.vendor && resp.parameter) {
+				await srvcParameterUpdateOrganization(req.organization);
+				await srvcParameterUpdateVendor(resp.vendor);
+			}
+			res.status(200).json({ data: resp.parameter, message: "Parameter Created Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });
@@ -81,7 +90,7 @@ router.post(
  *
  * @return {Parameter} - Express Response object includes Parameter for sending the server response.
  *
- * @throws {Error} If there is an error while h andling the action routing.
+ * @throws {Error} If there is an error while handling the action routing.
  */
 
 router.get(
@@ -122,10 +131,13 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.parameter) throw new Error("Invalid Parameter Id");
-			let updatedParameter = await handleParameterUpdate({
-				parameter: req.parameter!,
-				data: req.body,
-			});
+			let updatedParameter = await handleParameterUpdate(
+				{
+					parameter: req.parameter!,
+					data: req.body,
+				},
+				req
+			);
 			await srvcRevisionCreate({
 				data: {
 					documentId: updatedParameter.id,
@@ -174,8 +186,10 @@ router.delete(
 			let vendor = await srvcVendorReadById(_parameter.vendorId);
 			let parameter = await srvcParameterDelete({ where: { id: req.parameter?.id } });
 			if (vendor && parameter && req.organization) {
-				await srvcParameterUpdateOrganization({ organization: req.organization, vendor, parameter, type: "DELETE" });
+				await srvcParameterUpdateOrganization(req.organization);
+				await srvcParameterUpdateVendor(vendor);
 			}
+
 			res.status(200).json({ data: parameter, message: "Parameter Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -208,22 +222,40 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParametersCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let parameters = (
+			let resp = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
 						return await handleParameterCreate(e, req);
 					})
 				)
-			).map((parameter) => {
-				if (parameter.status === "rejected" && parameter.reason) {
-					parameter.reason = { message: parameter.reason.message, stack: parameter.reason.stack };
+			).map((resp) => {
+				if (resp.status === "rejected" && resp.reason) {
+					resp.reason = { message: resp.reason.message, stack: resp.reason.stack };
 				}
-				return parameter;
+				return resp;
 			});
-			res.status(200).json({ data: parameters, message: "Parameters Created Successfully" });
-		} catch (err) {
+			const response = resp.filter((res) => res.status === "fulfilled") as PromiseFulfilledResult<{ parameter: Parameter; vendor: srvcVendorReadByIdType }>[] | undefined;
+			if (!response)
+				throw {
+					status: 400,
+					err: new Error("No Parameters were created, something went wrong."),
+					data: resp,
+				};
+			let _vendors = response.map((e) => e.value.vendor).filter((e) => e !== null || e !== undefined);
+			let _parameters = response.map((e) => e.value.parameter).filter((e) => e !== null || e !== undefined);
+			let vendors = [...new Set(_vendors)];
+			if (req.organization && vendors.length !== 0 && _parameters.length !== 0) {
+				await srvcParameterUpdateOrganization(req.organization);
+				await Promise.all(
+					vendors.map(async (e) => {
+						return await srvcParameterUpdateVendor(e);
+					})
+				);
+			}
+			res.status(200).json({ data: resp, message: "Parameters Created Successfully" });
+		} catch (err: any) {
 			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			res.status(err.status ? err.status : 400).json({ error: err, data: err.data ? err.data : null });
 		}
 	}
 );
@@ -250,8 +282,9 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParametersReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 			let parameters = await srvcParameterReadMany({
-				where: {...req.body.where, vendorId: {in: req.organization?.VendorIds}},
+				where: { ...req.body.where, vendorId: { in: req.organization?.VendorIds }, organizationId: req.organization.id },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -298,7 +331,7 @@ router.patch(
 						let parameter = await srvcParameterReadById(e.id);
 						e.id = undefined;
 						if (!parameter) throw new Error("Invalid Parameter Id");
-						let updatedParameter = await handleParameterUpdate({ parameter: parameter, data: e });
+						let updatedParameter = await handleParameterUpdate({ parameter: parameter, data: e }, req);
 						documentStore.push({
 							documentId: updatedParameter.id,
 							newDocument: updatedParameter,
@@ -343,21 +376,36 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateParametersDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 			let parameters = await mongo.parameter.findMany({
-				where: { id: { in: req.body.data.ids } },
+				where: { id: { in: req.body.data.ids }, organizationId: req.organization.id },
 				include: { ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
 			});
 			if (parameters && parameters.length > 0) {
-				parameters.map((e) => {
+				parameters.map(async (e) => {
 					if (e.ItemConfigParameters.length > 0 || e.ItemTypes.length > 0 || e.MessagingPolicies.length > 0) {
 						throw new Error(
 							`Parameter: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter.`
 						);
-					} else return e;
+					} else {
+						return e;
+					}
 				});
-				await srvcParameterDeleteMany({ where: { id: { in: req.body.data.ids } } });
+				let deletedParameters = await srvcParameterDeleteMany({ where: { id: { in: req.body.data.ids } } });
+				let _vendorIds = deletedParameters.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined);
+				let vendorIds = [...new Set(_vendorIds)];
+				let vendors = await srvcVendorReadManyById(vendorIds);
+				if (req.organization && vendors.length !== 0 && deletedParameters.length !== 0) {
+					await srvcParameterUpdateOrganization(req.organization);
+					await Promise.all(
+						vendors.map(async (e) => {
+							return await srvcParameterUpdateVendor(e);
+						})
+					);
+				}
+				res.status(200).json({ data: parameters, message: "Parameters Deleted Successfully" });
 			}
-			res.status(200).json({ data: parameters, message: "Parameters Deleted Successfully" });
+			else throw new Error("No Parameters found with these ids.")
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });

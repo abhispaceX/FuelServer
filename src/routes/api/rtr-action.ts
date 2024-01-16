@@ -45,7 +45,7 @@ const router = express.Router({mergeParams: true});
  * @throws {Error} If there is an error while handling the action routing.
  *
  */
-router.post("/create", [authMiddleware, sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		let action = await handleActionRouting(req.body, req);
 		res.status(200).json({ data: action, message: "Action Created Successfully" });
@@ -69,7 +69,7 @@ router.post("/create", [authMiddleware, sanitizeAndValidate(validateActionCreate
  *
  */
 router.get(
-	"/read/:actionId",
+	"/read/one/:actionId",
 	[authMiddleware, sanitizeAndValidate(validateActionRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -96,7 +96,7 @@ router.get(
  */
 
 router.post(
-	"/update/:actionId",
+	"/update/one/:actionId",
 	[authMiddleware, sanitizeAndValidate(validateActionUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -137,7 +137,7 @@ router.post(
  */
 
 router.post(
-	"/delete/:actionId",
+	"/delete/one/:actionId",
 	[authMiddleware, sanitizeAndValidate(validateActionDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -165,7 +165,7 @@ router.post(
  */
 
 router.post(
-	"/createMany",
+	"/create/many",
 	[authMiddleware, sanitizeAndValidate(validateActionsCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -196,7 +196,7 @@ router.post(
  */
 
 router.post(
-	"/readMany",
+	"/read/many",
 	[authMiddleware, sanitizeAndValidate(validateActionsReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -231,7 +231,7 @@ router.post(
  */
 
 router.post(
-	"/updateMany",
+	"/update/many",
 	[authMiddleware, sanitizeAndValidate(validateActionsUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -272,7 +272,7 @@ router.post(
  */
 
 router.post(
-	"/deleteMany",
+	"/delete/many",
 	[authMiddleware, sanitizeAndValidate(validateActionsDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {

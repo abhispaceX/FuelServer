@@ -19,9 +19,91 @@ export declare function handleItemCreate(data: {
         type: $Enums.ParameterType;
         componentNumber?: number;
     }[];
-}): Promise<{
+}, req: any): Promise<{
     item: import("../../data/services").srvcItemCreateType;
     itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
+    communicationPolicy: {
+        id: string;
+        name: string;
+        itemTypeId: string;
+        organizationId: string;
+        vendorId: string;
+        version: number | null;
+        messageFormat: $Enums.MessageFormat | null;
+        messageStructure: string;
+        confMessageStructure: string;
+        defaultConfMessage: string | null;
+        protocol: $Enums.ProtocolType;
+        isFirmwareControlled: boolean | null;
+        createdAt: Date;
+        updatedAt: Date;
+    } & {
+        ItemType?: {
+            id: string;
+            name: string;
+            vendorId: string;
+            organizationId: string;
+            description: string | null;
+            parameterIds: string[];
+            createdAt: Date;
+            updatedAt: Date;
+        } | null | undefined;
+    } & {
+        Messages?: {
+            id: string;
+            parameterIds: string[];
+            topic: string;
+            QOS: number | null;
+            retain: boolean | null;
+            messageExpiry: number | null;
+            correlationData: string | null;
+            payloadFormat: string | null;
+            confPayloadFormat: string | null;
+            frequency: number | null;
+            accessToken: string | null;
+            isLoggedMessage: boolean;
+            messageType: $Enums.MessageType;
+            commandType: $Enums.CommandType;
+            policyType: $Enums.PolicyType;
+            communicationPolicyId: string;
+            sessionConfigId: string | null;
+            createdAt: Date;
+            updatedAt: Date;
+        }[] | undefined;
+    } & {
+        ConnectionPolicies?: {
+            id: string;
+            connectionString: string;
+            communicationType: $Enums.ProtocolType;
+            connectionType: $Enums.ConnectionType;
+            shadowName: string | null;
+            communicationPolicyId: string;
+            apiKey: string | null;
+            deviceId: string;
+            createdAt: Date;
+            updatedAt: Date;
+        }[] | undefined;
+    } & {
+        Items?: {
+            id: string;
+            name: string;
+            image: string | null;
+            vendorId: string;
+            organizationId: string;
+            itemCode: string | null;
+            itemTypeId: string;
+            metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
+            communicationPolicyId: string;
+            firmware: string | null;
+            itemVersion: number | null;
+            description: string | null;
+            tags: string[];
+            isSecure: boolean | null;
+            isDeleted: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+        }[] | undefined;
+    };
 }>;
 export declare function handleItemCreateMany(data: {
     name: string;
@@ -42,7 +124,7 @@ export declare function handleItemCreateMany(data: {
         type: $Enums.ParameterType;
         componentNumber?: number;
     }[];
-}[]): Promise<PromiseSettledResult<{
+}[], req: any): Promise<PromiseSettledResult<{
     item: import("../../data/services").srvcItemCreateType;
     itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
 }>[]>;
@@ -69,6 +151,7 @@ export declare function handleItemConfigCreate(params: {
             name: string;
             image: string | null;
             vendorId: string;
+            organizationId: string;
             itemCode: string | null;
             itemTypeId: string;
             metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;

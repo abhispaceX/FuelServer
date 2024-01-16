@@ -14,6 +14,7 @@ export declare function srvcItemConfigurationCreate(query: mongoPrisma.ItemConfi
         name: string;
         image: string | null;
         vendorId: string;
+        organizationId: string;
         itemCode: string | null;
         itemTypeId: string;
         metadata: mongoPrisma.JsonValue;
@@ -57,6 +58,7 @@ export declare function srvcItemConfigurationCreateMany(query: mongoPrisma.ItemC
         name: string;
         image: string | null;
         vendorId: string;
+        organizationId: string;
         itemCode: string | null;
         itemTypeId: string;
         metadata: mongoPrisma.JsonValue;
@@ -100,6 +102,7 @@ export declare function srvcItemConfigurationDelete(query: mongoPrisma.ItemConfi
         name: string;
         image: string | null;
         vendorId: string;
+        organizationId: string;
         itemCode: string | null;
         itemTypeId: string;
         metadata: mongoPrisma.JsonValue;
@@ -143,6 +146,7 @@ export declare function srvcItemConfigurationDeleteMany(query: mongoPrisma.ItemC
         name: string;
         image: string | null;
         vendorId: string;
+        organizationId: string;
         itemCode: string | null;
         itemTypeId: string;
         metadata: mongoPrisma.JsonValue;
@@ -258,6 +262,7 @@ export declare function srvcItemConfigurationUpdate(query: mongoPrisma.ItemConfi
         name: string;
         image: string | null;
         vendorId: string;
+        organizationId: string;
         itemCode: string | null;
         itemTypeId: string;
         metadata: mongoPrisma.JsonValue;
@@ -301,6 +306,7 @@ export declare function srvcItemConfigurationUpdateMany(query: mongoPrisma.ItemC
         name: string;
         image: string | null;
         vendorId: string;
+        organizationId: string;
         itemCode: string | null;
         itemTypeId: string;
         metadata: mongoPrisma.JsonValue;

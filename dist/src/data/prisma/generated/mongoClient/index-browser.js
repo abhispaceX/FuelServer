@@ -105,6 +105,7 @@ exports.Prisma.ItemScalarFieldEnum = {
   name: 'name',
   image: 'image',
   vendorId: 'vendorId',
+  organizationId: 'organizationId',
   itemCode: 'itemCode',
   itemTypeId: 'itemTypeId',
   metadata: 'metadata',
@@ -123,6 +124,7 @@ exports.Prisma.ItemTypeScalarFieldEnum = {
   id: 'id',
   name: 'name',
   vendorId: 'vendorId',
+  organizationId: 'organizationId',
   description: 'description',
   parameterIds: 'parameterIds',
   createdAt: 'createdAt',
@@ -152,6 +154,7 @@ exports.Prisma.DeviceScalarFieldEnum = {
   id: 'id',
   deviceName: 'deviceName',
   itemId: 'itemId',
+  organizationId: 'organizationId',
   projectId: 'projectId',
   deviceStatus: 'deviceStatus',
   metadata: 'metadata',
@@ -208,6 +211,7 @@ exports.Prisma.ParameterScalarFieldEnum = {
   pinCount: 'pinCount',
   pinType: 'pinType',
   vendorId: 'vendorId',
+  organizationId: 'organizationId',
   itemTypeIds: 'itemTypeIds',
   messagingPolicyIds: 'messagingPolicyIds',
   createdAt: 'createdAt',
@@ -226,7 +230,8 @@ exports.Prisma.TransactionScalarFieldEnum = {
   expiryDate: 'expiryDate',
   metadata: 'metadata',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  sessionId: 'sessionId'
 };
 
 exports.Prisma.ActionScalarFieldEnum = {
@@ -260,9 +265,12 @@ exports.Prisma.CommunicationPolicyScalarFieldEnum = {
   id: 'id',
   name: 'name',
   itemTypeId: 'itemTypeId',
+  organizationId: 'organizationId',
+  vendorId: 'vendorId',
   version: 'version',
   messageFormat: 'messageFormat',
   messageStructure: 'messageStructure',
+  confMessageStructure: 'confMessageStructure',
   defaultConfMessage: 'defaultConfMessage',
   protocol: 'protocol',
   isFirmwareControlled: 'isFirmwareControlled',
@@ -287,6 +295,7 @@ exports.Prisma.MessagingPolicyScalarFieldEnum = {
   commandType: 'commandType',
   policyType: 'policyType',
   communicationPolicyId: 'communicationPolicyId',
+  sessionConfigId: 'sessionConfigId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -394,6 +403,27 @@ exports.Prisma.RevisionScalarFieldEnum = {
   requestedUpdate: 'requestedUpdate',
   oldDocument: 'oldDocument',
   newDocument: 'newDocument',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.SessionScalarFieldEnum = {
+  id: 'id',
+  sessionConfigId: 'sessionConfigId',
+  deviceId: 'deviceId',
+  activeActionId: 'activeActionId',
+  isActive: 'isActive',
+  uniqueKey: 'uniqueKey',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.SessionConfigScalarFieldEnum = {
+  id: 'id',
+  update: 'update',
+  start: 'start',
+  stop: 'stop',
+  timeout: 'timeout',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -604,7 +634,9 @@ exports.Prisma.ModelName = {
   Dashboard: 'Dashboard',
   Analytic: 'Analytic',
   Queries: 'Queries',
-  Revision: 'Revision'
+  Revision: 'Revision',
+  Session: 'Session',
+  SessionConfig: 'SessionConfig'
 };
 
 /**

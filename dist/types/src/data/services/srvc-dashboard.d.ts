@@ -14,6 +14,7 @@ export declare function srvcDashboardCreate(query: mongoPrisma.DashboardCreateAr
         name: string;
         image: string | null;
         vendorId: string;
+        organizationId: string;
         itemCode: string | null;
         itemTypeId: string;
         metadata: mongoPrisma.JsonValue;
@@ -31,6 +32,7 @@ export declare function srvcDashboardCreate(query: mongoPrisma.DashboardCreateAr
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -79,6 +81,7 @@ export declare function srvcDashboardCreateMany(query: mongoPrisma.DashboardCrea
         name: string;
         image: string | null;
         vendorId: string;
+        organizationId: string;
         itemCode: string | null;
         itemTypeId: string;
         metadata: mongoPrisma.JsonValue;
@@ -96,6 +99,7 @@ export declare function srvcDashboardCreateMany(query: mongoPrisma.DashboardCrea
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -144,6 +148,7 @@ export declare function srvcDashboardDelete(query: mongoPrisma.DashboardDeleteAr
         name: string;
         image: string | null;
         vendorId: string;
+        organizationId: string;
         itemCode: string | null;
         itemTypeId: string;
         metadata: mongoPrisma.JsonValue;
@@ -161,6 +166,7 @@ export declare function srvcDashboardDelete(query: mongoPrisma.DashboardDeleteAr
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -209,6 +215,7 @@ export declare function srvcDashboardDeleteMany(query: mongoPrisma.DashboardDele
         name: string;
         image: string | null;
         vendorId: string;
+        organizationId: string;
         itemCode: string | null;
         itemTypeId: string;
         metadata: mongoPrisma.JsonValue;
@@ -226,6 +233,7 @@ export declare function srvcDashboardDeleteMany(query: mongoPrisma.DashboardDele
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -358,6 +366,7 @@ export declare function srvcDashboardUpdate(query: mongoPrisma.DashboardUpdateAr
         name: string;
         image: string | null;
         vendorId: string;
+        organizationId: string;
         itemCode: string | null;
         itemTypeId: string;
         metadata: mongoPrisma.JsonValue;
@@ -375,6 +384,7 @@ export declare function srvcDashboardUpdate(query: mongoPrisma.DashboardUpdateAr
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -423,6 +433,7 @@ export declare function srvcDashboardUpdateMany(query: mongoPrisma.DashboardUpda
         name: string;
         image: string | null;
         vendorId: string;
+        organizationId: string;
         itemCode: string | null;
         itemTypeId: string;
         metadata: mongoPrisma.JsonValue;
@@ -440,6 +451,7 @@ export declare function srvcDashboardUpdateMany(query: mongoPrisma.DashboardUpda
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;

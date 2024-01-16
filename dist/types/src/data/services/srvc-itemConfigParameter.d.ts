@@ -24,6 +24,7 @@ export declare function srvcItemConfigParameterCreate(query: mongoPrisma.ItemCon
         pinCount: number | null;
         pinType: import("../prisma/generated/mongoClient").$Enums.PinType | null;
         vendorId: string;
+        organizationId: string;
         itemTypeIds: string[];
         messagingPolicyIds: string[];
         createdAt: Date;
@@ -62,6 +63,7 @@ export declare function srvcItemConfigParameterCreateMany(query: mongoPrisma.Ite
         pinCount: number | null;
         pinType: import("../prisma/generated/mongoClient").$Enums.PinType | null;
         vendorId: string;
+        organizationId: string;
         itemTypeIds: string[];
         messagingPolicyIds: string[];
         createdAt: Date;
@@ -100,6 +102,7 @@ export declare function srvcItemConfigParameterDelete(query: mongoPrisma.ItemCon
         pinCount: number | null;
         pinType: import("../prisma/generated/mongoClient").$Enums.PinType | null;
         vendorId: string;
+        organizationId: string;
         itemTypeIds: string[];
         messagingPolicyIds: string[];
         createdAt: Date;
@@ -138,6 +141,7 @@ export declare function srvcItemConfigParameterDeleteMany(query: mongoPrisma.Ite
         pinCount: number | null;
         pinType: import("../prisma/generated/mongoClient").$Enums.PinType | null;
         vendorId: string;
+        organizationId: string;
         itemTypeIds: string[];
         messagingPolicyIds: string[];
         createdAt: Date;
@@ -260,6 +264,7 @@ export declare function srvcItemConfigParameterUpdate(query: mongoPrisma.ItemCon
         pinCount: number | null;
         pinType: import("../prisma/generated/mongoClient").$Enums.PinType | null;
         vendorId: string;
+        organizationId: string;
         itemTypeIds: string[];
         messagingPolicyIds: string[];
         createdAt: Date;
@@ -298,6 +303,7 @@ export declare function srvcItemConfigParameterUpdateMany(query: mongoPrisma.Ite
         pinCount: number | null;
         pinType: import("../prisma/generated/mongoClient").$Enums.PinType | null;
         vendorId: string;
+        organizationId: string;
         itemTypeIds: string[];
         messagingPolicyIds: string[];
         createdAt: Date;

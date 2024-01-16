@@ -54,16 +54,12 @@ export type srvcItemTypeReadFirstorThrowType = ItemType & {
     Items?: Item[];
 };
 export type srvcItemTypeReadFirstType = srvcItemTypeReadFirstorThrowType | null;
-export declare function srvcItemTypeUpdateOrganization(params: {
-    itemType: ItemType;
-    organization: srvcOrganizationReadByIdType & {
-        VendorIds: string[];
-        AccountIds: string[];
-        ProjectIds: string[];
-    };
-    vendor: srvcVendorReadByIdType;
-    type: "CREATE" | "DELETE";
-}): Promise<void>;
+export declare function srvcItemTypeUpdateOrganization(organization: srvcOrganizationReadByIdType & {
+    VendorIds: string[];
+    AccountIds: string[];
+    ProjectIds: string[];
+}): Promise<import("./srvc-organization").srvcOrganizationUpdateType>;
+export declare function srvcItemTypeUpdateVendor(vendor: srvcVendorReadByIdType): Promise<import("./srvc-vendor").srvcVendorUpdateType>;
 export declare function srvcItemTypeCache(data: any, operation: operationType): void;
 export declare function srvcItemTypeCacheById(itemTypeIds: string[]): void;
 export declare function srvcItemTypeCacheByObject(itemTypes: srvcItemTypeReadType[]): void;

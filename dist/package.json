@@ -17,7 +17,7 @@
         "compose": "docker-compose up --force-recreate --build -d",
         "prune": "docker image prune -f",
         "profile": "node --inspect index.js",
-        "prod": "SET NODE_ENV=production node --max_old_space_size=1500 dist/index.js",
+        "prod": "NODE_ENV=production node --max_old_space_size=1500 dist/index.js",
         "siege": "siege -c 100 -r 1000 http://localhost:3000/",
         "kill": "kill -9 $(lsof -ti:3000)",
         "redis": "redis-stack-server",

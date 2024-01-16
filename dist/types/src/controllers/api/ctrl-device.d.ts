@@ -8,7 +8,7 @@ type handleDeviceCreate = {
     metadata?: Record<string, any>;
     locationId: string;
 };
-export declare function handleDeviceCreate(data: handleDeviceCreate): Promise<{
+export declare function handleDeviceCreate(data: handleDeviceCreate, req: any): Promise<{
     device: srvcDeviceCreateType;
     components: import("../../data/services").srvcComponentCreateManyType;
     connectionPolicy: {
@@ -16,6 +16,7 @@ export declare function handleDeviceCreate(data: handleDeviceCreate): Promise<{
             id: string;
             deviceName: string;
             itemId: string;
+            organizationId: string;
             projectId: string;
             deviceStatus: $Enums.DeviceState;
             metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
@@ -43,9 +44,12 @@ export declare function handleDeviceCreate(data: handleDeviceCreate): Promise<{
             id: string;
             name: string;
             itemTypeId: string;
+            organizationId: string;
+            vendorId: string;
             version: number | null;
             messageFormat: $Enums.MessageFormat | null;
             messageStructure: string;
+            confMessageStructure: string;
             defaultConfMessage: string | null;
             protocol: $Enums.ProtocolType;
             isFirmwareControlled: boolean | null;
@@ -92,7 +96,7 @@ export declare function handleDeviceCreate(data: handleDeviceCreate): Promise<{
 }>;
 export declare function handleDeviceCreateMany(params: {
     data: handleDeviceCreate[];
-}): Promise<PromiseSettledResult<{
+}, req: any): Promise<PromiseSettledResult<{
     device: srvcDeviceCreateType;
     components: import("../../data/services").srvcComponentCreateManyType;
     connectionPolicy: {
@@ -100,6 +104,7 @@ export declare function handleDeviceCreateMany(params: {
             id: string;
             deviceName: string;
             itemId: string;
+            organizationId: string;
             projectId: string;
             deviceStatus: $Enums.DeviceState;
             metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
@@ -127,9 +132,12 @@ export declare function handleDeviceCreateMany(params: {
             id: string;
             name: string;
             itemTypeId: string;
+            organizationId: string;
+            vendorId: string;
             version: number | null;
             messageFormat: $Enums.MessageFormat | null;
             messageStructure: string;
+            confMessageStructure: string;
             defaultConfMessage: string | null;
             protocol: $Enums.ProtocolType;
             isFirmwareControlled: boolean | null;

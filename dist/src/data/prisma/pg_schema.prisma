@@ -218,7 +218,6 @@ model Account {
   AccessContext     ApplicationAccessContext @relation(fields: [accessContextId], references: [id])
   Role              ApplicationRoleContext   @relation(fields: [roleId], references: [id])
   accessContextId   String                   @unique
-  DeviceIds         String[] //! Mongo ID - Device Table
   Projects          Project[]
   roleId            String
   isDeleted         Boolean                  @default(false)

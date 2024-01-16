@@ -145,7 +145,6 @@ exports.Prisma.AccountScalarFieldEnum = {
   phoneNumber: 'phoneNumber',
   userId: 'userId',
   accessContextId: 'accessContextId',
-  DeviceIds: 'DeviceIds',
   roleId: 'roleId',
   isDeleted: 'isDeleted',
   provider: 'provider',

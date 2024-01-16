@@ -13,6 +13,7 @@ export declare function srvcConnectionPolicyCreate(query: mongoPrisma.Connection
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -40,9 +41,12 @@ export declare function srvcConnectionPolicyCreate(query: mongoPrisma.Connection
         id: string;
         name: string;
         itemTypeId: string;
+        organizationId: string;
+        vendorId: string;
         version: number | null;
         messageFormat: import("../prisma/generated/mongoClient").$Enums.MessageFormat | null;
         messageStructure: string;
+        confMessageStructure: string;
         defaultConfMessage: string | null;
         protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
         isFirmwareControlled: boolean | null;
@@ -73,6 +77,7 @@ export declare function srvcConnectionPolicyCreateMany(query: mongoPrisma.Connec
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -100,9 +105,12 @@ export declare function srvcConnectionPolicyCreateMany(query: mongoPrisma.Connec
         id: string;
         name: string;
         itemTypeId: string;
+        organizationId: string;
+        vendorId: string;
         version: number | null;
         messageFormat: import("../prisma/generated/mongoClient").$Enums.MessageFormat | null;
         messageStructure: string;
+        confMessageStructure: string;
         defaultConfMessage: string | null;
         protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
         isFirmwareControlled: boolean | null;
@@ -133,6 +141,7 @@ export declare function srvcConnectionPolicyDelete(query: mongoPrisma.Connection
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -160,9 +169,12 @@ export declare function srvcConnectionPolicyDelete(query: mongoPrisma.Connection
         id: string;
         name: string;
         itemTypeId: string;
+        organizationId: string;
+        vendorId: string;
         version: number | null;
         messageFormat: import("../prisma/generated/mongoClient").$Enums.MessageFormat | null;
         messageStructure: string;
+        confMessageStructure: string;
         defaultConfMessage: string | null;
         protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
         isFirmwareControlled: boolean | null;
@@ -193,6 +205,7 @@ export declare function srvcConnectionPolicyDeleteMany(query: mongoPrisma.Connec
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -220,9 +233,12 @@ export declare function srvcConnectionPolicyDeleteMany(query: mongoPrisma.Connec
         id: string;
         name: string;
         itemTypeId: string;
+        organizationId: string;
+        vendorId: string;
         version: number | null;
         messageFormat: import("../prisma/generated/mongoClient").$Enums.MessageFormat | null;
         messageStructure: string;
+        confMessageStructure: string;
         defaultConfMessage: string | null;
         protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
         isFirmwareControlled: boolean | null;
@@ -345,6 +361,7 @@ export declare function srvcConnectionPolicyUpdate(query: mongoPrisma.Connection
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -372,9 +389,12 @@ export declare function srvcConnectionPolicyUpdate(query: mongoPrisma.Connection
         id: string;
         name: string;
         itemTypeId: string;
+        organizationId: string;
+        vendorId: string;
         version: number | null;
         messageFormat: import("../prisma/generated/mongoClient").$Enums.MessageFormat | null;
         messageStructure: string;
+        confMessageStructure: string;
         defaultConfMessage: string | null;
         protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
         isFirmwareControlled: boolean | null;
@@ -405,6 +425,7 @@ export declare function srvcConnectionPolicyUpdateMany(query: mongoPrisma.Connec
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -432,9 +453,12 @@ export declare function srvcConnectionPolicyUpdateMany(query: mongoPrisma.Connec
         id: string;
         name: string;
         itemTypeId: string;
+        organizationId: string;
+        vendorId: string;
         version: number | null;
         messageFormat: import("../prisma/generated/mongoClient").$Enums.MessageFormat | null;
         messageStructure: string;
+        confMessageStructure: string;
         defaultConfMessage: string | null;
         protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
         isFirmwareControlled: boolean | null;

@@ -28,6 +28,7 @@ export declare function handleParameterCreate(data: handleParameterData, req: an
         pinCount: number | null;
         pinType: $Enums.PinType | null;
         vendorId: string;
+        organizationId: string;
         itemTypeIds: string[];
         messagingPolicyIds: string[];
         createdAt: Date;
@@ -78,7 +79,7 @@ export declare function handleParameterCreate(data: handleParameterData, req: an
 export declare function handleParameterUpdate(params: {
     parameter: Parameter;
     data: handleParameterData;
-}): Promise<{
+}, req: any): Promise<{
     id: string;
     name: string;
     value: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
@@ -86,6 +87,7 @@ export declare function handleParameterUpdate(params: {
     pinCount: number | null;
     pinType: $Enums.PinType | null;
     vendorId: string;
+    organizationId: string;
     itemTypeIds: string[];
     messagingPolicyIds: string[];
     createdAt: Date;

@@ -1,5 +1,5 @@
 import { CommunicationPolicy, ConnectionPolicy, Item, ItemType, MessagingPolicy, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { MongoPrismaTransaction, operationType } from ".";
+import { MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType } from ".";
 export type srvcCommunicationPolicyCreateType = CommunicationPolicy & {
     ItemType: ItemType;
 } & {
@@ -68,6 +68,12 @@ export type srvcCommunicationPolicyReadFirstorThrowType = CommunicationPolicy & 
     Items?: Item[];
 };
 export type srvcCommunicationPolicyReadFirstType = srvcCommunicationPolicyReadFirstorThrowType | null;
+export declare function srvcCommunicationPolicyUpdateOrganization(organization: srvcOrganizationReadByIdType & {
+    VendorIds: string[];
+    AccountIds: string[];
+    ProjectIds: string[];
+}): Promise<import("./srvc-organization").srvcOrganizationUpdateType>;
+export declare function srvcCommunicationPolicyUpdateVendor(vendorId: string): Promise<import("./srvc-vendor").srvcVendorUpdateType>;
 export declare function srvcCommunicationPolicyCache(data: any, operation: operationType): void;
 export declare function srvcCommunicationPolicyCacheByObject(communicationPolicies: srvcCommunicationPolicyReadType[]): void;
 /**

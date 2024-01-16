@@ -13,6 +13,7 @@ export declare function srvcAccessPolicyCreate(query: mongoPrisma.AccessPolicyCr
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -47,6 +48,7 @@ export declare function srvcAccessPolicyCreateMany(query: mongoPrisma.AccessPoli
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -81,6 +83,7 @@ export declare function srvcAccessPolicyDelete(query: mongoPrisma.AccessPolicyDe
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -115,6 +118,7 @@ export declare function srvcAccessPolicyDeleteMany(query: mongoPrisma.AccessPoli
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -237,6 +241,7 @@ export declare function srvcAccessPolicyUpdate(query: mongoPrisma.AccessPolicyUp
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
@@ -271,6 +276,7 @@ export declare function srvcAccessPolicyUpdateMany(query: mongoPrisma.AccessPoli
         id: string;
         deviceName: string;
         itemId: string;
+        organizationId: string;
         projectId: string;
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;

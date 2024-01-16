@@ -36,6 +36,7 @@ export declare function srvcTransactionCreate(query: mongoPrisma.TransactionCrea
         commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
         policyType: import("../prisma/generated/mongoClient").$Enums.PolicyType;
         communicationPolicyId: string;
+        sessionConfigId: string | null;
         createdAt: Date;
         updatedAt: Date;
     };
@@ -52,6 +53,7 @@ export declare function srvcTransactionCreate(query: mongoPrisma.TransactionCrea
     metadata: mongoPrisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
+    sessionId: string | null;
 }>;
 /**
  * Creates an transaction and an associated account in a database.
@@ -88,6 +90,7 @@ export declare function srvcTransactionCreateMany(query: mongoPrisma.Transaction
         commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
         policyType: import("../prisma/generated/mongoClient").$Enums.PolicyType;
         communicationPolicyId: string;
+        sessionConfigId: string | null;
         createdAt: Date;
         updatedAt: Date;
     };
@@ -104,6 +107,7 @@ export declare function srvcTransactionCreateMany(query: mongoPrisma.Transaction
     metadata: mongoPrisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
+    sessionId: string | null;
 })[]>;
 /**
  * Deletes an transaction, its associated accounts, vendors, and projects from the database.
@@ -140,6 +144,7 @@ export declare function srvcTransactionDelete(query: mongoPrisma.TransactionDele
         commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
         policyType: import("../prisma/generated/mongoClient").$Enums.PolicyType;
         communicationPolicyId: string;
+        sessionConfigId: string | null;
         createdAt: Date;
         updatedAt: Date;
     };
@@ -156,6 +161,7 @@ export declare function srvcTransactionDelete(query: mongoPrisma.TransactionDele
     metadata: mongoPrisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
+    sessionId: string | null;
 }>;
 /**
  * Deletes an transaction, its associated accounts, vendors, and projects from the database.
@@ -192,6 +198,7 @@ export declare function srvcTransactionDeleteMany(query: mongoPrisma.Transaction
         commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
         policyType: import("../prisma/generated/mongoClient").$Enums.PolicyType;
         communicationPolicyId: string;
+        sessionConfigId: string | null;
         createdAt: Date;
         updatedAt: Date;
     };
@@ -208,6 +215,7 @@ export declare function srvcTransactionDeleteMany(query: mongoPrisma.Transaction
     metadata: mongoPrisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
+    sessionId: string | null;
 })[]>;
 /**
  * Finds and retrieves an transaction from a database based on specified criteria.
@@ -229,6 +237,7 @@ export declare function srvcTransactionRead(query: mongoPrisma.TransactionFindUn
     metadata: mongoPrisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
+    sessionId: string | null;
 } | null>;
 /**
  * Finds and retrieves an transaction from a database based on its ID.
@@ -266,6 +275,7 @@ export declare function srvcTransactionReadFirst(query: mongoPrisma.TransactionF
     metadata: mongoPrisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
+    sessionId: string | null;
 } | null>;
 /**
  * Finds and retrieves first transaction from a database based on specified criteria, if doesn't exist throws an error.
@@ -287,6 +297,7 @@ export declare function srvcTransactionReadFirstorThrow(query: mongoPrisma.Trans
     metadata: mongoPrisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
+    sessionId: string | null;
 }>;
 /**
  * Finds and retrieves transactions from a database based on specified criteria.
@@ -308,6 +319,7 @@ export declare function srvcTransactionReadMany(query: mongoPrisma.TransactionFi
     metadata: mongoPrisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
+    sessionId: string | null;
 }[]>;
 /**
  * Updates a transaction in a database based on the provided data.
@@ -344,6 +356,7 @@ export declare function srvcTransactionUpdate(query: mongoPrisma.TransactionUpda
         commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
         policyType: import("../prisma/generated/mongoClient").$Enums.PolicyType;
         communicationPolicyId: string;
+        sessionConfigId: string | null;
         createdAt: Date;
         updatedAt: Date;
     };
@@ -360,6 +373,7 @@ export declare function srvcTransactionUpdate(query: mongoPrisma.TransactionUpda
     metadata: mongoPrisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
+    sessionId: string | null;
 }>;
 /**
  * Updates transactions in a database based on the provided data.
@@ -396,6 +410,7 @@ export declare function srvcTransactionUpdateMany(query: mongoPrisma.Transaction
         commandType: import("../prisma/generated/mongoClient").$Enums.CommandType;
         policyType: import("../prisma/generated/mongoClient").$Enums.PolicyType;
         communicationPolicyId: string;
+        sessionConfigId: string | null;
         createdAt: Date;
         updatedAt: Date;
     };
@@ -412,4 +427,5 @@ export declare function srvcTransactionUpdateMany(query: mongoPrisma.Transaction
     metadata: mongoPrisma.JsonValue;
     createdAt: Date;
     updatedAt: Date;
+    sessionId: string | null;
 })[]>;

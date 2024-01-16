@@ -1,4 +1,4 @@
-import type { Prisma, Item, ItemType, ItemConfiguration, ItemConfigParameter, Device, Component, ConnectionPolicy, AccessPolicy, Parameter, Transaction, Action, Certificate, CommunicationPolicy, MessagingPolicy, Notification, Reciept, Silhouette, ActivityLog, ViewLog, InteractionLog, Dashboard, Analytic, Queries, Revision } from "../generated/mongoClient";
+import type { Prisma, Item, ItemType, ItemConfiguration, ItemConfigParameter, Device, Component, ConnectionPolicy, AccessPolicy, Parameter, Transaction, Action, Certificate, CommunicationPolicy, MessagingPolicy, Notification, Reciept, Silhouette, ActivityLog, ViewLog, InteractionLog, Dashboard, Analytic, Queries, Revision, Session, SessionConfig } from "../generated/mongoClient";
 export default interface PrismaTypes {
     Item: {
         Name: "Item";
@@ -118,8 +118,8 @@ export default interface PrismaTypes {
         Where: Prisma.DeviceWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Item" | "Components" | "ConnectionPolicy" | "AccessPolicy" | "InteractionLogs" | "Dashboards";
-        ListRelations: "Components" | "InteractionLogs" | "Dashboards";
+        RelationName: "Item" | "Components" | "ConnectionPolicy" | "AccessPolicy" | "InteractionLogs" | "Dashboards" | "Sessions";
+        ListRelations: "Components" | "InteractionLogs" | "Dashboards" | "Sessions";
         Relations: {
             Item: {
                 Shape: Item;
@@ -144,6 +144,10 @@ export default interface PrismaTypes {
             Dashboards: {
                 Shape: Dashboard[];
                 Name: "Dashboard";
+            };
+            Sessions: {
+                Shape: Session[];
+                Name: "Session";
             };
         };
     };
@@ -253,7 +257,7 @@ export default interface PrismaTypes {
         Where: Prisma.TransactionWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Action" | "Component" | "MessagingPolicy";
+        RelationName: "Action" | "Component" | "MessagingPolicy" | "Session";
         ListRelations: never;
         Relations: {
             Action: {
@@ -268,6 +272,10 @@ export default interface PrismaTypes {
                 Shape: MessagingPolicy;
                 Name: "MessagingPolicy";
             };
+            Session: {
+                Shape: Session | null;
+                Name: "Session";
+            };
         };
     };
     Action: {
@@ -280,8 +288,8 @@ export default interface PrismaTypes {
         Where: Prisma.ActionWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Transactions" | "Notifications";
-        ListRelations: "Transactions" | "Notifications";
+        RelationName: "Transactions" | "Notifications" | "Sessions";
+        ListRelations: "Transactions" | "Notifications" | "Sessions";
         Relations: {
             Transactions: {
                 Shape: Transaction[];
@@ -290,6 +298,10 @@ export default interface PrismaTypes {
             Notifications: {
                 Shape: Notification[];
                 Name: "Notification";
+            };
+            Sessions: {
+                Shape: Session[];
+                Name: "Session";
             };
         };
     };
@@ -605,5 +617,55 @@ export default interface PrismaTypes {
         RelationName: never;
         ListRelations: never;
         Relations: {};
+    };
+    Session: {
+        Name: "Session";
+        Shape: Session;
+        Include: Prisma.SessionInclude;
+        Select: Prisma.SessionSelect;
+        OrderBy: Prisma.SessionOrderByWithRelationInput;
+        WhereUnique: Prisma.SessionWhereUniqueInput;
+        Where: Prisma.SessionWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: "SessionConfig" | "Device" | "ActiveAction" | "Transactions";
+        ListRelations: "Transactions";
+        Relations: {
+            SessionConfig: {
+                Shape: SessionConfig;
+                Name: "SessionConfig";
+            };
+            Device: {
+                Shape: Device;
+                Name: "Device";
+            };
+            ActiveAction: {
+                Shape: Action;
+                Name: "Action";
+            };
+            Transactions: {
+                Shape: Transaction[];
+                Name: "Transaction";
+            };
+        };
+    };
+    SessionConfig: {
+        Name: "SessionConfig";
+        Shape: SessionConfig;
+        Include: Prisma.SessionConfigInclude;
+        Select: Prisma.SessionConfigSelect;
+        OrderBy: Prisma.SessionConfigOrderByWithRelationInput;
+        WhereUnique: Prisma.SessionConfigWhereUniqueInput;
+        Where: Prisma.SessionConfigWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: "Session";
+        ListRelations: "Session";
+        Relations: {
+            Session: {
+                Shape: Session[];
+                Name: "Session";
+            };
+        };
     };
 }

@@ -7,6 +7,7 @@ type handleCommunicationPolicyData = {
     isFirmwareControlled: boolean;
     messageStructure: string;
     messageFormat?: $Enums.MessageFormat;
+    confMessageStructure: string;
     defaultConfMessage?: string;
 };
 type handleMessagingPolicyData = {
@@ -37,9 +38,83 @@ type handleMessagingPolicyData = {
  * @throws {Error} If there is an error during the communication policy creation.
  *
  */
-export declare function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData): Promise<{
-    communicationPolicy: any;
+export declare function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData, req: any): Promise<{
+    communicationPolicy: import("../../data/services").srvcCommunicationPolicyCreateType;
     baseMessagingPolicies: any;
+    itemType: {
+        id: string;
+        name: string;
+        vendorId: string;
+        organizationId: string;
+        description: string | null;
+        parameterIds: string[];
+        createdAt: Date;
+        updatedAt: Date;
+    } & {
+        Parameters: {
+            id: string;
+            name: string;
+            value: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
+            type: $Enums.VariableType;
+            pinCount: number | null;
+            pinType: $Enums.PinType | null;
+            vendorId: string;
+            organizationId: string;
+            itemTypeIds: string[];
+            messagingPolicyIds: string[];
+            createdAt: Date;
+            updatedAt: Date;
+        }[];
+    } & {
+        /**
+         * Handles the creation of a communication policy with the provided data.
+         *
+         * @async
+         * @function
+         * @name handleCommunicationPolicyCreate
+         * @param {handleCommunicationPolicyData} data - The data needed to create the communication policy.
+         * @returns {Promise<Object>} - A promise that resolves to an object containing the created communication policy and base messaging policies.
+         *
+         * @throws {Error} If there is an error during the communication policy creation.
+         *
+         */
+        CommunicationPolicies: {
+            id: string;
+            name: string;
+            itemTypeId: string;
+            organizationId: string;
+            vendorId: string;
+            version: number | null;
+            messageFormat: $Enums.MessageFormat | null;
+            messageStructure: string;
+            confMessageStructure: string;
+            defaultConfMessage: string | null;
+            protocol: $Enums.ProtocolType;
+            isFirmwareControlled: boolean | null;
+            createdAt: Date;
+            updatedAt: Date;
+        }[];
+    } & {
+        Items: {
+            id: string;
+            name: string;
+            image: string | null;
+            vendorId: string;
+            organizationId: string;
+            itemCode: string | null;
+            itemTypeId: string;
+            metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
+            communicationPolicyId: string;
+            firmware: string | null;
+            itemVersion: number | null;
+            description: string | null;
+            tags: string[];
+            isSecure: boolean | null;
+            isDeleted: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+        }[];
+    };
 }>;
 /**
  * Handles the creation of a communication policy with the provided data.
@@ -118,6 +193,7 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
     commandType: $Enums.CommandType;
     policyType: $Enums.PolicyType;
     communicationPolicyId: string;
+    sessionConfigId: string | null;
     createdAt: Date;
     updatedAt: Date;
 } & {
@@ -125,9 +201,12 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
         id: string;
         name: string;
         itemTypeId: string;
+        organizationId: string;
+        vendorId: string;
         version: number | null;
         messageFormat: $Enums.MessageFormat | null;
         messageStructure: string;
+        confMessageStructure: string;
         defaultConfMessage: string | null;
         protocol: $Enums.ProtocolType;
         isFirmwareControlled: boolean | null;
@@ -143,6 +222,7 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
         pinCount: number | null;
         pinType: $Enums.PinType | null;
         vendorId: string;
+        organizationId: string;
         itemTypeIds: string[];
         messagingPolicyIds: string[];
         createdAt: Date;
@@ -162,6 +242,7 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
         metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
         createdAt: Date;
         updatedAt: Date;
+        sessionId: string | null;
     }[];
 }>[]>;
 /**

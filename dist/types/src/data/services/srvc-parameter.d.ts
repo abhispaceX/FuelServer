@@ -12,16 +12,12 @@ export type srvcParameterReadType = Parameter | null;
 export type srvcParameterReadManyType = Parameter[];
 export type srvcParameterReadFirstorThrowType = Parameter;
 export type srvcParameterReadFirstType = srvcParameterReadFirstorThrowType | null;
-export declare function srvcParameterUpdateOrganization(params: {
-    parameter: Parameter;
-    organization: srvcOrganizationReadByIdType & {
-        VendorIds: string[];
-        AccountIds: string[];
-        ProjectIds: string[];
-    };
-    vendor: srvcVendorReadByIdType;
-    type: "CREATE" | "DELETE";
-}): Promise<void>;
+export declare function srvcParameterUpdateOrganization(organization: srvcOrganizationReadByIdType & {
+    VendorIds: string[];
+    AccountIds: string[];
+    ProjectIds: string[];
+}): Promise<import("./srvc-organization").srvcOrganizationUpdateType>;
+export declare function srvcParameterUpdateVendor(vendor: srvcVendorReadByIdType): Promise<import("./srvc-vendor").srvcVendorUpdateType>;
 export declare function srvcParameterCache(parameter: srvcParameterReadType, operation: operationType): void;
 export declare function srvcParameterCacheById(parameterIds: string[]): void;
 export declare function srvcParameterCacheByObject(parameters: srvcParameterReadType[]): void;

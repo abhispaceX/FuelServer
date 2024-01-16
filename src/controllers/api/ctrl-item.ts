@@ -41,19 +41,23 @@ import { createThingGroup, deleteThingGroup } from "../mqtt/ctrl-iot-thing";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-export async function handleItemCreate(data: {
-	name: string;
-	communicationPolicyId: string;
-	itemCode?: string;
-	description?: string;
-	image?: string;
-	isSecure?: boolean;
-	metadata?: Record<string, any>;
-	tags?: { key: string; value: string }[];
-	componentCount?: number;
-	parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
-}) {
+export async function handleItemCreate(
+	data: {
+		name: string;
+		communicationPolicyId: string;
+		itemCode?: string;
+		description?: string;
+		image?: string;
+		isSecure?: boolean;
+		metadata?: Record<string, any>;
+		tags?: { key: string; value: string }[];
+		componentCount?: number;
+		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
+	},
+	req: any
+) {
 	try {
+		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 		data = {
 			name: data.name,
 			communicationPolicyId: data.communicationPolicyId,
@@ -105,7 +109,7 @@ export async function handleItemCreate(data: {
 				};
 				const item = await srvcItemCreate(
 					{
-						data: modData,
+						data: {...modData, organizationId: req.organization.id},
 					},
 					transaction
 				);
@@ -159,9 +163,11 @@ export async function handleItemCreateMany(
 		tags?: { key: string; value: string }[];
 		componentCount?: number;
 		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
-	}[]
+	}[],
+	req: any
 ) {
 	try {
+		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 		let items = await mongo.$transaction(
 			async (transaction) => {
 				let resp = await Promise.allSettled(
@@ -230,7 +236,7 @@ export async function handleItemCreateMany(
 							};
 							const item = await srvcItemCreate(
 								{
-									data: modData,
+									data: {...modData, organizationId: req.organization.id},
 								},
 								transaction
 							);

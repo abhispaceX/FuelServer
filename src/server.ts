@@ -46,13 +46,16 @@ declare global {
 		interface Request {
 			isCached?: Boolean;
 			account?: srvcAccountReadByIdType;
-			organization?: srvcOrganizationReadByIdType & {VendorIds: string[], AccountIds: string[], ProjectIds: string[]};
+			organization?: srvcOrganizationReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[] };
 			device?: srvcDeviceReadByIdType;
 			item?: srvcItemReadByIdType;
 			itemType?: srvcItemTypeReadByIdType;
 			parameter?: srvcParameterReadByIdType;
 			project?: srvcProjectReadByIdType;
-			auth?: ApplicationAccessContext & {FUS: AccessContext, Account: Account & {Organization: Organization, Role: Role, Projects: Project[]}};
+			auth?: ApplicationAccessContext & {
+				FUS: AccessContext;
+				Account: Account & { Organization: Organization; Role: Role; Projects: Project[] };
+			};
 			action?: srvcActionReadByIdType;
 			communicationPolicy?: srvcCommunicationPolicyReadByIdType;
 			messagingPolicy?: srvcMessagingPolicyReadByIdType;

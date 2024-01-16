@@ -66,8 +66,9 @@ type handleDeviceCreate = {
 	locationId: string;
 };
 
-export async function handleDeviceCreate(data: handleDeviceCreate) {
+export async function handleDeviceCreate(data: handleDeviceCreate, req: any) {
 	try {
+		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 		data = {
 			deviceName: data.deviceName,
 			projectId: data.projectId,
@@ -76,7 +77,6 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 			metadata: data.metadata,
 			locationId: data.locationId,
 		};
-
 		const { device, item, project, vendor, components, connectionPolicy, certificate } = await mongo.$transaction(
 			async (transaction) => {
 				let item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
@@ -98,6 +98,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 						data: {
 							deviceName: data.deviceName,
 							projectId: data.projectId,
+							organizationId: req.organization.id,
 							serialNumber: data.serialNumber,
 							metadata: data.metadata,
 							deviceStatus: "INACTIVE",
@@ -203,8 +204,9 @@ export async function handleDeviceCreate(data: handleDeviceCreate) {
 	}
 }
 
-export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[] }) {
+export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[] }, req: any) {
 	try {
+		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 		let devices = await mongo.$transaction(
 			async (transaction) => {
 				let resp = await Promise.allSettled(
@@ -239,6 +241,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 									projectId: e.projectId,
 									serialNumber: e.serialNumber,
 									metadata: e.metadata,
+									organizationId: req.organization.id,
 									deviceStatus: "INACTIVE",
 									itemId: item.id,
 									locationId: e.locationId,

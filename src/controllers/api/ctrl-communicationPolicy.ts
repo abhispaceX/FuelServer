@@ -62,7 +62,7 @@ type handleMessagingPolicyData = {
  *
  */
 
-export async function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData) {
+export async function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData, req: any) {
 	try {
 		data = {
 			isFirmwareControlled: data.isFirmwareControlled,
@@ -79,7 +79,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				if (!_itemType) {
 					throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 				}
-				const communicationPolicy = await srvcCommunicationPolicyCreate({ data: { ...data, version: 1.0 } }, transaction);
+				const communicationPolicy = await srvcCommunicationPolicyCreate({ data: { ...data, organizationId: req.organization.id, version: 1.0 } }, transaction);
 				let baseMessagingPolicies;
 				if (communicationPolicy.isFirmwareControlled) {
 					baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);

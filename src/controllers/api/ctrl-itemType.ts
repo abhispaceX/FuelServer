@@ -63,7 +63,12 @@ export async function handleItemTypeCreate(data: handleItemTypeData, req: any) {
 					const isCorrectVendor = parameters.every((val: any) => val.vendorId === data.vendorId || val.vendorId === "WAVEFUEL");
 					if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
 				}
-				const modParameterIds: string[] = await addBaseParameters({ parameterIds: data.parameterIds, transaction: transaction });
+				const modParameterIds: string[] = await addBaseParameters({
+					parameterIds: data.parameterIds,
+					vendorId: vendor.id,
+					organizationId: req.organization.id,
+					transaction: transaction,
+				});
 				let modParameterObject: any = { connect: [] };
 				modParameterIds.forEach((e: string) => {
 					modParameterObject.connect.push({ id: e });
@@ -73,14 +78,13 @@ export async function handleItemTypeCreate(data: handleItemTypeData, req: any) {
 						data: {
 							name: data.name,
 							vendorId: data.vendorId,
+							organizationId: req.organization.id,
 							description: data.description ? data.description : "",
 							Parameters: modParameterObject,
 						},
 					},
 					transaction
 				);
-				
-				await srvcItemTypeUpdateOrganization({ itemType, organization: req.organization, vendor, type: "CREATE" });
 				return { vendor, itemType };
 			},
 			{
@@ -96,13 +100,13 @@ export async function handleItemTypeCreate(data: handleItemTypeData, req: any) {
 		srvcItemTypeCache({ itemType: itemType, vendor: vendor }, "CREATE");
 
 		serverLogger.info("ItemType Successfully Generated: " + itemType.id);
-		return itemType;
+		return { itemType, vendor };
 	} catch (err) {
 		throw err;
 	}
 }
 
-export async function handleItemTypeCreateMany(data: handleItemTypeData[]) {
+export async function handleItemTypeCreateMany(data: handleItemTypeData[], req: any) {
 	try {
 		let itemTypes = await mongo.$transaction(
 			async (transaction) => {
@@ -123,7 +127,12 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[]) {
 							const isCorrectVendor = parameters.every((val: any) => val.vendorId === e.vendorId || val.vendorId === "WAVEFUEL");
 							if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
 						}
-						const modParameterIds: string[] = await addBaseParameters({ parameterIds: e.parameterIds, transaction: transaction });
+						const modParameterIds: string[] = await addBaseParameters({
+							parameterIds: e.parameterIds,
+							vendorId: vendor.id,
+							organizationId: req.organization.id,
+							transaction: transaction,
+						});
 						let modParameterObject: any = { connect: [] };
 						modParameterIds.forEach((e: string) => {
 							modParameterObject.connect.push({ id: e });
@@ -133,6 +142,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[]) {
 								data: {
 									name: e.name,
 									vendorId: e.vendorId,
+									organizationId: req.organization.id,
 									description: e.description ? e.description : "",
 									Parameters: modParameterObject,
 								},
@@ -144,7 +154,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[]) {
 							description: itemType.description || "",
 						});
 						serverLogger.info("ItemType Successfully Generated: " + itemType.id);
-						return { itemType, thingType };
+						return { itemType, vendor, thingType };
 					})
 				);
 				return resp.map((itemType) => {
@@ -186,7 +196,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[]) {
 export async function handleItemTypeUpdate(params: {
 	itemType: ItemType & { CommunicationPolicies?: CommunicationPolicy[] };
 	data: handleItemTypeData & { Parameters?: { connect: { id: string }[]; disconnect: { id: string }[] } };
-}) {
+}, req: any) {
 	params.data = {
 		name: params.data.name,
 		vendorId: params.data.vendorId,
@@ -252,7 +262,7 @@ export async function handleItemTypeUpdate(params: {
 		params.data.Parameters = { connect: connectParameter, disconnect: disconnectParameter };
 	}
 	const updatedItemType = await srvcItemTypeUpdate({
-		where: { id: params.itemType.id },
+		where: { id: params.itemType.id, organizationId: req.organization.id },
 		data: { ...params.data },
 	});
 
@@ -272,7 +282,12 @@ export async function handleItemTypeUpdate(params: {
  * @throws {Error} If there is an error during the addition of base parameters.
  */
 
-export async function addBaseParameters(params: { parameterIds: string[] | undefined; transaction: MongoPrismaTransaction }) {
+export async function addBaseParameters(params: {
+	parameterIds: string[] | undefined;
+	vendorId: string;
+	organizationId: string;
+	transaction: MongoPrismaTransaction;
+}) {
 	if (!params.parameterIds) params.parameterIds = [];
 	let statusParam = await srvcParameterReadFirst({ where: { name: "status", type: "BOOLEAN", vendorId: "WAVEFUEL" } }, params.transaction);
 	let publishDataParam = await srvcParameterReadFirst({ where: { name: "data", type: "JSON", vendorId: "WAVEFUEL" } }, params.transaction);
@@ -287,7 +302,8 @@ export async function addBaseParameters(params: { parameterIds: string[] | undef
 				data: {
 					name: "status",
 					type: "BOOLEAN",
-					vendorId: "WAVEFUEL",
+					vendorId: params.vendorId,
+					organizationId: params.organizationId,
 					value: {
 						BOOLEAN: "*",
 					},
@@ -304,10 +320,11 @@ export async function addBaseParameters(params: { parameterIds: string[] | undef
 				data: {
 					name: "data",
 					type: "JSON",
+					vendorId: params.vendorId,
+					organizationId: params.organizationId,
 					value: {
 						JSON: "*",
 					},
-					vendorId: "WAVEFUEL",
 				},
 			},
 			params.transaction
@@ -322,7 +339,8 @@ export async function addBaseParameters(params: { parameterIds: string[] | undef
 					value: {
 						STRING: "*",
 					},
-					vendorId: "WAVEFUEL",
+					vendorId: params.vendorId,
+					organizationId: params.organizationId,
 				},
 			},
 			params.transaction
@@ -337,7 +355,8 @@ export async function addBaseParameters(params: { parameterIds: string[] | undef
 					value: {
 						STRING: "*",
 					},
-					vendorId: "WAVEFUEL",
+					vendorId: params.vendorId,
+					organizationId: params.organizationId,
 				},
 			},
 			params.transaction

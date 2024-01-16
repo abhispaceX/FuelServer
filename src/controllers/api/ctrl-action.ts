@@ -349,6 +349,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
  */
 export async function handleActionRouting(data: CreateActionRequest, req: Request) {
 	try {
+		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 		if (data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
 			//! Add req.auth in if condition after testing.
 			const { components, connectionPolicies, devices, actionContext } = await retrieveActionContextData(data);
@@ -372,6 +373,7 @@ export async function handleActionRouting(data: CreateActionRequest, req: Reques
 						isAutomated: (data.isAutomated as boolean) || false,
 						isUserGenerated: (data.isUserGenerated as boolean) || false,
 						accountId: data.accountId || req.account?.id || null,
+						organizationId: req.organization?.id,
 						isValid: false,
 						metadata: {
 							components: components,
@@ -1001,6 +1003,7 @@ export async function processPublishData(
 				actionType: "CONTROL",
 				status: true,
 				isAutomated: false,
+				organizationId: device.organizationId,
 				isUserGenerated: false,
 				accountId: null,
 				isValid: false,

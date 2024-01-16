@@ -11,6 +11,7 @@ import {
 	srvcParameterReadFirst,
 	srvcParameterUpdate,
 	srvcParameterUpdateOrganization,
+	srvcParameterUpdateVendor,
 	srvcVendorReadById,
 } from "../../data/services";
 
@@ -52,8 +53,7 @@ export async function handleParameterCreate(data: handleParameterData, req: any)
 				const isValidParamName = await srvcParameterReadFirst({ where: { name: data.name, vendorId: data.vendorId } });
 				if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
 				const modData = validateParameterTypes(data);
-				const parameter = await srvcParameterCreate({ data: { ...modData } }, transaction);
-				await srvcParameterUpdateOrganization({ parameter, organization: req.organization, vendor, type: "CREATE" });
+				const parameter = await srvcParameterCreate({ data: { ...modData, organizationId: req.organization.id} }, transaction);
 				return parameter;
 			},
 			{
@@ -83,7 +83,7 @@ export async function handleParameterCreate(data: handleParameterData, req: any)
  * @throws {Error} If an error occurs during the parameter update process.
  *
  */
-export async function handleParameterUpdate(params: { parameter: Parameter; data: handleParameterData }) {
+export async function handleParameterUpdate(params: { parameter: Parameter; data: handleParameterData }, req: any) {
 	try {
 		params.data = {
 			name: params.data.name,
@@ -114,7 +114,7 @@ export async function handleParameterUpdate(params: { parameter: Parameter; data
 			}
 			modData = validateParameterTypes(params.data);
 		}
-		const updatedParameter = await srvcParameterUpdate({ where: { id: params.parameter.id }, data: { ...modData } });
+		const updatedParameter = await srvcParameterUpdate({ where: { id: params.parameter.id, organizationId: req.organization }, data: { ...modData } });
 		return updatedParameter;
 	} catch (err) {
 		throw err;

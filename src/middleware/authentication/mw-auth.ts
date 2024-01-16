@@ -1,7 +1,13 @@
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../data/prisma/generated/postgresClient";
 import { AccessPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item } from "../../data/prisma/generated/mongoClient";
 import express, { NextFunction, Request, Response } from "express";
-import { srvcAccountReadById, srvcAccountReadByIdType, srvcDeviceReadManyByIdType } from "../../data/services";
+import {
+	srvcAccountReadById,
+	srvcAccountReadByIdType,
+	srvcDeviceReadManyByIdType,
+	srvcOrganizationReadById,
+	srvcProjectReadManyById,
+} from "../../data/services";
 
 import { postgres } from "../../data/prisma";
 import { serverLogger } from "../logger/serverLogger";
@@ -50,7 +56,10 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 		let parsedPath = parseRequestRoute(req.url);
 		let accessContext: any = await postgres.applicationAccessContext.findFirst({
 			where: { accessToken: accessToken },
-			include: { Account: { include: { Organization: true, Role: true, Projects: true } }, FUS: true },
+			include: {
+				Account: { include: { Organization: true, Role: true, Projects: true } },
+				FUS: true,
+			},
 		});
 		if (!accessContext?.Account?.Organization || req.organization?.id !== accessContext?.Account?.Organization.id) {
 			throw {
@@ -117,7 +126,7 @@ export const isActionAllowedByAccount = async (
 	devices: srvcDeviceReadManyByIdType,
 	accessContext: ApplicationAccessContext & {
 		FUS: AccessContext;
-		Account: Account & { Organization: Organization; Role: Role; Projects: Project[] };
+		Account: Account & { Organization: Organization & {}; Role: Role; Projects: Project[] };
 	}
 ) => {
 	// Extract the token from the request headers
@@ -127,23 +136,36 @@ export const isActionAllowedByAccount = async (
 			devices.length > 0 &&
 			accessContext.FUS &&
 			accessContext.FUS.routes &&
+			(accessContext.FUS.routes as Record<string, any>)["action"] &&
 			accessContext.Account?.Organization &&
-			accessContext.Account.Projects &&
-			accessContext.Account.DeviceIds
+			accessContext.Account.Projects
 		) {
 			let deviceIds: string[] = [];
 			let projectIds: string[] = [];
-			let accessContextProjectIds: string[] = accessContext.Account.Projects.map((e) => e.id);
+			let accessContextProjectIds: string[];
+			let organization = await srvcOrganizationReadById(accessContext.Account.Organization.id);
+			if (
+				organization &&
+				(accessContext.FUS.routes as Record<string, any>)["action"]?.params?.deviceId.includes("*") &&
+				(accessContext.FUS.routes as Record<string, any>)["action"]?.params?.projectId.includes("*")
+			) {
+				accessContextProjectIds = organization.Projects.map((e) => e.id);
+			}
+			else {
+				accessContextProjectIds = accessContext.Account.Projects.map((e) => e.id);
+			}
 			devices.forEach((e) => {
 				if (e && e.id && e.projectId) {
 					deviceIds.push(e.id);
 					projectIds.push(e.projectId);
 				}
 			});
-			if (
-				projectIds.every((value) => accessContextProjectIds.includes(value)) &&
-				deviceIds.every((value) => accessContext.Account.DeviceIds.includes(value))
-			)
+			let accessContextProjects = await srvcProjectReadManyById(accessContextProjectIds);
+			let projectDeviceIds = accessContextProjects
+				.map((e) => e?.DeviceIds)
+				.flat()
+				.filter((e) => e !== null && e !== undefined);
+			if (projectIds.every((value) => accessContextProjectIds.includes(value)) && deviceIds.every((value) => projectDeviceIds.includes(value)))
 				return true;
 			else return false;
 		} else return false;

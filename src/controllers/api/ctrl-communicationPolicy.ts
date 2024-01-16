@@ -1,4 +1,4 @@
-import { $Enums, CommunicationPolicy, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
+import { $Enums, CommunicationPolicy, MessagingPolicy, Parameter, SessionConfig } from "../../data/prisma/generated/mongoClient";
 import {
 	srvcCommunicationPolicyCache,
 	srvcCommunicationPolicyCacheByObject,
@@ -11,6 +11,8 @@ import {
 	srvcMessagingPolicyCache,
 	srvcMessagingPolicyCacheByObject,
 	srvcMessagingPolicyCreate,
+	srvcMessagingPolicyReadById,
+	srvcMessagingPolicyReadManyById,
 	srvcMessagingPolicyUpdate,
 	srvcParameterCacheByObject,
 	srvcParameterReadById,
@@ -48,6 +50,14 @@ type handleMessagingPolicyData = {
 	messageType?: $Enums.MessageType;
 	commandType?: $Enums.CommandType;
 	policyType?: $Enums.PolicyType;
+	sessionConfigId?: string;
+};
+
+type handleSessionConfigData = {
+	update: string[];
+	start: string;
+	stop: string;
+	timeout: number | null;
 };
 
 /**
@@ -72,7 +82,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 			protocol: data.protocol,
 			messageFormat: data.messageFormat,
 			messageStructure: data.messageStructure,
-			confMessageStructure: data.messageStructure,
+			confMessageStructure: data.confMessageStructure,
 			defaultConfMessage: data.defaultConfMessage,
 		};
 		const { communicationPolicy, baseMessagingPolicies, itemType } = await mongo.$transaction(
@@ -133,12 +143,19 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 							itemTypeId: e.itemTypeId,
 							name: e.name,
 							protocol: e.protocol,
+							messageFormat: e.messageFormat,
+							messageStructure: e.messageStructure,
+							confMessageStructure: e.confMessageStructure,
+							defaultConfMessage: e.defaultConfMessage,
 						};
 						const itemType = await srvcItemTypeReadById(e.itemTypeId);
 						if (!itemType) {
 							throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 						}
-						const communicationPolicy = await srvcCommunicationPolicyCreate({ data: { ...e, vendorId: itemType.vendorId, version: 1.0 } }, transaction);
+						const communicationPolicy = await srvcCommunicationPolicyCreate(
+							{ data: { ...e, vendorId: itemType.vendorId, version: 1.0 } },
+							transaction
+						);
 						let baseMessagingPolicies;
 						if (communicationPolicy.isFirmwareControlled) {
 							baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
@@ -215,7 +232,9 @@ export async function handleCommunicationPolicyUpdate(
 		let communicationPolicyParameterIds: string[] = [];
 		if (communicationPolicy?.Messages) {
 			communicationPolicy?.Messages.forEach((e: any) => {
-				if (e.parameterIds) communicationPolicyParameterIds = [...communicationPolicyParameterIds, ...e.parameterIds];
+				if (e.parameterIds) {
+					communicationPolicyParameterIds = [...communicationPolicyParameterIds, ...e.parameterIds];
+				}
 			});
 		}
 		communicationPolicyParameterIds = [...new Set(communicationPolicyParameterIds)];
@@ -471,7 +490,7 @@ export async function handleMessagingPolicyCreateMany(
  */
 
 export async function handleMessagingPolicyUpdate(
-	messagingPolicyId: string | undefined,
+	messagingPolicy: MessagingPolicy,
 	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
 	data: handleMessagingPolicyData
 ) {
@@ -490,6 +509,7 @@ export async function handleMessagingPolicyUpdate(
 		messageType: data.messageType,
 		commandType: data.commandType,
 		policyType: data.policyType,
+		sessionConfigId: data.sessionConfigId,
 	};
 
 	try {
@@ -515,11 +535,112 @@ export async function handleMessagingPolicyUpdate(
 				throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
 			}
 		}
+		if (data.sessionConfigId !== messagingPolicy.sessionConfigId) {
+			if (messagingPolicy.sessionConfigId) {
+				let sessionConfig = await mongo.sessionConfig.findFirst({
+					where: {
+						id: messagingPolicy.sessionConfigId,
+					},
+				});
+				if (sessionConfig) {
+					//! This check is to see if the messaging policy actually belongs to the sessionConfig or not.
+					if (
+						sessionConfig.start === messagingPolicy.id ||
+						sessionConfig.stop === messagingPolicy.id ||
+						sessionConfig.update.includes(messagingPolicy.id)
+					) {
+						//! If update logic for sessionConfig is incorrect, implement transaction and then remove id from session config update using that Id.
+						throw new Error(
+							`Messaging Policy: ${messagingPolicy.id} is part of a session config's messaging policy. Either change the messaging policy or delete the session config document.`
+						);
+					}
+				}
+			}
+		}
 		const updatedMessagingPolicy = await srvcMessagingPolicyUpdate({
-			where: { id: messagingPolicyId, communicationPolicyId: communicationPolicy?.id },
+			where: { id: messagingPolicy.id, communicationPolicyId: communicationPolicy?.id },
 			data: { ...data },
 		});
 		return updatedMessagingPolicy;
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleSessionConfigCreate(sessionConfig: SessionConfig, data: handleSessionConfigData) {
+	data = {
+		start: data.start,
+		stop: data.stop,
+		timeout: data.timeout,
+		update: data.update,
+	};
+
+	try {
+		let messagingPolicies = await srvcMessagingPolicyReadManyById([...data.update, data.start, data.stop]);
+		if (messagingPolicies.find((e) => !e)) {
+			throw new Error("Session Config: There are one or many messaging policy ids that don't exist in database!");
+		}
+		if (messagingPolicies.filter((e) => e!.sessionConfigId).length > 0) {
+			throw new Error(
+				"Session Config: There are one or more messaging policies that belong to a sessionConfig. Either change the messaging policy or delete the session config document."
+			);
+		}
+		let sessionConfig = await mongo.sessionConfig.create({
+			data: {
+				...data,
+			},
+		});
+
+		return sessionConfig;
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleSessionConfigDelete(sessionConfig: SessionConfig) {
+	try {
+		const { sessionConfig: deletedSessionConfig } = await mongo.$transaction(
+			async (transaction) => {
+				let sessions = await mongo.session.findMany({
+					where: {
+						sessionConfigId: sessionConfig.id,
+						isActive: true,
+					},
+				});
+
+				if (sessions.length > 0) {
+					throw new Error(
+						"Session Config: There are one or many active sessions using this sessionConfig. Cannot delete until they end their session!"
+					);
+				}
+
+				await mongo.messagingPolicy.updateMany({
+					where: {
+						id: {
+							in: [...sessionConfig.update, sessionConfig.start, sessionConfig.stop],
+						},
+					},
+					data: {
+						sessionConfigId: null,
+					},
+				});
+
+				await mongo.sessionConfig.delete({
+					where: {
+						id: sessionConfig.id,
+					},
+				});
+				return {
+					sessionConfig,
+				};
+			},
+			{
+				maxWait: 3000,
+				timeout: 10000,
+			}
+		);
+
+		return deletedSessionConfig;
 	} catch (err) {
 		throw err;
 	}

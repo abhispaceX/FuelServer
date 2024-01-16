@@ -10,6 +10,8 @@ import {
 	handleMessagingPolicyCreate,
 	handleMessagingPolicyCreateMany,
 	handleMessagingPolicyUpdate,
+	handleSessionConfigCreate,
+	handleSessionConfigDelete,
 } from "../../controllers/api/ctrl-communicationPolicy";
 import {
 	srvcCommunicationPolicyCreateType,
@@ -342,7 +344,7 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.communicationPolicy && req.messagingPolicy) {
-				let messagingPolicy = await handleMessagingPolicyUpdate(req.messagingPolicy?.id, req.communicationPolicy, req.body);
+				let messagingPolicy = await handleMessagingPolicyUpdate(req.messagingPolicy!, req.communicationPolicy, req.body);
 				await srvcRevisionCreate({
 					data: {
 						documentId: messagingPolicy.id,
@@ -387,6 +389,117 @@ router.delete(
 		try {
 			let communicationPolicy = await srvcMessagingPolicyDelete({ where: { id: req.messagingPolicy?.id } });
 			res.status(200).json({ data: communicationPolicy, message: "MessagingPolicy Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+/**
+ * This is a router which is used to perform a create operation on Messaging Policy and return it in response.
+ *
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
+ *
+ * @function
+ * @name POST /api/communicationPolicy/create/:communicationPolicyId/messagingPolicy
+ *
+ * @property {string} topic - The topic name. Must be a non-empty string.
+ * @property {number} QOS - The Quality of Service (QOS) level. Must be an integer in the range 0-3, and is required.
+ * @property {("ON_OFF" | "SET_ADJUST" | "GETDATA" | "TOGGLE" | "CONTROL" | "CONNECTION" | "START_STOP" |
+ *   "LOCK_UNLOCK" | "ARM_DISARM" | "EMERGENCY" | "PLAYBACK" | "QUERY" | "CALIBRATION" | "DIAGNOSTIC" |
+ *   "UPDATE" | "STATUS" | "NOTIFICATION" | "CONFIGURATION" | "AUTHENTICATE" | "GROUPING" | "SCENE" | "GEOFENCING" | "SESSION")} messageType - The message type. Must be a non-empty string and one of the valid message types.
+ * @property {("BOOT" | "SYNC" | "QUERY" | "EXECUTE")} policyType - The policy type. Must be a non-empty string and one of the valid policy types.
+ * @property {string[]} parameterIds - An array of parameter IDs.
+ * @property {string} payloadFormat - The payload format. Must be a string.
+ * @property {string} confPayloadFormat - The confirmation payload format. Must be a string.
+ * @property {("SUBSCRIBE" | "PUBLISH" | "POST" | "GET")} [commandType] - (Optional) The command type. Must be a string and one of the valid command types.
+ * @property {boolean} [retain] - (Optional) Indicates whether the message should be retained.
+ * @property {number} [messageExpiry] - (Optional) The message expiry. Must be an integer.
+ * @property {string} [correlationData] - (Optional) The correlation data. Must be a string.
+ * @property {number} [frequency] - (Optional) The frequency. Must be an integer.
+ * @property {boolean} [isLoggedMessage] - (Optional) The frequency. Must be an integer.
+ *
+ * @return {MessagingPolicy} - Express Response object includes Messaging policy for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ */
+
+router.post(
+	"/create/one/:communicationPolicyId/sessionConfig",
+	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyCreate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let sessionConfig;
+			if (req.communicationPolicy) {
+				sessionConfig = await handleSessionConfigCreate(req.sessionConfig, req.body);
+				res.status(200).json({
+					data: { communicationPolicy: req.communicationPolicy, sessionConfig },
+					message: "Session Config Created Successfully",
+				});
+			} else {
+				throw new Error("Could not find the specified CommunicationPolicy. Check your url parameters.");
+			}
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+/**
+ * This is a router which is used to perform a read operation on Messaging Policy and return it in response.
+ *
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
+ *
+ * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
+ *
+ * @function
+ * @name GET /api/communicationPolicy/read/:communicationPolicyId/:messagingPolicyId
+ *
+ * @return {MessagingPolicy} - Express Response of object includes Messaging Policy for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ */
+
+router.get(
+	"/read/one/:communicationPolicyId/sessionConfig/:sessionConfigId",
+	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyRead())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			res.status(200).json({
+				data: { sessionConfig: req.sessionConfig },
+				message: "SessionConfig Retrieved Successfully",
+				cache: true,
+			});
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+/**
+ * This is a router which is used to perform a delete operation on Messaging Policy and return it in response.
+ *
+ * :communicationPolicyId should be replaced with the Id of the Communication Policy.
+ *
+ * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
+ *
+ * @function
+ * @name DELETE /api/communicationPolicy/delete/:communicationPolicyId/:messagingPolicyId
+ *
+ * @return {MessagingPolicy} - Express Response of object includes Messaging Policy for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ */
+router.delete(
+	"/delete/one/:communicationPolicyId/sessionConfig/:sessionConfigId",
+	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyDelete())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let sessionConfig = await handleSessionConfigDelete(req.sessionConfig);
+			res.status(200).json({ data: sessionConfig, message: "Session Config Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });
@@ -585,7 +698,7 @@ router.delete(
 					} else return e;
 				});
 				let deletedCommPolicies = await srvcCommunicationPolicyDeleteMany({ where: { id: { in: req.body.data.ids } } });
-				let vendorIds = [... new Set(deletedCommPolicies.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined))];
+				let vendorIds = [...new Set(deletedCommPolicies.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined))];
 				if (req.organization && vendorIds.length !== 0 && deletedCommPolicies.length !== 0) {
 					await srvcCommunicationPolicyUpdateOrganization(req.organization);
 					await Promise.all(
@@ -699,7 +812,7 @@ router.patch(
 						if (req.communicationPolicy) {
 							let messagingPolicy = await srvcMessagingPolicyReadById(e.id);
 							if (!messagingPolicy) throw new Error("Could not find the specified MessagingPolicy. Check your url parameters.");
-							let updatedMessagingPolicy = await handleMessagingPolicyUpdate(e.id, req.communicationPolicy, e);
+							let updatedMessagingPolicy = await handleMessagingPolicyUpdate(e, req.communicationPolicy, e);
 							documentStore.push({
 								documentId: updatedMessagingPolicy.id,
 								newDocument: updatedMessagingPolicy,
@@ -827,6 +940,24 @@ router.param("messagingPolicyId", async (req, res, next) => {
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ err: err, message: "Could not find the specified MessagingPolicy. Check your url parameters." });
+	}
+});
+
+router.param("sessionConfigId", async (req, res, next) => {
+	try {
+		let sessionConfig = await mongo.sessionConfig.findFirst({
+			where: {
+				id: req.params.sessionConfigId,
+			},
+		});
+		if (!sessionConfig) throw new Error("Could not find the specified sessionConfig. Check your url parameters.");
+		else {
+			req.sessionConfig = sessionConfig;
+			next();
+		}
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ err: err, message: "Could not find the specified sessionConfig. Check your url parameters." });
 	}
 });
 

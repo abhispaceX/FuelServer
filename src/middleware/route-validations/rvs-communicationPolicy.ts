@@ -489,3 +489,64 @@ export const validateMessagingPoliciesDeleteMany = () => {
 		body("data.ids.*").isString().isMongoId().notEmpty().isMongoId().withMessage("Invalid Item Id in Ids Array"),
 	];
 };
+
+export const validateSessionConfigCreate = () => {
+	return [
+		param("communicationPolicyId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
+			.custom(isCommunicationPolicyValid)
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+		body("update").isArray().withMessage("Update must be an array of strings"),
+		body("update.*").isString().withMessage("Update Messages must be a non-empty string"),
+		body("start").notEmpty().isString().withMessage("Start Messages must be a non-empty string"),
+		body("stop").notEmpty().isString().withMessage("Stop Messages must be a non-empty string"),
+		body("timeout").optional().isNumeric().withMessage("Timeout must be a number, provide a number in seconds."),
+	];
+};
+
+export const validateSessionConfigRead = () => {
+	return [
+		param("communicationPolicyId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
+			.custom(isCommunicationPolicyValid)
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+		param("sessionConfigId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("SessionConfigId Parameter must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("SessionConfigId Id needs to be a Database ID Key"),
+	];
+};
+
+export const validateSessionConfigDelete = () => {
+	return [
+		param("communicationPolicyId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("CommunicationPolicyId Parameter must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
+			.custom(isCommunicationPolicyValid)
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+		param("sessionConfigId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("SessionConfigId Parameter must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("SessionConfigId Id needs to be a Database ID Key"),
+	];
+};

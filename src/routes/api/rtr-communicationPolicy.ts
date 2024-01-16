@@ -47,6 +47,9 @@ import {
 	validateMessagingPolicyDelete,
 	validateMessagingPolicyRead,
 	validateMessagingPolicyUpdate,
+	validateSessionConfigCreate,
+	validateSessionConfigDelete,
+	validateSessionConfigRead,
 } from "../../middleware/route-validations/rvs-communicationPolicy";
 
 import { $Enums } from "../../data/prisma/generated/mongoClient";
@@ -427,7 +430,7 @@ router.delete(
 
 router.post(
 	"/create/one/:communicationPolicyId/sessionConfig",
-	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyCreate())],
+	[authMiddleware, sanitizeAndValidate(validateSessionConfigCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let sessionConfig;
@@ -464,7 +467,7 @@ router.post(
 
 router.get(
 	"/read/one/:communicationPolicyId/sessionConfig/:sessionConfigId",
-	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyRead())],
+	[authMiddleware, sanitizeAndValidate(validateSessionConfigRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			res.status(200).json({
@@ -495,7 +498,7 @@ router.get(
  */
 router.delete(
 	"/delete/one/:communicationPolicyId/sessionConfig/:sessionConfigId",
-	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyDelete())],
+	[authMiddleware, sanitizeAndValidate(validateSessionConfigDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let sessionConfig = await handleSessionConfigDelete(req.sessionConfig);

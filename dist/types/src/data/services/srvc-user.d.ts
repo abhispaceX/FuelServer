@@ -144,7 +144,7 @@ export declare function srvcUserRead(query: postgresPrisma.UserFindUniqueArgs, p
  * @returns {Promise<srvcUserReadByIdType>} - A Promise that resolves to an array of users that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcUserReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcUserReadByIdType>;
+export declare function srvcUserReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcUserReadByIdType | null>;
 /**
  * Finds and retrieves users from a database based on its ID.
  *

@@ -39,15 +39,7 @@ export type srvcItemReadByIdType = (Item & {
 } & {
     Devices: Device[];
 }) | null;
-export type srvcItemReadManyByIdType = (Item & {
-    CommunicationPolicy: CommunicationPolicy;
-} & {
-    ItemConfiguration: ItemConfiguration | null;
-} & {
-    ItemType: ItemType;
-} & {
-    Devices: Device[];
-})[];
+export type srvcItemReadManyByIdType = srvcItemReadByIdType[];
 export type srvcItemReadType = (Item & {
     CommunicationPolicy?: CommunicationPolicy;
 } & {

@@ -1,4 +1,4 @@
-import { $Enums, AccessPolicy, CommunicationPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item, MessagingPolicy, Parameter, Prisma, Transaction } from "../../data/prisma/generated/mongoClient";
+import { $Enums, AccessPolicy, CommunicationPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item, MessagingPolicy, Parameter, Transaction } from "../../data/prisma/generated/mongoClient";
 import { srvcDeviceReadManyByIdType } from "../../data/services";
 import { Request } from "express";
 type CreateActionRequest = {
@@ -169,53 +169,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
     Transactions: Transaction[];
 }): Promise<{
     action: any;
-    transaction: {
-        Component: {
-            id: string;
-            componentState: $Enums.ComponentState;
-            activeActionId: string | null;
-            componentNumber: number;
-            isDeleted: boolean;
-            deviceId: string;
-            createdAt: Date;
-            updatedAt: Date;
-        } | null;
-        MessagingPolicy: {
-            id: string;
-            parameterIds: string[];
-            topic: string;
-            QOS: number | null;
-            retain: boolean | null;
-            messageExpiry: number | null;
-            correlationData: string | null;
-            payloadFormat: string | null;
-            confPayloadFormat: string | null;
-            frequency: number | null;
-            accessToken: string | null;
-            isLoggedMessage: boolean;
-            messageType: $Enums.MessageType;
-            commandType: $Enums.CommandType;
-            policyType: $Enums.PolicyType;
-            communicationPolicyId: string;
-            sessionConfigId: string | null;
-            createdAt: Date;
-            updatedAt: Date;
-        };
-    } & {
-        id: string;
-        topic: string;
-        QOS: number | null;
-        payload: Prisma.JsonValue;
-        isConfirmation: boolean | null;
-        messagingPolicyId: string;
-        actionId: string | null;
-        componentId: string | null;
-        expiryDate: Date | null;
-        metadata: Prisma.JsonValue;
-        createdAt: Date;
-        updatedAt: Date;
-        sessionId: string | null;
-    };
+    transaction: import("../../data/services").srvcTransactionCreateType;
     device: any;
 }>;
 export {};

@@ -74,7 +74,7 @@ export declare function srvcVendorRead(query: postgresPrisma.VendorFindUniqueArg
  * @returns {Promise<srvcVendorReadByIdType>} - A Promise that resolves to an array of vendors that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcVendorReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorReadByIdType>;
+export declare function srvcVendorReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcVendorReadByIdType | null>;
 /**
  * Finds and retrieves vendors from a database based on its ID.
  *

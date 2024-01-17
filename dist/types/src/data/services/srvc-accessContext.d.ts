@@ -11,7 +11,7 @@ export type srvcAccessContextCreateType = AccessContext & {
 } & {
     Roles: Role[];
 };
-export type srvcAccessContextCreateManyType = srvcAccessContextCreateType[];
+export type srvcAccessContextCreateManyType = srvcAccessContextCreateType[] | null;
 export type srvcAccessContextUpdateType = AccessContext & {
     PSMApplicationAccessContexts: ApplicationAccessContext[];
 } & {

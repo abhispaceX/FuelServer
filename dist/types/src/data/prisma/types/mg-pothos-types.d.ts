@@ -659,10 +659,10 @@ export default interface PrismaTypes {
         Where: Prisma.SessionConfigWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Session";
-        ListRelations: "Session";
+        RelationName: "Sessions";
+        ListRelations: "Sessions";
         Relations: {
-            Session: {
+            Sessions: {
                 Shape: Session[];
                 Name: "Session";
             };

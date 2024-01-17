@@ -540,7 +540,7 @@ router.post(
 				throw new Error("Max Limit Breach: No More than 10 Documents can be created at one time.");
 			}
 
-			let resp = await handleCommunicationPolicyCreateMany(req.body.data);
+			let resp = await handleCommunicationPolicyCreateMany(req.body.data, req);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						itemType: srvcItemTypeReadByIdType;

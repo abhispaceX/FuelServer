@@ -75,6 +75,7 @@ type handleSessionConfigData = {
 
 export async function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData, req: any) {
 	try {
+		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 		data = {
 			isFirmwareControlled: data.isFirmwareControlled,
 			itemTypeId: data.itemTypeId,
@@ -132,8 +133,9 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
  *
  */
 
-export async function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[]) {
+export async function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[], req: any) {
 	try {
+		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 		let communicationPolicies: any[] = await mongo.$transaction(
 			async (transaction) => {
 				let resp = await Promise.allSettled(
@@ -153,7 +155,7 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 							throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 						}
 						const communicationPolicy = await srvcCommunicationPolicyCreate(
-							{ data: { ...e, vendorId: itemType.vendorId, version: 1.0 } },
+							{ data: { ...e, vendorId: itemType.vendorId, organizationId: req.organization.id, version: 1.0 } },
 							transaction
 						);
 						let baseMessagingPolicies;

@@ -64,7 +64,7 @@
         "steppedLine": false,
         "targets": [
           {
-            "expr": "sum(increase(http_request_duration_seconds_count[1m]))",
+            "expr": "sum(increase(fuel_server_http_request_duration_seconds_count[1m]))",
             "interval": "",
             "legendFormat": "Requests per minute",
             "refId": "A"
@@ -157,7 +157,7 @@
         "steppedLine": false,
         "targets": [
           {
-            "expr": "sum(increase(http_request_duration_seconds_count{code=~\"5.*\"}[1m]))",
+            "expr": "sum(increase(fuel_server_http_request_duration_seconds_count{code=~\"5.*\"}[1m]))",
             "interval": "",
             "legendFormat": "",
             "refId": "A"
@@ -251,19 +251,19 @@
         "steppedLine": false,
         "targets": [
           {
-            "expr": "histogram_quantile(0.9, sum(rate(http_request_duration_seconds_bucket[10m])) by (le, route))",
+            "expr": "histogram_quantile(0.9, sum(rate(fuel_server_http_request_duration_seconds_bucket[10m])) by (le, route))",
             "interval": "",
             "legendFormat": "p90 {{route}}",
             "refId": "A"
           },
           {
-            "expr": "histogram_quantile(0.5, sum(rate(http_request_duration_seconds_bucket[10m])) by (le, route))",
+            "expr": "histogram_quantile(0.5, sum(rate(fuel_server_http_request_duration_seconds_bucket[10m])) by (le, route))",
             "interval": "",
             "legendFormat": "Median {{route}}",
             "refId": "B"
           },
           {
-            "expr": "rate(http_request_duration_seconds_sum[5m]) / rate(http_request_duration_seconds_count[5m])",
+            "expr": "rate(fuel_server_http_request_duration_seconds_sum[5m]) / rate(fuel_server_http_request_duration_seconds_count[5m])",
             "interval": "",
             "legendFormat": "Average {{route}}",
             "refId": "C"

@@ -130,12 +130,17 @@ export const handleMonitors = (server: Application) => {
 		register,
 	});
 
+	server.use((req, res, next) => {
+		res.locals.startEpoch = Date.now();
+		next();
+	});
+
 	// Create a custom histogram metric
 	const httpRequestTimer = new promClient.Histogram({
 		name: "fuel_server_http_request_duration_seconds",
 		help: "Duration of HTTP requests in seconds",
 		labelNames: ["method", "route", "code"],
-		buckets: [0.1, 0.3, 0.5, 0.7, 1, 3, 5, 7, 10], // 0.1 to 10 seconds
+		buckets: [0.1, 5, 15, 50, 100, 200, 300, 400, 500, 1000, 2000, 3000, 4000, 5000, 10000], // buckets for response time from 0.1ms to 500ms
 	});
 
 	// Other custom metrics and its usage
@@ -164,55 +169,47 @@ export const handleMonitors = (server: Application) => {
 		end({ route, code: res.statusCode, method: req.method });
 	});
 
+	const date = new Date();
+
+	// Get the year, month, and day components
+	const year = date.getFullYear();
+	const month = String(date.getMonth() + 1).padStart(2, "0"); // Months are zero-based, so add 1 and pad with '0'
+	const day = String(date.getDate()).padStart(2, "0");
+
+	// Concatenate the components to form the formatted date
+	const formattedDate = `${year}-${month}-${day}`;
 	server.get("/logs/combined", function (req, res) {
 		if (req.query.deviceRoute) {
-			res.sendFile(
-				path.join(
-					'../../',
-					"logs/device/" + req.query.deviceRoute + "/combined.log"
-				)
-			);
-		} else res.sendFile(path.join('../../', "logs/server/combined.log"));
+			res.sendFile(path.join("../../", `logs/device/${req.query.deviceRoute}/${formattedDate}/combined.log`));
+		} else res.sendFile(path.join("../../", `logs/server/${process.pid}/${formattedDate}/combined.log`));
 	});
 	server.get("/logs/error", function (req, res) {
 		if (req.query.deviceRoute) {
-			res.sendFile(
-				path.join(
-					'../../',
-					"logs/device/" + req.query.deviceRoute + "/error.log"
-				)
-			);
-		} else res.sendFile(path.join('../../', "logs/server/error.log"));
+			res.sendFile(path.join("../../", `logs/device/${req.query.deviceRoute}/${formattedDate}/error.log`));
+		} else res.sendFile(path.join("../../", `logs/server/${process.pid}/${formattedDate}/error.log`));
 	});
 	server.get("/logs/exceptions", function (req, res) {
 		if (req.query.deviceRoute) {
-			res.sendFile(
-				path.join(
-					'../../',
-					"logs/device/" + req.query.deviceRoute + "/exceptions.log"
-				)
-			);
-		} else res.sendFile(path.join('../../', "logs/server/exceptions.log"));
+			res.sendFile(path.join("../../", `logs/device/${req.query.deviceRoute}/${formattedDate}/exceptions.log`));
+		} else res.sendFile(path.join("../../", `logs/server/${process.pid}/${formattedDate}/exceptions.log`));
 	});
 	server.get("/logs/rejections", function (req, res) {
 		if (req.query.deviceRoute) {
-			res.sendFile(
-				path.join(
-					'../../',
-					"logs/device/" + req.query.deviceRoute + "/rejections.log"
-				)
-			);
-		} else res.sendFile(path.join('../../', "logs/server/rejections.log"));
+			res.sendFile(path.join("../../", `logs/device/${req.query.deviceRoute}/${formattedDate}/rejections.log`));
+		} else res.sendFile(path.join("../../", `logs/server/${process.pid}/${formattedDate}/rejections.log`));
 	});
 
 	server.get("/logs/performance", function (req, res) {
 		if (req.query.deviceRoute) {
-			res.sendFile(
-				path.join(
-					'../../',
-					"logs/device/" + req.query.deviceRoute + "/memory.log"
-				)
-			);
-		} else res.sendFile(path.join('../../', "logs/server/memory.log"));
+			res.sendFile(path.join("../../", `logs/device/${req.query.deviceRoute}/${formattedDate}/memory.log`));
+		} else res.sendFile(path.join("../../", `logs/server/${process.pid}/${formattedDate}/memory.log`));
+	});
+
+	server.use((req, res, next) => {
+		const responseTimeInMs = Date.now() - res.locals.startEpoch;
+
+		httpRequestTimer.labels(req.method, req.route.path, res.statusCode.toString()).observe(responseTimeInMs);
+
+		next();
 	});
 };

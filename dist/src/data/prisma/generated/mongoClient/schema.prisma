@@ -433,14 +433,14 @@ model Transaction {
   actionId          String?         @db.ObjectId
   componentId       String?         @db.ObjectId
   expiryDate        DateTime?
+  sessionIds        String[]        @db.ObjectId
+  Sessions          Session[]       @relation(fields: [sessionIds], references: [id])
   Action            Action?         @relation(fields: [actionId], references: [id])
   Component         Component?      @relation(fields: [componentId], references: [id])
   metadata          Json?
   MessagingPolicy   MessagingPolicy @relation(fields: [messagingPolicyId], references: [id], onDelete: Cascade)
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
-  Session           Session?        @relation(fields: [sessionId], references: [id])
-  sessionId         String?         @db.ObjectId
 }
 
 model Action {
@@ -661,8 +661,9 @@ model Session {
   activeActionId  String        @db.ObjectId
   ActiveAction    Action        @relation(fields: [activeActionId], references: [id])
   isActive        Boolean       @default(true)
-  uniqueKey       String?
-  Transactions    Transaction[]
+  uniqueKey       Json?
+  transactionIds  String[]      @db.ObjectId
+  Transactions    Transaction[] @relation(fields: [transactionIds], references: [id])
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
@@ -678,5 +679,5 @@ model SessionConfig {
   timeout   Int?      @default(86400)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
-  Sessions   Session[]
+  Sessions  Session[]
 }

@@ -72,6 +72,7 @@ const logRequestsAndResponse = (
 ): void => {
 	const { method, originalUrl } = req;
 	const start = Date.now();
+	res.locals.startEpoch = start
 
 	// Log incoming request
 	logger.log("request", `${method} -- ${originalUrl}`);

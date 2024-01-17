@@ -234,10 +234,10 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
         actionId: string | null;
         componentId: string | null;
         expiryDate: Date | null;
+        sessionIds: string[];
         metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
         createdAt: Date;
         updatedAt: Date;
-        sessionId: string | null;
     }[];
 }>[]>;
 /**

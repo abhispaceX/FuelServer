@@ -75,7 +75,7 @@
         "pluginVersion": "7.1.5",
         "targets": [
           {
-            "expr": "sum by (le) (rate(http_request_duration_seconds_bucket[$__interval]))",
+            "expr": "sum by (le) (rate(fuel_server_fuel_server_http_request_duration_seconds_bucket[$__interval]))",
             "format": "time_series",
             "instant": false,
             "interval": "",
@@ -142,7 +142,7 @@
         "pluginVersion": "7.1.5",
         "targets": [
           {
-            "expr": "(sum by (app) (increase(http_request_duration_seconds_bucket{le=\"0.3\"}[1d])) / sum by (app) (increase(http_request_duration_seconds_count[1d]))) * 100",
+            "expr": "(sum by (app) (increase(fuel_server_fuel_server_http_request_duration_seconds_bucket{le=\"0.3\"}[1d])) / sum by (app) (increase(fuel_server_fuel_server_http_request_duration_seconds_count[1d]))) * 100",
             "interval": "",
             "legendFormat": "",
             "refId": "A"
@@ -201,7 +201,7 @@
         "steppedLine": false,
         "targets": [
           {
-            "expr": "sum(rate(http_request_duration_seconds_count[2m]))",
+            "expr": "sum(rate(fuel_server_fuel_server_http_request_duration_seconds_count[2m]))",
             "interval": "",
             "legendFormat": "{{app}}",
             "refId": "A"
@@ -286,7 +286,7 @@
         "reverseYBuckets": false,
         "targets": [
           {
-            "expr": "label_replace(sum by (le) (increase(http_request_duration_seconds_bucket[1d])), \"le\", \"Inf\", \"le\", \"\\\\+Inf\")",
+            "expr": "label_replace(sum by (le) (increase(fuel_server_fuel_server_http_request_duration_seconds_bucket[1d])), \"le\", \"Inf\", \"le\", \"\\\\+Inf\")",
             "format": "heatmap",
             "instant": false,
             "interval": "",
@@ -370,7 +370,7 @@
         "steppedLine": false,
         "targets": [
           {
-            "expr": "(sum (rate(http_request_duration_seconds_bucket{le=\"0.3\"}[2m])) / sum(rate(http_request_duration_seconds_count[2m]))) * 100",
+            "expr": "(sum (rate(fuel_server_fuel_server_http_request_duration_seconds_bucket{le=\"0.3\"}[2m])) / sum(rate(fuel_server_fuel_server_http_request_duration_seconds_count[2m]))) * 100",
             "interval": "",
             "legendFormat": "",
             "refId": "A"
@@ -474,7 +474,7 @@
         "steppedLine": false,
         "targets": [
           {
-            "expr": "sum by (le) (rate(http_request_duration_seconds_bucket[3m]))\n",
+            "expr": "sum by (le) (rate(fuel_server_fuel_server_http_request_duration_seconds_bucket[3m]))\n",
             "interval": "",
             "legendFormat": "Requests > {{le}}s per second",
             "refId": "A"
@@ -569,44 +569,44 @@
         "steppedLine": false,
         "targets": [
           {
-            "expr": "sum (rate(http_request_duration_seconds_bucket{le=\"0.003\"}[3m]))",
+            "expr": "sum (rate(fuel_server_fuel_server_http_request_duration_seconds_bucket{le=\"0.003\"}[3m]))",
             "hide": true,
             "interval": "",
             "legendFormat": "t  <  0.003",
             "refId": "A"
           },
           {
-            "expr": "sum (rate(http_request_duration_seconds_bucket{le=\"0.03\"}[3m])) - sum (rate(http_request_duration_seconds_bucket{le=\"0.003\"}[3m]))",
+            "expr": "sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"0.03\"}[3m])) - sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"0.003\"}[3m]))",
             "interval": "",
             "legendFormat": "0.003  <  t  <  0.03",
             "refId": "B"
           },
           {
-            "expr": "sum (rate(http_request_duration_seconds_bucket{le=\"0.1\"}[3m])) - sum (rate(http_request_duration_seconds_bucket{le=\"0.03\"}[3m]))",
+            "expr": "sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"0.1\"}[3m])) - sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"0.03\"}[3m]))",
             "interval": "",
             "legendFormat": "0.03  <  t  <  0.1",
             "refId": "C"
           },
           {
-            "expr": "sum (rate(http_request_duration_seconds_bucket{le=\"0.3\"}[3m])) - sum (rate(http_request_duration_seconds_bucket{le=\"0.1\"}[3m]))",
+            "expr": "sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"0.3\"}[3m])) - sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"0.1\"}[3m]))",
             "interval": "",
             "legendFormat": "0.1  <  t  < 0.3",
             "refId": "D"
           },
           {
-            "expr": "sum (rate(http_request_duration_seconds_bucket{le=\"1.5\"}[3m])) - sum (rate(http_request_duration_seconds_bucket{le=\"0.3\"}[3m]))",
+            "expr": "sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"1.5\"}[3m])) - sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"0.3\"}[3m]))",
             "interval": "",
             "legendFormat": "0.3  <  t  <  1.5",
             "refId": "E"
           },
           {
-            "expr": "sum (rate(http_request_duration_seconds_bucket{le=\"10\"}[3m])) - sum (rate(http_request_duration_seconds_bucket{le=\"1.5\"}[3m]))",
+            "expr": "sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"10\"}[3m])) - sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"1.5\"}[3m]))",
             "interval": "",
             "legendFormat": "1.5  <  t  <  10",
             "refId": "F"
           },
           {
-            "expr": "sum (rate(http_request_duration_seconds_bucket{le=\"+Inf\"}[3m])) - sum (rate(http_request_duration_seconds_bucket{le=\"10\"}[3m]))",
+            "expr": "sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"+Inf\"}[3m])) - sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"10\"}[3m]))",
             "interval": "",
             "legendFormat": "10  <  t",
             "refId": "G"
@@ -701,7 +701,7 @@
         "steppedLine": false,
         "targets": [
           {
-            "expr": "sum by (le) (rate(http_request_duration_seconds_count[3m]) - ignoring (le) group_right rate(http_request_duration_seconds_bucket{le!=\"+Inf\"}[3m]))",
+            "expr": "sum by (le) (rate(fuel_server_http_request_duration_seconds_count[3m]) - ignoring (le) group_right rate(fuel_server_http_request_duration_seconds_bucket{le!=\"+Inf\"}[3m]))",
             "interval": "",
             "legendFormat": "Requests > {{le}}s per second",
             "refId": "A"

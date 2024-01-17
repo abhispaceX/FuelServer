@@ -228,10 +228,10 @@ exports.Prisma.TransactionScalarFieldEnum = {
   actionId: 'actionId',
   componentId: 'componentId',
   expiryDate: 'expiryDate',
+  sessionIds: 'sessionIds',
   metadata: 'metadata',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  sessionId: 'sessionId'
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.ActionScalarFieldEnum = {
@@ -414,6 +414,7 @@ exports.Prisma.SessionScalarFieldEnum = {
   activeActionId: 'activeActionId',
   isActive: 'isActive',
   uniqueKey: 'uniqueKey',
+  transactionIds: 'transactionIds',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };

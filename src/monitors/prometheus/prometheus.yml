@@ -3,4 +3,4 @@ global:
 scrape_configs:
   - job_name: "fuel-server-development"
     static_configs:
-      - targets: ["docker.for.mac.host.internal:8050"]
+      - targets: ['${PROMETHEUS_TARGET}']

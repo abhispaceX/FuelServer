@@ -89,8 +89,6 @@ services:
             context: .
             dockerfile: ./Dockerfile
         image: fuel-server-development:latest
-        volumes:
-            - ./src:/src
         environment:
             - PORT=8050
             - OCPPPORT=8085
@@ -99,6 +97,7 @@ services:
             - POSTGRES_DB_URI=postgresql://mrpurple:7Purple$amosa@localhost:5432/Wavefuel?connection_limit=5
             - POSTGRES_STG_DB_URI=postgresql://ACS:WFPGACS123@ec2-13-201-158-186.ap-south-1.compute.amazonaws.com:5432/Wavefuel?connection_limit=5
             - MONGO_DB_URI=mongodb+srv://mrpurple:TXMGMH1OHDUmBrlG@wf-iot.pddojoy.mongodb.net/test?retryWrites=true&w=majority&maxPoolSize=10&minPoolSize=2
+            - PROMETHEUS_TARGET=localhost:8050
             - MONGOUSER=EC2-Fuel-Server
             - REDIS_URL=redis://65.0.185.23:6379
             - REDIS_HOST=redis-12303.c305.ap-south-1-1.ec2.cloud.redislabs.com

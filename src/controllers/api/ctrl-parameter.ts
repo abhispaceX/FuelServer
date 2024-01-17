@@ -114,7 +114,7 @@ export async function handleParameterUpdate(params: { parameter: Parameter; data
 			}
 			modData = validateParameterTypes(params.data);
 		}
-		const updatedParameter = await srvcParameterUpdate({ where: { id: params.parameter.id, organizationId: req.organization }, data: { ...modData } });
+		const updatedParameter = await srvcParameterUpdate({ where: { id: params.parameter.id, organizationId: req.organization.id }, data: { ...modData } });
 		return updatedParameter;
 	} catch (err) {
 		throw err;

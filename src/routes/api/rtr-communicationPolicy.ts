@@ -75,7 +75,7 @@ const router = express.Router({ mergeParams: true });
  * This is a router which is used to perform a create operation on Communication Policy and return Communication Policy and Base Messaging Policies in response.
  *
  * @function
- * @name POST /api/communicationPolicy/create
+ * @name POST /api/communicationPolicy/create/one
  *
  * @property {string} name - The name of the communication policy. Must be a non-empty string.
  * @property {string} protocol - The communication protocol. Must be a non-empty string and one of the valid protocol types.
@@ -111,7 +111,7 @@ router.post(
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name GET /api/communicationPolicy/read/:communicationPolicyId
+ * @name GET /api/communicationPolicy/read/one/:communicationPolicyId
  *
  * @return {CommunicationPolicy} - Express Response object includes Communication Policy for sending the server response.
  *
@@ -137,7 +137,7 @@ router.get(
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name PATCH /api/communicationPolicy/update/:communicationPolicyId
+ * @name PATCH /api/communicationPolicy/update/one/:communicationPolicyId
  *
  * @property {string} [name] - (Optional) The name of the communication policy. Must be a non-empty string.
  * @property {string} [protocol] - (Optional) The communication protocol. Must be a non-empty string and one of the valid protocol types.
@@ -191,7 +191,7 @@ router.patch(
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name DELETE /api/communicationPolicy/delete/:communicationPolicyId
+ * @name DELETE /api/communicationPolicy/delete/one/:communicationPolicyId
  *
  * @return {CommunicationPolicy} - Express Response object includes Communication Policy for sending the server response.
  *
@@ -233,7 +233,7 @@ router.delete(
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name POST /api/communicationPolicy/create/:communicationPolicyId/messagingPolicy
+ * @name POST /api/communicationPolicy/create/one/:communicationPolicyId/messagingPolicy
  *
  * @property {string} topic - The topic name. Must be a non-empty string.
  * @property {number} QOS - The Quality of Service (QOS) level. Must be an integer in the range 0-3, and is required.
@@ -286,7 +286,7 @@ router.post(
  * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
  *
  * @function
- * @name GET /api/communicationPolicy/read/:communicationPolicyId/:messagingPolicyId
+ * @name GET /api/communicationPolicy/read/one/:communicationPolicyId/:messagingPolicyId
  *
  * @return {MessagingPolicy} - Express Response of object includes Messaging Policy for sending the server response.
  *
@@ -318,7 +318,7 @@ router.get(
  * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
  *
  * @function
- * @name PATCH /api/communicationPolicy/update/:communicationPolicyId/:messagingPolicyId
+ * @name PATCH /api/communicationPolicy/update/one/:communicationPolicyId/:messagingPolicyId
  *
  * @property {string} [topic] - (Optional) The topic name. Must be a non-empty string.
  * @property {number} [QOS] - (Optional) The Quality of Service (QOS) level. Must be an integer in the range 0-3, and is required.
@@ -379,7 +379,7 @@ router.patch(
  * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
  *
  * @function
- * @name DELETE /api/communicationPolicy/delete/:communicationPolicyId/:messagingPolicyId
+ * @name DELETE /api/communicationPolicy/delete/one/:communicationPolicyId/:messagingPolicyId
  *
  * @return {MessagingPolicy} - Express Response of object includes Messaging Policy for sending the server response.
  *
@@ -405,7 +405,7 @@ router.delete(
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name POST /api/communicationPolicy/create/:communicationPolicyId/messagingPolicy
+ * @name POST /api/communicationPolicy/create/one/:communicationPolicyId/messagingPolicy
  *
  * @property {string} topic - The topic name. Must be a non-empty string.
  * @property {number} QOS - The Quality of Service (QOS) level. Must be an integer in the range 0-3, and is required.
@@ -458,7 +458,7 @@ router.post(
  * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
  *
  * @function
- * @name GET /api/communicationPolicy/read/:communicationPolicyId/:messagingPolicyId
+ * @name GET /api/communicationPolicy/read/one/:communicationPolicyId/:messagingPolicyId
  *
  * @return {MessagingPolicy} - Express Response of object includes Messaging Policy for sending the server response.
  *
@@ -490,7 +490,7 @@ router.get(
  * :messagingPolicyId should be replaced with the Id of the Messaging Policy.
  *
  * @function
- * @name DELETE /api/communicationPolicy/delete/:communicationPolicyId/:messagingPolicyId
+ * @name DELETE /api/communicationPolicy/delete/one/:communicationPolicyId/:messagingPolicyId
  *
  * @return {MessagingPolicy} - Express Response of object includes Messaging Policy for sending the server response.
  *
@@ -518,7 +518,7 @@ router.delete(
  * This is a router which is used to perform a create operation on multiple Communication Policies and return array of Communication Policy and Messaging Policies in response.
  *
  * @function
- * @name POST /api/communicationPolicy/createMany
+ * @name POST /api/communicationPolicy/create/many
  *
  * @property {object[]} data - The array of communication policy input object.
  * @property {string} [data[].name] - The name of the communication policy. Must be a non-empty string.
@@ -580,7 +580,7 @@ router.post(
  *
  *
  * @function
- * @name POST /api/communicationPolicy/readMany
+ * @name POST /api/communicationPolicy/read/many
  *
  * @property {object} where - The condition object for querying records with Communication Policy fields.
  * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
@@ -618,7 +618,7 @@ router.post(
  * This is a router which is used to perform a update operation on multiple Communication Policies and return Communication Policies in response.
  *
  * @function
- * @name PATCH /api/communicationPolicy/updateMany
+ * @name PATCH /api/communicationPolicy/update/many
  *
  * @property {object[]} data - The array of communication policy input object.
  * @property {string} data[].id - The Id of the communication policy. Must be a non-empty string.
@@ -674,7 +674,7 @@ router.patch(
  * This is a router which is used to perform a delete operation on multiple Communication Policies and return Communication Policies in response.
  *
  * @function
- * @name DELETE /api/communicationPolicy/deleteMany
+ * @name DELETE /api/communicationPolicy/delete/many
  *
  * @property {string[]} ids - Array of Communication Policy Ids to be deleted.
  *
@@ -725,7 +725,7 @@ router.delete(
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name POST /api/communicationPolicy/createMany/:communicationPolicyId/messagingPolicy
+ * @name POST /api/communicationPolicy/create/many/:communicationPolicyId/messagingPolicy
  *
  * @property {object[]} data - The array of messaging policy input object.
  * @property {string} data[].topic - The topic name. Must be a non-empty string.
@@ -778,7 +778,7 @@ router.post(
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name PATCH /api/communicationPolicy/updateMany/:communicationPolicyId/messagingPolicy
+ * @name PATCH /api/communicationPolicy/update/many/:communicationPolicyId/messagingPolicy
  *
  * @property {object[]} data -  - The array of messaging policy input object.
  * @property {string} data[].id - The Id of messaging policy to be updated. Must be a non-empty string.
@@ -850,7 +850,7 @@ router.patch(
  * :communicationPolicyId should be replaced with the Id of the Communication Policy.
  *
  * @function
- * @name DELETE /api/communicationPolicy/deleteMany/:communicationPolicyId/messagingPolicy
+ * @name DELETE /api/communicationPolicy/delete/many/:communicationPolicyId/messagingPolicy
  *
  * @property {string[]} ids - Array of Messaging Policy Ids to be deleted.
  *

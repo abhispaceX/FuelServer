@@ -123,7 +123,7 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
  * @throws {Error} If there is an error during the communication policy creation.
  *
  */
-export declare function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[]): Promise<any[]>;
+export declare function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[], req: any): Promise<any[]>;
 /**
  * Handles the update of a communication policy with the provided data.
  *

@@ -111,6 +111,9 @@ services:
         ports:
             - "8050:8050"
             - "8085:8085"
+        expose:
+            - 8050
+            - 8085
         command: sh -c "npm run prod"
         networks:
             - monitoring

@@ -869,25 +869,25 @@ export async function generateBaseParameters(communicationPolicy: CommunicationP
 	const promiseArray: Promise<any>[] = [];
 	promiseArray.push(
 		srvcParameterReadFirst(
-			{ where: { name: "status", type: "BOOLEAN", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
+			{ where: { name: "status", type: "BOOLEAN", vendorId: communicationPolicy.vendorId, itemTypeIds: { has: communicationPolicy.itemTypeId } } },
 			transaction
 		)
 	);
 	promiseArray.push(
 		srvcParameterReadFirst(
-			{ where: { name: "data", type: "JSON", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
+			{ where: { name: "data", type: "JSON", vendorId: communicationPolicy.vendorId, itemTypeIds: { has: communicationPolicy.itemTypeId } } },
 			transaction
 		)
 	);
 	promiseArray.push(
 		srvcParameterReadFirst(
-			{ where: { name: "otaActionIdRequest", type: "STRING", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
+			{ where: { name: "otaActionIdRequest", type: "STRING", vendorId: communicationPolicy.vendorId, itemTypeIds: { has: communicationPolicy.itemTypeId } } },
 			transaction
 		)
 	);
 	promiseArray.push(
 		srvcParameterReadFirst(
-			{ where: { name: "secret", type: "STRING", vendorId: "WAVEFUEL", itemTypeIds: { has: communicationPolicy.itemTypeId } } },
+			{ where: { name: "secret", type: "STRING", vendorId: communicationPolicy.vendorId, itemTypeIds: { has: communicationPolicy.itemTypeId } } },
 			transaction
 		)
 	);

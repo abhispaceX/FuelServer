@@ -19,7 +19,7 @@ function uploadFilesRecursivelyToS3(directoryPath: string, s3BucketName: string)
 			// It's a file, so upload it to S3 with a key (path) based on the filename
 			const fileData = fs.readFileSync(filePath);
 			const s3Key = path.relative(projectRoot, filePath);
-
+			
 			s3.upload({
 				Bucket: s3BucketName,
 				Key: s3Key, // Use the relative path as the S3 key
@@ -44,6 +44,6 @@ function uploadFilesRecursivelyToS3(directoryPath: string, s3BucketName: string)
 export function handleLogArchival() {
 	// Schedule the task to run daily at midnight
 	cron.schedule("0 0 * * *", () => {
-		uploadFilesRecursivelyToS3(projectRoot, "archived-logs");
+		uploadFilesRecursivelyToS3(projectRoot, "fus-archived-logs");
 	});
 }

@@ -22,6 +22,7 @@ import {
 	srvcProjectReadByIdType,
 } from "./data/services";
 
+import AWS from "aws-sdk";
 import bodyParser from "body-parser";
 import compression from "compression";
 import cookieParser from "cookie-parser";
@@ -105,6 +106,17 @@ export function startServer(): Application {
 		res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
 		next();
 	});
+
+	/**
+	 *  Configure AWS SDK using environment variables if production mode.
+	 * */
+	if(process.env.NODE_ENV === "production") {
+		AWS.config.update({
+			accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+			secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+			region: process.env.AWS_DEFAULT_REGION,
+		});
+	}
 
 	/**
 	 * Initiate Routers

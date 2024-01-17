@@ -1,4 +1,4 @@
-import { $Enums, CommunicationPolicy, MessagingPolicy } from "../../data/prisma/generated/mongoClient";
+import { $Enums, CommunicationPolicy, MessagingPolicy, SessionConfig } from "../../data/prisma/generated/mongoClient";
 import { MongoPrismaTransaction } from "../../data/services/index";
 type handleCommunicationPolicyData = {
     name: string;
@@ -25,6 +25,13 @@ type handleMessagingPolicyData = {
     messageType?: $Enums.MessageType;
     commandType?: $Enums.CommandType;
     policyType?: $Enums.PolicyType;
+    sessionConfigId?: string;
+};
+type handleSessionConfigData = {
+    update: string[];
+    start: string;
+    stop: string;
+    timeout: number | null;
 };
 /**
  * Handles the creation of a communication policy with the provided data.
@@ -66,18 +73,6 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
             updatedAt: Date;
         }[];
     } & {
-        /**
-         * Handles the creation of a communication policy with the provided data.
-         *
-         * @async
-         * @function
-         * @name handleCommunicationPolicyCreate
-         * @param {handleCommunicationPolicyData} data - The data needed to create the communication policy.
-         * @returns {Promise<Object>} - A promise that resolves to an object containing the created communication policy and base messaging policies.
-         *
-         * @throws {Error} If there is an error during the communication policy creation.
-         *
-         */
         CommunicationPolicies: {
             id: string;
             name: string;
@@ -259,9 +254,27 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
  * @throws {Error} If there is an error during the messaging policy update.
  *
  */
-export declare function handleMessagingPolicyUpdate(messagingPolicyId: string | undefined, communicationPolicy: CommunicationPolicy & {
+export declare function handleMessagingPolicyUpdate(messagingPolicy: MessagingPolicy, communicationPolicy: CommunicationPolicy & {
     Messages?: MessagingPolicy[];
 }, data: handleMessagingPolicyData): Promise<import("../../data/services").srvcMessagingPolicyUpdateType>;
+export declare function handleSessionConfigCreate(sessionConfig: SessionConfig, data: handleSessionConfigData): Promise<{
+    id: string;
+    update: string[];
+    start: string;
+    stop: string;
+    timeout: number | null;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
+export declare function handleSessionConfigDelete(sessionConfig: SessionConfig): Promise<{
+    id: string;
+    update: string[];
+    start: string;
+    stop: string;
+    timeout: number | null;
+    createdAt: Date;
+    updatedAt: Date;
+}>;
 /**
  * Generates and creates base messaging policies for a communication policy.
  *

@@ -13,3 +13,6 @@ export declare const validateMessagingPolicyUpdate: () => import("express-valida
 export declare const validateMessagingPolicyDelete: () => import("express-validator").ValidationChain[];
 export declare const validateMessagingPoliciesUpdateMany: () => import("express-validator").ValidationChain[];
 export declare const validateMessagingPoliciesDeleteMany: () => import("express-validator").ValidationChain[];
+export declare const validateSessionConfigCreate: () => import("express-validator").ValidationChain[];
+export declare const validateSessionConfigRead: () => import("express-validator").ValidationChain[];
+export declare const validateSessionConfigDelete: () => import("express-validator").ValidationChain[];

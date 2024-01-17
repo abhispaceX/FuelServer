@@ -33,6 +33,7 @@ declare global {
             action?: srvcActionReadByIdType;
             communicationPolicy?: srvcCommunicationPolicyReadByIdType;
             messagingPolicy?: srvcMessagingPolicyReadByIdType;
+            sessionConfig?: any;
         }
     }
 }

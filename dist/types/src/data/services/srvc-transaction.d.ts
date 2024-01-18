@@ -7,7 +7,7 @@ export type srvcTransactionCreateType = Transaction & {
 } & {
     MessagingPolicy: MessagingPolicy;
 } & {
-    Session: Session | null;
+    Sessions: Session[] | null;
 };
 export type srvcTransactionCreateManyType = srvcTransactionCreateType[];
 export type srvcTransactionUpdateType = Transaction & {
@@ -17,7 +17,7 @@ export type srvcTransactionUpdateType = Transaction & {
 } & {
     MessagingPolicy: MessagingPolicy;
 } & {
-    Session: Session | null;
+    Sessions: Session[] | null;
 };
 export type srvcTransactionUpdateManyType = srvcTransactionUpdateType[];
 export type srvcTransactionDeleteType = Transaction & {
@@ -27,7 +27,7 @@ export type srvcTransactionDeleteType = Transaction & {
 } & {
     MessagingPolicy: MessagingPolicy;
 } & {
-    Session: Session | null;
+    Sessions: Session[] | null;
 };
 export type srvcTransactionDeleteManyType = srvcTransactionDeleteType[];
 export type srvcTransactionReadByIdType = (Transaction & {
@@ -37,7 +37,7 @@ export type srvcTransactionReadByIdType = (Transaction & {
 } & {
     MessagingPolicy: MessagingPolicy;
 } & {
-    Session: Session | null;
+    Sessions: Session[] | null;
 }) | null;
 export type srvcTransactionReadManyByIdType = srvcTransactionReadByIdType[];
 export type srvcTransactionReadType = (Transaction & {
@@ -47,7 +47,7 @@ export type srvcTransactionReadType = (Transaction & {
 } & {
     MessagingPolicy?: MessagingPolicy;
 } & {
-    Session?: Session | null;
+    Sessions?: Session[] | null;
 }) | null;
 export type srvcTransactionReadManyType = (Transaction & {
     Action?: Action | null;
@@ -56,7 +56,7 @@ export type srvcTransactionReadManyType = (Transaction & {
 } & {
     MessagingPolicy?: MessagingPolicy;
 } & {
-    Session?: Session | null;
+    Sessions?: Session[] | null;
 })[];
 export type srvcTransactionReadFirstorThrowType = Transaction & {
     Action?: Action | null;
@@ -65,7 +65,7 @@ export type srvcTransactionReadFirstorThrowType = Transaction & {
 } & {
     MessagingPolicy?: MessagingPolicy;
 } & {
-    Session?: Session | null;
+    Sessions?: Session[] | null;
 };
 export type srvcTransactionReadFirstType = srvcTransactionReadFirstorThrowType | null;
 export declare function srvcTransactionCacheByObject(transactions: any): void;

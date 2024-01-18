@@ -6,6 +6,15 @@ type handleItemTypeData = {
     description?: string;
     parameterIds?: string[];
 };
+type handleItemTypeUpdateData = {
+    name: string;
+    vendorId: string;
+    description?: string;
+    parameterIds?: string[] | {
+        push?: string[];
+        pop?: string[];
+    };
+};
 /**
  * Handles the creation of an item type with the provided data.
  *
@@ -24,7 +33,6 @@ export declare function handleItemTypeCreate(data: handleItemTypeData, req: any)
         id: string;
         organizationId: string;
         name: string;
-        apiToken: string | null;
         ItemIds: string[];
         ItemTypeIds: string[];
         CommunicationPolicyIds: string[];
@@ -47,6 +55,21 @@ export declare function handleItemTypeCreate(data: handleItemTypeData, req: any)
             createdAt: Date;
             updatedAt: Date;
         };
+    } & {
+        VendorAuthToken: {
+            id: string;
+            apiToken: string | null;
+            clientId: string | null;
+            clientSecret: string | null;
+            authorizationUrl: string | null;
+            tokenUrl: string | null;
+            redirectUri: string | null;
+            accessToken: string | null;
+            tokenType: import("../../data/prisma/generated/postgresClient").$Enums.AuthType | null;
+            expiresIn: number | null;
+            refreshToken: string | null;
+            vendorId: string;
+        } | null;
     };
 }>;
 export declare function handleItemTypeCreateMany(data: handleItemTypeData[], req: any): Promise<PromiseSettledResult<{
@@ -55,7 +78,6 @@ export declare function handleItemTypeCreateMany(data: handleItemTypeData[], req
         id: string;
         organizationId: string;
         name: string;
-        apiToken: string | null;
         ItemIds: string[];
         ItemTypeIds: string[];
         CommunicationPolicyIds: string[];
@@ -78,6 +100,21 @@ export declare function handleItemTypeCreateMany(data: handleItemTypeData[], req
             createdAt: Date;
             updatedAt: Date;
         };
+    } & {
+        VendorAuthToken: {
+            id: string;
+            apiToken: string | null;
+            clientId: string | null;
+            clientSecret: string | null;
+            authorizationUrl: string | null;
+            tokenUrl: string | null;
+            redirectUri: string | null;
+            accessToken: string | null;
+            tokenType: import("../../data/prisma/generated/postgresClient").$Enums.AuthType | null;
+            expiresIn: number | null;
+            refreshToken: string | null;
+            vendorId: string;
+        } | null;
     };
     thingType: import("aws-sdk/clients/iot").CreateThingTypeResponse;
 }>[]>;
@@ -98,7 +135,7 @@ export declare function handleItemTypeUpdate(params: {
     itemType: ItemType & {
         CommunicationPolicies?: CommunicationPolicy[];
     };
-    data: handleItemTypeData & {
+    data: handleItemTypeUpdateData & {
         Parameters?: {
             connect: {
                 id: string;

@@ -3,7 +3,7 @@
  */
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "./data/prisma/generated/postgresClient";
 import { Application } from "express";
-import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcCommunicationPolicyReadByIdType, srvcDeviceReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType } from "./data/services";
+import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcCommunicationPolicyReadByIdType, srvcDeviceReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType, srvcVendorReadByIdType } from "./data/services";
 declare global {
     var wssDict: Record<string, any>;
     var webSocketClients: any[];
@@ -12,6 +12,7 @@ declare global {
         interface Request {
             isCached?: Boolean;
             account?: srvcAccountReadByIdType;
+            vendor?: srvcVendorReadByIdType;
             organization?: srvcOrganizationReadByIdType & {
                 VendorIds: string[];
                 AccountIds: string[];

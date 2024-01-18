@@ -20,6 +20,7 @@ import {
 	srvcOrganizationReadByIdType,
 	srvcParameterReadByIdType,
 	srvcProjectReadByIdType,
+	srvcVendorReadByIdType,
 } from "./data/services";
 
 import AWS from "aws-sdk";
@@ -47,6 +48,7 @@ declare global {
 		interface Request {
 			isCached?: Boolean;
 			account?: srvcAccountReadByIdType;
+			vendor?: srvcVendorReadByIdType;
 			organization?: srvcOrganizationReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[] };
 			device?: srvcDeviceReadByIdType;
 			item?: srvcItemReadByIdType;

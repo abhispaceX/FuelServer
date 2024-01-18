@@ -121,11 +121,25 @@ exports.Prisma.OrganizationScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.VendorAuthTokenScalarFieldEnum = {
+  id: 'id',
+  apiToken: 'apiToken',
+  clientId: 'clientId',
+  clientSecret: 'clientSecret',
+  authorizationUrl: 'authorizationUrl',
+  tokenUrl: 'tokenUrl',
+  redirectUri: 'redirectUri',
+  accessToken: 'accessToken',
+  tokenType: 'tokenType',
+  expiresIn: 'expiresIn',
+  refreshToken: 'refreshToken',
+  vendorId: 'vendorId'
+};
+
 exports.Prisma.VendorScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
   name: 'name',
-  apiToken: 'apiToken',
   ItemIds: 'ItemIds',
   ItemTypeIds: 'ItemTypeIds',
   CommunicationPolicyIds: 'CommunicationPolicyIds',
@@ -535,6 +549,12 @@ exports.Industry = exports.$Enums.Industry = {
   OTHER: 'OTHER'
 };
 
+exports.AuthType = exports.$Enums.AuthType = {
+  Bearer: 'Bearer',
+  Credentials: 'Credentials',
+  JWT: 'JWT'
+};
+
 exports.Occupation = exports.$Enums.Occupation = {
   EMPLOYEE: 'EMPLOYEE',
   MANAGER: 'MANAGER',
@@ -634,6 +654,7 @@ exports.CurrencyType = exports.$Enums.CurrencyType = {
 
 exports.Prisma.ModelName = {
   Organization: 'Organization',
+  VendorAuthToken: 'VendorAuthToken',
   Vendor: 'Vendor',
   Account: 'Account',
   Session: 'Session',

@@ -1,29 +1,43 @@
-import { Organization, Vendor, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { Organization, Vendor, VendorAuthToken, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 import { PostgresPrismaTransaction } from "./index";
 export type srvcVendorCreateType = Vendor & {
     Organization: Organization;
+} & {
+    VendorAuthToken: VendorAuthToken | null;
 };
 export type srvcVendorCreateManyType = srvcVendorCreateType[];
 export type srvcVendorUpdateType = Vendor & {
     Organization: Organization;
+} & {
+    VendorAuthToken: VendorAuthToken | null;
 };
 export type srvcVendorUpdateManyType = srvcVendorUpdateType[];
 export type srvcVendorDeleteType = Vendor & {
     Organization: Organization;
+} & {
+    VendorAuthToken: VendorAuthToken | null;
 };
 export type srvcVendorDeleteManyType = srvcVendorDeleteType[];
 export type srvcVendorReadByIdType = (Vendor & {
     Organization: Organization;
+} & {
+    VendorAuthToken: VendorAuthToken | null;
 }) | null;
 export type srvcVendorReadManyByIdType = srvcVendorReadByIdType[];
 export type srvcVendorReadType = (Vendor & {
     Organization?: Organization;
+} & {
+    VendorAuthToken?: VendorAuthToken | null;
 }) | null;
 export type srvcVendorReadManyType = (Vendor & {
     Organization?: Organization;
+} & {
+    VendorAuthToken?: VendorAuthToken | null;
 })[];
 export type srvcVendorReadFirstorThrowType = Vendor & {
     Organization?: Organization;
+} & {
+    VendorAuthToken?: VendorAuthToken | null;
 };
 export type srvcVendorReadFirstType = srvcVendorReadFirstorThrowType | null;
 export declare function srvcVendorCacheByObject(vendors: srvcVendorReadType[]): void;

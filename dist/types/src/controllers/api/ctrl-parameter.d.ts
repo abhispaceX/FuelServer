@@ -38,7 +38,6 @@ export declare function handleParameterCreate(data: handleParameterData, req: an
         id: string;
         organizationId: string;
         name: string;
-        apiToken: string | null;
         ItemIds: string[];
         ItemTypeIds: string[];
         CommunicationPolicyIds: string[];
@@ -61,6 +60,21 @@ export declare function handleParameterCreate(data: handleParameterData, req: an
             createdAt: Date;
             updatedAt: Date;
         };
+    } & {
+        VendorAuthToken: {
+            id: string;
+            apiToken: string | null;
+            clientId: string | null;
+            clientSecret: string | null;
+            authorizationUrl: string | null;
+            tokenUrl: string | null;
+            redirectUri: string | null;
+            accessToken: string | null;
+            tokenType: import("../../data/prisma/generated/postgresClient").$Enums.AuthType | null;
+            expiresIn: number | null;
+            refreshToken: string | null;
+            vendorId: string;
+        } | null;
     };
 }>;
 /**

@@ -1,4 +1,4 @@
-import type { Prisma, Organization, Vendor, Account, Session, VerificationToken, User, ApplicationRoleContext, ApplicationAccessContext, AccessContext, Role, Document, ProjectType, Project, OperatingUnitType, OperatingUnit, SegmentType, Segment, Scene, Routine, Trigger, AutomationLog, Cycle, Schedule, EventType, Event, ActionSequence, Condition, Address, Location, ServiceReport, Ticket, ServiceLog, MaintenanceReport, PricingPolicy } from "../generated/postgresClient";
+import type { Prisma, Organization, VendorAuthToken, Vendor, Account, Session, VerificationToken, User, ApplicationRoleContext, ApplicationAccessContext, AccessContext, Role, Document, ProjectType, Project, OperatingUnitType, OperatingUnit, SegmentType, Segment, Scene, Routine, Trigger, AutomationLog, Cycle, Schedule, EventType, Event, ActionSequence, Condition, Address, Location, ServiceReport, Ticket, ServiceLog, MaintenanceReport, PricingPolicy } from "../generated/postgresClient";
 export default interface PrismaTypes {
     Organization: {
         Name: "Organization";
@@ -35,6 +35,25 @@ export default interface PrismaTypes {
             };
         };
     };
+    VendorAuthToken: {
+        Name: "VendorAuthToken";
+        Shape: VendorAuthToken;
+        Include: Prisma.VendorAuthTokenInclude;
+        Select: Prisma.VendorAuthTokenSelect;
+        OrderBy: Prisma.VendorAuthTokenOrderByWithRelationInput;
+        WhereUnique: Prisma.VendorAuthTokenWhereUniqueInput;
+        Where: Prisma.VendorAuthTokenWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: "Vendor";
+        ListRelations: never;
+        Relations: {
+            Vendor: {
+                Shape: Vendor;
+                Name: "Vendor";
+            };
+        };
+    };
     Vendor: {
         Name: "Vendor";
         Shape: Vendor;
@@ -45,12 +64,16 @@ export default interface PrismaTypes {
         Where: Prisma.VendorWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Organization";
+        RelationName: "Organization" | "VendorAuthToken";
         ListRelations: never;
         Relations: {
             Organization: {
                 Shape: Organization;
                 Name: "Organization";
+            };
+            VendorAuthToken: {
+                Shape: VendorAuthToken | null;
+                Name: "VendorAuthToken";
             };
         };
     };

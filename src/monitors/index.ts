@@ -130,11 +130,6 @@ export const handleMonitors = (server: Application) => {
 		register,
 	});
 
-	server.use((req, res, next) => {
-		res.locals.startEpoch = Date.now();
-		next();
-	});
-
 	// Create a custom histogram metric
 	const httpRequestTimer = new promClient.Histogram({
 		name: "fuel_server_http_request_duration_seconds",

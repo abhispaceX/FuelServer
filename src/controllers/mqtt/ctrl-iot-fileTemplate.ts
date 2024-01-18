@@ -61,6 +61,9 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
         StaticJsonDocument<256> shadowDoc;
         shadowDoc = doc;
 
+        StaticJsonDocument<1024> topicDoc;
+        deserializeJson(topicDoc, topicsString);
+
         shadowDoc["execution"]["sync"] = nullptr;
         shadowDoc["execution"]["ota"] = nullptr;
         shadowDoc["execution"]["boot"] = nullptr;
@@ -75,8 +78,8 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             shadowDoc["execution"]["ota"] = ota(docObject);
         }
 
-        else if(topic == topicDoc["boot"]) {
-            shadowDoc["execution"]["boot"] = boot();
+        else if(topic == topicDoc["publishboot"]) {
+            shadowDoc["execution"]["publishboot"] = publishboot();
         }
 
         else if(topic == topicDoc["lock"] && doc.containsKey("execution") && doc["execution"].containsKey("lock") && doc["execution"]["lock"].is<bool>()) {
@@ -112,7 +115,7 @@ void setup() {
     initialize();   // Initialize the device
 
     StaticJsonDocument<256> shadowDoc;
-    shadowDoc["execution"]["boot"] = boot();
+    shadowDoc["execution"]["publishboot"] = publishboot();
     JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
     updateShadow(shadowDocObject, "");
 
@@ -178,7 +181,7 @@ void initialize() {
         return;
     }
 
-    StaticJsonDocument<256> topicDoc;
+    StaticJsonDocument<1024> topicDoc;
     deserializeJson(topicDoc, topicsString);
 
     for (JsonPair keyValue : topicDoc.as<JsonObject>()) {
@@ -249,7 +252,7 @@ void otaSetup(const char* s3_url) {
         downloadFirmware(s3_url);
     });
     ArduinoOTA.onEnd([]() {
-        Serial.println("\nOTA update finished");
+        Serial.println("OTA update finished");
     });
 }
 

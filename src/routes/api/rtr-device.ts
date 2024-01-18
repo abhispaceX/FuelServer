@@ -44,17 +44,31 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 const router = express.Router({ mergeParams: true });
 
 /**
- * This is a router which is used to perform a create one operation on Device and return it in response.
+ * @typedef {Object} CreateDeviceReturn
+ * @property {Device} Device - The Device object.
+ * @property {Components} Components - The Component objects.
+ * @property {ActionTemplates} ActionTemplates - The Parameter objects.
+ * @property {ConnectionPolicy} ConnectionPolicy - The Vendor object.
+ * @property {Certificate} Certificate - The Vendor object.
+ * 
+ */
+
+/**
+ * This is a router which is used to perform a create operation on Device and return Device and its Components, ActionTemplates, ConnectionPolicy, Certificate in response.
  *
  * @function
- * @name createOneDeviceAPIHandler
- * @memberof router
- * @param {{ name: string, communicationPolicyId: string, description?: string, deviceCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/device/create/one
+ * 
+ * @property {string} deviceName - The name of the device. Must be a non-empty string.
+ * @property {string} itemId - The ID of the associated item. Must be a non-empty string and a valid MongoDB ID.
+ * @property {string} projectId - The ID of the associated project. Must be a non-empty string and a valid PostgreSQL ID.
+ * @property {string} serialNumber - The serial number of the device. Must be a non-empty string.
+ * @property {object} [metadata] - (Optional) The metadata for the device. Must be an object and not empty.
+ * @property {string} [locationId] - (Optional) The ID of the associated location. Must be a string, not empty, and a valid PostgreSQL ID.
+ *
+ * @return {CreateDeviceReturn} - Express Response object includes Device and its Components, ActionTemplates, ConnectionPolicy, Certificate for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -74,17 +88,16 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateDeviceCr
 });
 
 /**
- * This is a router function for handling the retrieval of a single Device based on the provided deviceId.
+ * This is a router which is used to perform a read operation on Device and return it in response.
+ * 
+ * ":deviceId" should be replaced with the Id of the Device.
  *
  * @function
- * @name readOneDeviceAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name GET /api/device/read/one/:deviceId
+ *
+ * @return {Device} - Express Response object includes Device for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.get(
@@ -101,17 +114,23 @@ router.get(
 );
 
 /**
- * This is a router function for handling the update of a single Device based on the provided deviceId.
- *
+ * This is a router which is used to perform an update operation on Device and return it in response.
+ * 
+ * ":deviceId" should be replaced with the Id of the Device.
+ * 
  * @function
- * @name updateOneDeviceAPIHandler
- * @memberof router
- * @param {{ name?: string, communicationPolicyId?: string, description?: string, deviceCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name PATCH /api/device/update/one/:deviceId
+ * 
+ * @property {string} [deviceName] - (Optional) The name of the device. Must be a non-empty string.
+ * @property {string} [projectId] - (Optional) The ID of the associated project. Must be a non-empty string and a valid PostgreSQL ID.
+ * @property {object} [metadata] - (Optional) The metadata for the device. Must be an object and not empty.
+ * @property {string} [locationId] - (Optional) The ID of the associated location. Must be a string, not empty, and a valid PostgreSQL ID.
+ * @property {string} [provisionState] - (Optional) The provision state of the device. Must be a string, not empty, and one of the valid provision states (e.g., "PROVISIONED", "DEPROVISIONED", etc.).
+ * @property {string} [deviceStatus] - (Optional) The status of the device. Must be a string, not empty, and one of the valid device states (e.g., "ACTIVE", "INACTIVE", etc.).
+ *
+ * @return {Device} - Express Response object includes Device for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.patch(
@@ -139,6 +158,19 @@ router.patch(
 	}
 );
 
+/**
+ * This is a router which is used to perform a provision operation on Device and return it in response.
+ * 
+ * ":deviceId" should be replaced with the Id of the Device.
+ * 
+ * @function
+ * @name PATCH /api/device/provision/one/:deviceId
+ *
+ * @return {Device} - Express Response object includes Device for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ */
+
 router.patch(
 	"/provision/one/:deviceId",
 	[authMiddleware, sanitizeAndValidate(validateDeviceProvision())],
@@ -163,6 +195,19 @@ router.patch(
 		}
 	}
 );
+
+/**
+ * This is a router which is used to perform a deprovision operation on Device and return it in response.
+ * 
+ * ":deviceId" should be replaced with the Id of the Device.
+ * 
+ * @function
+ * @name PATCH /api/device/deprovision/one/:deviceId
+ *
+ * @return {Device} - Express Response object includes Device for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ */
 
 router.patch(
 	"/deprovision/one/:deviceId",
@@ -194,17 +239,16 @@ router.patch(
  */
 
 /**
- * This is a router function for handling the deletion of a single Device based on the provided deviceId.
+ * This is a router which is used to perform a delete operation on Device and return it in response.
+ * 
+ * ":deviceId" should be replaced with the Id of the Device.
  *
  * @function
- * @name deleteOneDeviceAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name DELETE /api/device/delete/one/:deviceId
+ *
+ * @return {Device} - Express Response object includes Device for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.delete(
@@ -233,17 +277,22 @@ router.delete(
 );
 
 /**
- * This is a router function for handling the creation of multiple Devices.
+ * This is a router which is used to perform a create operation on multiple Devices and return Devices and its Components, ActionTemplates, ConnectionPolicies, Certificates in response.
  *
  * @function
- * @name createManyDevicesAPIHandler
- * @memberof router
- * @param {{ name: string, communicationPolicyId: string, description?: string, deviceCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }[]} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/device/create/many
+ * 
+ * @property {object[]} data - The array of device input object.
+ * @property {string} data[].deviceName - The name of the device. Must be a non-empty string.
+ * @property {string} data[].itemId - The ID of the associated item. Must be a non-empty string and a valid MongoDB ID.
+ * @property {string} data[].projectId - The ID of the associated project. Must be a non-empty string and a valid PostgreSQL ID.
+ * @property {string} data[].serialNumber - The serial number of the device. Must be a non-empty string.
+ * @property {object} [metadata] - (Optional) The metadata for the device. Must be an object and not empty.
+ * @property {string} [locationId] - (Optional) The ID of the associated location. Must be a string, not empty, and a valid PostgreSQL ID.
+ *
+ * @return {CreateDeviceReturn[]} - Express Response array of objects includes Device and its Components, ActionTemplates, ConnectionPolicy, Certificate for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.post(
@@ -284,17 +333,20 @@ router.post(
 );
 
 /**
- * This is a router function for handling the retrieval of multiple Devices.
+ * This is a router which is used to perform a read operation on multiple Devices and return them in response.
  *
  * @function
- * @name readManyDevicesAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/device/read/many
+ * 
+ * @property {object} where - The condition object for querying records with device fields.
+ * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
+ * @property {object} [select] - Use select to return specific fields by assigning true to it.
+ * @property {number} [skip] - uses skip to skip a certain number of results.
+ * @property {number} [take] - uses take to  select a limited range.
+ * 
+ * @return {Device[]} - Express Response array of objects includes Device for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.post(
@@ -319,20 +371,27 @@ router.post(
 );
 
 /**
- * This is a router function for handling the update of multiple Devices.
- *
+ * This is a router which is used to perform a update operation on multiple Devices and return them in response.
+ * 
+ * 
  * @function
- * @name updateManyDevicesAPIHandler
- * @memberof router
- * @param {{ name?: string, communicationPolicyId?: string, description?: string, deviceCode?: string, image?: string, isSecure?: boolean, metadata?: Record<string, any>, tags?: {key: string, value: string}[], componentCount?: number, parameterConfiguration?: { parameterId: string, pins?: number[], type?: "DEVICE" | "COMPONENT", componentNumber?: number}[] }[]} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name PATCH /api/device/update/many/:deviceId
+ * 
+ * @property {object[]} data - The array of device input object.
+ * @property {string} data[].id - The id of the device. Must be a non-empty string.
+ * @property {string} [data[].deviceName] - (Optional) The name of the device. Must be a non-empty string.
+ * @property {string} [data[].projectId] - (Optional) The ID of the associated project. Must be a non-empty string and a valid PostgreSQL ID.
+ * @property {object} [data[].metadata] - (Optional) The metadata for the device. Must be an object and not empty.
+ * @property {string} [data[].locationId] - (Optional) The ID of the associated location. Must be a string, not empty, and a valid PostgreSQL ID.
+ * @property {string} [data[].provisionState] - (Optional) The provision state of the device. Must be a string, not empty, and one of the valid provision states (e.g., "PROVISIONED", "DEPROVISIONED", etc.).
+ * @property {string} [data[].deviceStatus] - (Optional) The status of the device. Must be a string, not empty, and one of the valid device states (e.g., "ACTIVE", "INACTIVE", etc.).
+ *
+ * @return {Device[]} - Express Response array of objects includes Device for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
-router.post(
+router.patch(
 	"/update/many",
 	[authMiddleware, sanitizeAndValidate(validateDevicesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -371,20 +430,19 @@ router.post(
 );
 
 /**
- * This is a router function for handling the deletion of multiple Devices.
+ * This is a router which is used to perform a delete operation on multiple Devices and return them in response.
  *
  * @function
- * @name deleteManyDevicesAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name DELETE /api/device/delete/many
+ * 
+ * @property {string[]} ids - Array of Device Ids to be deleted.
+ *
+ * @return {Device[]} - Express Response array of objects includes Device for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
-router.post(
+router.delete(
 	"/delete/many",
 	[authMiddleware, sanitizeAndValidate(validateDevicesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {

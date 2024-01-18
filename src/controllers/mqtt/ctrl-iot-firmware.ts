@@ -108,25 +108,33 @@ export const generateArduinoFirmware = async (req: Request) => {
 				let splitTopic = messagingPolicy.topic.split("/");
 				splitTopic[3] = splitTopic.slice(3).join("");
 				let topicName: string = "";
-				if (messagingPolicy.topic.includes("{deviceId}")) {
+				if (messagingPolicy.topic.includes("@{deviceId}")) {
 					topicName = splitTopic[3]===""?"device":splitTopic[3];
-					topicObject[topicName] = messagingPolicy.topic.replace("{deviceId}", device?.id || "");
-					topicCondition += topicConditionTemplate(topicName);
-				} else if (messagingPolicy.topic.includes("{groupName}") && device?.id) {
+					topicObject[topicName] = messagingPolicy.topic.replace("@{deviceId}", device?.id || "");
+					if(topicName !== "sync" && topicName !== "ota" && topicName !== "publishboot" && topicName !== "lock") {
+						topicCondition += topicConditionTemplate(topicName);
+					}
+				} else if (messagingPolicy.topic.includes("@{groupName}") && device?.id) {
 					let thingGroups = await listThingGroupsForThing(device?.id);
 					if (thingGroups.thingGroups) {
 						thingGroups.thingGroups.forEach((thingGroup) => {
 							topicName = splitTopic[3]===""?thingGroup.groupName||"":splitTopic[3];
-							topicObject[topicName] = messagingPolicy.topic.replace("{groupName}", thingGroup.groupName || "");
-							topicCondition += topicConditionTemplate(topicName);
+							topicObject[topicName] = messagingPolicy.topic.replace("@{groupName}", thingGroup.groupName || "");
+							if(topicName !== "sync" && topicName !== "ota" && topicName !== "publishboot" && topicName !== "lock") {
+								topicCondition += topicConditionTemplate(topicName);
+							}
 						});
 					}
 				} else {
 					topicName = splitTopic[3]===""?"device":splitTopic[3];
 					topicObject[topicName] = messagingPolicy.topic;
-					topicCondition += topicConditionTemplate(topicName);
+					if(topicName !== "sync" && topicName !== "ota" && topicName !== "publishboot" && topicName !== "lock") {
+						topicCondition += topicConditionTemplate(topicName);
+							}
 				}
-				topicFunction += topicTemplate(topicName, condition)
+				if(topicName !== "sync" && topicName !== "ota" && topicName !== "publishboot" && topicName !== "lock") {
+					topicFunction += topicTemplate(topicName, condition)
+				}
 			}
 
 			let componentArray: string[] = [];
@@ -145,17 +153,21 @@ export const generateArduinoFirmware = async (req: Request) => {
 			let componentState = ``;
 			if (device?.Item?.ItemConfiguration?.ItemConfigParameters) {
 				device?.Item?.ItemConfiguration.ItemConfigParameters.forEach((itemConfigParameter) => {
-					let paramRead = ``;
 					if(itemConfigParameter.type === "COMPONENT" && itemConfigParameter.componentNumber){
-						let componentId = componentArray[itemConfigParameter.componentNumber || 0];
+						let componentId = componentArray[itemConfigParameter.componentNumber-1 || 0];
 						if(!componentPinObject[componentId]) componentPinObject[componentId] = {};
 						componentPinObject[componentId][itemConfigParameter.Parameter.name] = itemConfigParameter.pins;
-						componentState += componentReadFunction(itemConfigParameter.Parameter.name, itemConfigParameter.componentNumber);
+						componentState += componentReadFunction(itemConfigParameter.Parameter.name, (itemConfigParameter.componentNumber)-1);
 					}
 					else {
 						devicePinObject[itemConfigParameter.Parameter.name] = itemConfigParameter.pins;
 						deviceState += deviceReadFunction(itemConfigParameter.Parameter.name);
 					}
+					itemConfigParameter.pins.map((pin) => {
+						if(!pinArray.includes(pin)) {
+							pinArray.push(pin);
+						}
+					})
 					let returnWriteFunction = writeTemplate(itemConfigParameter.Parameter);
 					writeFunctions += returnWriteFunction != undefined ? returnWriteFunction : ""
 					let returnReadFunction = readTemplate(itemConfigParameter.Parameter);
@@ -176,7 +188,7 @@ export const generateArduinoFirmware = async (req: Request) => {
 				WIFI_PASSWORD: req.body.wifiPassword || "Demo_Password",
 				WIFI_SSID: req.body.ssid || "Demo_Wifi_SSID",
 				THING_ID: device.id,
-				COMPONENT_COUNT: device.Item.ItemConfiguration?.componentCount,
+				COMPONENT_COUNT: componentArray.length,
 				COMPONENT_ARRAY: componentArray,
 				TOPICS_STRING: JSON.stringify(topicObject).replace(/"/g, '\\"'),
 				PIN_COUNT: pinArray.length,
@@ -256,18 +268,22 @@ export const downloadRecentFirmware = async (deviceId: string, res: any) => {
 			throw new Error("No folders found with the specified prefix.");
 		}
 		// Find the most recent folder
-		const recentFile = s3Objects.Contents?.reduce((prev, current) => {
-			let prevTime = prev?.LastModified || 0;
-			let currentTime = current?.LastModified || 0;
-			return prevTime > currentTime ? prev : current;
-		});
+		let recentFiles: any = [];
+		s3Objects.Contents.forEach((e: any) => {
+			recentFiles.push(e);
+			if(recentFiles.length>3) {
+				recentFiles = recentFiles.slice(1,4)
+			}
+		})
 		// Download and add each file to the zip stream
 		// let folders = s3Objects.Contents?.map((e, i) => {return {key: e.Key, lastModified: e.LastModified?.getTime()}})
 		// let mostRecentFolder =
-		if (recentFile && recentFile.Key) {
-			const fileStream = s3.getObject({ Bucket: bucket, Key: recentFile.Key }).createReadStream();
-			archive.append(fileStream, { name: recentFile.Key });
-		}
+		recentFiles.map((recentFile: any) => {
+			if (recentFile && recentFile.Key) {
+				const fileStream = s3.getObject({ Bucket: bucket, Key: recentFile.Key }).createReadStream();
+				archive.append(fileStream, { name: recentFile.Key });
+			}
+		})
 		// Finalize the zip file
 		archive.finalize();
 	} catch (err) {

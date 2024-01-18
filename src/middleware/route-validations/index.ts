@@ -148,3 +148,38 @@ export const sanitizeAndValidate = (validations: ValidationChain[]) => {
 		});
 	};
 };
+
+export const parameterIdsTypeCheck = (parameters: string[] | {push?: string[], pop?: string[]}, request: Meta) => {
+	let result = true;
+	if(parameters instanceof Array) {
+		parameters.map((e) => {
+			if(!isParameterValid(e, request)) {
+				result = false;
+			}
+		})
+	}
+	else {
+		let parameterIds: string[] = [];
+		if(parameters && parameters.push) {
+			parameters.push.map((e: string) => {
+				if(!parameterIds.includes(e)) {
+					parameterIds.push(e);
+				}
+			});	
+		}
+		if(parameters && parameters.pop) {
+			parameters.pop.map((e: string) => {
+				if(parameterIds.includes(e)) {
+					let index = parameterIds.indexOf(e);
+					parameterIds.splice(index,1);
+				}
+			});
+		}
+		parameterIds.map((e) => {
+			if(!isParameterValid(e, request)) {
+				result = false;
+			}
+		})
+	}
+	return result;
+}

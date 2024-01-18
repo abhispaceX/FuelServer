@@ -34,16 +34,35 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 const router = express.Router({mergeParams: true});
 
 /**
- * This is a router which is used to perform a create one operation on action and execute the created action.
+ * @typedef {Object[]} CreateActionReturn
+ * @property {Transaction[]} transactions - The Device object.
+ * @property {ActionSpec} actionSpec - The actionSpec object.
+ * @property {PublishResponse} publishResponse - The publishResponse object.
+ * 
+ */
+
+/**
+ * This is a router which is used to perform a create operation on Action and return Promise<Object> in response.
  *
  * @function
- * @name createActionHandler
- * @memberof router
- * @param {{action: {topic: string, payload: Record<string, any>, options?: {qos?: number, retain?: boolean, messageExpiry?: number;}}[], isUserGenerated: boolean, isAutomated: boolean, accountId?: string, actionType?: "CONTROL" | "GETDATA" | "SENSING" | "SECURITY" | "READ" | "WRITE" | "SUBSCRIBE" | "COMMAND" | "CONFIGURE" | "FIRMWARE" | "STATUS" | "AUTHENTICATE" | "DIAGNOSTIC" | "SESSION", metadata?: Record<string, any>}} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
- * @throws {Error} If there is an error while handling the action routing.
+ * @name POST /api/action/create/one
  *
+ * @param {object[]} action - The array of actions. Must not be empty.
+ * @param {string} action[].topic - The topic for each action. Must be a non-empty string.
+ * @param {object} action[].payload - The payload for each action. Must be a non-empty object.
+ * @param {object} [action[].options] - (Optional) The options for each action. Must be an object.
+ * @param {number} [action[].options.qos] - (Optional) The QOS value for each action. Must be a number in the range of 0-3.
+ * @param {boolean} [action[].options.retain] - (Optional) The Retain value for each action. Must be a boolean.
+ * @param {number} [action[].options.messageExpiry] - (Optional) The message expiry for each action. Must be a numeric value representing the number of seconds before expiry.
+ * @param {boolean} isUserGenerated - The isUserGenerated flag. Must be a boolean.
+ * @param {boolean} isAutomated - The isAutomated flag. Must be a boolean.
+ * @param {string} [accountId] - (Optional) The account ID. Must be a string.
+ * @param {string} [actionType] - (Optional) The action type. Must be one of the valid action types.
+ * @param {object} [metadata] - (Optional) The metadata for the action. Must be an object.
+ *
+ * @return {CreateActionReturn} - Express Response array of objects includes Action for sending the server response.
+ *
+ * @throws {Error} If there is an error while handling the action routing.
  */
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -56,17 +75,16 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCr
 });
 
 /**
- * This is a router function for handling the retrieval of a single Action based on the provided actionId.
+ * This is a router which is used to perform a read operation on Action and return it in response.
+ * 
+ * ":actionId" should be replaced with the Id of the Device.
  *
  * @function
- * @name readOneActionAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name GET /api/device/read/one/:actionId
+ *
+ * @return {Action} - Express Response object includes Action for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 router.get(
 	"/read/one/:actionId",
@@ -82,20 +100,24 @@ router.get(
 );
 
 /**
- * This is a router function for handling the update of a single Action based on the provided actionId.
- *
+ * This is a router which is used to perform an update operation on Action and return it in response.
+ * 
+ * ":actionId" should be replaced with the Id of the Device.
+ * 
  * @function
- * @name updateOneActionAPIHandler
- * @memberof router
- * @param {{status?: boolean, isUserGenerated?: boolean, isAutomated?: boolean, isValid?: boolean, metadata?: Record<string, any>}} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name PATCH /api/action/update/one/:actionId
+ * 
+ * @param {boolean} [status] - (Optional) The status flag. Must be a boolean.
+ * @param {boolean} [isUserGenerated] - (Optional) The isUserGenerated flag. Must be a boolean.
+ * @param {boolean} [isAutomated] - (Optional) The isAutomated flag. Must be a boolean.
+ * @param {boolean} [isValid] - (Optional) The isValid flag. Must be a boolean.
+ * @param {object} [metadata] - (Optional) The metadata for the action. Must be an object.
+ * @return {Action} - Express Response object includes Action for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
-router.post(
+router.patch(
 	"/update/one/:actionId",
 	[authMiddleware, sanitizeAndValidate(validateActionUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -123,20 +145,19 @@ router.post(
  */
 
 /**
- * This is a router function for handling the deletion of a single Action based on the provided actionId.
+ * This is a router which is used to perform a delete operation on Action and return it in response.
+ * 
+ * :actionId should be replaced with the Id of the Action.
  *
  * @function
- * @name deleteOneActionAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name DELETE /api/action/delete/:actionId
+ *
+ * @return {Action} - Express Response object includes Action for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
-router.post(
+router.delete(
 	"/delete/one/:actionId",
 	[authMiddleware, sanitizeAndValidate(validateActionDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -151,17 +172,28 @@ router.post(
 );
 
 /**
- * This is a router function for handling the creation of multiple Actions.
+ * This is a router which is used to perform a create operation on multiple Action and return Promise<Object> in response.
  *
  * @function
- * @name createManyActionsAPIHandler
- * @memberof router
- * @param {{action: {topic: string, payload: Record<string, any>, options?: {qos?: number, retain?: boolean, messageExpiry?: number;}}[], isUserGenerated: boolean, isAutomated: boolean, accountId?: string, actionType?: "CONTROL" | "GETDATA" | "SENSING" | "SECURITY" | "READ" | "WRITE" | "SUBSCRIBE" | "COMMAND" | "CONFIGURE" | "FIRMWARE" | "STATUS" | "AUTHENTICATE" | "DIAGNOSTIC" | "SESSION", metadata?: Record<string, any>}[]} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/action/create/many
+ *
+ * @param {object[]} data - The array of action input object.
+ * @param {object[]} data[].action - The array of actions. Must not be empty.
+ * @param {string} data[].action[].topic - The topic for each action. Must be a non-empty string.
+ * @param {object} data[].action[].payload - The payload for each action. Must be a non-empty object.
+ * @param {object} [data[].action[].options] - (Optional) The options for each action. Must be an object.
+ * @param {number} [data[].action[].options.qos] - (Optional) The QOS value for each action. Must be a number in the range of 0-3.
+ * @param {boolean} [data[].action[].options.retain] - (Optional) The Retain value for each action. Must be a boolean.
+ * @param {number} [data[].action[].options.messageExpiry] - (Optional) The message expiry for each action. Must be a numeric value representing the number of seconds before expiry.
+ * @param {boolean} data[].isUserGenerated - The isUserGenerated flag. Must be a boolean.
+ * @param {boolean} data[].isAutomated - The isAutomated flag. Must be a boolean.
+ * @param {string} [data[].accountId] - (Optional) The account ID. Must be a string.
+ * @param {string} [data[].actionType] - (Optional) The action type. Must be one of the valid action types.
+ * @param {object} [data[].metadata] - (Optional) The metadata for the action. Must be an object.
+ *
+ * @return {CreateActionReturn[]} - Express Response array of objects includes Action for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.post(
@@ -182,17 +214,20 @@ router.post(
 );
 
 /**
- * This is a router function for handling the retrieval of multiple Actions.
+ * This is a router which is used to perform a read operation on multiple Actions and return it in response.
  *
  * @function
- * @name readManyActionsAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/action/read/many
+ * 
+ * @property {object} where - The condition object for querying records with action fields.
+ * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
+ * @property {object} [select] - Use select to return specific fields by assigning true to it.
+ * @property {number} [skip] - uses skip to skip a certain number of results.
+ * @property {number} [take] - uses take to  select a limited range.
+ * 
+ * @return {Action[]} - Express Response array of object includes Actions for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
 router.post(
@@ -217,20 +252,24 @@ router.post(
 );
 
 /**
- * This is a router function for handling the update of multiple Actions.
+ * This is a router which is used to perform a update operation on multiple Action and return Actions in response.
  *
  * @function
- * @name updateManyActionsAPIHandler
- * @memberof router
- * @param {{id: string, status?: boolean, isUserGenerated?: boolean, isAutomated?: boolean, isValid?: boolean, metadata?: Record<string, any>}[]} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name PATCH /api/parameter/update/many
+ * 
+ * @param {object[]} data - The array of action input object.
+ * @param {boolean} [data[].status] - (Optional) The status flag. Must be a boolean.
+ * @param {boolean} [data[].isUserGenerated] - (Optional) The isUserGenerated flag. Must be a boolean.
+ * @param {boolean} [data[].isAutomated] - (Optional) The isAutomated flag. Must be a boolean.
+ * @param {boolean} [data[].isValid] - (Optional) The isValid flag. Must be a boolean.
+ * @param {object} [data[].metadata] - (Optional) The metadata for the action. Must be an object.
+ *
+ * @return {Action[]} - Express Response object includes Action for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
-router.post(
+router.patch(
 	"/update/many",
 	[authMiddleware, sanitizeAndValidate(validateActionsUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -258,20 +297,19 @@ router.post(
 );
 
 /**
- * This is a router function for handling the deletion of multiple Actions.
+ * This is a router which is used to perform a delete operation on multiple Action and return it in response.
  *
  * @function
- * @name deleteManyActionsAPIHandler
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name DELETE /api/action/delete/many
+ * 
+ * @property {string[]} ids - Array of Action Ids to be deleted.
+ *
+ * @return {Action[]} - Express Response object includes Action for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 
-router.post(
+router.delete(
 	"/delete/many",
 	[authMiddleware, sanitizeAndValidate(validateActionsDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {

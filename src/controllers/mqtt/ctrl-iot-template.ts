@@ -137,8 +137,8 @@ export function readTemplate(parameter: Parameter){
         if(parameter.name=="on" && parameter.pinCount==1){
             return `
 // Function to control the lamp based on status and pin
-bool ${parameter.name}Read(int pins[1])
-    return digitalRead(pins[0], HIGH);
+bool ${parameter.name}Read(int pins[1]) {
+    return digitalRead(pins[0]);
 }`
         }
         else if(parameter.name=="digitalBrightness" && parameter.pinCount==2){
@@ -227,7 +227,7 @@ bool sync(JsonObject& paramDoc) {
         }
     }
     if(doc.containsKey("componentId")) {
-        const Jsons componentArray = doc["componentId"].as<JsonArray>();
+        const JsonArray componentArray = doc["componentId"].as<JsonArray>();
         for(int i=0; i<componentArray.size(); i++) {
             String componentId = doc["componentId"][i];
             bool isExist = false;
@@ -277,10 +277,10 @@ bool ota(JsonObject& paramDoc){
 
 export function bootTemplate () {
     return `
-JsonObject boot() {
+JsonObject publishboot() {
     StaticJsonDocument<256> doc;
     doc = readState();
-    doc["boot"]["status"] = true;
+    doc["publishboot"]["status"] = true;
     return doc.as<JsonObject>();
 }`;
 }
@@ -322,7 +322,7 @@ void ${topicName}(JsonObject& state) {
 
 export function topicConditionTemplate(topicName: string) {
     return `
-if(topic == topicDoc[${topicName}]){
+if(topic == topicDoc["${topicName}"]){
     JsonObject docObject = doc.as<JsonObject>();
     ${topicName}(docObject);
 }`;
@@ -331,7 +331,7 @@ if(topic == topicDoc[${topicName}]){
 export function getPinsTemplate() {
     return `
 int* getPins(const JsonArray& pinArray) {
-    int pins[pinArray.size()]; // Dynamically allocate memory for pins array
+    int* pins  = new int[pinArray.size()]; // Dynamically allocate memory for pins array
     
     // Extract pin values from pinArray
     for (int i = 0; i < pinArray.size(); ++i) {

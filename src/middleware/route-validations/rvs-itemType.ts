@@ -1,5 +1,5 @@
 import { body, param } from "express-validator";
-import { isItemTypeValid, isParameterValid, isPostgresId, isVendorValid, objectFieldCheck } from ".";
+import { isItemTypeValid, isParameterValid, isPostgresId, isVendorValid, objectFieldCheck, parameterIdsTypeCheck } from ".";
 
 import { mongo } from "../../data/prisma";
 
@@ -47,16 +47,7 @@ export const validateItemTypeUpdate = () => {
 	return [
 		body("name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("description").optional().isString().withMessage("Invalid Item Type Description").trim(),
-		body("parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
-		body("parameterIds.*")
-			.optional()
-			.isString()
-			.trim()
-			.notEmpty()
-			.isMongoId()
-			.withMessage("The values in Parameter Ids must be a string containing the Parameter Id")
-			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+		body("parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 	];
 };
 
@@ -88,16 +79,7 @@ export const validateItemTypesCreateMany = () => {
 			.custom(isVendorValid)
 			.withMessage("Unauthorized Request: Invalid Vendor Id, This Vendor Does not exist within Organization"),
 		body("data.*.description").optional().isString().withMessage("Invalid Item Type Description").trim(),
-		body("data.*.parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
-		body("data.*.parameterIds.*")
-			.optional()
-			.isString()
-			.isMongoId()
-			.notEmpty()
-			.trim()
-			.withMessage("The values in Parameter Ids must be a string containing the Parameter Id")
-			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+		body("data.*.parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 	];
 };
 

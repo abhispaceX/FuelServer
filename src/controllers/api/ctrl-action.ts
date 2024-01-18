@@ -443,6 +443,30 @@ const handleMQTTAction = async (
 					return e.id;
 				});
 			}
+			const desiredPayload: any = {
+				state: {
+					desired: {
+						...modPayload,
+					},
+				},
+			};
+			const shadow: any = await shadowController.getThingShadow(device.id);
+			if(shadow?.state?.desired?.execution) {
+				const executionKeys = Object.keys(shadow.state.desired.execution);
+				const desiredKeys = Object.keys(shadow.state.desired);
+				for (const desiredKey of desiredKeys) {
+					if (desiredPayload.state.desired[desiredKey] === undefined) {
+						desiredPayload.state.desired[desiredKey] = null;
+					}
+				}
+				for (const executionKey of executionKeys) {
+					if (desiredPayload.state.desired.execution[executionKey] === undefined) {
+						desiredPayload.state.desired.execution[executionKey] = null;
+					}
+				}
+				desiredPayload["state"]["desired"]["shadowMismatchCount"] = 0;
+			}
+			await shadowController.updateThingShadow(device.id, desiredPayload);
 			const publishResponse = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
 			const { transactions } = await createMQTTTransaction(
 				action.id,

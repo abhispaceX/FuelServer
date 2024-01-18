@@ -31,6 +31,13 @@ type handleItemTypeData = {
 	parameterIds?: string[];
 };
 
+type handleItemTypeUpdateData = {
+	name: string;
+	vendorId: string;
+	description?: string;
+	parameterIds?: string[] | {push?: string[], pop?: string[]};
+};
+
 /**
  * Handles the creation of an item type with the provided data.
  *
@@ -195,7 +202,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], req: 
 
 export async function handleItemTypeUpdate(params: {
 	itemType: ItemType & { CommunicationPolicies?: CommunicationPolicy[] };
-	data: handleItemTypeData & { Parameters?: { connect: { id: string }[]; disconnect: { id: string }[] } };
+	data: handleItemTypeUpdateData & { Parameters?: { connect: { id: string }[]; disconnect: { id: string }[] } };
 }, req: any) {
 	params.data = {
 		name: params.data.name,
@@ -204,8 +211,26 @@ export async function handleItemTypeUpdate(params: {
 		parameterIds: params.data.parameterIds,
 	};
 	if (params.data.vendorId) throw new Error("Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.");
-	if (params.data.parameterIds && params.data.parameterIds.length > 0) {
-		const parameters = await srvcParameterReadManyById(params.data.parameterIds);
+	let parameterIds = [...params.itemType.parameterIds]
+	if(!(params.data.parameterIds instanceof Array)) {
+		if(params.data.parameterIds && params.data.parameterIds.push) {
+			params.data.parameterIds.push.forEach((e: string) => {
+				if(!parameterIds.includes(e)) {
+					parameterIds.push(e);
+				}
+			});	
+		}
+		if(params?.data?.parameterIds?.pop) {
+			params.data.parameterIds.pop.forEach((e: string) => {
+				if(parameterIds.includes(e)) {
+					let index = parameterIds.indexOf(e);
+					parameterIds.splice(index,1);
+				}
+			});
+		}
+	}
+	if (parameterIds && parameterIds.length > 0) {
+		const parameters = await srvcParameterReadManyById(parameterIds);
 		if (parameters.includes(null)) throw new Error("One or More of the Parameters does not exist.");
 		const isCorrectVendor = parameters.every((val: any) => val.vendorId === params.itemType.vendorId || val.vendorId === "WAVEFUEL");
 		if (!isCorrectVendor) throw new Error("Invalid Parameters, Parameter is not associated with this Vendor.");
@@ -236,7 +261,7 @@ export async function handleItemTypeUpdate(params: {
 				}
 				return invalidParameters;
 			};
-			let invalidParameters: Parameter[] = await validateParameterSet(params.data.parameterIds, messagingPoliciesParameterIds);
+			let invalidParameters: Parameter[] = await validateParameterSet(parameterIds, messagingPoliciesParameterIds);
 			if (invalidParameters.length > 0) {
 				let invalidParamNames = invalidParameters.map((e) => (e?.name ? e?.name : null));
 				throw new Error(
@@ -246,18 +271,19 @@ export async function handleItemTypeUpdate(params: {
 		}
 
 		let connectParameter: any = [];
-		params.data.parameterIds.forEach((e: string) => {
+		let disconnectParameter: any = [];
+		parameterIds.forEach((e: string) => {
 			if (!params.itemType.parameterIds.includes(e)) {
 				connectParameter.push({ id: e });
 			}
 		});
 
-		let disconnectParameter: any = [];
 		params.itemType.parameterIds.forEach((e: string) => {
-			if (params.data.parameterIds && !params.data.parameterIds.includes(e)) {
+			if (parameterIds && !parameterIds.includes(e)) {
 				disconnectParameter.push({ id: e });
 			}
 		});
+
 		delete params.data.parameterIds;
 		params.data.Parameters = { connect: connectParameter, disconnect: disconnectParameter };
 	}

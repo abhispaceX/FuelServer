@@ -6,5 +6,5 @@ ENV PATH /fuelserver/node_modules/.bin:$PATH
 COPY package.json .
 RUN npm install
 COPY dist dist
-EXPOSE 8050 8085
+EXPOSE 8000 8080
 CMD [ "node", "dist/index.js" ]

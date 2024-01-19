@@ -101,7 +101,7 @@ export async function handleParameterUpdate(params: { parameter: Parameter; data
 			const isValidParamName = await srvcParameterReadFirst({ where: { name: params.data.name, vendorId: params.parameter.vendorId } });
 			if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
 		}
-		let modData;
+		let modData = params.data;
 		if (params.data.value && params.data.value !== params.parameter.value) {
 			if (!params.data.type) params.data.type = params.parameter.type;
 			modData = validateParameterTypes(params.data);

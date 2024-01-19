@@ -121,9 +121,9 @@ export async function handleDeviceCreate(data: handleDeviceCreate, req: any) {
 					deviceId: string;
 				}[] = [];
 				let componentCount = item.ItemConfiguration?.componentCount ? item.ItemConfiguration?.componentCount : 1;
-				for (let i = 1; i < componentCount; i++) {
+				for (let i = 0; i < componentCount; i++) {
 					componentCreateData.push({
-						componentNumber: i,
+						componentNumber: i+1,
 						deviceId: device.id,
 					});
 				}

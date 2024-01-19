@@ -70,8 +70,9 @@ export declare function handleParameterCreate(data: handleParameterData, req: an
             tokenUrl: string | null;
             redirectUri: string | null;
             accessToken: string | null;
+            requestAccessBodyFormat: import("../../data/prisma/generated/postgresClient").Prisma.JsonValue;
             tokenType: import("../../data/prisma/generated/postgresClient").$Enums.AuthType | null;
-            expiresIn: number | null;
+            expiresOn: Date | null;
             refreshToken: string | null;
             vendorId: string;
         } | null;

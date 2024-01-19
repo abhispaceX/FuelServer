@@ -194,24 +194,25 @@ enum AuthType {
 }
 
 model VendorAuthToken {
-  id               String   @id @default(uuid())
-  apiToken         String?
-  clientId         String?
-  clientSecret     String?
-  authorizationUrl String?
-  tokenUrl         String?
-  redirectUri      String?
-  accessToken      String?
-  tokenType        AuthType?
-  expiresIn        Int?
-  refreshToken     String?
-  vendorId         String   @unique
-  Vendor           Vendor   @relation(fields: [vendorId], references: [id])
+  id                      String    @id @default(uuid())
+  apiToken                String?
+  clientId                String?
+  clientSecret            String?
+  authorizationUrl        String?
+  tokenUrl                String?
+  redirectUri             String?
+  accessToken             String?
+  requestAccessBodyFormat Json?
+  tokenType               AuthType?
+  expiresOn               DateTime?
+  refreshToken            String?
+  vendorId                String    @unique
+  Vendor                  Vendor    @relation(fields: [vendorId], references: [id])
 }
 
 model Vendor {
-  id                     String            @id @default(uuid())
-  Organization           Organization      @relation(fields: [organizationId], references: [id])
+  id                     String           @id @default(uuid())
+  Organization           Organization     @relation(fields: [organizationId], references: [id])
   organizationId         String
   name                   String
   VendorAuthToken        VendorAuthToken?
@@ -219,10 +220,10 @@ model Vendor {
   ItemTypeIds            String[] //! Mongo ID - Item Type Table
   CommunicationPolicyIds String[] //! Mongo ID - Communication Policy Table
   ParameterIds           String[] //! Mongo ID - Parameter Table
-  industry               Industry          @default(MANUFACTURING)
-  isPrimary              Boolean           @default(false)
-  createdAt              DateTime          @default(now())
-  updatedAt              DateTime          @updatedAt
+  industry               Industry         @default(MANUFACTURING)
+  isPrimary              Boolean          @default(false)
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
 
   @@unique([name, organizationId])
 }

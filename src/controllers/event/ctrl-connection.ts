@@ -53,7 +53,7 @@ export function initiateWebsocketServer(server: Application) {
 	 **/
 	const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
 
-	let socketServer: Server = server.listen(ocppPort | 3080, () => {
+	let socketServer: Server = server.listen(ocppPort, () => {
 		serverLogger.info(`Socket Server started on port ${ocppPort}`);
 	});
 

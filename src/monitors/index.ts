@@ -203,7 +203,7 @@ export const handleMonitors = (server: Application) => {
 	server.use((req, res, next) => {
 		const responseTimeInMs = Date.now() - res.locals.startEpoch;
 
-		httpRequestTimer.labels(req.method, req.route.path, res.statusCode.toString()).observe(responseTimeInMs);
+		// httpRequestTimer.labels(req.method, req.route.path, res.statusCode.toString()).observe(responseTimeInMs);
 
 		next();
 	});

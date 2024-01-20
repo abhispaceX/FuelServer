@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Parameter - Documentation</title>
+    <meta name="description" content="">
+    <meta name="author" content="ticlekiwi">
+
+    <meta http-equiv="cleartype" content="on">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="css/hightlightjs-dark.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.8.0/highlight.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;1,300&family=Source+Code+Pro:wght@300&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css" media="all">
+    <script>
+        hljs.initHighlightingOnLoad();
+
+    </script>
+</head>
+
+<body class="one-content-column-version">
+    <div class="left-menu">
+        <div class="content-logo">
+            <div class="logo">
+                <img alt="platform by Emily van den Heever from the Noun Project" title="platform by Emily van den Heever from the Noun Project" src="images/logo.png" height="32" />
+                <span>Parameter Document</span>
+            </div>
+            <button class="burger-menu-icon" id="button-menu-mobile">
+                <svg width="34" height="34" viewBox="0 0 100 100">
+                    <path class="line line1" d="M 20,29.000046 H 80.000231 C 80.000231,29.000046 94.498839,28.817352 94.532987,66.711331 94.543142,77.980673 90.966081,81.670246 85.259173,81.668997 79.552261,81.667751 75.000211,74.999942 75.000211,74.999942 L 25.000021,25.000058"></path>
+                    <path class="line line2" d="M 20,50 H 80"></path>
+                    <path class="line line3" d="M 20,70.999954 H 80.000231 C 80.000231,70.999954 94.498839,71.182648 94.532987,33.288669 94.543142,22.019327 90.966081,18.329754 85.259173,18.331003 79.552261,18.332249 75.000211,25.000058 75.000211,25.000058 L 25.000021,74.999942"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="content-infos"><a class="info" href="index.html" style="font-weight: bold; color:#034c8f;">&larr; Home</a></div>
+        <div class="mobile-menu-closer"></div>
+        <div class="content-menu">
+            <div class="content-infos">
+                <div class="info"><b>Version:</b> 1.0.1</div>
+                <div class="info"><b>Last Updated:</b> 19th Jan, 2024</div>
+            </div>
+
+
+            <nav>
+                <ul>
+                    <li class="scroll-to-link active">
+                        <a style="font-weight: bold">I. Navigation</a>
+                    </li>
+                    <li>
+                        <a href="./Itemtype.html">1. Item Type</a>
+                    </li>
+                    <li>
+                        <a href="./CommunicationPolicy.html">2. Communication Policy</a>
+                    </li>
+                    <li>
+                        <a href="./Item.html">3. Item</a>
+                    </li>
+                    <li>
+                        <a href="./Device.html">4. Device</a>
+                    </li>
+                    <li>
+                        <a href="./Action.html">5. Action</a>
+                    </li>
+                </ul>
+            </nav>
+
+
+            <ul>
+                <li class="scroll-to-link active" data-target="get-started">
+                    <a style="font-weight: bold">II. GET STARTED</a>
+                </li>
+                <li class="scroll-to-link">
+                    <a style="font-weight: bold">III. Methods</a>
+                </li>
+                <li class="scroll-to-link" data-target="create-Parameter">
+                    <a>1. Create Parameter</a>
+                </li>
+                <li class="scroll-to-link" data-target="create-many-Parameters">
+                    <a>2. Create Many Parameters</a>
+                </li>
+                <li class="scroll-to-link" data-target="read-Parameter">
+                    <a>3. Read Parameter</a>
+                </li>
+                <li class="scroll-to-link" data-target="read-many-Parameters">
+                    <a>4. Read Many Parameters</a>
+                </li>
+                <li class="scroll-to-link" data-target="update-Parameter">
+                    <a>5. Update Parameter</a>
+                </li>
+                <li class="scroll-to-link" data-target="update-many-Parameters">
+                    <a>6. Update Many Parameters</a>
+                </li>
+                <li class="scroll-to-link" data-target="delete-Parameter">
+                    <a>7. Delete Parameter</a>
+                </li>
+                <li class="scroll-to-link" data-target="delete-many-Parameters">
+                    <a>8. Delete Many Parameters</a>
+                </li>
+                <li class="scroll-to-link" data-target="errors">
+                    <a style="font-weight: bold">IV. Errors</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+
+    <div class="content-page">
+        <div class="content">
+            <div class="overflow-hidden content-section" id="get-started">
+                <h1>Get started</h1>
+                <p>
+                    <strong>Parameters</strong> are specific settings or variables that can be adjusted within an item or item type. They allow for fine-grained control over individual features and functionalities. For example, a "Light Bulb" item might have parameters for brightness level, color temperature, and dimming timer.
+                </p>
+
+                <p>This documents helps you to manage items called <strong>"parameters"</strong>, These <strong>"APIs"</strong> are like specialized tools that help you manage the Parameters
+                </p>
+                <p>
+                    With the Help of these APIs you can create, add, read, update, and even delete Parameters. Each API has a specific address (like a file path) and instructions for what it does. They might run into errors sometimes, just like you might have trouble opening a stuck drawer. They always let you know what they've done, like showing you a folder's contents after you've made changes.
+                </p>
+            </div>
+            <hr>
+            <div class="overflow-hidden content-section" id="create-Parameter">
+                <h2>1. Create Parameters</h2>
+                <p>
+                    This is a router which is used to perform a create operation on Parameter and return Parameter and Vendor in response :<br>
+                    <code class="higlighted break-word">POST /api/parameter/create/one → {ParameterAndVendorResult}
+                    </code>
+                </p>
+                <br>
+                <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Attribute</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>name</td>
+                            <td>string</td>
+                            <td></td>
+                            <td>The name of the parameter. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>type</td>
+                            <td>"STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" <br>| "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" <br>| "ENUM" | "JSON"</td>
+                            <td>optional</td>
+                            <td>The variable type of the parameter</td>
+                        </tr>
+                        <tr>
+                            <td>vendorId</td>
+                            <td>string</td>
+                            <td></td>
+                            <td>The vendor ID associated with the parameter. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>value</td>
+                            <td>JSON | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The value associated with item parameter</td>
+
+                        </tr>
+                        <tr>
+                            <td>pinType</td>
+                            <td>"DIGITAL" | "ANALOG" | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The pin type for the parameter.</td>
+                        </tr>
+                        <tr>
+                            <td>pinCount</td>
+                            <td>number | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The pin count for the parameter. Must be a number.</td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="create-many-Parameters">
+                <h2>2. Create Many Parameters</h2>
+                <p>
+                    This is a router which is used to perform a create operation on multiple Parameter and return Parameter and Vendor in response :<br>
+                    <code class="higlighted break-word">POST /api/parameter/create/many → {Array.ParameterAndVendorResult}
+
+                    </code>
+                </p>
+                <br>
+                <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Attribute</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>data</td>
+                            <td>Array.object</td>
+                            <td></td>
+                            <td>The array of parameter input object</td>
+                        </tr>
+                        <tr>
+                            <td>data[].type</td>
+                            <td>"STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" <br>| "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" <br>| "ENUM" | "JSON"</td>
+                            <td></td>
+                            <td>The variable type of the parameter</td>
+                        </tr>
+                        <tr>
+                            <td>data[].name</td>
+                            <td>string</td>
+                            <td></td>
+                            <td>The name of the parameter. Must be a non-empty string</td>
+                        </tr>
+                        <tr>
+                            <td>data[].vendorId</td>
+                            <td>string</td>
+                            <td></td>
+                            <td>The vendor ID associated with the parameter. Must be a non-empty string</td>
+                        </tr>
+                        <tr>
+                            <td>data[].value</td>
+                            <td>JSON | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The value associated with item parameter</td>
+                        </tr>
+                        <tr>
+                            <td>data[].pinCount</td>
+                            <td>number | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The pin count for the parameter. Must be a number</td>
+                        </tr>
+                        <tr>
+                            <td>data[].pinType</td>
+                            <td>"DIGITAL" | "ANALOG" | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The pin type for the parameter</td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="read-Parameter">
+                <h2>3. Read Parameters</h2>
+                <p>
+                    This is a router which is used to perform a read operation on Parameter and return it in response.<br><strong>:parameterId</strong> should be replaced with the Id of the Parameter :<br>
+                    <code class="higlighted break-word">GET /api/parameter/read/one/:parameterId → {Parameter}
+                    </code>
+                </p>
+                <br>
+            </div>
+            <div class="overflow-hidden content-section" id="read-many-Parameters">
+                <h2>4. Read Many Parameters</h2>
+                <p>
+                    This is a router which is used to perform a read operation on multiple Parameter and return it in response :<br>
+                    <code class="higlighted break-word">POST /api/parameter/read/many → {Array.Parameter}
+                    </code>
+                </p>
+                <br>
+                <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Attribute</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>where</td>
+                            <td>Object</td>
+                            <td></td>
+                            <td>The condition object for querying records with parameter fields.</td>
+                        </tr>
+                        <tr>
+                            <td>orderBy</td>
+                            <td>object</td>
+                            <td>optional</td>
+                            <td>Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.</td>
+                        </tr>
+                        <tr>
+                            <td>select</td>
+                            <td>object</td>
+                            <td>optional</td>
+                            <td>Use select to return specific fields by assigning true to it.</td>
+                        </tr>
+                        <tr>
+                            <td>skip</td>
+                            <td>number | undefined</td>
+                            <td>optional</td>
+                            <td>uses skip to skip a certain number of results</td>
+                        </tr>
+                        <tr>
+                            <td>take</td>
+                            <td>number</td>
+                            <td>optional</td>
+                            <td>uses take to select a limited range</td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="update-Parameter">
+                <h2>5. Update Parameters</h2>
+                <p>
+                    This is a router which is used to perform a update operation on Parameter and return it in response.<br><strong>:parameterId</strong> should be replaced with the Id of the Parameter :<br>
+                    <code class="higlighted break-word">PATCH /api/parameter/update/one/:parameterId → {Parameter}
+                    </code>
+                </p>
+                <br>
+                <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Attribute</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>name</td>
+                            <td>string</td>
+                            <td>optional</td>
+                            <td>The name of the parameter must be a non-empty string</td>
+                        </tr>
+                        <tr>
+                            <td>type</td>
+                            <td>"STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" <br>| "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" <br>| "ENUM" | "JSON"</td>
+                            <td>optional</td>
+                            <td>The variable type of the parameter</td>
+                        </tr>
+                        <tr>
+                            <td>value</td>
+                            <td>JSON | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The value associated with item parameter</td>
+                        </tr>
+                        <tr>
+                            <td>pinCount</td>
+                            <td>number | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The pin count for the parameter. Must be a number.</td>
+                        </tr>
+                        <tr>
+                            <td>pinType</td>
+                            <td>"DIGITAL" | "ANALOG" | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The pin type for the parameter.</td>
+                        </tr>
+
+
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="update-many-Parameters">
+                <h2>6. Update Many Parameters</h2>
+                <p>
+                    This is a router which is used to perform a update operation on multiple Parameter and return Parameter in response :<br>
+                    <code class="higlighted break-word">PATCH /api/parameter/update/many → {Array.&lt;Parameter&gt;}
+                    </code>
+                </p>
+                <br>
+                <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Attribute</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>data</td>
+                            <td>Array.&lt;object&gt;</td>
+                            <td></td>
+                            <td>The array of parameter input object</td>
+                        </tr>
+                        <tr>
+                            <td>data[].id</td>
+                            <td>string</td>
+                            <td></td>
+                            <td>The id of the parameter. Must be a non-empty string</td>
+                        </tr>
+                        <tr>
+                            <td>data[].name</td>
+                            <td>string</td>
+                            <td>optional</td>
+                            <td>(Optional) The name of the parameter. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].type</td>
+                            <td>"STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" <br>| "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" <br>| "JSON"</td>
+                            <td>optional</td>
+                            <td>(Optional) The variable type of the parameter.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].value</td>
+                            <td>JSON | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The value associated with item parameter.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].pinCount</td>
+                            <td>number | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The pin count for the parameter. Must be a number.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].pinType</td>
+                            <td>"DIGITAL" | "ANALOG" | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The pin type for the parameter.</td>
+                        </tr>
+
+
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="delete-Parameter">
+                <h2>7. Delete Parameters</h2>
+                <p>
+                    This is a router which is used to perform a delete operation on Parameter and return it in response.<br><strong>:parameterId</strong> should be replaced with the Id of the Parameter :<br>
+                    <code class="higlighted break-word">DELETE /api/parameter/delete/one/:parameterId → {Parameter}
+                    </code>
+                </p>
+                <br>
+            </div>
+            <div class="overflow-hidden content-section" id="delete-many-Parameters">
+                <h2>8. Delete Many Parameters</h2>
+                <p>
+                    This is a router which is used to perform a delete operation on multiple Parameter and return it in response :<br>
+                    <code class="higlighted break-word">DELETE /api/parameter/delete/many → {Array.&lt;Parameter&gt;}
+                    </code>
+                </p>
+                <br>
+                <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>ids</td>
+                            <td>Array.&lt;string&gt;</td>
+                            <td>Array of Parameter Ids to be deleted.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="errors">
+                <h2>Errors</h2>
+                <p>
+                    These above APIs might run into errors sometime, here below are the different errors:
+                </p>
+                <p><strong>Throw - Type:</strong> Error</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Number</th>
+                            <th>Return Type</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1. Create</td>
+                            <td>ParameterAndVendorResult</td>
+                            <td>Express Response object includes Parameter and Vendor for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>2. Create Many</td>
+                            <td>Array.&lt;ParameterAndVendorResult&gt;</td>
+                            <td>Express Response object includes Parameter and Vendor for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>3. Read</td>
+                            <td>Parameter</td>
+                            <td>Express Response object includes Parameter for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>4. Read Many</td>
+                            <td>Array.&lt;Parameter&gt;</td>
+                            <td>Express Response object includes Parameter for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>5. Update</td>
+                            <td>Parameter</td>
+                            <td>Express Response object includes Parameter for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>6. Update Many</td>
+                            <td>Array.&lt;Parameter&gt;</td>
+                            <td>Express Response object includes Parameter for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>7. Delete</td>
+                            <td>Parameter</td>
+                            <td>Express Response object includes Parameter for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>8. Delete Many</td>
+                            <td>Parameter</td>
+                            <td>Express Response object includes Parameter for sending the server response.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+             <div class="overflow-hidden content-section" id="errors">
+                <h2>Type Defination</h2>
+                <p><strong>ParameterAndVendorResult</strong></p>
+                <p><strong>Type:</strong> Object</p>
+                 <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Number</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>parameter</td>
+                            <td>Parameter</td>
+                            <td>The Parameter object.</td>
+                        </tr>
+                        <tr>
+                            <td>vendor</td>
+                            <td>Vendor</td>
+                            <td>The Vendor object.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+</body>
+
+</html>

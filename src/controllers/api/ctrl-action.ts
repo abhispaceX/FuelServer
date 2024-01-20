@@ -16,6 +16,7 @@ import {
 	Transaction,
 } from "../../data/prisma/generated/mongoClient";
 import { findWebsocketClient, getWebsocketClients, sendWEBSOCKETMessage } from "../websockets";
+import { getDeviceLogger, serverLogger } from "../../middleware/logger/serverLogger";
 import {
 	srvcActionCreate,
 	srvcActionReadById,
@@ -39,7 +40,6 @@ import { isActionAllowedByAccount } from "../../middleware/authentication/mw-aut
 import { listThingsInThingGroup } from "../mqtt/ctrl-iot-thing";
 import { logger } from "wavefuel-utils";
 import path from "path";
-import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type CreateActionRequest = {
 	action: {
@@ -402,8 +402,7 @@ export async function handleActionRouting(data: CreateActionRequest, req: Reques
 								}
 								const updatedAction = await srvcActionUpdate({ where: { id: action.id }, data: { isValid: true } });
 								if (device.ConnectionPolicy?.connectionString) {
-									const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
-									const deviceLogger = logger.initiateLogger(deviceRoot, true);
+									const deviceLogger = getDeviceLogger(device.ConnectionPolicy?.connectionString);
 									deviceLogger.info("Message Sent to " + device.id + " with the following Payload: " + e.payload);
 								}
 								return publishResponse;
@@ -451,7 +450,7 @@ const handleMQTTAction = async (
 				},
 			};
 			const shadow: any = await shadowController.getThingShadow(device.id);
-			if(shadow?.state?.desired?.execution) {
+			if (shadow?.state?.desired?.execution) {
 				const executionKeys = Object.keys(shadow.state.desired.execution);
 				const desiredKeys = Object.keys(shadow.state.desired);
 				for (const desiredKey of desiredKeys) {
@@ -994,10 +993,9 @@ export async function processPublishData(
 
 		topic = "websocket/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
 		body = extractedCommunicationPolicyData["body"][1];
-		if(extractedCommunicationPolicyData["transactionId"][1]){
+		if (extractedCommunicationPolicyData["transactionId"][1]) {
 			action = await srvcActionReadById(extractedCommunicationPolicyData["sessionId"][1]);
 		}
-
 
 		_messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
 		if (!_messagingPolicy) {
@@ -1020,7 +1018,7 @@ export async function processPublishData(
 
 	let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, body, paramRegex, extractData);
 
-	if(!action){
+	if (!action) {
 		action = await srvcActionCreate({
 			data: {
 				actionType: "CONTROL",
@@ -1041,8 +1039,7 @@ export async function processPublishData(
 			messagingPolicyId: _messagingPolicy.id,
 		},
 	});
-	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy!.connectionString); //! Make sure connection policy is not null for whatever device is sent
-	const deviceLogger = logger.initiateLogger(deviceRoot, true);
+	const deviceLogger = getDeviceLogger(device.ConnectionPolicy!.connectionString);
 	deviceLogger.info("Message Received to Server by " + device.id + ": " + msg);
 	if (Object.keys(extractedData).length) {
 		if (!device.deviceState) {

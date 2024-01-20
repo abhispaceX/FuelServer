@@ -18,6 +18,7 @@ import {
 	updateThing,
 } from "../mqtt/ctrl-iot-thing";
 import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctrl-iot-rule";
+import { getDeviceLogger, serverLogger } from "../../middleware/logger/serverLogger";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
 import {
 	srvcAccessPolicyCacheByObject,
@@ -55,7 +56,6 @@ import jwt from "jsonwebtoken";
 import { logger } from "wavefuel-utils";
 import { mongo } from "../../data/prisma";
 import path from "path";
-import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type handleDeviceCreate = {
 	deviceName: string;
@@ -365,8 +365,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 			throw new Error("Something went wrong when creating the Device, Invalid Certificate Generation.");
 		await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "IN_PROGRESS" } });
 		if (!item || !item.ItemType) throw new Error("Invalid ItemType. Something went wrong when creating this Item.");
-		const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
-		const deviceLogger = logger.initiateLogger(deviceRoot, true);
+		const deviceLogger = getDeviceLogger(device.ConnectionPolicy.connectionString);
 		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
 			let name: string = device.ConnectionPolicy?.connectionString;
 			let wss: WebSocketServer = await spawnWebsocketClient(

@@ -1,6 +1,7 @@
 import { Application, Request } from "express";
 import { Certificate, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
 import { WebSocket, Server as WsServer } from "ws";
+import { getDeviceLogger, serverLogger } from "../../middleware/logger/serverLogger";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
 import {
@@ -17,7 +18,6 @@ import { Server } from "http";
 import { logger } from "wavefuel-utils";
 import { mongo } from "../../data/prisma";
 import path from "path";
-import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type decodedWSToken = {
 	deviceId?: string;
@@ -146,8 +146,7 @@ export function initiateWebsocketServer(server: Application) {
 export async function generateDeviceConnections(device: Device & { ConnectionPolicy: ConnectionPolicy }) {
 	if (device.ConnectionPolicy?.connectionString) {
 		let name: string = device.ConnectionPolicy?.connectionString;
-		const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy.connectionString);
-		const deviceLogger = logger.initiateLogger(deviceRoot, true);
+		const deviceLogger = getDeviceLogger(name);
 		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
 			let wss: WsServer = await spawnWebsocketClient(
 				device.ConnectionPolicy?.connectionString,

@@ -84,8 +84,13 @@ export function startServer(): Application {
 
 	// Initialize express application
 	const server = express();
-	server.listen(port, () => serverLogger.info(`Worker Process started on Port: ${port} || PID: ${process.pid}`));
+	server.use('/docs', express.static(path.join(__dirname, "./docs")));
+	// app.use(express.static('public'));
+	// server.get("/docs/*", function (req, res) {
+	// 	res.sendFile(path.join(__dirname, "./docs/index.html"));
+	// });
 
+	// Serve other static files from the "public" directory
 	/**
 	 * Middlewares
 	 */
@@ -112,7 +117,7 @@ export function startServer(): Application {
 	/**
 	 *  Configure AWS SDK using environment variables if production mode.
 	 * */
-	if(process.env.NODE_ENV === "production") {
+	if (process.env.NODE_ENV === "production") {
 		AWS.config.update({
 			accessKeyId: process.env.AWS_ACCESS_KEY_ID,
 			secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
@@ -148,6 +153,12 @@ export function startServer(): Application {
 	 */
 	handleMonitors(server);
 	setInterval(logServerHealth, 60000);
+
+	/**
+	 * Listen on Port
+	 */
+
+	server.listen(port, () => serverLogger.info(`Worker Process started on Port: ${port} || PID: ${process.pid}`));
 
 	/**
 	 * Exit Handlers

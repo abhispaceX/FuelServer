@@ -11,6 +11,6 @@ const router = express.Router();
 router.use('/aws/rule', awsRulesRouter);
 // router.use('/google/intent', awsRulesRouter);
 // router.use('/alexa/skill', awsRulesRouter);
-router.use('/vendor/auth', vendorAuthRouter);
+router.use('/vendor', vendorAuthRouter);
 
 export default router;

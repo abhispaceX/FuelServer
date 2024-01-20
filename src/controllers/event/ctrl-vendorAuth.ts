@@ -9,7 +9,7 @@ import { srvcVendorReadByIdType } from "../../data/services";
 
 export async function handleVendorOAuth(
 	vendor: srvcVendorReadByIdType,
-	type: "OAUTH2",
+	type: "OAUTH2" | "CREDENTIALS",
 	authCode?: string | ParsedQs | string[] | QueryString.ParsedQs[] | undefined
 ) {
 	try {
@@ -29,7 +29,13 @@ export async function handleVendorOAuth(
 		});
 		if (vendorAuthToken && vendorAuthToken?.clientId && vendorAuthToken.clientSecret && vendorAuthToken.clientId && vendorAuthToken.tokenUrl) {
 			if (type === "OAUTH2") {
-				await handleOauth2(vendorAuthToken, authCode);
+				return await handleOauth2(vendorAuthToken, authCode);
+			}
+			else if(type === "CREDENTIALS") {
+				return null
+			}
+			else {
+				throw new Error("Invalid Auth Type, Available Auth Types include: OAUTH2 | CREDENTIALS")
 			}
 		} else {
 			throw new Error("Error: No authorization code provided.");
@@ -47,9 +53,9 @@ export async function handleOauth2(
 		let expirationTime = vendorAuthToken.expiresOn ? vendorAuthToken.expiresOn.getTime() : null;
 		let isExpired = checkTokenExpiration(expirationTime, vendorAuthToken);
 		if (isExpired && vendorAuthToken.refreshToken) {
-			await handleRefreshToken(vendorAuthToken);
+			return await handleRefreshToken(vendorAuthToken);
 		} else if (!isExpired && authorizationCode) {
-			await handleAuthorizationCode(authorizationCode, vendorAuthToken);
+			return await handleAuthorizationCode(authorizationCode, vendorAuthToken);
 		} else {
 			throw new Error("Invalid Oauth Request, Vendor Auth Token may not be setup properly. Contact admin.");
 		}
@@ -90,7 +96,7 @@ async function handleAuthorizationCode(
 			expiresOn: new Date(today.getTime() + respBody.data["expires_in"] * 1000),
 			refreshToken: respBody.data["refresh_token"],
 		};
-		let updatedVendorAuthToken = await srvcVendorAuthTokenUpdate({ where: { id: vendorAuthToken.id }, data: { ...tokenVerification } });
+		return await srvcVendorAuthTokenUpdate({ where: { id: vendorAuthToken.id }, data: { ...tokenVerification } });
 	} else {
 		throw respBody;
 	}
@@ -119,7 +125,7 @@ async function handleRefreshToken(vendorAuthToken: VendorAuthToken) {
 			expiresOn: new Date(today.getTime() + respBody.data["expires_in"] * 1000),
 			refreshToken: respBody.data["refresh_token"],
 		};
-		let updatedVendorAuthToken = await srvcVendorAuthTokenUpdate({ where: { id: vendorAuthToken.id }, data: { ...tokenVerification } });
+		return await srvcVendorAuthTokenUpdate({ where: { id: vendorAuthToken.id }, data: { ...tokenVerification } });
 	} else {
 		throw respBody;
 	}

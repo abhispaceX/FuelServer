@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Item - Documentation</title>
+    <meta name="description" content="">
+    <meta name="author" content="ticlekiwi">
+
+    <meta http-equiv="cleartype" content="on">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="css/hightlightjs-dark.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.8.0/highlight.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;1,300&family=Source+Code+Pro:wght@300&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css" media="all">
+    <script>
+        hljs.initHighlightingOnLoad();
+
+    </script>
+</head>
+
+<body class="one-content-column-version">
+    <div class="left-menu">
+        <div class="content-logo">
+            <div class="logo">
+                <img alt="platform by Emily van den Heever from the Noun Project" title="platform by Emily van den Heever from the Noun Project" src="images/logo.png" height="32" />
+                <span>Item Document</span>
+            </div>
+            <button class="burger-menu-icon" id="button-menu-mobile">
+                <svg width="34" height="34" viewBox="0 0 100 100">
+                    <path class="line line1" d="M 20,29.000046 H 80.000231 C 80.000231,29.000046 94.498839,28.817352 94.532987,66.711331 94.543142,77.980673 90.966081,81.670246 85.259173,81.668997 79.552261,81.667751 75.000211,74.999942 75.000211,74.999942 L 25.000021,25.000058"></path>
+                    <path class="line line2" d="M 20,50 H 80"></path>
+                    <path class="line line3" d="M 20,70.999954 H 80.000231 C 80.000231,70.999954 94.498839,71.182648 94.532987,33.288669 94.543142,22.019327 90.966081,18.329754 85.259173,18.331003 79.552261,18.332249 75.000211,25.000058 75.000211,25.000058 L 25.000021,74.999942"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="content-infos"><a class="info" href="index.html" style="font-weight: bold; color:#034c8f;">&larr; Home</a></div>
+        <div class="mobile-menu-closer"></div>
+        <div class="content-menu">
+            <div class="content-infos">
+                <div class="info"><b>Version:</b> 1.0.1</div>
+                <div class="info"><b>Last Updated:</b> 19th Jan, 2024</div>
+            </div>
+
+            <nav>
+                <ul>
+                    <li class="scroll-to-link active">
+                        <a style="font-weight: bold">I. Navigation</a>
+                    </li>
+                    <li>
+                        <a href="./Parameter.html">1. Parameter</a>
+                    </li>
+                    <li>
+                        <a href="./Itemtype.html">2. Item Type</a>
+                    </li>
+                    <li>
+                        <a href="./CommunicationPolicy.html">3. Communication Policy</a>
+                    </li>
+                    <li>
+                        <a href="./Device.html">4. Device</a>
+                    </li>
+                    <li>
+                        <a href="./Action.html">5. Action</a>
+                    </li>
+                </ul>
+            </nav>
+
+            <ul>
+                <li class="scroll-to-link active" data-target="get-started">
+                    <a style="font-weight: bold">II. GET STARTED</a>
+                </li>
+                <li class="scroll-to-link">
+                    <a style="font-weight: bold">III. Methods</a>
+                </li>
+                <li class="scroll-to-link" data-target="create-Item">
+                    <a>1. Create Item</a>
+                </li>
+                <li class="scroll-to-link" data-target="create-many-Items">
+                    <a>2. Create Many Items</a>
+                </li>
+                <li class="scroll-to-link" data-target="read-Item">
+                    <a>3. Read Item</a>
+                </li>
+                <li class="scroll-to-link" data-target="read-many-Items">
+                    <a>4. Read Many Items</a>
+                </li>
+                <li class="scroll-to-link" data-target="update-Item">
+                    <a>5. Update Item</a>
+                </li>
+                <li class="scroll-to-link" data-target="update-many-Items">
+                    <a>6. Update Many Items</a>
+                </li>
+                <li class="scroll-to-link" data-target="delete-Item">
+                    <a>7. Delete Item</a>
+                </li>
+                <li class="scroll-to-link" data-target="delete-many-Items">
+                    <a>8. Delete Many Items</a>
+                </li>
+                <li class="scroll-to-link" data-target="errors">
+                    <a style="font-weight: bold">IV. Errors</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+
+    <div class="content-page">
+        <div class="content">
+            <div class="overflow-hidden content-section" id="get-started">
+                <h1>Get started</h1>
+                <p>
+                    <strong>Items</strong> are models of devices within the IoT middleware. They serve as blueprints, defining the expected properties and functionalities of a device before it's physically connected and integrated. Items inherit the properties and functionalities from their associated item type but can also have unique attributes. For example, a specific "Light Bulb" item might have a unique ID, location, and assigned name ("Crompton Kitchen Ceiling Light").
+                </p>
+                <p>
+                    This documents helps you to manage <strong>"Items"</strong>, These <strong>"APIs"</strong> are like specialized tools that help you manage Items
+                </p>
+            </div>
+            <hr>
+            <div class="overflow-hidden content-section" id="create-Item">
+                <h2>1. Create Item</h2>
+                <p>
+                    This is a router which is used to perform a create operation on Item and return Item and Item Thing Group in response.<br>
+                    <code class="higlighted break-word">POST /api/item/create/one → {ItemAndItemThingGroupResult}
+                    </code>
+                </p>
+                <br>
+                <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Attribute</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>name</td>
+                            <td>string</td>
+                            <td></td>
+                            <td>The name of the item. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>communicationPolicyId</td>
+                            <td>string</td>
+                            <td></td>
+                            <td>The communication policy ID. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>description</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The description of the item. Must be a string.</td>
+                        </tr>
+                        <tr>
+                            <td>itemCode</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The item code name. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>image</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The image URL. Must be a non-empty S3 URL provided by Lighthouse.</td>
+                        </tr>
+                        <tr>
+                            <td>isSecure</td>
+                            <td>boolean | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The isSecure flag. Must be a boolean.</td>
+                        </tr>
+                        <tr>
+                            <td>metadata</td>
+                            <td>object | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The metadata. Must be an object.</td>
+                        </tr>
+                        <tr>
+                            <td>tags</td>
+                            <td>Array.&lt;object&gt; | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The tags. Must be an array of objects with { key: string, value: string } format.
+
+                                <!-- Nested Table -->
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Type</th>
+                                            <th>Attribute</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>key</td>
+                                            <td>string | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) Tag key. Must be a non-empty string.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>value</td>
+                                            <td>string | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) Tag value. Must be a non-empty string.</td>
+                                        </tr>
+
+                                    </tbody>
+                                </table>
+                                <!-- Nested Table -->
+
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>componentCount</td>
+                            <td>number | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The component count. Must be a number between 1 and 20.</td>
+                        </tr>
+                        <tr>
+                            <td>parameterConfiguration</td>
+                            <td>Array.&lt;object&gt; | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The parameter configuration. Must be an array of objects.
+
+                                <!-- Nested Table -->
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Type</th>
+                                            <th>Attribute</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>parameterId</td>
+                                            <td>string</td>
+                                            <td>optional</td>
+                                            <td>The parameter ID. Must be a string.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>pins</td>
+                                            <td>Array.&lt;number&gt; | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) The pins. Must be an array of numbers.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>type</td>
+                                            <td>"DEVICE" | "COMPONENT"</td>
+                                            <td>optional</td>
+                                            <td>(Optional) The type. Must be a non-empty string and one of the valid parameter types.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>componentNumber</td>
+                                            <td>number | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) The component number. Must be a number between 1 and 20.</td>
+                                        </tr>
+
+                                    </tbody>
+                                </table>
+                                <!-- Nested Table -->
+
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="create-many-Items">
+                <h2>2. Create Many Items</h2>
+                <p>
+                    This is a router which is used to perform a create operation on multiple Items and return array of Item and Item Thing Group in response.<br>
+                    <code class="higlighted break-word">POST /api/item/create/many → {Array.&lt;ItemAndItemThingGroupResult&gt;}
+
+                    </code>
+                </p>
+                <br>
+                <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Attribute</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>data</td>
+                            <td>Array.&lt;object&gt;</td>
+                            <td></td>
+                            <td>The array of item input object.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].name</td>
+                            <td>string</td>
+                            <td></td>
+                            <td>The name of the item. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].communicationPolicyId</td>
+                            <td>string</td>
+                            <td></td>
+                            <td>The communication policy ID. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].description</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The description of the item. Must be a string.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].itemCode</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The item code name. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].image</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The image URL. Must be a non-empty S3 URL provided by Lighthouse.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].isSecure</td>
+                            <td>boolean | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The isSecure flag. Must be a boolean.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].metadata</td>
+                            <td>object | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The metadata. Must be an object.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].tags</td>
+                            <td>Array.&lt;object&gt; | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The tags. Must be an array of objects with { key: string, value: string } format.
+
+                                <!-- Nested Table -->
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Type</th>
+                                            <th>Attribute</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>key</td>
+                                            <td>string | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) Tag key. Must be a non-empty string.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>value</td>
+                                            <td>string | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) Tag value. Must be a non-empty string.</td>
+                                        </tr>
+
+                                    </tbody>
+                                </table>
+                                <!-- Nested Table -->
+
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>data[].componentCount</td>
+                            <td>number | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The component count. Must be a number between 1 and 20.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].parameterConfiguration</td>
+                            <td>Array.&lt;object&gt; | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The parameter configuration. Must be an array of objects.
+
+                                <!-- Nested Table -->
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Type</th>
+                                            <th>Attribute</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>parameterId</td>
+                                            <td>string</td>
+                                            <td>optional</td>
+                                            <td>The parameter ID. Must be a string.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>pins</td>
+                                            <td>Array.&lt;number&gt; | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) The pins. Must be an array of numbers.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>type</td>
+                                            <td>"DEVICE" | "COMPONENT"</td>
+                                            <td>optional</td>
+                                            <td>(Optional) The type. Must be a non-empty string and one of the valid parameter types.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>componentNumber</td>
+                                            <td>number | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) The component number. Must be a number between 1 and 20.</td>
+                                        </tr>
+
+                                    </tbody>
+                                </table>
+                                <!-- Nested Table -->
+
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="read-Item">
+                <h2>3. Read Item</h2>
+                <p>
+                    This is a router which is used to perform a read operation on Item and return it in response.<br><strong>:itemId</strong> should be replaced with the Id of the Item.<br>
+                    <code class="higlighted break-word">GET /api/item/read/one/:itemId → {Item}
+                    </code>
+                </p>
+                <br>
+            </div>
+            <div class="overflow-hidden content-section" id="read-many-Items">
+                <h2>4. Read Many Items</h2>
+                <p>
+                    This is a router which is used to perform a read operation on multiple Item and return it in response.
+                    <br>
+                    <code class="higlighted break-word">POST /api/item/read/many → {Array.&lt;Item&gt;}
+                    </code>
+                </p>
+                <br>
+                <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Attribute</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>where</td>
+                            <td>Object</td>
+                            <td></td>
+                            <td>The condition object for querying records with item fields.</td>
+                        </tr>
+                        <tr>
+                            <td>orderBy</td>
+                            <td>object</td>
+                            <td>optional</td>
+                            <td>Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.</td>
+                        </tr>
+                        <tr>
+                            <td>select</td>
+                            <td>object</td>
+                            <td>optional</td>
+                            <td>Use select to return specific fields by assigning true to it.</td>
+                        </tr>
+                        <tr>
+                            <td>skip</td>
+                            <td>number</td>
+                            <td>optional</td>
+                            <td>uses skip to skip a certain number of results.</td>
+                        </tr>
+                        <tr>
+                            <td>take</td>
+                            <td>number</td>
+                            <td>optional</td>
+                            <td>uses take to select a limited range.</td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="update-Item">
+                <h2>5. Update Item</h2>
+                <p>
+                    This is a router which is used to perform a update operation on Item and return it in response.<br><strong>:itemId</strong> should be replaced with the Id of the Item.
+                    <br>
+                    <code class="higlighted break-word">PATCH /api/item/update/one/:itemId → {Item}
+                    </code>
+                </p>
+                <br>
+                <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Attribute</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>name</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The name of the item. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>communicationPolicyId</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The communication policy ID. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>description</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The description of the item. Must be a string.</td>
+                        </tr>
+                        <tr>
+                            <td>itemCode</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The item code name. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>image</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The image URL. Must be a non-empty S3 URL provided by Lighthouse.</td>
+                        </tr>
+                        <tr>
+                            <td>isSecure</td>
+                            <td>boolean | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The isSecure flag. Must be a boolean.</td>
+                        </tr>
+                        <tr>
+                            <td>metadata</td>
+                            <td>object | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The metadata. Must be an object.</td>
+                        </tr>
+                        <tr>
+                            <td>tags</td>
+                            <td>Array.&lt;object&gt; | undefined</td>
+                            <td>optional</td>
+                            <td>
+                                (Optional) The tags. Must be an array of objects with { key: string, value: string } format.
+                                <!-- Nested Table -->
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Type</th>
+                                            <th>Attribute</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>key</td>
+                                            <td>string | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) Tag key. Must be a non-empty string.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>value</td>
+                                            <td>string | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) Tag value. Must be a non-empty string.</td>
+                                        </tr>
+
+                                    </tbody>
+                                </table>
+                                <!-- Nested Table -->
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>componentCount</td>
+                            <td>number | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The component count. Must be a number between 1 and 20.</td>
+                        </tr>
+                        <tr>
+                            <td>parameterConfiguration</td>
+                            <td>Array.&lt;object&gt; | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The parameter configuration. Must be an array of objects.
+                                <!-- Nested Table -->
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Type</th>
+                                            <th>Attribute</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>parameterId</td>
+                                            <td>string | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) The parameter ID. Must be a string.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>pins</td>
+                                            <td>Array.&lt;number&gt; | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) Tag value. Must be a non-empty string.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>type</td>
+                                            <td>"DEVICE" | "COMPONENT"</td>
+                                            <td>optional</td>
+                                            <td>(Optional) The type. Must be a non-empty string and one of the valid parameter types.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>componentNumber</td>
+                                            <td>number | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) The component number. Must be a number between 1 and 20.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <!-- Nested Table -->
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="update-many-Items">
+                <h2>6. Update Many Items</h2>
+                <p>
+                    This is a router which is used to perform a update operation on multiple Items and return array of Items in response.
+                    <br>
+                    <code class="higlighted break-word">PATCH /api/item/update/many → {Array.&lt;Item&gt;}
+                    </code>
+                </p>
+                <br>
+                <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Attribute</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>data</td>
+                            <td>Array.&lt;object&gt;</td>
+                            <td></td>
+                            <td>The array of item input object.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].id</td>
+                            <td>string</td>
+                            <td></td>
+                            <td>The Id of the item. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].name</td>
+                            <td>string</td>
+                            <td>optional</td>
+                            <td>The name of the item. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].communicationPolicyId</td>
+                            <td>string</td>
+                            <td>optional</td>
+                            <td>The communication policy ID. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].description</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The description of the item. Must be a string.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].itemCode</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The item code name. Must be a non-empty string.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].image</td>
+                            <td>string | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The image URL. Must be a non-empty S3 URL provided by Lighthouse.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].isSecure</td>
+                            <td>boolean | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The isSecure flag. Must be a boolean.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].metadata</td>
+                            <td>object | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The metadata. Must be an object.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].tags</td>
+                            <td>Array.&lt;object&gt; | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The tags. Must be an array of objects with { key: string, value: string } format.
+
+                                <!-- Nested Table -->
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Type</th>
+                                            <th>Attribute</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>key</td>
+                                            <td>string | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) Tag key. Must be a non-empty string.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>value</td>
+                                            <td>string | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) Tag value. Must be a non-empty string.</td>
+                                        </tr>
+
+                                    </tbody>
+                                </table>
+                                <!-- Nested Table -->
+
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>data[].componentCount</td>
+                            <td>number | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The component count. Must be a number between 1 and 20.</td>
+                        </tr>
+                        <tr>
+                            <td>data[].parameterConfiguration</td>
+                            <td>Array.&lt;object&gt; | undefined</td>
+                            <td>optional</td>
+                            <td>(Optional) The parameter configuration. Must be an array of objects.
+
+                                <!-- Nested Table -->
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Type</th>
+                                            <th>Attribute</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>parameterId</td>
+                                            <td>string</td>
+                                            <td>optional</td>
+                                            <td>The parameter ID. Must be a string.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>pins</td>
+                                            <td>Array.&lt;number&gt; | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) The pins. Must be an array of numbers.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>type</td>
+                                            <td>"DEVICE" | "COMPONENT"</td>
+                                            <td>optional</td>
+                                            <td>(Optional) The type. Must be a non-empty string and one of the valid parameter types.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>componentNumber</td>
+                                            <td>number | undefined</td>
+                                            <td>optional</td>
+                                            <td>(Optional) The component number. Must be a number between 1 and 20.</td>
+                                        </tr>
+
+                                    </tbody>
+                                </table>
+                                <!-- Nested Table -->
+
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="delete-Item">
+                <h2>7. Delete Item</h2>
+                <p>
+                    This is a router which is used to perform a delete operation on Item and return it in response.<br><strong>:itemId</strong> should be replaced with the Id of the Item.
+                    <br>
+                    <code class="higlighted break-word">DELETE /api/item/delete/one/:itemId → {Item}
+                    </code>
+                </p>
+                <br>
+            </div>
+            <div class="overflow-hidden content-section" id="delete-many-Items">
+                <h2>8. Delete Many Items</h2>
+                <p>
+                    This is a router which is used to perform a delete operation on multiple Items and return array of Items in response.<br>
+                    <code class="higlighted break-word">DELETE /api/item/delete/many → {Array.&lt;Item&gt;}
+                    </code>
+                </p>
+                <br>
+                <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>ids</td>
+                            <td>Array.&lt;string&gt;</td>
+                            <td>Array of Item Ids to be deleted.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="errors">
+                <h2>Errors</h2>
+                <p>
+                    These above APIs might run into errors sometime, here below are the different errors:
+                </p>
+                <p><strong>Throw - Type:</strong> Error</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Number</th>
+                            <th>Return Type</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td>ItemAndItemThingGroupResult</td>
+                            <td> Express Response object includes Item and Item Thing Group for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>Array.&lt;ItemAndItemThingGroupResult&gt;</td>
+                            <td>Express Response array of objects includes Item and Item Thing Group for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>Item</td>
+                            <td>Express Response object includes Item for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td>Array.&lt;Item&gt;</td>
+                            <td>Express Response array of objects includes Item for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td>Item</td>
+                            <td>Express Response object includes Item for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>6</td>
+                            <td>Array.&lt;Item&gt;</td>
+                            <td>Express Response array of objects includes Item for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>7</td>
+                            <td>Item</td>
+                            <td>Express Response object includes Item for sending the server response.</td>
+                        </tr>
+                        <tr>
+                            <td>8</td>
+                            <td>Array.&lt;Item&gt;</td>
+                            <td>Express Response array of objects includes Item for sending the server response.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="overflow-hidden content-section" id="errors">
+                <h2>Type Defination</h2>
+                <p><strong>ItemAndItemThingGroupResult</strong></p>
+                <p><strong>Type:</strong> Error</p>
+                 <h4>Properties</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Number</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>ItemThingGroup</td>
+                            <td>Item</td>
+                            <td>The Parameter object.</td>
+                        </tr>
+                        <tr>
+                            <td>ItemThingGroup</td>
+                            <td>ItemThingGroup</td>
+                            <td>The Vendor object.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+</body>
+
+</html>

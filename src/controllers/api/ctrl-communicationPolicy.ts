@@ -14,6 +14,7 @@ import {
 	srvcMessagingPolicyReadById,
 	srvcMessagingPolicyReadManyById,
 	srvcMessagingPolicyUpdate,
+	srvcMessagingPolicyUpdateMany,
 	srvcParameterCacheByObject,
 	srvcParameterReadById,
 	srvcParameterReadFirst,
@@ -582,14 +583,24 @@ export async function handleSessionConfigCreate(sessionConfig: SessionConfig, da
 		if (messagingPolicies.find((e) => !e)) {
 			throw new Error("Session Config: There are one or many messaging policy ids that don't exist in database!");
 		}
-		if (messagingPolicies.filter((e) => e!.sessionConfigId).length > 0) {
-			throw new Error(
-				"Session Config: There are one or more messaging policies that belong to a sessionConfig. Either change the messaging policy or delete the session config document."
-			);
-		}
+		// if (messagingPolicies.filter((e) => e!.sessionConfigId).length > 0) {
+		// 	throw new Error(
+		// 		"Session Config: There are one or more messaging policies that belong to a sessionConfig. Either change the messaging policy or delete the session config document."
+		// 	);
+		// }
 		let sessionConfig = await mongo.sessionConfig.create({
 			data: {
 				...data,
+			},
+		});
+		await srvcMessagingPolicyUpdateMany({
+			where: {
+				id: {
+					in: messagingPolicies.filter((e) => e).map((e) => e!.id),
+				},
+			},
+			data: {
+				sessionConfigId: sessionConfig.id,
 			},
 		});
 
@@ -603,7 +614,7 @@ export async function handleSessionConfigDelete(sessionConfig: SessionConfig) {
 	try {
 		const { sessionConfig: deletedSessionConfig } = await mongo.$transaction(
 			async (transaction) => {
-				let sessions = await mongo.session.findMany({
+				let sessions = await transaction.session.findMany({
 					where: {
 						sessionConfigId: sessionConfig.id,
 						isActive: true,
@@ -616,7 +627,7 @@ export async function handleSessionConfigDelete(sessionConfig: SessionConfig) {
 					);
 				}
 
-				await mongo.messagingPolicy.updateMany({
+				await transaction.messagingPolicy.updateMany({
 					where: {
 						id: {
 							in: [...sessionConfig.update, sessionConfig.start, sessionConfig.stop],
@@ -627,7 +638,14 @@ export async function handleSessionConfigDelete(sessionConfig: SessionConfig) {
 					},
 				});
 
-				await mongo.sessionConfig.delete({
+				await transaction.session.deleteMany({
+					where: {
+						sessionConfigId: sessionConfig.id,
+						isActive: false,
+					}
+				})
+
+				await transaction.sessionConfig.delete({ //! If all sessions are not deleted, prisma will throw an error when I try deleting sessionConfig. Later try processing that error into another message.
 					where: {
 						id: sessionConfig.id,
 					},
@@ -871,7 +889,14 @@ export async function generateBaseParameters(communicationPolicy: CommunicationP
 	const promiseArray: Promise<any>[] = [];
 	promiseArray.push(
 		srvcParameterReadFirst(
-			{ where: { name: "status", type: "BOOLEAN", vendorId: communicationPolicy.vendorId, itemTypeIds: { has: communicationPolicy.itemTypeId } } },
+			{
+				where: {
+					name: "status",
+					type: "BOOLEAN",
+					vendorId: communicationPolicy.vendorId,
+					itemTypeIds: { has: communicationPolicy.itemTypeId },
+				},
+			},
 			transaction
 		)
 	);
@@ -883,13 +908,27 @@ export async function generateBaseParameters(communicationPolicy: CommunicationP
 	);
 	promiseArray.push(
 		srvcParameterReadFirst(
-			{ where: { name: "otaActionIdRequest", type: "STRING", vendorId: communicationPolicy.vendorId, itemTypeIds: { has: communicationPolicy.itemTypeId } } },
+			{
+				where: {
+					name: "otaActionIdRequest",
+					type: "STRING",
+					vendorId: communicationPolicy.vendorId,
+					itemTypeIds: { has: communicationPolicy.itemTypeId },
+				},
+			},
 			transaction
 		)
 	);
 	promiseArray.push(
 		srvcParameterReadFirst(
-			{ where: { name: "secret", type: "STRING", vendorId: communicationPolicy.vendorId, itemTypeIds: { has: communicationPolicy.itemTypeId } } },
+			{
+				where: {
+					name: "secret",
+					type: "STRING",
+					vendorId: communicationPolicy.vendorId,
+					itemTypeIds: { has: communicationPolicy.itemTypeId },
+				},
+			},
 			transaction
 		)
 	);

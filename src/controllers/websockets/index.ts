@@ -11,7 +11,14 @@ import {
 	MessagingPolicy,
 	Parameter,
 } from "../../data/prisma/generated/mongoClient";
-import { PayloadValidation, extractData, extractDataFromObjectTemplate, isValidMessage, processPublishData } from "../api/ctrl-action";
+import {
+	PayloadValidation,
+	extractData,
+	extractDataFromObjectTemplate,
+	handleActionRouting,
+	isValidMessage,
+	processPublishData,
+} from "../api/ctrl-action";
 import {
 	srvcCertificateReadById,
 	srvcCommunicationPolicyReadById,
@@ -109,8 +116,20 @@ export async function spawnWebsocketClient(
 				sendUISocketMessage(wsUI, uiMsg);
 				serverLogger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
 				logger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
-				let bootMsg = '[2,"000BOOTTRIG","TriggerMessage",{"requestedMessage":"BootNotification"}]';
-				ws.send(bootMsg);
+				let freshDevice = await srvcDeviceReadById(device.id);
+				let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
+					freshDevice!.ConnectionPolicy!.communicationPolicyId
+				))!;
+
+				let syncMessage = communicationPolicy.Messages.find((e) => e.policyType === "SYNC");
+
+				if (syncMessage) {
+					await handleActionRouting({
+						action: [{ payload: {}, topic: syncMessage.topic.replace("@{deviceId}", device.id) }],
+						isAutomated: true,
+						isUserGenerated: false,
+					});
+				}
 				ws.on("pong", () => {
 					if (!ws.isAlive) {
 						ws.isAlive = true;
@@ -201,7 +220,6 @@ export async function spawnWebsocketClient(
 							if (!communicationPolicy) {
 								throw new Error("Communication Policy not found!");
 							}
-							
 
 							await processPublishData(msg, freshDevice!);
 						} else {

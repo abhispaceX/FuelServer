@@ -31,14 +31,14 @@ import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
-const router = express.Router({mergeParams: true});
+const router = express.Router({ mergeParams: true });
 
 /**
  * @typedef {Object[]} CreateActionReturn
  * @property {Transaction[]} transactions - The Device object.
  * @property {ActionSpec} actionSpec - The actionSpec object.
  * @property {PublishResponse} publishResponse - The publishResponse object.
- * 
+ *
  */
 
 /**
@@ -66,7 +66,11 @@ const router = express.Router({mergeParams: true});
  */
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let action = await handleActionRouting(req.body, req);
+		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+		if (req.account?.id && !req.body.accountId) {
+			req.body.accountId = req.account?.id;
+		}
+		let action = await handleActionRouting(req.body);
 		res.status(200).json({ data: action, message: "Action Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
@@ -76,7 +80,7 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCr
 
 /**
  * This is a router which is used to perform a read operation on Action and return it in response.
- * 
+ *
  * ":actionId" should be replaced with the Id of the Device.
  *
  * @function
@@ -101,12 +105,12 @@ router.get(
 
 /**
  * This is a router which is used to perform an update operation on Action and return it in response.
- * 
+ *
  * ":actionId" should be replaced with the Id of the Device.
- * 
+ *
  * @function
  * @name PATCH /api/action/update/one/:actionId
- * 
+ *
  * @param {boolean} [status] - (Optional) The status flag. Must be a boolean.
  * @param {boolean} [isUserGenerated] - (Optional) The isUserGenerated flag. Must be a boolean.
  * @param {boolean} [isAutomated] - (Optional) The isAutomated flag. Must be a boolean.
@@ -146,7 +150,7 @@ router.patch(
 
 /**
  * This is a router which is used to perform a delete operation on Action and return it in response.
- * 
+ *
  * :actionId should be replaced with the Id of the Action.
  *
  * @function
@@ -204,6 +208,7 @@ router.post(
 			if (req.body.data.length > 20) {
 				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 			let actions = await handleMultipleActionRouting(req.body.actions, req);
 			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 		} catch (err) {
@@ -218,13 +223,13 @@ router.post(
  *
  * @function
  * @name POST /api/action/read/many
- * 
+ *
  * @property {object} where - The condition object for querying records with action fields.
  * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
  * @property {object} [select] - Use select to return specific fields by assigning true to it.
  * @property {number} [skip] - uses skip to skip a certain number of results.
  * @property {number} [take] - uses take to  select a limited range.
- * 
+ *
  * @return {Action[]} - Express Response array of object includes Actions for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -256,7 +261,7 @@ router.post(
  *
  * @function
  * @name PATCH /api/parameter/update/many
- * 
+ *
  * @param {object[]} data - The array of action input object.
  * @param {boolean} [data[].status] - (Optional) The status flag. Must be a boolean.
  * @param {boolean} [data[].isUserGenerated] - (Optional) The isUserGenerated flag. Must be a boolean.
@@ -301,7 +306,7 @@ router.patch(
  *
  * @function
  * @name DELETE /api/action/delete/many
- * 
+ *
  * @property {string[]} ids - Array of Action Ids to be deleted.
  *
  * @return {Action[]} - Express Response object includes Action for sending the server response.

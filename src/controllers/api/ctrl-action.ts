@@ -13,6 +13,8 @@ import {
 	MessagingPolicy,
 	Parameter,
 	Prisma,
+	Session,
+	SessionConfig,
 	Transaction,
 } from "../../data/prisma/generated/mongoClient";
 import { findWebsocketClient, getWebsocketClients, sendWEBSOCKETMessage } from "../websockets";
@@ -29,9 +31,12 @@ import {
 	srvcDeviceReadManyById,
 	srvcDeviceReadManyByIdType,
 	srvcDeviceUpdate,
+	srvcMessagingPolicyRead,
 	srvcMessagingPolicyReadById,
 	srvcMessagingPolicyReadFirst,
 	srvcTransactionCreate,
+	srvcTransactionRead,
+	srvcTransactionReadById,
 } from "../../data/services";
 
 import { Request } from "express";
@@ -39,6 +44,7 @@ import axios from "axios";
 import { isActionAllowedByAccount } from "../../middleware/authentication/mw-auth";
 import { listThingsInThingGroup } from "../mqtt/ctrl-iot-thing";
 import { logger } from "wavefuel-utils";
+import { mongo } from "../../data/prisma";
 import path from "path";
 
 type CreateActionRequest = {
@@ -347,9 +353,8 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
  *   Example: `Error: Ocpp Action sent is invalid`
  *   Example: `Error: Device sent is invalid!`
  */
-export async function handleActionRouting(data: CreateActionRequest, req: Request) {
+export async function handleActionRouting(data: CreateActionRequest) {
 	try {
-		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 		if (data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
 			//! Add req.auth in if condition after testing.
 			const { components, connectionPolicies, devices, actionContext } = await retrieveActionContextData(data);
@@ -372,7 +377,7 @@ export async function handleActionRouting(data: CreateActionRequest, req: Reques
 						actionType: data.actionType || "CONTROL",
 						isAutomated: (data.isAutomated as boolean) || false,
 						isUserGenerated: (data.isUserGenerated as boolean) || false,
-						accountId: data.accountId || req.account?.id || null,
+						accountId: data.accountId || null,
 						isValid: false,
 						metadata: {
 							components: components,
@@ -557,7 +562,7 @@ const handleWEBSOCKETAction = async (
 			}
 			const wsClient = findWebsocketClient(device);
 
-			const data = {
+			const data: Record<string, any> = {
 				// Data to be used for replacing values in the payload template
 				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
 				action: { id: action.id, actionType: action.actionType, status: action.status },
@@ -567,13 +572,279 @@ const handleWEBSOCKETAction = async (
 				componentIds: device.Components?.map((e) => e.id),
 				topics: device.CommunicationPolicy?.Messages.map((e) => e.topic),
 				state: device.deviceState,
+				sessionId: actionSpec.payload.sessionId || {
+					ISOtimestamp: new Date().toISOString(),
+					timestamp: Date.now(),
+				},
+				generator: {
+					ISOtimestamp: new Date().toISOString(),
+					timestamp: Date.now(),
+				},
 			};
 
-			// Preparing to send http request
-			let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat!, data, /\@\{([^}]+)\}/g); // Filling the payload data
-			body = fillPayloadTemplateValues(body, actionSpec.payload, /\$\{([^}]+)\}/g);
+			let session;
+			let globalSession;
+			let sessionConfig
+			let _messagingPolicy = isPayloadValid.messagingPolicy;
 
-			const publishResponse = await sendWEBSOCKETMessage(wsClient.ws, body, device);
+			if (_messagingPolicy && _messagingPolicy.sessionConfigId) {
+				//! Or, change the if condition to if there is a sessionId, then check for sessionConfig.
+				// Create a session, create an action, get the unique sessionId from the data and store it in the session.
+				let uniqueKey = null;
+
+				sessionConfig = await mongo.sessionConfig.findFirst({
+					where: {
+						id: _messagingPolicy.sessionConfigId, //! Either this, or if you are not confident about sessionConfigId value present in messagingpolicy, change this code to search all sessionConfigs that might contain this messaging policy Id
+					},
+				});
+
+				// Processes the message being sent. Add the messageId to the message being sent change.
+				_messagingPolicy.payloadFormat = _messagingPolicy.payloadFormat!.replace(/\@{sessionId(?:\.\w+)*}/g, (matched: string) => {
+					let requestedValue;
+					let p1 = matched.trim().slice(2, -1);
+					let values = p1.split(".");
+					let firstValue = values[0];
+					requestedValue = data[values[0]];
+					if (!requestedValue) {
+						return "null";
+					}
+					values.shift();
+					for (let i of values) {
+						if (requestedValue[i]) {
+							requestedValue = requestedValue[i];
+						} else {
+							return "null";
+						}
+					}
+					if (firstValue === "sessionId") {
+						uniqueKey = requestedValue;
+					}
+					if (typeof requestedValue === "object") requestedValue = JSON.stringify(requestedValue);
+					else if (typeof requestedValue === "string") requestedValue = `"${requestedValue}"`;
+					return requestedValue;
+				});
+
+				globalSession = await mongo.session.findFirst({
+					where: {
+						deviceId: device.id,
+						isActive: true,
+						uniqueKey: {
+							equals: {
+								value: null,
+							},
+						},
+					},
+				});
+
+				if (sessionConfig) {
+					if (uniqueKey) {
+						data["sessionId"] = uniqueKey;
+						if (_messagingPolicy.id === sessionConfig.start) {
+
+							await mongo.session.updateMany({
+								data: {
+									isActive: false,
+								},
+								where: {
+									isActive: true,
+									sessionConfigId: sessionConfig.id,
+									deviceId: device.id,
+									uniqueKey: {
+										equals: {
+											value: uniqueKey,
+										},
+									},
+								},
+							});
+
+							session = await mongo.session.create({
+								data: {
+									sessionConfigId: sessionConfig.id,
+									deviceId: device.id,
+									activeActionId: action.id,
+									isActive: true,
+									uniqueKey: {
+										value: uniqueKey,
+									},
+								},
+							});
+						} else if (_messagingPolicy.id === sessionConfig.stop) {
+							session = await mongo.session.findFirst({
+								where: {
+									deviceId: device.id,
+									sessionConfigId: sessionConfig.id,
+									uniqueKey: {
+										equals: {
+											value: uniqueKey,
+										},
+									},
+								},
+							});
+							if (session) {
+								await mongo.session.update({
+									//! After implementation, check if you can directly update insead of finding and updating seperately
+									data: {
+										isActive: false,
+									},
+									where: {
+										id: session.id,
+									},
+								});
+								let sessions = await mongo.session.findMany({
+									where: {
+										isActive: true,
+										activeActionId: action.id,
+									},
+								});
+								if (sessions.length === 0) {
+									await mongo.action.update({
+										where: {
+											id: action.id,
+										},
+										data: {
+											status: false,
+											isValid: false,
+										},
+									});
+								}
+							}
+						} else if (sessionConfig.update.includes(_messagingPolicy.id)) {
+							session = await mongo.session.findFirst({
+								where: {
+									deviceId: device.id,
+									sessionConfigId: sessionConfig.id,
+									uniqueKey: {
+										equals: {
+											value: uniqueKey,
+										},
+									},
+								},
+							});
+						}
+					} else {
+						if (_messagingPolicy.id === sessionConfig.start) {
+							if (globalSession) {
+								throw new Error(
+									"There is a global session already running! Only by ending that global session, you can start another global session."
+								);
+							}
+
+							await mongo.session.updateMany({
+								data: {
+									isActive: false,
+								},
+								where: {
+									isActive: true,
+									sessionConfigId: sessionConfig.id,
+									deviceId: device.id,
+									uniqueKey: {
+										equals: {
+											value: uniqueKey,
+										},
+									},
+								},
+							});
+
+							session = await mongo.session.create({
+								data: {
+									sessionConfigId: sessionConfig.id,
+									deviceId: device.id,
+									activeActionId: action.id,
+									isActive: true,
+									uniqueKey: {
+										value: uniqueKey,
+									},
+								},
+							});
+						} else if (_messagingPolicy.id === sessionConfig.stop) {
+							//! If there is someone trying to stop a session, why bother stopping him whether he has issue or not.
+							session = await mongo.session.findFirst({
+								where: {
+									deviceId: device.id,
+									sessionConfigId: sessionConfig.id,
+									uniqueKey: {
+										equals: {
+											value: uniqueKey,
+										},
+									},
+								},
+							});
+							if (session) {
+								await mongo.session.update({
+									//! After implementation, check if you can directly update insead of finding and updating seperately
+									data: {
+										isActive: false,
+									},
+									where: {
+										id: session.id,
+									},
+								});
+								let sessions = await mongo.session.findMany({
+									where: {
+										isActive: true,
+										activeActionId: action!.id,
+									},
+								});
+								if (sessions.length === 0) {
+									await mongo.action.update({
+										where: {
+											id: action!.id,
+										},
+										data: {
+											status: false,
+											isValid: false,
+										},
+									});
+								}
+							}
+						}
+					}
+				}
+			}
+
+			// Preparing to send http request
+			let body = fillPayloadTemplateValues(_messagingPolicy.payloadFormat!, data, /\@\{([^}]+)\}/g); // Filling the payload data
+			body = fillPayloadTemplateValues(body, actionSpec.payload, /\$\{([^}]+)\}/g);
+			let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
+				device!.ConnectionPolicy!.communicationPolicyId
+			))!;
+			data.topic = actionSpec.topicName;
+			if (communicationPolicy.messageFormat === "JSON") {
+				data.body = JSON.parse(body);
+			} else if (communicationPolicy.messageFormat === "ARRAY") {
+				data.body = JSON.parse(body);
+			} else {
+				throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
+			}
+
+			let message = fillPayloadTemplateValues(communicationPolicy.messageStructure, data, /\@\{([^}]+)\}/g);
+
+			let sessionIds: Prisma.SessionWhereUniqueInput[] = [];
+
+			if (session) {
+				sessionIds.push({
+					id: session.id,
+				});
+			}
+			if (globalSession) {
+				sessionIds.push({
+					id: globalSession.id,
+				});
+			}
+
+			await srvcTransactionCreate({
+				data: {
+					topic: _messagingPolicy.topic,
+					actionId: action.id,
+					messagingPolicyId: _messagingPolicy.id,
+					payload: message,
+					Sessions: {
+						connect: sessionIds,
+					},
+				},
+			});
+
+			const publishResponse = await sendWEBSOCKETMessage(wsClient.ws, message, device);
 			const { transactions } = await createWEBSOCKETTransaction(
 				action.id,
 				actionSpec.topic,
@@ -672,10 +943,7 @@ export const fillPayloadTemplateValues = (inputString: string, source: Record<st
 	let result = inputString;
 	let previousResult;
 
-	do {
-		previousResult = result;
-		result = result.replace(regex, replacer);
-	} while (result !== previousResult);
+	result = result.replace(regex, replacer);
 
 	return result;
 };
@@ -940,7 +1208,10 @@ const createHTTPTransaction = async (
 export async function handleMultipleActionRouting(actions: CreateActionRequest[], req: Request) {
 	const resp = await Promise.allSettled(
 		actions.map(async (e: any) => {
-			const action = await handleActionRouting(e, req);
+			if (req.account?.id && !e.accountId) {
+				e.accountId = req.account?.id;
+			}
+			const action = await handleActionRouting(e);
 			return action;
 		})
 	);
@@ -958,6 +1229,9 @@ export async function processPublishData(
 	},
 	messagingPolicy?: MessagingPolicy & { CommunicationPolicy: CommunicationPolicy; Parameters: Parameter[]; Transactions: Transaction[] }
 ) {
+	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy!.connectionString); //! Make sure connection policy is not null for whatever device is sent
+	const deviceLogger = logger.initiateLogger(deviceRoot, true);
+	deviceLogger.info("Message Received to Server by " + device.id + ": " + msg);
 	const paramRegex = /\$\{([^}]+)\}/g;
 	const deviceRegex = /\@\{([^}]+)\}/g;
 	let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
@@ -966,7 +1240,10 @@ export async function processPublishData(
 	let message: Record<string, any>, topic: string, body: Record<string, any>;
 	let _messagingPolicy;
 	let action;
+	let dataToStoreInAction: Record<string, any> = {};
+	let extractedCommunicationPolicyData: Record<string, [any, any]> = {};
 	if (!messagingPolicy) {
+		// Fetches messaging policy
 		if (typeof msg === "string") {
 			//! check this logic later
 			if (!device.ConnectionPolicy) {
@@ -982,20 +1259,14 @@ export async function processPublishData(
 		} else {
 			message = msg;
 		}
-		let communicationPolicyTemplateObject = JSON.parse(communicationPolicy.messageStructure.replace(paramRegex, (match) => `"${match}"`));
-
-		let extractedCommunicationPolicyData: Record<string, [any, any]> = extractDataFromObjectTemplate(
-			communicationPolicyTemplateObject,
-			message,
-			paramRegex,
-			extractData
+		let communicationPolicyTemplateObject = JSON.parse(
+			communicationPolicy.messageStructure.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 		);
+
+		extractedCommunicationPolicyData = extractDataFromObjectTemplate(communicationPolicyTemplateObject, message, deviceRegex, extractData);
 
 		topic = "websocket/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
 		body = extractedCommunicationPolicyData["body"][1];
-		if (extractedCommunicationPolicyData["transactionId"][1]) {
-			action = await srvcActionReadById(extractedCommunicationPolicyData["sessionId"][1]);
-		}
 
 		_messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
 		if (!_messagingPolicy) {
@@ -1010,47 +1281,390 @@ export async function processPublishData(
 		topic = messagingPolicy.topic;
 		body = typeof msg === "string" ? JSON.parse(msg) : msg;
 	}
+
 	let _device: any = device;
 
 	let newTemplateObject = JSON.parse(
 		_messagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 	);
 
+	// Extract data from the payload object sent in messaging policy
 	let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, body, paramRegex, extractData);
+
+	if (Object.keys(extractedData).length > 0) {
+		_messagingPolicy.Parameters.forEach((parameter: Parameter) => {
+			if (extractedData[parameter.name] && isValidParam(parameter, extractedData[parameter.name][1])) {
+				dataToStoreInAction[extractedData[parameter.name][0]] = extractedData[parameter.name][1];
+			}
+		});
+	}
+
+	let session: Session | undefined | null = undefined;
+	let globalSession: Session | undefined | null = undefined;
+	let uniqueKey;
+	let sessionConfig: SessionConfig | undefined | null = undefined;
+	let sessionIds: Prisma.SessionWhereUniqueInput[] = [];
+
+	let data: Record<string, any> = {
+		deviceId: device.id,
+		state: { ...(device.deviceState as Record<string, any>), ...dataToStoreInAction },
+		sessionId: {
+			ISOtimestamp: new Date().toISOString(),
+			timestamp: Date.now(),
+		},
+		generator: {
+			ISOtimestamp: new Date().toISOString(),
+			timestamp: Date.now(),
+		},
+	};
+
+	if (_messagingPolicy.sessionConfigId) {
+		//! Or, change the if condition to if there is a sessionId, then check for sessionConfig.
+		// Create a session, create an action, get the unique sessionId from the data and store it in the session.
+		let extractedSearchableData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, body, deviceRegex, extractData);
+
+		sessionConfig = await mongo.sessionConfig.findFirst({
+			where: {
+				id: _messagingPolicy.sessionConfigId, //! Either this, or if you are not confident about sessionConfigId value present in messagingpolicy, change this code to search all sessionConfigs that might contain this messaging policy Id
+			},
+		});
+
+		uniqueKey = extractedSearchableData["sessionId"] ? extractedSearchableData["sessionId"][1] : null;
+
+		// Processes the message being sent. Add the messageId to the message being sent change.
+		if (!uniqueKey && sessionConfig?.start === _messagingPolicy.id && _messagingPolicy.confPayloadFormat) {
+			_messagingPolicy.confPayloadFormat = _messagingPolicy.confPayloadFormat.replace(/\@{sessionId(?:\.\w+)*}/g, (matched: string) => {
+				let requestedValue;
+				let p1 = matched.trim().slice(2, -1);
+				let values = p1.split(".");
+				let firstValue = values[0];
+				requestedValue = data[values[0]];
+				if (!requestedValue) {
+					return "null";
+				}
+				values.shift();
+				for (let i of values) {
+					if (requestedValue[i]) {
+						requestedValue = requestedValue[i];
+					} else {
+						return "null";
+					}
+				}
+				if (firstValue === "sessionId") {
+					uniqueKey = requestedValue;
+				}
+				if (typeof requestedValue === "object") requestedValue = JSON.stringify(requestedValue);
+				else if (typeof requestedValue === "string") requestedValue = `"${requestedValue}"`;
+				return requestedValue;
+			});
+		}
+
+		globalSession = await mongo.session.findFirst({
+			where: {
+				deviceId: device.id,
+				isActive: true,
+				uniqueKey: {
+					equals: {
+						value: null,
+					},
+				},
+			},
+		});
+
+		if (sessionConfig) {
+			if (uniqueKey) {
+				data["sessionId"] = uniqueKey;
+				if (_messagingPolicy.id === sessionConfig.start) {
+					action = await srvcActionCreate({
+						data: {
+							isUserGenerated: false,
+							status: false,
+						},
+					});
+
+					await mongo.session.updateMany({
+						data: {
+							isActive: false,
+						},
+						where: {
+							isActive: true,
+							sessionConfigId: sessionConfig.id,
+							deviceId: device.id,
+							uniqueKey: {
+								equals: {
+									value: uniqueKey,
+								},
+							},
+						},
+					});
+
+					session = await mongo.session.create({
+						data: {
+							sessionConfigId: sessionConfig.id,
+							deviceId: device.id,
+							activeActionId: action.id,
+							isActive: true,
+							uniqueKey: {
+								value: uniqueKey,
+							},
+						},
+					});
+				} else if (_messagingPolicy.id === sessionConfig.stop) {
+					session = await mongo.session.findFirst({
+						where: {
+							deviceId: device.id,
+							sessionConfigId: sessionConfig.id,
+							uniqueKey: {
+								equals: {
+									value: uniqueKey,
+								},
+							},
+						},
+					});
+					if (session) {
+						action = await mongo.action.findUnique({
+							where: {
+								id: session.activeActionId,
+							},
+						});
+						await mongo.session.update({
+							//! After implementation, check if you can directly update insead of finding and updating seperately
+							data: {
+								isActive: false,
+							},
+							where: {
+								id: session.id,
+							},
+						});
+						let sessions = await mongo.session.findMany({
+							where: {
+								isActive: true,
+								activeActionId: action!.id,
+							},
+						});
+						if (sessions.length === 0) {
+							await mongo.action.update({
+								where: {
+									id: action!.id,
+								},
+								data: {
+									status: false,
+									isValid: false,
+								},
+							});
+						}
+					}
+				} else if (sessionConfig.update.includes(_messagingPolicy.id)) {
+					session = await mongo.session.findFirst({
+						where: {
+							deviceId: device.id,
+							sessionConfigId: sessionConfig.id,
+							uniqueKey: {
+								equals: {
+									value: uniqueKey,
+								},
+							},
+						},
+					});
+					if (session) {
+						action = await mongo.action.findUnique({
+							where: {
+								id: session.activeActionId,
+							},
+						});
+					}
+				}
+			} else {
+				if (_messagingPolicy.id === sessionConfig.start) {
+					if (globalSession) {
+						throw new Error(
+							"There is a global session already running! Only by ending that global session, you can start another global session."
+						);
+					}
+					action = await srvcActionCreate({
+						data: {
+							isUserGenerated: false,
+							status: false,
+						},
+					});
+
+					await mongo.session.updateMany({
+						data: {
+							isActive: false,
+						},
+						where: {
+							isActive: true,
+							sessionConfigId: sessionConfig.id,
+							deviceId: device.id,
+							uniqueKey: {
+								equals: {
+									value: uniqueKey,
+								},
+							},
+						},
+					});
+
+					session = await mongo.session.create({
+						data: {
+							sessionConfigId: sessionConfig.id,
+							deviceId: device.id,
+							activeActionId: action.id,
+							isActive: true,
+							uniqueKey: {
+								value: uniqueKey,
+							},
+						},
+					});
+				} else if (_messagingPolicy.id === sessionConfig.stop) {
+					//! If there is someone trying to stop a session, why bother stopping him whether he has issue or not.
+					session = await mongo.session.findFirst({
+						where: {
+							deviceId: device.id,
+							sessionConfigId: sessionConfig.id,
+							uniqueKey: {
+								equals: {
+									value: uniqueKey,
+								},
+							},
+						},
+					});
+					if (session) {
+						action = await mongo.action.findUnique({
+							where: {
+								id: session.activeActionId,
+							},
+						});
+						await mongo.session.update({
+							//! After implementation, check if you can directly update insead of finding and updating seperately
+							data: {
+								isActive: false,
+							},
+							where: {
+								id: session.id,
+							},
+						});
+						let sessions = await mongo.session.findMany({
+							where: {
+								isActive: true,
+								activeActionId: action!.id,
+							},
+						});
+						if (sessions.length === 0) {
+							await mongo.action.update({
+								where: {
+									id: action!.id,
+								},
+								data: {
+									status: false,
+									isValid: false,
+								},
+							});
+						}
+					}
+				}
+			}
+		}
+	}
 
 	if (!action) {
 		action = await srvcActionCreate({
 			data: {
-				actionType: "CONTROL",
-				status: true,
-				isAutomated: false,
+				status: false,
 				isUserGenerated: false,
-				accountId: null,
-				isValid: false,
-				metadata: {},
 			},
 		});
 	}
+
+	if (session) {
+		sessionIds.push({
+			id: session.id,
+		});
+	}
+	if (globalSession) {
+		sessionIds.push({
+			id: globalSession.id,
+		});
+	}
+
+	data.actionId = action.id;
 
 	let transaction = await srvcTransactionCreate({
 		data: {
 			topic: _messagingPolicy.topic,
 			actionId: action.id,
 			messagingPolicyId: _messagingPolicy.id,
+			payload: msg,
+			Sessions: {
+				connect: sessionIds,
+			},
 		},
 	});
-	const deviceLogger = getDeviceLogger(device.ConnectionPolicy!.connectionString);
-	deviceLogger.info("Message Received to Server by " + device.id + ": " + msg);
-	if (Object.keys(extractedData).length) {
-		if (!device.deviceState) {
-			device.deviceState = {};
+
+	if (_messagingPolicy.confPayloadFormat) {
+		let payloadMessage = fillPayloadTemplateValues(_messagingPolicy.confPayloadFormat, data, deviceRegex); //! For messages sent from websocket, there is no $
+		let communicationPolicyData: Record<string, any> = {};
+		for (let i in extractedCommunicationPolicyData) {
+			communicationPolicyData[i] = extractedCommunicationPolicyData[i][1];
 		}
-		_messagingPolicy.Parameters.forEach((parameter: Parameter) => {
-			if (device.deviceState && extractedData[parameter.name] && isValidParam(parameter, extractedData[parameter.name][1])) {
-				(device.deviceState as Record<string, any>)[extractedData[parameter.name][0]] = extractedData[parameter.name][1];
-			}
+		if (communicationPolicy.messageFormat === "JSON") {
+			payloadMessage = JSON.parse(payloadMessage);
+		} else if (communicationPolicy.messageFormat === "ARRAY") {
+			payloadMessage = JSON.parse(payloadMessage);
+		} else {
+			throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
+		}
+		communicationPolicyData["body"] = payloadMessage;
+		let communicationPolicyMessage = fillPayloadTemplateValues(communicationPolicy.confMessageStructure, communicationPolicyData, deviceRegex);
+
+		await srvcTransactionCreate({
+			data: {
+				topic: _messagingPolicy.topic,
+				actionId: action.id,
+				messagingPolicyId: _messagingPolicy.id,
+				payload: payloadMessage,
+				Sessions: {
+					connect: sessionIds,
+				},
+			},
 		});
 
+		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET") {
+			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {
+				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
+					//! This should work with present logic later change it depending on new websocket logic.
+					serverLogger.info(`Message sent from server to ${device.id}: ${communicationPolicyMessage}`);
+					ws.send(communicationPolicyMessage); //! Change this to the websocket function being used in the handleWebsocket later.
+				}
+			});
+		}
+	} else if (communicationPolicy.defaultConfMessage) {
+		// Default message if no payload is there to send.
+		let payloadMessage = fillPayloadTemplateValues(communicationPolicy.defaultConfMessage, data, deviceRegex);
+
+		await srvcTransactionCreate({
+			data: {
+				topic: _messagingPolicy.topic,
+				actionId: action.id,
+				messagingPolicyId: _messagingPolicy.id,
+				payload: payloadMessage,
+				Sessions: {
+					connect: sessionIds,
+				},
+			},
+		});
+
+		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET") {
+			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {
+				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
+					//! This should work with present logic later change it depending on new websocket logic.
+					serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
+					ws.send(payloadMessage);
+				}
+			});
+		}
+	}
+
+	if (Object.keys(dataToStoreInAction).length > 0) {
 		_device = await srvcDeviceUpdate({
 			where: {
 				id: device.id,
@@ -1058,43 +1672,10 @@ export async function processPublishData(
 			data: {
 				deviceState: {
 					...(device.deviceState as Record<string, any>),
+					...dataToStoreInAction,
 				},
 			},
 		});
-	}
-
-	let data = {
-		deviceId: device.id,
-		actionId: action.id,
-		state: device.deviceState,
-		ISOnow: new Date().toISOString(),
-		now: Date.now(),
-	};
-
-	if (_messagingPolicy.confPayloadFormat) {
-		let payloadMessage = fillPayloadTemplateValues(_messagingPolicy.confPayloadFormat, data, deviceRegex);
-
-		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET") {
-			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {
-				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
-					//! This should work with present logic later change it depending on new websocket logic.
-					serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
-					ws.send(payloadMessage);
-				}
-			});
-		}
-	} else if (communicationPolicy.defaultConfMessage) {
-		let payloadMessage = fillPayloadTemplateValues(communicationPolicy.defaultConfMessage, data, deviceRegex);
-
-		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET") {
-			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {
-				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
-					//! This should work with present logic later change it depending on new websocket logic.
-					serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
-					ws.send(payloadMessage);
-				}
-			});
-		}
 	}
 
 	return { action, transaction, device: _device };

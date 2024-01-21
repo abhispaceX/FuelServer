@@ -24,7 +24,7 @@
         }
       ]
     },
-    "description": "Application metrics",
+    "description": "High Level Application Metrics",
     "editable": true,
     "gnetId": null,
     "graphTooltip": 0,
@@ -703,7 +703,7 @@
       ]
     },
     "timezone": "browser",
-    "title": "High Level Application metrics",
+    "title": "Application Metrics",
     "uid": "OnjTYJg7k",
     "version": 12
   }

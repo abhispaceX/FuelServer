@@ -80,10 +80,6 @@ export async function spawnWebsocketClient(
 	if (!(connectionPolicy.Certificate.certificatePEM && process.env.CACERT && connectionPolicy.Certificate.privateKey)) throw new Error("");
 	const wss = new WebSocket.Server({
 		noServer: true,
-		verifyClient: (info: any) => {
-			serverLogger.info(info.req.client.authorized || {});
-			return true;
-		},
 	});
 	wss.on("connection", async (ws: WebSocket & { isAlive: Boolean; deviceName: string }, req: IncomingMessage) => {
 		try {

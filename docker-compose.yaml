@@ -72,6 +72,9 @@ services:
         container_name: grafana
         extra_hosts:
             - "host.docker.internal:host-gateway"
+        build:
+            context: .
+            dockerfile: ./GRF-DOCKERFILE
         volumes:
             - grafana_data:/var/lib/grafana
             - ./src/monitors/grafana/provisioning:/etc/grafana/provisioning
@@ -91,7 +94,7 @@ services:
         restart: on-failure
         build:
             context: .
-            dockerfile: ./Dockerfile
+            dockerfile: ./FUS-DOCKERFILE
         image: fuel-server-development:latest
         extra_hosts:
             - "host.docker.internal:host-gateway"

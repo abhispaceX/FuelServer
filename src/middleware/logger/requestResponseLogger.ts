@@ -1,8 +1,7 @@
 import { NextFunction, Request, Response, response } from "express";
+import { httpRequestTimer, register } from "../../monitors";
 
-import colors from "colors/safe";
 import path from "path";
-import { serverLogger } from "./serverLogger";
 import winston from "winston";
 
 const { combine, timestamp, printf, metadata } = winston.format;
@@ -69,7 +68,11 @@ const logger = winston.createLogger({
  * @param {Response} res - Express response object.
  * @param {NextFunction} next - Express next middleware function.
  */
+
+// Create a custom histogram metric
+
 const logRequestsAndResponse = (req: Request, res: Response, next: NextFunction): void => {
+
 	const { method, originalUrl } = req;
 	const start = Date.now();
 	res.locals.startEpoch = start;
@@ -82,6 +85,8 @@ const logRequestsAndResponse = (req: Request, res: Response, next: NextFunction)
 	res.on("finish", () => {
 		const { statusCode } = res;
 		const end = Date.now() - start;
+		httpRequestTimer.labels(req.method, req.route.path, res.statusCode.toString()).observe(end);
+
 		logger.log("response", `${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`);
 		//serverLogger.info(`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`)
 	});

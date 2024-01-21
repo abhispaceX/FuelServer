@@ -19,7 +19,7 @@
     "panels": [
       {
         "collapsed": false,
-        "datasource": null,
+        "datasource": "Prometheus",
         "gridPos": {
           "h": 1,
           "w": 24,
@@ -32,7 +32,7 @@
         "type": "row"
       },
       {
-        "datasource": null,
+        "datasource": "Prometheus",
         "fieldConfig": {
           "defaults": {
             "custom": {},
@@ -75,10 +75,10 @@
         "pluginVersion": "7.1.5",
         "targets": [
           {
-            "expr": "sum by (le) (rate(fuel_server_fuel_server_http_request_duration_seconds_bucket[$__interval]))",
+            "expr": "sum by (le) (rate(fuel_server_http_request_duration_seconds_bucket[$__interval]))",
             "format": "time_series",
             "instant": false,
-            "interval": "",
+            "interval": "5",
             "intervalFactor": 10,
             "legendFormat": "{{le}}",
             "refId": "A"
@@ -90,7 +90,7 @@
         "type": "bargauge"
       },
       {
-        "datasource": null,
+        "datasource": "Prometheus",
         "fieldConfig": {
           "defaults": {
             "custom": {},
@@ -142,7 +142,7 @@
         "pluginVersion": "7.1.5",
         "targets": [
           {
-            "expr": "(sum by (app) (increase(fuel_server_fuel_server_http_request_duration_seconds_bucket{le=\"0.3\"}[1d])) / sum by (app) (increase(fuel_server_fuel_server_http_request_duration_seconds_count[1d]))) * 100",
+            "expr": "(sum by (app) (increase(fuel_server_http_request_duration_seconds_bucket{le=\"0.3\"}[1d])) / sum by (app) (increase(fuel_server_http_request_duration_seconds_count[1d]))) * 100",
             "interval": "",
             "legendFormat": "",
             "refId": "A"
@@ -158,7 +158,7 @@
         "bars": false,
         "dashLength": 10,
         "dashes": false,
-        "datasource": null,
+        "datasource": "Prometheus",
         "fieldConfig": {
           "defaults": {
             "custom": {}
@@ -201,7 +201,7 @@
         "steppedLine": false,
         "targets": [
           {
-            "expr": "sum(rate(fuel_server_fuel_server_http_request_duration_seconds_count[2m]))",
+            "expr": "sum(rate(fuel_server_http_request_duration_seconds_count[2m]))",
             "interval": "",
             "legendFormat": "{{app}}",
             "refId": "A"
@@ -262,7 +262,7 @@
           "mode": "opacity"
         },
         "dataFormat": "tsbuckets",
-        "datasource": null,
+        "datasource": "Prometheus",
         "fieldConfig": {
           "defaults": {
             "custom": {}
@@ -286,7 +286,7 @@
         "reverseYBuckets": false,
         "targets": [
           {
-            "expr": "label_replace(sum by (le) (increase(fuel_server_fuel_server_http_request_duration_seconds_bucket[1d])), \"le\", \"Inf\", \"le\", \"\\\\+Inf\")",
+            "expr": "label_replace(sum by (le) (increase(fuel_server_http_request_duration_seconds_bucket[1d])), \"le\", \"Inf\", \"le\", \"\\\\+Inf\")",
             "format": "heatmap",
             "instant": false,
             "interval": "",
@@ -327,7 +327,7 @@
         "bars": false,
         "dashLength": 10,
         "dashes": false,
-        "datasource": null,
+        "datasource": "Prometheus",
         "fieldConfig": {
           "defaults": {
             "custom": {}
@@ -370,7 +370,7 @@
         "steppedLine": false,
         "targets": [
           {
-            "expr": "(sum (rate(fuel_server_fuel_server_http_request_duration_seconds_bucket{le=\"0.3\"}[2m])) / sum(rate(fuel_server_fuel_server_http_request_duration_seconds_count[2m]))) * 100",
+            "expr": "(sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"0.3\"}[2m])) / sum(rate(fuel_server_http_request_duration_seconds_count[2m]))) * 100",
             "interval": "",
             "legendFormat": "",
             "refId": "A"
@@ -431,7 +431,7 @@
         "bars": false,
         "dashLength": 10,
         "dashes": false,
-        "datasource": null,
+        "datasource": "Prometheus",
         "fieldConfig": {
           "defaults": {
             "custom": {}
@@ -474,7 +474,7 @@
         "steppedLine": false,
         "targets": [
           {
-            "expr": "sum by (le) (rate(fuel_server_fuel_server_http_request_duration_seconds_bucket[3m]))\n",
+            "expr": "sum by (le) (rate(fuel_server_http_request_duration_seconds_bucket[3m]))\n",
             "interval": "",
             "legendFormat": "Requests > {{le}}s per second",
             "refId": "A"
@@ -526,7 +526,7 @@
         "bars": false,
         "dashLength": 10,
         "dashes": false,
-        "datasource": null,
+        "datasource": "Prometheus",
         "fieldConfig": {
           "defaults": {
             "custom": {}
@@ -569,7 +569,7 @@
         "steppedLine": false,
         "targets": [
           {
-            "expr": "sum (rate(fuel_server_fuel_server_http_request_duration_seconds_bucket{le=\"0.003\"}[3m]))",
+            "expr": "sum (rate(fuel_server_http_request_duration_seconds_bucket{le=\"0.003\"}[3m]))",
             "hide": true,
             "interval": "",
             "legendFormat": "t  <  0.003",
@@ -658,7 +658,7 @@
         "bars": false,
         "dashLength": 10,
         "dashes": false,
-        "datasource": null,
+        "datasource": "Prometheus",
         "fieldConfig": {
           "defaults": {
             "custom": {}
@@ -774,8 +774,8 @@
         "1d"
       ]
     },
-    "timezone": "",
-    "title": "NodeJS Request Flow Dashboard",
+    "timezone": "browser",
+    "title": "Request-Response Flow Dashboard",
     "uid": "2Er5E1R7k",
     "version": 2
   }

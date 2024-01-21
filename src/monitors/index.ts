@@ -9,6 +9,8 @@ import { serverLogger } from "../middleware/logger/serverLogger";
 
 const cluster = _cluster as any as _cluster.Cluster;
 
+export const register = new promClient.Registry();
+
 const counter = (register: any) => {
 	const c = new promClient.Counter({
 		name: "fuel_server_counter",
@@ -121,21 +123,20 @@ export const logServerHealth = () => {
 	serverLogger.debug(" RES: " + JSON.stringify(resUsage));
 };
 
+// Create a custom histogram metric
+export const httpRequestTimer = new promClient.Histogram({
+	name: "fuel_server_http_request_duration_seconds",
+	help: "Duration of HTTP requests in seconds",
+	labelNames: ["method", "route", "code"],
+	buckets: [0.1, 0.3, 0.5, 0.7, 1, 3, 5, 7, 10, 30], // buckets for response time from 0.1ms to 500ms
+});
+
 export const handleMonitors = (server: Application) => {
-	const register = new promClient.Registry();
 	promClient.collectDefaultMetrics({ register });
 	promClient.collectDefaultMetrics({
 		prefix: "node_",
 		gcDurationBuckets: [0.001, 0.01, 0.1, 1, 2, 5],
 		register,
-	});
-
-	// Create a custom histogram metric
-	const httpRequestTimer = new promClient.Histogram({
-		name: "fuel_server_http_request_duration_seconds",
-		help: "Duration of HTTP requests in seconds",
-		labelNames: ["method", "route", "code"],
-		buckets: [0.1, 5, 15, 50, 100, 200, 300, 400, 500, 1000, 2000, 3000, 4000, 5000, 10000], // buckets for response time from 0.1ms to 500ms
 	});
 
 	// Other custom metrics and its usage
@@ -155,15 +156,6 @@ export const handleMonitors = (server: Application) => {
 	// Register the histogram
 	register.registerMetric(httpRequestTimer);
 
-	server.get("/metrics", async (req: Request, res: Response) => {
-		const end = httpRequestTimer.startTimer();
-		const route = req.route.path;
-
-		res.setHeader("Content-Type", register.contentType);
-		res.send(await register.metrics());
-		end({ route, code: res.statusCode, method: req.method });
-	});
-
 	const date = new Date();
 
 	// Get the year, month, and day components
@@ -173,6 +165,15 @@ export const handleMonitors = (server: Application) => {
 
 	// Concatenate the components to form the formatted date
 	const formattedDate = `${year}-${month}-${day}`;
+
+	server.get("/metrics", async (req: Request, res: Response) => {
+		const end = httpRequestTimer.startTimer();
+		const route = req.route.path;
+
+		res.setHeader("Content-Type", register.contentType);
+		res.send(await register.metrics());
+		end({ route, code: res.statusCode, method: req.method });
+	});
 	server.get("/logs/combined", function (req, res) {
 		if (req.query.deviceRoute) {
 			res.sendFile(path.join("../../", `logs/device/${req.query.deviceRoute}/${formattedDate}/combined.log`));
@@ -198,13 +199,5 @@ export const handleMonitors = (server: Application) => {
 		if (req.query.deviceRoute) {
 			res.sendFile(path.join("../../", `logs/device/${req.query.deviceRoute}/${formattedDate}/memory.log`));
 		} else res.sendFile(path.join("../../", `logs/server/${process.pid}/${formattedDate}/memory.log`));
-	});
-
-	server.use((req, res, next) => {
-		const responseTimeInMs = Date.now() - res.locals.startEpoch;
-
-		// httpRequestTimer.labels(req.method, req.route.path, res.statusCode.toString()).observe(responseTimeInMs);
-
-		next();
 	});
 };

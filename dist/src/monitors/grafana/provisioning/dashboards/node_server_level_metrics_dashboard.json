@@ -12,6 +12,7 @@
         }
       ]
     },
+    "description": "Server Metrics",
     "editable": true,
     "gnetId": null,
     "graphTooltip": 0,
@@ -335,8 +336,8 @@
         "1d"
       ]
     },
-    "timezone": "",
-    "title": "Node Service Level Metrics Dashboard",
+    "timezone":"browser",
+    "title": "Service Level Metrics",
     "uid": "WBxkVyRnz",
     "version": 1
   }

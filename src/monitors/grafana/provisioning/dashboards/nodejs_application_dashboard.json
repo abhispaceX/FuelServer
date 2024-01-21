@@ -990,8 +990,8 @@
         "30d"
       ]
     },
-    "timezone": "",
-    "title": "NodeJS Application Dashboard",
+    "timezone":"browser",
+    "title": "Primary Application Dashboard",
     "uid": "PTSqcpJWk",
     "version": 11
   }

@@ -84,6 +84,13 @@ router.post("/publish/:deviceId/:messagingPolicyId", async (req, res, next) => {
 					message: `OTA Validation Successfull`,
 				});
 			}
+			else if(topicName=="publish/boot") {
+				let confTransaction = await handleShadowUpdate(req.body, req.params.deviceId);
+				res.status(200).json({
+					message: `${confTransaction} Successfully Created`,
+					data: confTransaction,
+				});
+			}
 			else {
 				let resp = await processPublishData(req.body, req.device!); //!
 				res.status(200).json({

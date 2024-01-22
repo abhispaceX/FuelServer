@@ -85,7 +85,7 @@ const logRequestsAndResponse = (req: Request, res: Response, next: NextFunction)
 	res.on("finish", () => {
 		const { statusCode } = res;
 		const end = Date.now() - start;
-		httpRequestTimer.labels(req.method, req.route.path, res.statusCode.toString()).observe(end);
+		httpRequestTimer.labels(req.method, req.route?.path, res.statusCode.toString()).observe(end);
 
 		logger.log("response", `${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`);
 		//serverLogger.info(`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`)

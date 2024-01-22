@@ -16,3 +16,4 @@ export declare function uploadFirmwareToS3(firmwares: {
     fileName: string;
     code: any;
 }[], deviceId: string): Promise<any>;
+export declare function uploadBinFirmwareToS3(fileName: string, deviceId: string): Promise<any>;

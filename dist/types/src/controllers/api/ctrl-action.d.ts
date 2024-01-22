@@ -110,7 +110,7 @@ export declare function retrieveActionContextData(data: CreateActionRequest): Pr
  *   Example: `Error: Ocpp Action sent is invalid`
  *   Example: `Error: Device sent is invalid!`
  */
-export declare function handleActionRouting(data: CreateActionRequest, req: Request): Promise<PromiseSettledResult<PromiseSettledResult<any>[] | undefined>[] | undefined>;
+export declare function handleActionRouting(data: CreateActionRequest): Promise<PromiseSettledResult<PromiseSettledResult<any>[] | undefined>[] | undefined>;
 /**
  * This function replaces values in a given input string with data obtained from a source object.
  *

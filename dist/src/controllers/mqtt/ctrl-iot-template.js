@@ -1,23 +1,30 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getPinsTemplate = exports.topicConditionTemplate = exports.topicTemplate = exports.deviceReadFunction = exports.componentReadFunction = exports.lockTemplate = exports.bootTemplate = exports.otaTemplate = exports.syncTemplate = exports.readTemplate = exports.writeTemplate = exports.conditionTemplate = void 0;
+exports.topicConditionTemplate = exports.topicTemplate = exports.deviceReadFunction = exports.componentReadFunction = exports.lockTemplate = exports.bootTemplate = exports.otaInitializeTemplate = exports.otaRequestTemplate = exports.syncTemplate = exports.readTemplate = exports.writeTemplate = exports.conditionTemplate = void 0;
 function conditionTemplate(parameter, parameterType) {
     return `
-// Check if "${parameter.name}" parameter is present and is type ${parameterType}
-if(doc["execution"].containsKey("${parameter.name}") && doc["execution"]["${parameter.name}"].is<${parameterType}>()){
-    // Get the pin from the pin configuration
-    JsonArray pinJsonArray;
-    if (doc.containsKey("componentId")) {
-        String componentId = doc["componentId"];
-        pinJsonArray = componentPinDoc[componentId]["${parameter.name}"].as<JsonArray>();
-    }
-    else {
-        pinJsonArray = devicePinDoc["${parameter.name}"].as<JsonArray>();
-    }
-    int* pins = getPins(pinJsonArray);
-    //write condition for if pinJsonArray is empty or undefined or null.
-    ${parameter.name}Write(doc["execution"]["${parameter.name}"].as<${parameterType}>(), pins);
-}`;
+    // Check if "${parameter.name}" parameter is present and is type ${parameterType}
+    if(doc["execution"].containsKey("${parameter.name}") && doc["execution"]["${parameter.name}"].is<${parameterType}>()){
+        // Get the pin from the pin configuration
+        JsonArray pinJsonArray;
+        if (doc.containsKey("componentId")) {
+            String componentId = doc["componentId"].as<String>();
+            pinJsonArray = componentPinDoc[componentId]["${parameter.name}"].as<JsonArray>();
+        }
+        else {
+            pinJsonArray = devicePinDoc["${parameter.name}"].as<JsonArray>();
+        }
+        if (!pinJsonArray.isNull() && pinJsonArray.size() > 0) {
+            const int pinArraySize = pinJsonArray.size();
+            int pins[pinArraySize];
+
+            for (int i = 0; i < pinArraySize; ++i) {
+                pins[i] = pinJsonArray[i].as<int>();
+            }
+
+            ${parameter.name}Write(doc["execution"]["${parameter.name}"].as<${parameterType}>(), pins);
+        }
+    }`;
 }
 exports.conditionTemplate = conditionTemplate;
 function writeTemplate(parameter) {
@@ -222,7 +229,7 @@ bool sync(JsonObject& paramDoc) {
     StaticJsonDocument<256> doc;
     doc = paramDoc;
     if(doc.containsKey("deviceId")){
-        String deviceId = doc["deviceId"];
+        String deviceId = doc["deviceId"].as<String>();
         if(deviceId != thingId){
             return false;
         }
@@ -253,36 +260,89 @@ bool sync(JsonObject& paramDoc) {
 }`;
 }
 exports.syncTemplate = syncTemplate;
-function otaTemplate() {
+function otaRequestTemplate() {
     return `
-bool ota(JsonObject& paramDoc){
-    StaticJsonDocument<256> doc;    // Document for incoming MQTT message
-    doc = paramDoc;
-    StaticJsonDocument<256> shadowDoc;
-    if(secureKey==""){
-        String actionId = doc["actionId"];
-        //secureKey = hash(thingId, actionId.c_str(), clientPrivateKey);
-        JsonObject docObject = doc.as<JsonObject>();
-        updateShadow(docObject, "");
-    }
-    else {
-        String confSecureKey = doc["secureKey"];
-        if(secureKey == confSecureKey.c_str()){
-            String url = doc["url"];
-            otaSetup(url.c_str());
+    String otaRequest(JsonObject& paramDoc) {
+        StaticJsonDocument<256> doc;    // Document for incoming MQTT message
+        doc = paramDoc;
+        StaticJsonDocument<256> shadowDoc;
+
+        String actionId = doc["actionId"].as<String>();
+
+        String hashInput = actionId + String(thingId);
+
+        SHA256 sha256;
+
+        // Update the hash with the input string directly from the buffer
+        sha256.update(hashInput.c_str(), hashInput.length());
+
+        uint8_t hash[SHA256_HASH_SIZE];
+        // Finalize the hash and get the result as a byte array
+        sha256.finalize(hash, SHA256_HASH_SIZE);
+        
+        // Convert the byte array to a hexadecimal string
+        String hashedString;
+        for (int i = 0; i < SHA256_HASH_SIZE; i++) {
+            char hex[3];
+            sprintf(hex, "%02x", hash[i]);
+            hashedString += hex;
         }
-    }
-    return true;
-}`;
+    
+        // Populate shadow document
+        shadowDoc["otaRequestActionId"] = actionId;
+        shadowDoc["secret"] = secureKey;
+    
+        // Return the shadow document
+        String otaRequestString;
+        serializeJson(shadowDoc ,otaRequestString);
+        return otaRequestString;
+    }`;
 }
-exports.otaTemplate = otaTemplate;
+exports.otaRequestTemplate = otaRequestTemplate;
+function otaInitializeTemplate() {
+    return `
+    bool otaInitialize(JsonObject& paramDoc){
+        //Serial.println("OtaInitialize");
+          StaticJsonDocument<256> doc;    // Document for incoming MQTT message
+        doc = paramDoc;     
+        if (!doc.containsKey("execution") || !doc["execution"].containsKey("url")) {
+        Serial.println("Invalid MQTT message. Missing required fields.");
+        return false;
+        }
+        // String s3_urlpayload;
+        // serializeJson(doc, s3_urlpayload);
+        //Serial.println(s3_urlpayload);
+        String s3_url = doc["execution"]["url"].as<String>();
+        // Check if the URL is valid
+        if (s3_url.startsWith("http")) {
+            Serial.println("Valid OTA URL: " + s3_url);
+    
+            // Initialize OTA update
+            otaSetup(s3_url);
+            
+            // char* firmwareFilename = "/firmware.bin";
+            // downloadFileFromS3(s3_url.c_str(), firmwareFilename);
+            // updateFirmware(firmwareFilename);
+
+              // Return success indicator
+            return true;
+        } else {
+            Serial.println("Invalid OTA URL: " + s3_url);
+            return false;
+        }
+    }`;
+}
+exports.otaInitializeTemplate = otaInitializeTemplate;
 function bootTemplate() {
     return `
-JsonObject publishboot() {
-    StaticJsonDocument<256> doc;
-    doc = readState();
+String publishboot() {
+    StaticJsonDocument<256> doc; 
+    String readStateString = readState();
+    deserializeJson(doc, readStateString);
     doc["publishboot"]["status"] = true;
-    return doc.as<JsonObject>();
+    String publishbootString;
+    serializeJson(doc, publishbootString);
+    return publishbootString;
 }`;
 }
 exports.bootTemplate = bootTemplate;
@@ -297,15 +357,33 @@ exports.lockTemplate = lockTemplate;
 function componentReadFunction(parameterName, index) {
     return `
         pinJsonArray = componentPinDoc[components[${index}]]["${parameterName}"].as<JsonArray>();
-        pins = getPins(pinJsonArray);
-        stateDoc[components[${index}]]["${parameterName}"] = ${parameterName}Read(pins);`;
+        if (!pinJsonArray.isNull() && pinJsonArray.size() > 0) {
+            const int arraySize = pinJsonArray.size();
+            int pins[arraySize];
+    
+            for (int i = 0; i < arraySize; ++i) {
+                pins[i] = pinJsonArray[i].as<int>();
+            }
+    
+            // Populate the stateDoc with the read state
+            stateDoc[components[${index}]]["${parameterName}"] = ${parameterName}Read(pins);
+        }`;
 }
 exports.componentReadFunction = componentReadFunction;
 function deviceReadFunction(parameterName) {
     return `
         pinJsonArray = devicePinDoc["${parameterName}"].as<JsonArray>();
-        pins = getPins(pinJsonArray);
-        stateDoc["${parameterName}"] = ${parameterName}Read(pins);`;
+        if (!pinJsonArray.isNull() && pinJsonArray.size() > 0) {
+            const int arraySize = pinJsonArray.size();
+            int pins[arraySize];
+    
+            for (int i = 0; i < arraySize; ++i) {
+                pins[i] = pinJsonArray[i].as<int>();
+            }
+    
+            // Populate the stateDoc with the read state
+            stateDoc["${parameterName}"] = ${parameterName}Read(pins);
+        }`;
 }
 exports.deviceReadFunction = deviceReadFunction;
 function topicTemplate(topicName, condition) {
@@ -323,24 +401,10 @@ void ${topicName}(JsonObject& state) {
 exports.topicTemplate = topicTemplate;
 function topicConditionTemplate(topicName) {
     return `
-if(topic == topicDoc["${topicName}"]){
-    JsonObject docObject = doc.as<JsonObject>();
-    ${topicName}(docObject);
-}`;
+                    if(topic == topicDoc["${topicName}"]){
+                        JsonObject docObject = doc.as<JsonObject>();
+                        ${topicName}(docObject);
+                    }`;
 }
 exports.topicConditionTemplate = topicConditionTemplate;
-function getPinsTemplate() {
-    return `
-int* getPins(const JsonArray& pinArray) {
-    int* pins  = new int[pinArray.size()]; // Dynamically allocate memory for pins array
-    
-    // Extract pin values from pinArray
-    for (int i = 0; i < pinArray.size(); ++i) {
-        pins[i] = pinArray[i].as<int>();
-    }
-    
-    return pins;
-}`;
-}
-exports.getPinsTemplate = getPinsTemplate;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiY3RybC1pb3QtdGVtcGxhdGUuanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi9zcmMvY29udHJvbGxlcnMvbXF0dC9jdHJsLWlvdC10ZW1wbGF0ZS50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiOzs7QUFFQSxTQUFnQixpQkFBaUIsQ0FBQyxTQUFvQixFQUFFLGFBQXFCO0lBQ3pFLE9BQU87ZUFDSSxTQUFTLENBQUMsSUFBSSxzQ0FBc0MsYUFBYTttQ0FDN0MsU0FBUyxDQUFDLElBQUksMkJBQTJCLFNBQVMsQ0FBQyxJQUFJLFNBQVMsYUFBYTs7Ozs7dURBS3pELFNBQVMsQ0FBQyxJQUFJOzs7dUNBRzlCLFNBQVMsQ0FBQyxJQUFJOzs7O01BSS9DLFNBQVMsQ0FBQyxJQUFJLDJCQUEyQixTQUFTLENBQUMsSUFBSSxTQUFTLGFBQWE7RUFDakYsQ0FBQTtBQUNGLENBQUM7QUFqQkQsOENBaUJDO0FBRUQsU0FBZ0IsYUFBYSxDQUFDLFNBQW9CO0lBQzlDLElBQUcsU0FBUyxDQUFDLE9BQU8sSUFBSSxTQUFTLEVBQUMsQ0FBQztRQUMvQixJQUFHLFNBQVMsQ0FBQyxJQUFJLElBQUUsSUFBSSxJQUFJLFNBQVMsQ0FBQyxRQUFRLElBQUUsQ0FBQyxFQUFDLENBQUM7WUFDOUMsT0FBTztPQUNaLFNBQVMsQ0FBQyxJQUFJOzs7Ozs7Ozs7RUFTbkIsQ0FBQTtRQUNNLENBQUM7YUFDSSxJQUFHLFNBQVMsQ0FBQyxJQUFJLElBQUUsbUJBQW1CLElBQUksU0FBUyxDQUFDLFFBQVEsSUFBRSxDQUFDLEVBQUMsQ0FBQztZQUNsRSxPQUFPO09BQ1osU0FBUyxDQUFDLElBQUk7Ozs7Ozs7Ozs7O0VBV25CLENBQUE7UUFDTSxDQUFDO2FBQ0ksSUFBRyxTQUFTLENBQUMsSUFBSSxJQUFFLGNBQWMsSUFBSSxTQUFTLENBQUMsUUFBUSxJQUFFLENBQUMsRUFBQyxDQUFDO1lBQzdELE9BQU87T0FDWixTQUFTLENBQUMsSUFBSTs7Ozs7Ozs7Ozs7Ozs7Ozs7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
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiY3RybC1pb3QtdGVtcGxhdGUuanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi9zcmMvY29udHJvbGxlcnMvbXF0dC9jdHJsLWlvdC10ZW1wbGF0ZS50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiOzs7QUFFQSxTQUFnQixpQkFBaUIsQ0FBQyxTQUFvQixFQUFFLGFBQXFCO0lBQ3pFLE9BQU87bUJBQ1EsU0FBUyxDQUFDLElBQUksc0NBQXNDLGFBQWE7dUNBQzdDLFNBQVMsQ0FBQyxJQUFJLDJCQUEyQixTQUFTLENBQUMsSUFBSSxTQUFTLGFBQWE7Ozs7OzJEQUt6RCxTQUFTLENBQUMsSUFBSTs7OzJDQUc5QixTQUFTLENBQUMsSUFBSTs7Ozs7Ozs7OztjQVUzQyxTQUFTLENBQUMsSUFBSSwyQkFBMkIsU0FBUyxDQUFDLElBQUksU0FBUyxhQUFhOztNQUVyRixDQUFBO0FBQ04sQ0FBQztBQXhCRCw4Q0F3QkM7QUFFRCxTQUFnQixhQUFhLENBQUMsU0FBb0I7SUFDOUMsSUFBRyxTQUFTLENBQUMsT0FBTyxJQUFJLFNBQVMsRUFBQyxDQUFDO1FBQy9CLElBQUcsU0FBUyxDQUFDLElBQUksSUFBRSxJQUFJLElBQUksU0FBUyxDQUFDLFFBQVEsSUFBRSxDQUFDLEVBQUMsQ0FBQztZQUM5QyxPQUFPO09BQ1osU0FBUyxDQUFDLElBQUk7Ozs7Ozs7OztFQVNuQixDQUFBO1FBQ00sQ0FBQzthQUNJLElBQUcsU0FBUyxDQUFDLElBQUksSUFBRSxtQkFBbUIsSUFBSSxTQUFTLENBQUMsUUFBUSxJQUFFLENBQUMsRUFBQyxDQUFDO1lBQ2xFLE9BQU87T0FDWixTQUFTLENBQUMsSUFBSTs7Ozs7Ozs7Ozs7RUFXbkIsQ0FBQTtRQUNNLENBQUM7YUFDSSxJQUFHLFNBQVMsQ0FBQyxJQUFJLElBQUUsY0FBYyxJQUFJLFNBQVMsQ0FBQyxRQUFRLElBQUUsQ0FBQyxFQUFDLENBQUM7WUFDN0QsT0FBTztPQUNaLFNBQVMsQ0FBQyxJQUFJOzs7Ozs7Ozs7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

@@ -1,6 +1,6 @@
 import * as fs from "fs"; // Use promises interface
 
-import { bootTemplate, componentReadFunction, conditionTemplate, deviceReadFunction, getPinsTemplate, lockTemplate, otaInitializeTemplate, otaRequestTemplate, otaTemplate, readTemplate, syncTemplate, topicConditionTemplate, topicTemplate, writeTemplate } from "./ctrl-iot-template";
+import { bootTemplate, componentReadFunction, conditionTemplate, deviceReadFunction, lockTemplate, otaInitializeTemplate, otaRequestTemplate, readTemplate, syncTemplate, topicConditionTemplate, topicTemplate, writeTemplate } from "./ctrl-iot-template";
 import { configFileTemplate, mainFileTemplate, utilsFileTemplate } from "./ctrl-iot-fileTemplate";
 import { mongo, postgres } from "../../data/prisma";
 
@@ -212,7 +212,6 @@ export const generateArduinoFirmware = async (req: Request) => {
 				TOPIC_FUNCTIONS: topicFunction,
 				WRITE_FUNCTIONS: writeFunctions,
 				READ_FUNCTIONS: readFunctions,
-				PIN_FUNCTION: getPinsTemplate(),
 				DEVICE_STATE: deviceState,
 				COMPONENT_STATE: componentState,
 				TOPICS: topicCondition,

@@ -15,6 +15,14 @@ export function mainFileTemplate() {
 
 {{{ BOOT_FUNCTION }}}
 
+String publish() {
+    StaticJsonDocument<256> doc; 
+    doc["publishboot"] = true;
+    String publishbootString;
+    serializeJson(doc, publishbootString);
+    return publishbootString;
+}
+
 {{{ LOCK_FUNCTION }}}
 
 {{{ TOPIC_FUNCTIONS }}}
@@ -25,7 +33,7 @@ export function mainFileTemplate() {
 
 {{{ PIN_FUNCTION }}}
 
-JsonObject readState() {
+String readState() {
     StaticJsonDocument<1024> stateDoc;
     int* pins;
     JsonArray pinJsonArray;
@@ -40,7 +48,9 @@ JsonObject readState() {
     
     {{{ COMPONENT_STATE }}}
 
-    return stateDoc.as<JsonObject>();
+    String readStateString;
+    serializeJson(stateDoc, readStateString);
+    return readStateString;
 }
 
 // Callback function to handle incoming MQTT messages
@@ -77,7 +87,10 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
 
         else if(strcmp(topic, topicDoc["otarequest"].as<const char*>()) == 0) {
             JsonObject docObject = doc.as<JsonObject>();
-            shadowDoc["execution"] = otaRequest(docObject);
+            String otaRequestString = otaRequest(docObject);
+            StaticJsonDocument<256> otaRequestDoc;
+            deserializeJson(otaRequestDoc, otaRequestString);
+            shadowDoc["execution"] = otaRequestDoc;
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
             updateShadow(shadowDocObject, otaValidateTopic);
         }
@@ -89,8 +102,18 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             updateShadow(shadowDocObject, shadowTopic);
         }
 
+        else if(strcmp(topic, topicDoc["publishboot"].as<const char*>()) == 0) {
+            String publishBootString;
+            publishBootString = publishboot();
+            deserializeJson(shadowDoc,publishBootString);
+            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
+            updateShadow(shadowDocObject, publishBootTopic);
+        }
+
         else if(strcmp(topic, topicDoc["publish"].as<const char*>()) == 0) {
-            shadowDoc["execution"]["publish"] = publish();
+            String publishString;
+            publishString = publish();
+            deserializeJson(shadowDoc,publishString);
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
             updateShadow(shadowDocObject, publishTopic);
         }
@@ -108,14 +131,17 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
                 if (doc.containsKey("execution")) {
                     {{{ TOPICS }}}
                 }
-                shadowDoc["execution"] = readState();
+                String readStateString = readState();
+                StaticJsonDocument<256> readStateDoc;
+                deserializeJson(readStateDoc, readStateString);
+                shadowDoc["execution"] = readStateDoc;
                 JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-                updateShadow(shadowDocObject, "");
+                updateShadow(shadowDocObject, shadowTopic);
             }
             else {
                 doc["execution"]["lock"] = lock;
                 JsonObject docObject = doc.as<JsonObject>();
-                updateShadow(docObject, "");
+                updateShadow(docObject, shadowTopic);
             }
         }
     }
@@ -129,9 +155,12 @@ void setup() {
     initialize();   // Initialize the device
 
     StaticJsonDocument<256> shadowDoc;
-    shadowDoc["execution"]["publishboot"] = publishboot();
+    StaticJsonDocument<256> publishbootDoc;
+    String publishbootString = publishboot();
+    deserializeJson(publishbootDoc, publishbootString);
+    shadowDoc["execution"] = publishbootDoc;
     JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-    updateShadow(shadowDocObject, "");
+    updateShadow(shadowDocObject, publishBootTopic);
 
     client.setCallback(messageHandler); // Set the callback function for incoming MQTT messages
 }
@@ -152,12 +181,14 @@ export function utilsFileTemplate() {
 #include <pgmspace.h>
 #include <vector>
 #include <HTTPClient.h>
+#include <ESP32httpUpdate.h>
 #include "WiFi.h"
 #include "HardwareSerial.h"
 #include "config.h"
 
 WiFiClientSecure net;
 PubSubClient client(net);
+t_httpUpdate_return updateResult = HTTP_UPDATE_FAILED;
 
 void initialize() {
     //need to mention in form/db
@@ -173,6 +204,7 @@ void initialize() {
     // Connect to Wi-Fi
     WiFi.begin(ssid, password);
     Serial.println("Connecting to Wi-Fi");
+    int wifiConnectAttempts = 0;
     while (WiFi.status() != WL_CONNECTED && wifiConnectAttempts < 20) {
         delay(500);
         Serial.print(".");
@@ -291,7 +323,7 @@ const char* mqtt_server = "{{AWS_ENDPOINT}}";
 const int componentLength = {{COMPONENT_COUNT}};
 const char* components[componentLength] = {{ OPEN_CURLY_BRACE }}{{#each COMPONENT_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
 const String topicsString = "{{{TOPICS_STRING}}}";
-const int pinsLength = {{PIN_COUNT}};
+const int pinLength = {{PIN_COUNT}};
 const int pins[pinLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}{{this}}{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
 const String devicePinString = "{{{DEVICE_PIN_STRING}}}";
 const String componentPinString = "{{{COMPONENT_PIN_STRING}}}";

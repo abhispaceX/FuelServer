@@ -261,7 +261,7 @@ bool sync(JsonObject& paramDoc) {
 
 export function otaRequestTemplate () {
     return `
-    bool otaRequest(JsonObject& paramDoc) {
+    String otaRequest(JsonObject& paramDoc) {
         StaticJsonDocument<256> doc;    // Document for incoming MQTT message
         doc = paramDoc;
         StaticJsonDocument<256> shadowDoc;
@@ -292,7 +292,9 @@ export function otaRequestTemplate () {
         shadowDoc["secret"] = secureKey;
     
         // Return the shadow document
-        return shadowDoc.as<JsonObject>();
+        String otaRequestString;
+        serializeJson(shadowDoc ,otaRequestString);
+        return otaRequestString;
     }`
 }
 
@@ -326,37 +328,16 @@ export function otaInitializeTemplate () {
     }`
 }
 
-//! remove this function
-//FIXME:
-export function otaTemplate () {
-    return `
-bool ota(JsonObject& paramDoc){
-    StaticJsonDocument<256> doc;    // Document for incoming MQTT message
-    doc = paramDoc;
-    StaticJsonDocument<256> shadowDoc;
-    if(secureKey==""){
-        String actionId = doc["actionId"];
-        //secureKey = hash(thingId, actionId.c_str(), clientPrivateKey);
-        JsonObject docObject = doc.as<JsonObject>();
-        updateShadow(docObject, "");
-    }
-    else {
-        String confSecureKey = doc["secureKey"];
-        if(secureKey == confSecureKey.c_str()){
-            String url = doc["url"];
-            otaSetup(url.c_str());
-        }
-    }
-    return true;
-}`;
-}
-
 export function bootTemplate () {
     return `
-JsonObject publishboot() {
-    StaticJsonDocument<256> doc = readState();
+String publishboot() {
+    StaticJsonDocument<256> doc; 
+    String readStateString = readState();
+    deserializeJson(doc, readStateString);
     doc["publishboot"]["status"] = true;
-    return doc.as<JsonObject>();
+    String publishbootString;
+    serializeJson(doc, publishbootString);
+    return publishbootString;
 }`;
 }
 
@@ -415,22 +396,8 @@ void ${topicName}(JsonObject& state) {
 
 export function topicConditionTemplate(topicName: string) {
     return `
-if(topic == topicDoc["${topicName}"]){
-    JsonObject docObject = doc.as<JsonObject>();
-    ${topicName}(docObject);
-}`;
-}
-
-export function getPinsTemplate() {
-    return `
-int* getPins(const JsonArray& pinArray) {
-    int* pins  = new int[pinArray.size()]; // Dynamically allocate memory for pins array
-    
-    // Extract pin values from pinArray
-    for (int i = 0; i < pinArray.size(); ++i) {
-        pins[i] = pinArray[i].as<int>();
-    }
-    
-    return pins;
-}`;
+                    if(topic == topicDoc["${topicName}"]){
+                        JsonObject docObject = doc.as<JsonObject>();
+                        ${topicName}(docObject);
+                    }`;
 }

@@ -79,7 +79,16 @@ export const validateItemTypesCreateMany = () => {
 			.custom(isVendorValid)
 			.withMessage("Unauthorized Request: Invalid Vendor Id, This Vendor Does not exist within Organization"),
 		body("data.*.description").optional().isString().withMessage("Invalid Item Type Description").trim(),
-		body("data.*.parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+		body("data.*.parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
+		body("data.*.parameterIds.*")
+			.optional()
+			.isMongoId()
+			.isString()
+			.notEmpty()
+			.trim()
+			.withMessage("The values in Parameter Ids must be a string containing the Parameter Id")
+			.custom(isParameterValid)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 	];
 };
 
@@ -137,16 +146,7 @@ export const validateItemTypesUpdateMany = () => {
 			.withMessage("Unauthorized Request: Invalid ItemType Id, This ItemType Does not exist within Organization"),
 		body("data.*.name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("data.*.description").optional().isString().withMessage("Invalid Item Type Description").trim(),
-		body("data.*.parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
-		body("data.*.parameterIds.*")
-			.optional()
-			.isMongoId()
-			.isString()
-			.notEmpty()
-			.trim()
-			.withMessage("The values in Parameter Ids must be a string containing the Parameter Id")
-			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+		body("data.*.parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 	];
 };
 

@@ -1,6 +1,6 @@
 import * as fs from "fs"; // Use promises interface
 
-import { bootTemplate, componentReadFunction, conditionTemplate, deviceReadFunction, getPinsTemplate, lockTemplate, otaTemplate, readTemplate, syncTemplate, topicConditionTemplate, topicTemplate, writeTemplate } from "./ctrl-iot-template";
+import { bootTemplate, componentReadFunction, conditionTemplate, deviceReadFunction, getPinsTemplate, lockTemplate, otaInitializeTemplate, otaRequestTemplate, otaTemplate, readTemplate, syncTemplate, topicConditionTemplate, topicTemplate, writeTemplate } from "./ctrl-iot-template";
 import { configFileTemplate, mainFileTemplate, utilsFileTemplate } from "./ctrl-iot-fileTemplate";
 import { mongo, postgres } from "../../data/prisma";
 
@@ -111,7 +111,7 @@ export const generateArduinoFirmware = async (req: Request) => {
 				if (messagingPolicy.topic.includes("@{deviceId}")) {
 					topicName = splitTopic[3]===""?"device":splitTopic[3];
 					topicObject[topicName] = messagingPolicy.topic.replace("@{deviceId}", device?.id || "");
-					if(topicName !== "sync" && topicName !== "ota" && topicName !== "publishboot" && topicName !== "lock") {
+					if(topicName !== "sync" && topicName !== "otarequest" && topicName !== "otainitialize" && topicName !== "otavalidate" && topicName !== "publish" && topicName !== "publishboot" && topicName !== "lock") {
 						topicCondition += topicConditionTemplate(topicName);
 					}
 				} else if (messagingPolicy.topic.includes("@{groupName}") && device?.id) {
@@ -120,7 +120,7 @@ export const generateArduinoFirmware = async (req: Request) => {
 						thingGroups.thingGroups.forEach((thingGroup) => {
 							topicName = splitTopic[3]===""?thingGroup.groupName||"":splitTopic[3];
 							topicObject[topicName] = messagingPolicy.topic.replace("@{groupName}", thingGroup.groupName || "");
-							if(topicName !== "sync" && topicName !== "ota" && topicName !== "publishboot" && topicName !== "lock") {
+							if(topicName !== "sync" && topicName !== "otarequest" && topicName !== "otainitialize" && topicName !== "otavalidate" && topicName !== "publish" && topicName !== "publishboot" && topicName !== "lock") {
 								topicCondition += topicConditionTemplate(topicName);
 							}
 						});
@@ -128,11 +128,11 @@ export const generateArduinoFirmware = async (req: Request) => {
 				} else {
 					topicName = splitTopic[3]===""?"device":splitTopic[3];
 					topicObject[topicName] = messagingPolicy.topic;
-					if(topicName !== "sync" && topicName !== "ota" && topicName !== "publishboot" && topicName !== "lock") {
+					if(topicName !== "sync" && topicName !== "otarequest" && topicName !== "otainitialize" && topicName !== "otavalidate" && topicName !== "publish" && topicName !== "publishboot" && topicName !== "lock") {
 						topicCondition += topicConditionTemplate(topicName);
 							}
 				}
-				if(topicName !== "sync" && topicName !== "ota" && topicName !== "publishboot" && topicName !== "lock") {
+				if(topicName !== "sync" && topicName !== "otarequest" && topicName !== "otainitialize" && topicName !== "otavalidate" && topicName !== "publish" && topicName !== "publishboot" && topicName !== "lock") {
 					topicFunction += topicTemplate(topicName, condition)
 				}
 			}
@@ -204,7 +204,8 @@ export const generateArduinoFirmware = async (req: Request) => {
 			});
 
 			generatedMainCode = mainCompiledTemplate({
-				OTA_FUNCTION: otaTemplate(),
+				OTA_REQUEST_FUNCTION: otaRequestTemplate(),
+				OTA_INITIALIZE_FUNCTION: otaInitializeTemplate(),
 				SYNC_FUNCTION: syncTemplate(),
 				BOOT_FUNCTION: bootTemplate(),
 				LOCK_FUNCTION: lockTemplate(),
@@ -312,4 +313,24 @@ export async function uploadFirmwareToS3(firmwares: { fileName: string; code: an
 			return { fileName: firmware.fileName, url: s3ObjectUrl };
 		})
 	);
+}
+
+export async function uploadBinFirmwareToS3(fileName: string, deviceId: string): Promise<any> {
+	const s3 = new S3({ region: "ap-south-1" });
+	const bucketName = "acs-iotdata";
+	let now = Date.now();
+	const firmwareKey = `${deviceId}/${now}/${fileName}`;
+	// Convert the firmware code string to a Buffer
+	fs.createReadStream(fileName);
+	const firmwareBuffer = fs.createReadStream(fileName);
+	// Write the firmware code to a binary (bin) file
+	const params = {
+		Bucket: bucketName,
+		Key: firmwareKey,
+		Body: firmwareBuffer,
+		ContentType: "application/octet-stream", // Adjust the content type based on your firmware code
+	};
+	const uploadResult = await s3.upload(params).promise();
+	const s3ObjectUrl = `https://${bucketName}.s3.amazonaws.com/${firmwareKey}`;
+	return { fileName: fileName, url: s3ObjectUrl };
 }

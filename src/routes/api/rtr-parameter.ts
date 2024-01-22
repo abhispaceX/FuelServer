@@ -309,7 +309,6 @@ router.post(
  * @property {string} data[].id - The id of the parameter. Must be a non-empty string.
  * @property {string} [data[].name] - (Optional) The name of the parameter. Must be a non-empty string.
  * @property {("STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON")} [data[].type] - (Optional) The variable type of the parameter.
- * @property {string} [data[].vendorId] - (Optional) The vendor ID associated with the parameter. Must be a non-empty string.
  * @property {JSON | undefined} [data[].value] - (Optional) The value associated with item parameter.
  * @property {number | undefined} [data[].pinCount] - (Optional) The pin count for the parameter. Must be a number.
  * @property {("DIGITAL" | "ANALOG" | undefined)} [data[].pinType] - (Optional) The pin type for the parameter.

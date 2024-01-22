@@ -6,6 +6,25 @@ import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcActionUpdate } from "../../data/services";
 import { updateRuleDestination } from "../mqtt/ctrl-iot-rule";
+import { handleActionRouting } from "../api/ctrl-action";
+
+function validateShadow(shadow: any, componentId?: string) {
+	if(componentId) {
+		Object.keys(shadow.state.desired.execution).map((key) => {
+			if(shadow.state.reported.execution[componentId][key] != shadow.state.desired.execution[key]) {
+				return false;
+			}
+		});
+	}
+	else {
+		Object.keys(shadow.state.desired.execution).map((key) => {
+			if(shadow.state.reported.execution[key] != shadow.state.desired.execution[key]) {
+				return false;
+			}
+		});
+	}
+	return true;
+}
 
 /**
  * Handles shadow updates, processes the reported state, and creates confirmation transactions for actions.
@@ -20,8 +39,9 @@ import { updateRuleDestination } from "../mqtt/ctrl-iot-rule";
  */
 export const handleShadowUpdate = async (body: { state: any }, thingId: string): Promise<void> => {
 	let shadow: any = await shadowController.getThingShadow(thingId);
-
-	if (JSON.stringify(shadow["state"]["desired"]["execution"]) === JSON.stringify(shadow["state"]["reported"]["execution"])) {
+	let componentId: string = shadow?.state?.reported?.componentId;
+	let valid = componentId?validateShadow(shadow, componentId):validateShadow(shadow);
+	if (valid) {
 		let actionId = body["state"]["reported"]["actionId"];
 		let componentId = body["state"]["reported"]["componentId"];
 
@@ -44,7 +64,7 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 		});
 		let topicArray: string[] = transaction?.topic.split("/") || [];
 
-		topicArray[2] = topicArray[1] == "device" ? "{deviceId}" : "{groupId}";
+		topicArray[2] = topicArray[1] == "device" ? "@{deviceId}" : "@{groupId}";
 
 		let topic: string = topicArray.join("/");
 
@@ -124,6 +144,34 @@ export async function confirmHTTPRule(data: { arn: string; confirmationToken: st
 			await updateRuleDestination(data.arn, "ENABLED");
 		}
 		return confirmation;
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function validateOta(body: { state: any }, thingId: string) {
+	try {
+		handleShadowUpdate(body, thingId);
+		//let hash = Hash(body.state.reported.otaRequestActionId+thingId);
+		let hash = "";
+		if(hash===body?.state?.reported?.execution?.secret){
+			let actionPayload = {
+				action: [
+					{
+						topic: `mqtt/device/${thingId}/ota/initialize`,
+						payload: {
+							url: "https://files.catbox.moe/zxbcgd.bin"
+						}
+					}
+				],
+				isUserGenerated: true,
+				isAutomated: false
+			}
+			handleActionRouting(actionPayload);
+		}
+		else {
+			throw new Error("Secret keys doesnot match");
+		}
 	} catch (err) {
 		throw err;
 	}

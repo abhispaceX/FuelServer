@@ -1,15 +1,15 @@
 export function mainFileTemplate() {
 	return `
 #include "utils.h"
-#include <WiFiClientSecure.h>   // Library for secure Wi-Fi client
-#include <PubSubClient.h>   // MQTT client library
-#include <ArduinoJson.h>    // Library for JSON parsing
-#include "WiFi.h"   // Wi-Fi library for ESP32
 #include <EEPROM.h>
+#include <Hash.h>
+#include <sha256.h>
 
 #define EEPROM_LOCK 0
 
-{{{ OTA_FUNCTION }}}
+{{{ OTA_REQUEST_FUNCTION }}}
+
+{{{ OTA_INITIALIZE_FUNCTION }}}
 
 {{{ SYNC_FUNCTION }}}
 
@@ -26,7 +26,7 @@ export function mainFileTemplate() {
 {{{ PIN_FUNCTION }}}
 
 JsonObject readState() {
-    StaticJsonDocument<256> stateDoc;
+    StaticJsonDocument<1024> stateDoc;
     int* pins;
     JsonArray pinJsonArray;
 
@@ -70,20 +70,35 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
 
         if(topic == topicDoc["sync"]) {
             JsonObject docObject = doc.as<JsonObject>();
-            shadowDoc["execution"]["sync"]["status"] = sync(docObject);
+            shadowDoc["execution"]["sync"] = sync(docObject);
+            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
+            updateShadow(shadowDocObject, shadowTopic);
         }
 
-        else if(topic == topicDoc["ota"]) {
+        else if(strcmp(topic, topicDoc["otarequest"].as<const char*>()) == 0) {
             JsonObject docObject = doc.as<JsonObject>();
-            shadowDoc["execution"]["ota"] = ota(docObject);
+            shadowDoc["execution"] = otaRequest(docObject);
+            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
+            updateShadow(shadowDocObject, otaValidateTopic);
+        }
+        
+        else if(strcmp(topic, topicDoc["otainitialize"].as<const char*>()) == 0) {
+            JsonObject docObject = doc.as<JsonObject>();
+            shadowDoc["execution"]["otaInitialize"] = otaInitialize(docObject);
+            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
+            updateShadow(shadowDocObject, shadowTopic);
         }
 
-        else if(topic == topicDoc["publishboot"]) {
-            shadowDoc["execution"]["publishboot"] = publishboot();
+        else if(strcmp(topic, topicDoc["publish"].as<const char*>()) == 0) {
+            shadowDoc["execution"]["publish"] = publish();
+            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
+            updateShadow(shadowDocObject, publishTopic);
         }
 
-        else if(topic == topicDoc["lock"] && doc.containsKey("execution") && doc["execution"].containsKey("lock") && doc["execution"]["lock"].is<bool>()) {
+        else if(strcmp(topic, topicDoc["lock"].as<const char*>()) == 0 && doc.containsKey("execution") && doc["execution"].containsKey("lock") && doc["execution"]["lock"].is<bool>()) {
             shadowDoc["execution"]["lock"] = lock(doc["execution"]["lock"].as<bool>());
+            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
+            updateShadow(shadowDocObject, shadowTopic);
         }
 
         else {
@@ -107,7 +122,6 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
     else {
         Serial.println("Topic doesnot Subscribed");
     }
-    Serial.println();
 }
 
 // Setup function
@@ -124,14 +138,13 @@ void setup() {
 
 // Loop function
 void loop() {
-    otaConnectionHandler();
     client.loop();  // Continuously check for incoming MQTT messages
     delay(1000);    // Delay to avoid excessive processing
 }`;
 }
 
 export function utilsFileTemplate() {
-    return `
+	return `
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
@@ -160,11 +173,16 @@ void initialize() {
     // Connect to Wi-Fi
     WiFi.begin(ssid, password);
     Serial.println("Connecting to Wi-Fi");
-    while (WiFi.status() != WL_CONNECTED) {
+    while (WiFi.status() != WL_CONNECTED && wifiConnectAttempts < 20) {
         delay(500);
         Serial.print(".");
+        wifiConnectAttempts++;
     }
-
+    if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("Failed to connect to Wi-Fi. Check credentials and try again.");
+    return;
+    }
+    Serial.println("Connected to Wi-Fi");
     net.setCACert(rootCACertificate);
     net.setCertificate(clientCertificate);
     net.setPrivateKey(clientPrivateKey);
@@ -172,14 +190,16 @@ void initialize() {
 
     // Loop until we're reconnected
     Serial.println("Connecting to AWS IOT");
-    while (!client.connect(thingId)) {
+    int awsConnectAttempts = 0;
+    while (!client.connect(thingId) && awsConnectAttempts < 20) {
         Serial.print(".");
         delay(100);
+        awsConnectAttempts++;
     }
     if (!client.connected()) {
-        Serial.println("AWS IoT Timeout!");
+        Serial.println("Failed to connect to AWS IoT. Check credentials and try again.");
         return;
-    }
+    } 
 
     StaticJsonDocument<1024> topicDoc;
     deserializeJson(topicDoc, topicsString);
@@ -193,76 +213,69 @@ void initialize() {
 
 }
 
-void updateShadow(JsonObject& state, String componentId) {
+void updateShadow(JsonObject& state, String updateTopic) {
+
+    // Check if the MQTT client is connected
+    if (!client.connected()) {
+        Serial.println("MQTT client not connected. Cannot update shadow.");
+        return;
+    }
+
     // Construct shadow update payload
     StaticJsonDocument<256> doc;
     doc["state"]["reported"] = state;
-
     doc["shadowMismatchCount"] = nullptr;
 
     String payload;
     serializeJson(doc, payload);
     
-    // Publish to shadow update topic
-    String updateTopic = "$aws/things/" + String(thingId) + "/shadow/update";
+    // Validate MQTT topic
+    if (updateTopic.isEmpty()) {
+        Serial.println("Invalid MQTT update topic.");
+        return;
+    }
+
     client.publish(updateTopic.c_str(), payload.c_str());
     Serial.println(payload.c_str());
     Serial.println("Shadow Updated");
 }
 
-void downloadFirmware(const char* s3_url) {
-    Serial.print("Downloading firmware from S3: ");
-    Serial.println(s3_url);
-
-    HTTPClient http;
-
-    // Begin the HTTP request
-    http.begin(s3_url);
-
-    // Get the HTTP response code
-    int httpCode = http.GET();
-
-    if (httpCode == HTTP_CODE_OK) {
-        // Get the size of the firmware
-        int contentLength = http.getSize();
-
-        Serial.print("Firmware size: ");
-        Serial.println(contentLength);
-
-        // Update firmware
-        if (ArduinoOTA.write(http.getStream(), contentLength)) {
-            Serial.println("Firmware update success!");
-        } else {
-            Serial.println("Firmware update failed!");
-        }
-    } else {
-        Serial.print("HTTP request failed with error code: ");
-        Serial.println(httpCode);
+void otaCallback(t_httpUpdate_return ret) {
+    Serial.println("OTA CALLBACK START");
+    switch (ret) {
+        case HTTP_UPDATE_FAILED:
+            Serial.printf("HTTP update failed, error code: %d", ESPhttpUpdate.getLastError());
+            break;
+        case HTTP_UPDATE_NO_UPDATES:
+            Serial.println("No updates available");
+            break;
+        case HTTP_UPDATE_OK:
+            Serial.println("OTA update successful");
+            // Additional actions for successful update, if any
+            ESP.restart();  // Restart the ESP32 to apply the update
+            break;
     }
+}   
 
-    // End the HTTP request
-    http.end();
+void otaSetup(String s3_url) {
+    Serial.println("otaSetup");
+    Serial.println("Starting OTA update...");
+
+    //Check if firmwareURL is valid
+    if (String(s3_url).startsWith("http")) {
+        Serial.println("IF CONDITION IS TRUE");
+        // Update firmware
+        t_httpUpdate_return ret = ESPhttpUpdate.update(s3_url);
+        otaCallback(ret);
+    } else {
+        Serial.println("Invalid firmware URL");
+    }
 }
-
-void otaSetup(const char* s3_url) {
-    ArduinoOTA.setHostname(thingId);
-    ArduinoOTA.begin();
-    ArduinoOTA.onStart([s3_url]() {
-        Serial.println("OTA update started");
-        downloadFirmware(s3_url);
-    });
-    ArduinoOTA.onEnd([]() {
-        Serial.println("OTA update finished");
-    });
-}
-
-void otaConnectionHandler() {
-    ArduinoOTA.handle();
-}`;
+`;
 }
 
 export function configFileTemplate() {
-    return `
+	return `
 #include <pgmspace.h>
 #include <ArduinoJson.h>
 #include <vector>
@@ -270,20 +283,26 @@ export function configFileTemplate() {
 
 // Define Wi-Fi and MQTT connection parameters
 #define thingId  "{{THING_ID}}"
+#define SHA256_HASH_SIZE 32
 
-const char* ssid = "{{WIFI_SSID}}";
-const char* password = "{{WIFI_PASSWORD}}";
+char* ssid = "{{WIFI_SSID}}";
+char* password = "{{WIFI_PASSWORD}}";
 const char* mqtt_server = "{{AWS_ENDPOINT}}";
 const int componentLength = {{COMPONENT_COUNT}};
 const char* components[componentLength] = {{ OPEN_CURLY_BRACE }}{{#each COMPONENT_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
 const String topicsString = "{{{TOPICS_STRING}}}";
-const int pinLength = {{PIN_COUNT}};
-const int   pins[pinLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}{{this}}{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
+const int pinsLength = {{PIN_COUNT}};
+const int pins[pinLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}{{this}}{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
 const String devicePinString = "{{{DEVICE_PIN_STRING}}}";
 const String componentPinString = "{{{COMPONENT_PIN_STRING}}}";
+{{ TOPICS }}
 std::vector<std::string> subscribeTopics;
 const char* ota_hostname = thingId; // Set a unique name for your device
-const char* secureKey= "";
+char* secureKey;
+const String shadowTopic = "$aws/things/" + String(thingId) + "/shadow/update";
+const String otaValidateTopic = "mqtt/device/" + String(thingId) + "/ota/validate";
+const String publishTopic = "mqtt/device/" + String(thingId) + "/publish";
+const String publishBootTopic = "mqtt/device/" + String(thingId) + "/publish/boot";
 
 // Root CA, Client Certificate, and Client Private Key
 const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};

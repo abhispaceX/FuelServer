@@ -2,21 +2,28 @@ import { Parameter } from "../../data/prisma/generated/mongoClient";
 
 export function conditionTemplate(parameter: Parameter, parameterType: string){
     return `
-// Check if "${parameter.name}" parameter is present and is type ${parameterType}
-if(doc["execution"].containsKey("${parameter.name}") && doc["execution"]["${parameter.name}"].is<${parameterType}>()){
-    // Get the pin from the pin configuration
-    JsonArray pinJsonArray;
-    if (doc.containsKey("componentId")) {
-        String componentId = doc["componentId"];
-        pinJsonArray = componentPinDoc[componentId]["${parameter.name}"].as<JsonArray>();
-    }
-    else {
-        pinJsonArray = devicePinDoc["${parameter.name}"].as<JsonArray>();
-    }
-    int* pins = getPins(pinJsonArray);
-    //write condition for if pinJsonArray is empty or undefined or null.
-    ${parameter.name}Write(doc["execution"]["${parameter.name}"].as<${parameterType}>(), pins);
-}`
+    // Check if "${parameter.name}" parameter is present and is type ${parameterType}
+    if(doc["execution"].containsKey("${parameter.name}") && doc["execution"]["${parameter.name}"].is<${parameterType}>()){
+        // Get the pin from the pin configuration
+        JsonArray pinJsonArray;
+        if (doc.containsKey("componentId")) {
+            String componentId = doc["componentId"].as<String>();
+            pinJsonArray = componentPinDoc[componentId]["${parameter.name}"].as<JsonArray>();
+        }
+        else {
+            pinJsonArray = devicePinDoc["${parameter.name}"].as<JsonArray>();
+        }
+        if (!pinJsonArray.isNull() && pinJsonArray.size() > 0) {
+            const int pinArraySize = pinJsonArray.size();
+            int pins[pinArraySize];
+
+            for (int i = 0; i < pinArraySize; ++i) {
+                pins[i] = pinJsonArray[i].as<int>();
+            }
+
+            ${parameter.name}Write(doc["execution"]["${parameter.name}"].as<${parameterType}>(), pins);
+        }
+    }`
 }
 
 export function writeTemplate(parameter: Parameter){
@@ -221,7 +228,7 @@ bool sync(JsonObject& paramDoc) {
     StaticJsonDocument<256> doc;
     doc = paramDoc;
     if(doc.containsKey("deviceId")){
-        String deviceId = doc["deviceId"];
+        String deviceId = doc["deviceId"].as<String>();
         if(deviceId != thingId){
             return false;
         }
@@ -252,6 +259,75 @@ bool sync(JsonObject& paramDoc) {
 }`;
 }
 
+export function otaRequestTemplate () {
+    return `
+    bool otaRequest(JsonObject& paramDoc) {
+        StaticJsonDocument<256> doc;    // Document for incoming MQTT message
+        doc = paramDoc;
+        StaticJsonDocument<256> shadowDoc;
+
+        String actionId = doc["actionId"].as<String>();
+
+        String hashInput = actionId + String(thingId);
+
+        SHA256 sha256;
+
+        // Update the hash with the input string directly from the buffer
+        sha256.update(hashInput.c_str(), hashInput.length());
+
+        uint8_t hash[SHA256_HASH_SIZE];
+        // Finalize the hash and get the result as a byte array
+        sha256.finalize(hash, SHA256_HASH_SIZE);
+        
+        // Convert the byte array to a hexadecimal string
+        String hashedString;
+        for (int i = 0; i < SHA256_HASH_SIZE; i++) {
+            char hex[3];
+            sprintf(hex, "%02x", hash[i]);
+            hashedString += hex;
+        }
+    
+        // Populate shadow document
+        shadowDoc["otaRequestActionId"] = actionId;
+        shadowDoc["secret"] = secureKey;
+    
+        // Return the shadow document
+        return shadowDoc.as<JsonObject>();
+    }`
+}
+
+export function otaInitializeTemplate () {
+    return `
+    bool otaInitialize(JsonObject& paramDoc){
+        //Serial.println("OtaInitialize");
+          StaticJsonDocument<256> doc;    // Document for incoming MQTT message
+        doc = paramDoc;     
+        if (!doc.containsKey("execution") || !doc["execution"].containsKey("url")) {
+        Serial.println("Invalid MQTT message. Missing required fields.");
+        return false;
+        }
+        // String s3_urlpayload;
+        // serializeJson(doc, s3_urlpayload);
+        //Serial.println(s3_urlpayload);
+        String s3_url = doc["execution"]["url"].as<String>();
+        // Check if the URL is valid
+        if (s3_url.startsWith("http")) {
+            Serial.println("Valid OTA URL: " + s3_url);
+    
+            // Initialize OTA update
+            otaSetup(s3_url);
+
+              // Return success indicator
+            return true;
+        } else {
+            Serial.println("Invalid OTA URL: " + s3_url);
+            return false;
+        }
+    }`
+}
+
+//! remove this function
+//FIXME:
 export function otaTemplate () {
     return `
 bool ota(JsonObject& paramDoc){
@@ -278,8 +354,7 @@ bool ota(JsonObject& paramDoc){
 export function bootTemplate () {
     return `
 JsonObject publishboot() {
-    StaticJsonDocument<256> doc;
-    doc = readState();
+    StaticJsonDocument<256> doc = readState();
     doc["publishboot"]["status"] = true;
     return doc.as<JsonObject>();
 }`;
@@ -296,15 +371,33 @@ bool lock(bool status) {
 export function componentReadFunction(parameterName: string, index: number) {
     return `
         pinJsonArray = componentPinDoc[components[${index}]]["${parameterName}"].as<JsonArray>();
-        pins = getPins(pinJsonArray);
-        stateDoc[components[${index}]]["${parameterName}"] = ${parameterName}Read(pins);`;
+        if (!pinJsonArray.isNull() && pinJsonArray.size() > 0) {
+            const int arraySize = pinJsonArray.size();
+            int pins[arraySize];
+    
+            for (int i = 0; i < arraySize; ++i) {
+                pins[i] = pinJsonArray[i].as<int>();
+            }
+    
+            // Populate the stateDoc with the read state
+            stateDoc[components[${index}]]["${parameterName}"] = ${parameterName}Read(pins);
+        }`;
 }
 
 export function deviceReadFunction(parameterName: string) {
     return `
         pinJsonArray = devicePinDoc["${parameterName}"].as<JsonArray>();
-        pins = getPins(pinJsonArray);
-        stateDoc["${parameterName}"] = ${parameterName}Read(pins);`;
+        if (!pinJsonArray.isNull() && pinJsonArray.size() > 0) {
+            const int arraySize = pinJsonArray.size();
+            int pins[arraySize];
+    
+            for (int i = 0; i < arraySize; ++i) {
+                pins[i] = pinJsonArray[i].as<int>();
+            }
+    
+            // Populate the stateDoc with the read state
+            stateDoc["${parameterName}"] = ${parameterName}Read(pins);
+        }`;
 }
 
 export function topicTemplate(topicName: string, condition: any) {

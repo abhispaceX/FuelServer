@@ -1,4 +1,4 @@
-import { confirmHTTPRule, handleShadowUpdate } from "../../controllers/webhook/ctrl-awsRule";
+import { confirmHTTPRule, handleShadowUpdate, validateOta } from "../../controllers/webhook/ctrl-awsRule";
 import express, { NextFunction, Request, Response } from "express";
 import { srvcDeviceReadById, srvcDeviceReadFirstorThrow, srvcMessagingPolicyReadById } from "../../data/services";
 
@@ -10,7 +10,14 @@ const router = express.Router();
 
 router.post("/shadow/:deviceId/reported", async (req, res, next) => {
 	try {
-		if (req.body.state && req.params.deviceId) {
+		if (req.body.confirmationToken) {
+			let resp = await confirmHTTPRule(req.body);
+			res.status(200).json({
+				message: `Shadow Successfully Confirmed`,
+				data: resp,
+			});
+		}
+		else if (req.body.state && req.params.deviceId) {
 			let confTransaction = await handleShadowUpdate(req.body, req.params.deviceId);
 			res.status(200).json({
 				message: `${confTransaction} Successfully Created`,
@@ -25,7 +32,24 @@ router.post("/shadow/:deviceId/reported", async (req, res, next) => {
 	}
 });
 
-router.post("/confirm/:deviceId/", async (req, res, next) => {
+router.post("/shadow/:deviceId/", async (req, res, next) => {
+	try {
+		if (req.body.confirmationToken) {
+			let resp = await confirmHTTPRule(req.body);
+			res.status(200).json({
+				message: `Shadow Successfully Confirmed`,
+				data: resp,
+			});
+		} else {
+			throw new Error("Invalid Body Parameters");
+		}
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
+router.post("/publish/:deviceId/", async (req, res, next) => {
 	try {
 		if (req.body.confirmationToken) {
 			let resp = await confirmHTTPRule(req.body);
@@ -44,11 +68,30 @@ router.post("/confirm/:deviceId/", async (req, res, next) => {
 
 router.post("/publish/:deviceId/:messagingPolicyId", async (req, res, next) => {
 	try {
-		let resp = await processPublishData(req.body, req.device!); //!
-		res.status(200).json({
-			message: `Shadow Successfully Confirmed`,
-			data: resp,
-		});
+		if (req.body.confirmationToken) {
+			let resp = await confirmHTTPRule(req.body);
+			res.status(200).json({
+				message: `Shadow Successfully Confirmed`,
+				data: resp,
+			});
+		} else {
+			let splitTopic = req.messagingPolicy!.topic.split("/");
+			splitTopic[3] = splitTopic.slice(3).join().replace(/,/g, "/");
+			const [protocol, topicType, topicId, topicName] = splitTopic.slice(0, 4);
+			if(topicName=="ota/validate") {
+				await validateOta(req.body, req.params.deviceId);
+				res.status(200).json({
+					message: `OTA Validation Successfull`,
+				});
+			}
+			else {
+				let resp = await processPublishData(req.body, req.device!); //!
+				res.status(200).json({
+					message: `Shadow Successfully Confirmed`,
+					data: resp,
+				});
+			}
+		}
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });

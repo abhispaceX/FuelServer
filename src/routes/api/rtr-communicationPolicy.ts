@@ -81,6 +81,10 @@ const router = express.Router({ mergeParams: true });
  * @property {string} protocol - The communication protocol. Must be a non-empty string and one of the valid protocol types.
  * @property {string} itemTypeId - The ID of the associated item type. Must be a non-empty string.
  * @property {boolean | undefined} [isFirmwareControlled] - (Optional) Indicates whether firmware is controlled. Must be a boolean value (optional).
+ * @property {string} messageStructure - The message structure of communication Policy. Must be a non-empty string.
+ * @property {string} confMessageStructure - The confirmation message structure of communication Policy. Must be a non-empty string.
+ * @property {string} [defaultConfMessage] - (Optional) The default confirmation message structure of communication Policy.
+ * @property {string} [messageFormat] - (Optional) The message format of communication Policy.
  *
  * @return {communicationPolicyAndBaseMessagingPoliciesResult} - Express Response object includes communication policy and Base Messaging policies for sending the server response.
  *
@@ -143,6 +147,10 @@ router.get(
  * @property {string} [protocol] - (Optional) The communication protocol. Must be a non-empty string and one of the valid protocol types.
  * @property {string} [itemTypeId] - (Optional) The ID of the associated item type. Must be a non-empty string.
  * @property {boolean | undefined} [isFirmwareControlled] - (Optional) Indicates whether firmware is controlled. Must be a boolean value (optional).
+ * @property {string} [messageStructure] - (Optional) The message structure of communication Policy.
+ * @property {string} [confMessageStructure] - (Optional) The confirmation message structure of communication Policy.
+ * @property {string} [defaultConfMessage] - (Optional) The default confirmation message structure of communication Policy.
+ * @property {string} [messageFormat] - (Optional) The message format of communication Policy.
  *
  * @return {CommunicationPolicy} - Express Response object includes Communication Policy for sending the server response.
  *
@@ -521,11 +529,15 @@ router.delete(
  * @name POST /api/communicationPolicy/create/many
  *
  * @property {object[]} data - The array of communication policy input object.
- * @property {string} [data[].name] - The name of the communication policy. Must be a non-empty string.
- * @property {string} [data[].protocol] - The communication protocol. Must be a non-empty string and one of the valid protocol types.
- * @property {string} [data[].itemTypeId] - The ID of the associated item type. Must be a non-empty string.
+ * @property {string} data[].name - The name of the communication policy. Must be a non-empty string.
+ * @property {string} data[].protocol - The communication protocol. Must be a non-empty string and one of the valid protocol types.
+ * @property {string} data[].itemTypeId - The ID of the associated item type. Must be a non-empty string.
  * @property {boolean | undefined} [data[].isFirmwareControlled] - (Optional) Indicates whether firmware is controlled. Must be a boolean value (optional).
- *
+ * @property {string} data[].messageStructure - The message structure of communication Policy. Must be a non-empty string.
+ * @property {string} data[].confMessageStructure - The confirmation message structure of communication Policy. Must be a non-empty string.
+ * @property {string} [data[].defaultConfMessage] - (Optional) The default confirmation message structure of communication Policy.
+ * @property {string} [data[].messageFormat] - (Optional) The message format of communication Policy.
+ * 
  * @return {communicationPolicyAndBaseMessagingPoliciesResult[]} - Express Response array of objects includes Communication Policy and Messaging Policies for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -626,6 +638,10 @@ router.post(
  * @property {string} [data[].protocol] - The communication protocol. Must be a non-empty string and one of the valid protocol types.
  * @property {string} [data[].itemTypeId] - The ID of the associated item type. Must be a non-empty string.
  * @property {boolean | undefined} [data[].isFirmwareControlled] - (Optional) Indicates whether firmware is controlled. Must be a boolean value (optional).
+ * @property {string} [data[].messageStructure] - (Optional) The message structure of communication Policy.
+ * @property {string} [data[].confMessageStructure] - (Optional) The confirmation message structure of communication Policy.
+ * @property {string} [data[].defaultConfMessage] - (Optional) The default confirmation message structure of communication Policy.
+ * @property {string} [data[].messageFormat] - (Optional) The message format of communication Policy.
  *
  * @return {CommunicationPolicy[]} - Express Response array of objects includes Communication Policies for sending the server response.
  *

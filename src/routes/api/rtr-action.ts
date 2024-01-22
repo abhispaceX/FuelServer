@@ -38,7 +38,7 @@ const router = express.Router({ mergeParams: true });
  * @property {Transaction[]} transactions - The Device object.
  * @property {ActionSpec} actionSpec - The actionSpec object.
  * @property {PublishResponse} publishResponse - The publishResponse object.
- *
+ * 
  */
 
 /**
@@ -47,18 +47,18 @@ const router = express.Router({ mergeParams: true });
  * @function
  * @name POST /api/action/create/one
  *
- * @param {object[]} action - The array of actions. Must not be empty.
- * @param {string} action[].topic - The topic for each action. Must be a non-empty string.
- * @param {object} action[].payload - The payload for each action. Must be a non-empty object.
- * @param {object} [action[].options] - (Optional) The options for each action. Must be an object.
- * @param {number} [action[].options.qos] - (Optional) The QOS value for each action. Must be a number in the range of 0-3.
- * @param {boolean} [action[].options.retain] - (Optional) The Retain value for each action. Must be a boolean.
- * @param {number} [action[].options.messageExpiry] - (Optional) The message expiry for each action. Must be a numeric value representing the number of seconds before expiry.
- * @param {boolean} isUserGenerated - The isUserGenerated flag. Must be a boolean.
- * @param {boolean} isAutomated - The isAutomated flag. Must be a boolean.
- * @param {string} [accountId] - (Optional) The account ID. Must be a string.
- * @param {string} [actionType] - (Optional) The action type. Must be one of the valid action types.
- * @param {object} [metadata] - (Optional) The metadata for the action. Must be an object.
+ * @property {object[]} action - The array of actions. Must not be empty.
+ * @property {string} action[].topic - The topic for each action. Must be a non-empty string.
+ * @property {object} action[].payload - The payload for each action. Must be a non-empty object.
+ * @property {object} [action[].options] - (Optional) The options for each action. Must be an object.
+ * @property {number} [action[].options.qos] - (Optional) The QOS value for each action. Must be a number in the range of 0-3.
+ * @property {boolean} [action[].options.retain] - (Optional) The Retain value for each action. Must be a boolean.
+ * @property {number} [action[].options.messageExpiry] - (Optional) The message expiry for each action. Must be a numeric value representing the number of seconds before expiry.
+ * @property {boolean} isUserGenerated - The isUserGenerated flag. Must be a boolean.
+ * @property {boolean} isAutomated - The isAutomated flag. Must be a boolean.
+ * @property {string} [accountId] - (Optional) The account ID. Must be a string.
+ * @property {string} [actionType] - (Optional) The action type. Must be one of the valid action types.
+ * @property {object} [metadata] - (Optional) The metadata for the action. Must be an object.
  *
  * @return {CreateActionReturn} - Express Response array of objects includes Action for sending the server response.
  *
@@ -80,7 +80,7 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCr
 
 /**
  * This is a router which is used to perform a read operation on Action and return it in response.
- *
+ * 
  * ":actionId" should be replaced with the Id of the Device.
  *
  * @function
@@ -105,17 +105,17 @@ router.get(
 
 /**
  * This is a router which is used to perform an update operation on Action and return it in response.
- *
+ * 
  * ":actionId" should be replaced with the Id of the Device.
- *
+ * 
  * @function
  * @name PATCH /api/action/update/one/:actionId
- *
- * @param {boolean} [status] - (Optional) The status flag. Must be a boolean.
- * @param {boolean} [isUserGenerated] - (Optional) The isUserGenerated flag. Must be a boolean.
- * @param {boolean} [isAutomated] - (Optional) The isAutomated flag. Must be a boolean.
- * @param {boolean} [isValid] - (Optional) The isValid flag. Must be a boolean.
- * @param {object} [metadata] - (Optional) The metadata for the action. Must be an object.
+ * 
+ * @property {boolean} [status] - (Optional) The status flag. Must be a boolean.
+ * @property {boolean} [isUserGenerated] - (Optional) The isUserGenerated flag. Must be a boolean.
+ * @property {boolean} [isAutomated] - (Optional) The isAutomated flag. Must be a boolean.
+ * @property {boolean} [isValid] - (Optional) The isValid flag. Must be a boolean.
+ * @property {object} [metadata] - (Optional) The metadata for the action. Must be an object.
  * @return {Action} - Express Response object includes Action for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -150,7 +150,7 @@ router.patch(
 
 /**
  * This is a router which is used to perform a delete operation on Action and return it in response.
- *
+ * 
  * :actionId should be replaced with the Id of the Action.
  *
  * @function
@@ -181,19 +181,19 @@ router.delete(
  * @function
  * @name POST /api/action/create/many
  *
- * @param {object[]} data - The array of action input object.
- * @param {object[]} data[].action - The array of actions. Must not be empty.
- * @param {string} data[].action[].topic - The topic for each action. Must be a non-empty string.
- * @param {object} data[].action[].payload - The payload for each action. Must be a non-empty object.
- * @param {object} [data[].action[].options] - (Optional) The options for each action. Must be an object.
- * @param {number} [data[].action[].options.qos] - (Optional) The QOS value for each action. Must be a number in the range of 0-3.
- * @param {boolean} [data[].action[].options.retain] - (Optional) The Retain value for each action. Must be a boolean.
- * @param {number} [data[].action[].options.messageExpiry] - (Optional) The message expiry for each action. Must be a numeric value representing the number of seconds before expiry.
- * @param {boolean} data[].isUserGenerated - The isUserGenerated flag. Must be a boolean.
- * @param {boolean} data[].isAutomated - The isAutomated flag. Must be a boolean.
- * @param {string} [data[].accountId] - (Optional) The account ID. Must be a string.
- * @param {string} [data[].actionType] - (Optional) The action type. Must be one of the valid action types.
- * @param {object} [data[].metadata] - (Optional) The metadata for the action. Must be an object.
+ * @property {object[]} data - The array of action input object.
+ * @property {object[]} data[].action - The array of actions. Must not be empty.
+ * @property {string} data[].action[].topic - The topic for each action. Must be a non-empty string.
+ * @property {object} data[].action[].payload - The payload for each action. Must be a non-empty object.
+ * @property {object} [data[].action[].options] - (Optional) The options for each action. Must be an object.
+ * @property {number} [data[].action[].options.qos] - (Optional) The QOS value for each action. Must be a number in the range of 0-3.
+ * @property {boolean} [data[].action[].options.retain] - (Optional) The Retain value for each action. Must be a boolean.
+ * @property {number} [data[].action[].options.messageExpiry] - (Optional) The message expiry for each action. Must be a numeric value representing the number of seconds before expiry.
+ * @property {boolean} data[].isUserGenerated - The isUserGenerated flag. Must be a boolean.
+ * @property {boolean} data[].isAutomated - The isAutomated flag. Must be a boolean.
+ * @property {string} [data[].accountId] - (Optional) The account ID. Must be a string.
+ * @property {string} [data[].actionType] - (Optional) The action type. Must be one of the valid action types.
+ * @property {object} [data[].metadata] - (Optional) The metadata for the action. Must be an object.
  *
  * @return {CreateActionReturn[]} - Express Response array of objects includes Action for sending the server response.
  *
@@ -223,13 +223,13 @@ router.post(
  *
  * @function
  * @name POST /api/action/read/many
- *
+ * 
  * @property {object} where - The condition object for querying records with action fields.
  * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
  * @property {object} [select] - Use select to return specific fields by assigning true to it.
  * @property {number} [skip] - uses skip to skip a certain number of results.
  * @property {number} [take] - uses take to  select a limited range.
- *
+ * 
  * @return {Action[]} - Express Response array of object includes Actions for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -261,13 +261,13 @@ router.post(
  *
  * @function
  * @name PATCH /api/parameter/update/many
- *
- * @param {object[]} data - The array of action input object.
- * @param {boolean} [data[].status] - (Optional) The status flag. Must be a boolean.
- * @param {boolean} [data[].isUserGenerated] - (Optional) The isUserGenerated flag. Must be a boolean.
- * @param {boolean} [data[].isAutomated] - (Optional) The isAutomated flag. Must be a boolean.
- * @param {boolean} [data[].isValid] - (Optional) The isValid flag. Must be a boolean.
- * @param {object} [data[].metadata] - (Optional) The metadata for the action. Must be an object.
+ * 
+ * @property {object[]} data - The array of action input object.
+ * @property {boolean} [data[].status] - (Optional) The status flag. Must be a boolean.
+ * @property {boolean} [data[].isUserGenerated] - (Optional) The isUserGenerated flag. Must be a boolean.
+ * @property {boolean} [data[].isAutomated] - (Optional) The isAutomated flag. Must be a boolean.
+ * @property {boolean} [data[].isValid] - (Optional) The isValid flag. Must be a boolean.
+ * @property {object} [data[].metadata] - (Optional) The metadata for the action. Must be an object.
  *
  * @return {Action[]} - Express Response object includes Action for sending the server response.
  *
@@ -306,7 +306,7 @@ router.patch(
  *
  * @function
  * @name DELETE /api/action/delete/many
- *
+ * 
  * @property {string[]} ids - Array of Action Ids to be deleted.
  *
  * @return {Action[]} - Express Response object includes Action for sending the server response.

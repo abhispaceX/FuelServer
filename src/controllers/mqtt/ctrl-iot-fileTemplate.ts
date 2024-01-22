@@ -182,6 +182,7 @@ export function utilsFileTemplate() {
 #include <vector>
 #include <HTTPClient.h>
 #include <ESP32httpUpdate.h>
+#include <Update.h>
 #include "WiFi.h"
 #include "HardwareSerial.h"
 #include "config.h"
@@ -243,6 +244,10 @@ void initialize() {
 
     Serial.println("AWS IoT Connected!");
 
+    // if (!SPIFFS.begin(true)) {
+    //     Serial.println("Error mounting SPIFFS");
+    //   }
+
 }
 
 void updateShadow(JsonObject& state, String updateTopic) {
@@ -271,6 +276,71 @@ void updateShadow(JsonObject& state, String updateTopic) {
     Serial.println(payload.c_str());
     Serial.println("Shadow Updated");
 }
+
+void downloadFileFromS3(const char* s3Url, char* destinationPath) {
+    HTTPClient http;
+  
+    // Specify the S3 URL
+    http.begin(s3Url);
+  
+    // Send the GET request
+    int httpResponseCode = http.GET();
+  
+    if (httpResponseCode == HTTP_CODE_OK) {
+      // Open a file for writing on the ESP32 file system
+      File file = SPIFFS.open(destinationPath, "w");
+  
+      // Check if the file was opened successfully
+      if (!file) {
+        Serial.println("Error opening file for writing");
+        return;
+      }
+  
+      // Write the response data to the file
+      file.write((uint8_t*)http.getString().c_str(), http.getString().length());
+  
+      // Close the file
+      file.close();
+  
+      Serial.println("File downloaded successfully");
+    } else {
+      Serial.printf("HTTP request failed with error code: %d", httpResponseCode);
+    }
+  
+    // End the HTTP connection
+    http.end();
+  }
+  
+  void updateFirmware(char* firmwarePath) {
+    // Check if firmwarePath is valid
+    if (Update.begin()) {
+      // Open the firmware file
+      File firmwareFile = SPIFFS.open(firmwarePath, "r");
+  
+      // Check if the file was opened successfully
+      if (!firmwareFile) {
+        Serial.println("Error opening firmware file");
+        Update.printError(Serial);
+      } else {
+        // Perform the firmware update
+        if (Update.end(true)) {
+          Serial.println("Firmware update successful");
+        } else {
+          Serial.println("Firmware update failed");
+          Update.printError(Serial);
+        }
+  
+        // Close the firmware file
+        firmwareFile.close();
+      }
+  
+      // End the firmware update process
+      Update.end();
+    } else {
+      Serial.println("Firmware update could not be initiated");
+      Update.printError(Serial);
+    }
+  }
 
 void otaCallback(t_httpUpdate_return ret) {
     Serial.println("OTA CALLBACK START");

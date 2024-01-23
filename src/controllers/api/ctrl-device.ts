@@ -426,6 +426,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 					communicationPolicy?.Messages.map(async (e: MessagingPolicy) => {
 						if (e.commandType === "PUBLISH" && e.topic) {
 							let modifiedTopic = e.topic.replace("@{deviceId}", device.id);
+							modifiedTopic = modifiedTopic.replace("mqtt/device/", "$aws/things/");
 							let arn = await createIoTRuleWithHttpAction({
 								ruleType: "url",
 								ruleName: `https_publish_${device.id}_${e.id}`,

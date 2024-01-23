@@ -687,8 +687,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							communicationPolicyId: communicationPolicy.id,
 							QOS: 3,
 							retain: true,
-							payloadFormat: "{componentIds: @{componentIds}, deviceId: @{deviceId}, topics: @{topics}, publicKey: @{publicKey}}",
-							confPayloadFormat: "{sync: ${status}}",
+							payloadFormat: '{"componentIds": @{componentIds}, "deviceId": @{deviceId}, "topics": @{topics}, "publicKey": @{publicKey}}',
+							confPayloadFormat: '{"sync": ${status}}',
 						},
 					},
 					transaction
@@ -706,8 +706,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							communicationPolicyId: communicationPolicy.id,
 							QOS: 3,
 							retain: true,
-							payloadFormat: "{lock: ${status}}",
-							confPayloadFormat: "{lock: ${status}}",
+							payloadFormat: '{"lock": ${status}}',
+							confPayloadFormat: '{"lock": ${status}}',
 						},
 					},
 					transaction
@@ -726,7 +726,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							parameterIds: [],
 							QOS: 3,
 							retain: true,
-							payloadFormat: "{actionId: @{actionId}}",
+							payloadFormat: '{"actionId": @{actionId}}',
 							confPayloadFormat: "",
 						},
 					},
@@ -745,7 +745,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							communicationPolicyId: communicationPolicy.id,
 							QOS: 3,
 							retain: true,
-							payloadFormat: "{otaRequestActionId: ${otaRequestActionId}, secret: ${secret}}",
+							payloadFormat: '{"otaRequestActionId": ${otaRequestActionId}, "secret": ${secret}}',
 							confPayloadFormat: "",
 						},
 					},
@@ -765,14 +765,22 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							parameterIds: [],
 							QOS: 3,
 							retain: true,
-							payloadFormat: "{url: @{url}}",
+							payloadFormat: '{"url": @{url}}',
 							confPayloadFormat: "",
 						},
 					},
 					transaction
 				)
 			);
-
+			let parameterId = await mongo.parameter.findFirst({
+				where: {
+					name: "data",
+					vendorId: communicationPolicy.vendorId,
+				},
+				select: {
+					id: true,
+				}
+			})
 			promiseArray.push(
 				srvcMessagingPolicyCreate(
 					{
@@ -782,9 +790,10 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							commandType: "PUBLISH",
 							messageType: "NOTIFICATION",
 							communicationPolicyId: communicationPolicy.id,
+							parameterIds: parameterId?.id?[parameterId?.id]:[],
 							QOS: 1,
 							retain: true,
-							payloadFormat: "{data: ${data}}",
+							payloadFormat: '{"data": ${data}}',
 							confPayloadFormat: "",
 						},
 					},
@@ -803,7 +812,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							communicationPolicyId: communicationPolicy.id,
 							QOS: 1,
 							retain: true,
-							payloadFormat: "{boot: ${status}, data: ${data}}",
+							payloadFormat: '{"boot": ${status}, "data": ${data}}',
 							confPayloadFormat: "",
 						},
 					},

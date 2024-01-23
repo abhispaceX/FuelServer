@@ -13,18 +13,19 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcDeviceReadById } from "../../data/services";
 
 const router = express.Router({mergeParams: true});
+
 /**
- * This is a router which is used to generate a file containing data about required details to generate a firmware that will let device to work with Fuel Server middleware.
+ * This is a router which is used to generate a firmware / firmware template that will let device to work with Fuel Server middleware.
+ * 
+ * :deviceId should be replaced with the Id of the Device.
  *
  * @function
- * @name generateIno
- * @memberof router
- * @param {Request} req - Express Request object containing client request information.
- * @param {Response} res - Express Response object for sending the server response.
- * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
+ * @name POST /api/generate/one/:deviceId
+ *
+ * @property {string} wifiPassword - The password of the wifi to which devive going to be connected. Must be a non-empty string.
+ * @property {string} ssid - The ssid of the wifi to which devive going to be connected. Must be a non-empty string.
  *
  * @throws {Error} If there is an error while handling the action routing.
- *
  */
 router.post("/generate/one/:deviceId", [authMiddleware, sanitizeAndValidate(validateGenerate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -35,6 +36,18 @@ router.post("/generate/one/:deviceId", [authMiddleware, sanitizeAndValidate(vali
 		res.status(400).json({ data: null, error: err });
 	}
 });
+
+/**
+ * This is a router which is used to download a firmware / firmware template that will let device to work with Fuel Server middleware.
+ * 
+ * :deviceId should be replaced with the Id of the Device.
+ *
+ * @function
+ * @name POST /api/generate/one/:deviceId
+ *
+ *
+ * @throws {Error} If there is an error while handling the action routing.
+ */
 
 router.get("/download/recent/:deviceId", [authMiddleware, sanitizeAndValidate(validateDownloadRecent())], async (req: Request, res: Response, next: NextFunction) => {
 	try {

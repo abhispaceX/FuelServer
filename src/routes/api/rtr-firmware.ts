@@ -29,7 +29,7 @@ const router = express.Router({mergeParams: true});
  */
 router.post("/generate/one/:deviceId", [authMiddleware, sanitizeAndValidate(validateGenerate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let filepath = await controller.generateArduinoFirmware(req);
+		let filepath = await controller.generateArduinoFirmware(req.body, req.params.deviceId);
 		res.status(200).json({ data: "Successfully generated main.ino File." });
 	} catch (err) {
 		serverLogger.error(err);

@@ -96,7 +96,8 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let { communicationPolicy, baseMessagingPolicies, itemType } = await handleCommunicationPolicyCreate(req.body, req);
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+			let { communicationPolicy, baseMessagingPolicies, itemType } = await handleCommunicationPolicyCreate(req.body, req.organization.id);
 			if (req.organization && communicationPolicy && itemType) {
 				await srvcCommunicationPolicyUpdateOrganization(req.organization);
 				await srvcCommunicationPolicyUpdateVendor(communicationPolicy.vendorId);
@@ -551,8 +552,8 @@ router.post(
 			if (req.body.data.length > 10) {
 				throw new Error("Max Limit Breach: No More than 10 Documents can be created at one time.");
 			}
-
-			let resp = await handleCommunicationPolicyCreateMany(req.body.data, req);
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+			let resp = await handleCommunicationPolicyCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						itemType: srvcItemTypeReadByIdType;

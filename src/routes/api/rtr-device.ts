@@ -72,7 +72,8 @@ const router = express.Router({ mergeParams: true });
  */
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let { device, components, connectionPolicy, certificate } = await handleDeviceCreate(req.body, req);
+		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+		let { device, components, connectionPolicy, certificate } = await handleDeviceCreate(req.body, req.organization.id);
 		if (req.organization && device) {
 			await srvcDeviceUpdateOrganization(req.organization);
 			await srvcDeviceUpdateProject(device.projectId);
@@ -303,7 +304,8 @@ router.post(
 			if (req.body.data.length > 20) {
 				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
-			let resp = await handleDeviceCreateMany({ data: req.body.data }, req);
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+			let resp = await handleDeviceCreateMany({ data: req.body.data }, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						device: srvcDeviceCreateType;

@@ -37,10 +37,12 @@ import {
 	srvcTransactionCreate,
 	srvcTransactionRead,
 	srvcTransactionReadById,
+	srvcVendorRead,
+	srvcVendorReadById,
 } from "../../data/services";
 
-import { Request } from "express";
 import axios from "axios";
+import { handleVendorOAuth } from "../event/ctrl-vendorAuth";
 import { isActionAllowedByAccount } from "../../middleware/authentication/mw-auth";
 import { listThingsInThingGroup } from "../mqtt/ctrl-iot-thing";
 import { logger } from "wavefuel-utils";
@@ -412,11 +414,21 @@ export async function handleActionRouting(data: CreateActionRequest) {
 								}
 								return publishResponse;
 							});
-							return await Promise.allSettled(protocolHandler);
+							return (await Promise.allSettled(protocolHandler)).map((protocolHandler) => {
+								if (protocolHandler.status === "rejected" && protocolHandler.reason) {
+									protocolHandler.reason = { message: protocolHandler.reason.message, stack: protocolHandler.reason.stack };
+								}
+								return protocolHandler;
+							});
 						}
 					}
 				});
-				return await Promise.allSettled(publishResponses);
+				return (await Promise.allSettled(publishResponses)).map((publishResponse) => {
+					if (publishResponse.status === "rejected" && publishResponse.reason) {
+						publishResponse.reason = { message: publishResponse.reason.message, stack: publishResponse.reason.stack };
+					}
+					return publishResponse;
+				});
 			}
 		}
 	} catch (err) {
@@ -584,7 +596,7 @@ const handleWEBSOCKETAction = async (
 
 			let session;
 			let globalSession;
-			let sessionConfig
+			let sessionConfig;
 			let _messagingPolicy = isPayloadValid.messagingPolicy;
 
 			if (_messagingPolicy && _messagingPolicy.sessionConfigId) {
@@ -640,7 +652,6 @@ const handleWEBSOCKETAction = async (
 					if (uniqueKey) {
 						data["sessionId"] = uniqueKey;
 						if (_messagingPolicy.id === sessionConfig.start) {
-
 							await mongo.session.updateMany({
 								data: {
 									isActive: false,
@@ -923,12 +934,12 @@ export const fillPayloadTemplateValues = (inputString: string, source: Record<st
 		let requestedValue;
 		let values = p1.split(".");
 		requestedValue = source[values[0]];
-		if (!requestedValue) {
+		if (!requestedValue && requestedValue !== false) {
 			return "null";
 		}
 		values.shift();
 		for (let i of values) {
-			if (requestedValue[i]) {
+			if (requestedValue[i] || requestedValue === false) {
 				requestedValue = requestedValue[i];
 			} else {
 				return "null";
@@ -1051,6 +1062,11 @@ const handleHTTPAction = async (
 			payload: actionSpec.payload,
 		});
 		if (isPayloadValid.status && isPayloadValid.messagingPolicy.payloadFormat && isPayloadValid.messagingPolicy.confPayloadFormat) {
+			let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
+				device!.ConnectionPolicy!.communicationPolicyId
+			))!;
+			const deviceRegex = /\@\{([^}]+)\}/g;
+			const paramRegex = /\$\{([^}]+)\}/g;
 			const data = {
 				// Data to be used for replacing values in the payload template
 				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
@@ -1064,10 +1080,23 @@ const handleHTTPAction = async (
 			};
 
 			// Preparing to send http request
-			let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat, data, /\@\{([^}]+)\}/g); // Filling the payload data
+			let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat, data, deviceRegex); // Filling the payload data
 			body = fillPayloadTemplateValues(body, actionSpec.payload, /\$\{([^}]+)\}/g);
 
+			if (communicationPolicy.messageStructure && communicationPolicy.messageStructure !== "@{payload}") {
+				let communicationPolicyPayloadData = {
+					topic: actionSpec.topicName,
+					body: body,
+				};
+				body = fillPayloadTemplateValues(communicationPolicy.messageStructure, communicationPolicyPayloadData, paramRegex);
+			}
+			body = JSON.parse(body);
+
 			let response: Record<string, any> | null = null;
+
+			let vendor = await srvcVendorReadById(communicationPolicy.vendorId);
+
+			let vendorAuth = await handleVendorOAuth(vendor, "OAUTH2");
 
 			const defaultHeaders = {
 				"Content-Type": "application/json",
@@ -1080,6 +1109,7 @@ const handleHTTPAction = async (
 				"Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload", // Enforce HTTPS for a specified duration
 				"Content-Security-Policy": "default-src 'self'", // Define the allowed sources for content
 				"Feature-Policy": "geolocation 'self'; microphone 'self'; camera 'self'", // Define policies for browser features
+				Authorization: vendorAuth?.accessToken ? "Bearer " + vendorAuth.accessToken : undefined,
 			};
 			// Sending HTTP request
 			if (isPayloadValid.messagingPolicy.commandType === "POST") {
@@ -1117,7 +1147,7 @@ const handleHTTPAction = async (
 					action.id,
 					actionSpec.topic,
 					actionSpec.payload,
-					response,
+					response.data,
 					isPayloadValid.messagingPolicy.id,
 					componentList,
 					actionSpec.options?.qos || 1
@@ -1151,7 +1181,7 @@ const handleHTTPAction = async (
 			}
 			return {
 				transactions,
-				publishResponse: { url: actionSpec.topicName, payload: actionSpec.payload, response: response, status: true },
+				publishResponse: { url: actionSpec.topicName, payload: actionSpec.payload, response: response?.data, status: true },
 				actionSpec,
 			};
 		} else {
@@ -1205,17 +1235,19 @@ const createHTTPTransaction = async (
 	}
 };
 
-export async function handleMultipleActionRouting(actions: CreateActionRequest[], req: Request) {
+export async function handleMultipleActionRouting(actions: CreateActionRequest[]) {
 	const resp = await Promise.allSettled(
 		actions.map(async (e: any) => {
-			if (req.account?.id && !e.accountId) {
-				e.accountId = req.account?.id;
-			}
 			const action = await handleActionRouting(e);
 			return action;
 		})
 	);
-	return resp;
+	return resp.map((action) => {
+		if (action.status === "rejected" && action.reason) {
+			action.reason = { message: action.reason.message, stack: action.reason.stack };
+		}
+		return action;
+	});;
 }
 
 export async function processPublishData(
@@ -1282,7 +1314,7 @@ export async function processPublishData(
 		body = typeof msg === "string" ? JSON.parse(msg) : msg;
 	}
 
-	let _device: any = device;
+	let _device: any = { ...device };
 
 	let newTemplateObject = JSON.parse(
 		_messagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
@@ -1602,19 +1634,21 @@ export async function processPublishData(
 
 	if (_messagingPolicy.confPayloadFormat) {
 		let payloadMessage = fillPayloadTemplateValues(_messagingPolicy.confPayloadFormat, data, deviceRegex); //! For messages sent from websocket, there is no $
-		let communicationPolicyData: Record<string, any> = {};
-		for (let i in extractedCommunicationPolicyData) {
-			communicationPolicyData[i] = extractedCommunicationPolicyData[i][1];
+		if (communicationPolicy.confMessageStructure && communicationPolicy.confMessageStructure !== "@{payload}") {
+			let communicationPolicyData: Record<string, any> = {};
+			for (let i in extractedCommunicationPolicyData) {
+				communicationPolicyData[i] = extractedCommunicationPolicyData[i][1];
+			}
+			if (communicationPolicy.messageFormat === "JSON") {
+				payloadMessage = JSON.parse(payloadMessage);
+			} else if (communicationPolicy.messageFormat === "ARRAY") {
+				payloadMessage = JSON.parse(payloadMessage);
+			} else {
+				throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
+			}
+			communicationPolicyData["body"] = payloadMessage;
+			payloadMessage = fillPayloadTemplateValues(communicationPolicy.confMessageStructure, communicationPolicyData, deviceRegex);
 		}
-		if (communicationPolicy.messageFormat === "JSON") {
-			payloadMessage = JSON.parse(payloadMessage);
-		} else if (communicationPolicy.messageFormat === "ARRAY") {
-			payloadMessage = JSON.parse(payloadMessage);
-		} else {
-			throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
-		}
-		communicationPolicyData["body"] = payloadMessage;
-		let communicationPolicyMessage = fillPayloadTemplateValues(communicationPolicy.confMessageStructure, communicationPolicyData, deviceRegex);
 
 		await srvcTransactionCreate({
 			data: {
@@ -1632,8 +1666,8 @@ export async function processPublishData(
 			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {
 				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
 					//! This should work with present logic later change it depending on new websocket logic.
-					serverLogger.info(`Message sent from server to ${device.id}: ${communicationPolicyMessage}`);
-					ws.send(communicationPolicyMessage); //! Change this to the websocket function being used in the handleWebsocket later.
+					serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
+					ws.send(payloadMessage); //! Change this to the websocket function being used in the handleWebsocket later.
 				}
 			});
 		}

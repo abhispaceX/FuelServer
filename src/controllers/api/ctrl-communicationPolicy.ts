@@ -1,25 +1,17 @@
 import { $Enums, CommunicationPolicy, MessagingPolicy, Parameter, SessionConfig } from "../../data/prisma/generated/mongoClient";
 import {
 	srvcCommunicationPolicyCache,
-	srvcCommunicationPolicyCacheByObject,
 	srvcCommunicationPolicyCreate,
 	srvcCommunicationPolicyUpdate,
-	srvcConnectionPolicyCacheByObject,
-	srvcItemCacheByObject,
-	srvcItemTypeCacheByObject,
 	srvcItemTypeReadById,
 	srvcMessagingPolicyCache,
-	srvcMessagingPolicyCacheByObject,
 	srvcMessagingPolicyCreate,
-	srvcMessagingPolicyReadById,
 	srvcMessagingPolicyReadManyById,
 	srvcMessagingPolicyUpdate,
 	srvcMessagingPolicyUpdateMany,
-	srvcParameterCacheByObject,
 	srvcParameterReadById,
 	srvcParameterReadFirst,
 	srvcParameterUpdate,
-	srvcTransactionCacheByObject,
 } from "../../data/services";
 
 import { MongoPrismaTransaction } from "../../data/services/index";
@@ -74,9 +66,8 @@ type handleSessionConfigData = {
  *
  */
 
-export async function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData, req: any) {
+export async function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData, organizationId: string) {
 	try {
-		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 		data = {
 			isFirmwareControlled: data.isFirmwareControlled,
 			itemTypeId: data.itemTypeId,
@@ -85,7 +76,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 			messageFormat: data.messageFormat,
 			messageStructure: data.messageStructure,
 			confMessageStructure: data.confMessageStructure,
-			defaultConfMessage: data.defaultConfMessage,
+			defaultConfMessage: data.defaultConfMessage
 		};
 		const { communicationPolicy, baseMessagingPolicies, itemType } = await mongo.$transaction(
 			async (transaction) => {
@@ -94,7 +85,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 					throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 				}
 				const communicationPolicy = await srvcCommunicationPolicyCreate(
-					{ data: { ...data, organizationId: req.organization.id, vendorId: itemType.vendorId, version: 1.0 } },
+					{ data: { ...data, organizationId: organizationId, vendorId: itemType.vendorId, version: 1.0 } },
 					transaction
 				);
 				let baseMessagingPolicies;
@@ -134,9 +125,8 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
  *
  */
 
-export async function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[], req: any) {
+export async function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[], organizationId: string) {
 	try {
-		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 		let communicationPolicies: any[] = await mongo.$transaction(
 			async (transaction) => {
 				let resp = await Promise.allSettled(
@@ -156,7 +146,7 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 							throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 						}
 						const communicationPolicy = await srvcCommunicationPolicyCreate(
-							{ data: { ...e, vendorId: itemType.vendorId, organizationId: req.organization.id, version: 1.0 } },
+							{ data: { ...e, vendorId: itemType.vendorId, organizationId: organizationId, version: 1.0 } },
 							transaction
 						);
 						let baseMessagingPolicies;

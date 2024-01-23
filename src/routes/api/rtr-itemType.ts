@@ -66,7 +66,8 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let resp = await handleItemTypeCreate(req.body, req);
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Create operation");
+			let resp = await handleItemTypeCreate(req.body, req.organization.id);
 			if (req.organization && resp.vendor) {
 				await srvcItemTypeUpdateOrganization(req.organization);
 				await srvcItemTypeUpdateVendor(resp.vendor);
@@ -125,11 +126,12 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Update operation");
 			if (!req.itemType) throw new Error("Invalid Item Type Id");
 			let updatedItemType = await handleItemTypeUpdate({
 				itemType: req.itemType!,
 				data: req.body,
-			}, req);
+			}, req.organization.id);
 			await srvcRevisionCreate({
 				data: {
 					documentId: updatedItemType.id,
@@ -215,7 +217,8 @@ router.post(
 			if (req.body.data.length > 20) {
 				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
-			let resp = await handleItemTypeCreateMany(req.body.data, req);
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Create Many operation");
+			let resp = await handleItemTypeCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						itemType: srvcItemTypeCreateType;
@@ -307,6 +310,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Update Many operation");
 			let documentStore: any[] = [];
 			let itemTypes = (
 				await Promise.allSettled(
@@ -316,7 +320,7 @@ router.patch(
 						let updatedItemType = await handleItemTypeUpdate({
 							itemType: itemType,
 							data: e,
-						}, req);
+						}, req.organization!.id);
 						documentStore.push({
 							documentId: updatedItemType.id,
 							newDocument: updatedItemType,

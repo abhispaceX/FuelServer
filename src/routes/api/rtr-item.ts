@@ -72,8 +72,9 @@ const router = express.Router({ mergeParams: true });
 
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		let { item, itemThingGroup, communicationPolicy } = await handleItemCreate(req.body, req);
-		if (req.organization && communicationPolicy && item) {
+		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+		let { item, itemThingGroup, communicationPolicy } = await handleItemCreate(req.body, req.organization.id);
+		if (communicationPolicy && item) {
 			await srvcItemUpdateOrganization(req.organization);
 			await srvcItemUpdateVendor(item.vendorId);
 		}
@@ -250,7 +251,8 @@ router.post(
 			if (req.body.data.length > 20) {
 				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
-			let resp = await handleItemCreateMany(req.body.data, req);
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+			let resp = await handleItemCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						item: srvcItemCreateType;

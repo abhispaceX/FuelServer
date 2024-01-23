@@ -67,7 +67,8 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParameterCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let resp = await handleParameterCreate(req.body, req);
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Create operation");
+			let resp = await handleParameterCreate(req.body, req.organization.id);
 			if (req.organization && resp.vendor && resp.parameter) {
 				await srvcParameterUpdateOrganization(req.organization);
 				await srvcParameterUpdateVendor(resp.vendor);
@@ -130,13 +131,14 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateParameterUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Update operation");
 			if (!req.parameter) throw new Error("Invalid Parameter Id");
 			let updatedParameter = await handleParameterUpdate(
 				{
 					parameter: req.parameter!,
 					data: req.body,
 				},
-				req
+				req.organization.id
 			);
 			await srvcRevisionCreate({
 				data: {
@@ -222,10 +224,11 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParametersCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Create Many operation");
 			let resp = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
-						return await handleParameterCreate(e, req);
+						return await handleParameterCreate(e, req.organization!.id);
 					})
 				)
 			).map((resp) => {
@@ -323,6 +326,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateParametersUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Update Many operation");
 			let documentStore: any[] = [];
 			let parameters = (
 				await Promise.allSettled(
@@ -330,7 +334,7 @@ router.patch(
 						let parameter = await srvcParameterReadById(e.id);
 						e.id = undefined;
 						if (!parameter) throw new Error("Invalid Parameter Id");
-						let updatedParameter = await handleParameterUpdate({ parameter: parameter, data: e }, req);
+						let updatedParameter = await handleParameterUpdate({ parameter: parameter, data: e }, req.organization!.id);
 						documentStore.push({
 							documentId: updatedParameter.id,
 							newDocument: updatedParameter,

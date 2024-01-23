@@ -54,10 +54,9 @@ export async function handleItemCreate(
 		componentCount?: number;
 		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
 	},
-	req: any
+	organizationId: string
 ) {
 	try {
-		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 		data = {
 			name: data.name,
 			communicationPolicyId: data.communicationPolicyId,
@@ -109,7 +108,7 @@ export async function handleItemCreate(
 				};
 				const item = await srvcItemCreate(
 					{
-						data: {...modData, organizationId: req.organization.id},
+						data: {...modData, organizationId: organizationId},
 					},
 					transaction
 				);
@@ -164,10 +163,9 @@ export async function handleItemCreateMany(
 		componentCount?: number;
 		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
 	}[],
-	req: any
+	organizationId: string
 ) {
 	try {
-		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 		let items = await mongo.$transaction(
 			async (transaction) => {
 				let resp = await Promise.allSettled(
@@ -236,7 +234,7 @@ export async function handleItemCreateMany(
 							};
 							const item = await srvcItemCreate(
 								{
-									data: {...modData, organizationId: req.organization.id},
+									data: {...modData, organizationId: organizationId},
 								},
 								transaction
 							);

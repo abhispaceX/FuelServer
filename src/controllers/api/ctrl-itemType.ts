@@ -51,7 +51,7 @@ type handleItemTypeUpdateData = {
  *
  */
 
-export async function handleItemTypeCreate(data: handleItemTypeData, req: any) {
+export async function handleItemTypeCreate(data: handleItemTypeData, organizationId: string) {
 	try {
 		data = {
 			name: data.name,
@@ -73,7 +73,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData, req: any) {
 				const modParameterIds: string[] = await addBaseParameters({
 					parameterIds: data.parameterIds,
 					vendorId: vendor.id,
-					organizationId: req.organization.id,
+					organizationId: organizationId,
 					transaction: transaction,
 				});
 				let modParameterObject: any = { connect: [] };
@@ -85,7 +85,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData, req: any) {
 						data: {
 							name: data.name,
 							vendorId: data.vendorId,
-							organizationId: req.organization.id,
+							organizationId: organizationId,
 							description: data.description ? data.description : "",
 							Parameters: modParameterObject,
 						},
@@ -113,7 +113,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData, req: any) {
 	}
 }
 
-export async function handleItemTypeCreateMany(data: handleItemTypeData[], req: any) {
+export async function handleItemTypeCreateMany(data: handleItemTypeData[], organizationId: string) {
 	try {
 		let itemTypes = await mongo.$transaction(
 			async (transaction) => {
@@ -137,7 +137,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], req: 
 						const modParameterIds: string[] = await addBaseParameters({
 							parameterIds: e.parameterIds,
 							vendorId: vendor.id,
-							organizationId: req.organization.id,
+							organizationId: organizationId,
 							transaction: transaction,
 						});
 						let modParameterObject: any = { connect: [] };
@@ -149,7 +149,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], req: 
 								data: {
 									name: e.name,
 									vendorId: e.vendorId,
-									organizationId: req.organization.id,
+									organizationId: organizationId,
 									description: e.description ? e.description : "",
 									Parameters: modParameterObject,
 								},
@@ -203,7 +203,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], req: 
 export async function handleItemTypeUpdate(params: {
 	itemType: ItemType & { CommunicationPolicies?: CommunicationPolicy[] };
 	data: handleItemTypeUpdateData & { Parameters?: { connect: { id: string }[]; disconnect: { id: string }[] } };
-}, req: any) {
+}, organizationId: string) {
 	params.data = {
 		name: params.data.name,
 		vendorId: params.data.vendorId,
@@ -211,7 +211,7 @@ export async function handleItemTypeUpdate(params: {
 		parameterIds: params.data.parameterIds,
 	};
 	if (params.data.vendorId) throw new Error("Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.");
-	let parameterIds = [...params.itemType.parameterIds]
+	let parameterIds: string[] = [...params.itemType.parameterIds];
 	if(!(params.data.parameterIds instanceof Array)) {
 		if(params.data.parameterIds && params.data.parameterIds.push) {
 			params.data.parameterIds.push.forEach((e: string) => {
@@ -228,6 +228,8 @@ export async function handleItemTypeUpdate(params: {
 				}
 			});
 		}
+	} else {
+		parameterIds = params.data.parameterIds
 	}
 	if (parameterIds && parameterIds.length > 0) {
 		const parameters = await srvcParameterReadManyById(parameterIds);
@@ -288,7 +290,7 @@ export async function handleItemTypeUpdate(params: {
 		params.data.Parameters = { connect: connectParameter, disconnect: disconnectParameter };
 	}
 	const updatedItemType = await srvcItemTypeUpdate({
-		where: { id: params.itemType.id, organizationId: req.organization.id },
+		where: { id: params.itemType.id, organizationId: organizationId },
 		data: { ...params.data },
 	});
 

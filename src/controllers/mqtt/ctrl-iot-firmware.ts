@@ -5,7 +5,6 @@ import { configFileTemplate, mainFileTemplate, utilsFileTemplate } from "./ctrl-
 import { mongo, postgres } from "../../data/prisma";
 
 import Handlebars from "handlebars";
-import { Request } from "express";
 import { S3 } from "aws-sdk";
 import { Stream } from "stream";
 import { listThingGroupsForThing } from "./ctrl-iot-thing";
@@ -18,6 +17,23 @@ const caCertificate = process.env.CACERT;
 Handlebars.registerHelper("raw", function (value: string) {
 	return new Handlebars.SafeString(value);
 });
+
+type handleGenerateArduinoFirmware = {
+	wifiPassword?: string;
+	ssid?: string;
+};
+
+type handleCompiledTemplate = {
+	privateKey: string;
+	certification: string;
+	caCertificate: string;
+	awsEndPoint: string;
+	wifiPassword: string;
+	ssid: string;
+	thingGroupName: string;
+	thingTypeName: string;
+	thingId: string;
+}
 
 const mainTemplate = mainFileTemplate();
 
@@ -36,17 +52,17 @@ const utilsTemplate = utilsFileTemplate();
  * @throws {Error} Throws an error if there's an issue generating the code.
  *   Example: `Error: Unable to generate Arduino code.`
  */
-export const generateArduinoFirmware = async (req: Request) => {
+export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmware | handleCompiledTemplate, deviceId?: string) => {
 	try {
 		let generatedConfigCode, generatedMainCode, generateUtilsCode;
 		const configCompiledTemplate = Handlebars.compile(configTemplate);
 		const mainCompiledTemplate = Handlebars.compile(mainTemplate);
 		const utilsCompiledTemplate = Handlebars.compile(utilsTemplate);
 
-		if (req.params.deviceId) {
+		if (deviceId) {
 			let device = await mongo.device.findUnique({
 				where: {
-					id: req.params.deviceId,
+					id: deviceId,
 				},
 				include: {
 					ConnectionPolicy: {
@@ -185,8 +201,8 @@ export const generateArduinoFirmware = async (req: Request) => {
 				THING_ROOT_CA_CERT: caCertificate,
 				THING_CERTIFICATE_PEM: device?.ConnectionPolicy?.Certificate?.certificatePEM,
 				AWS_ENDPOINT: "a23rx5u5pkz1pd-ats.iot.ap-south-1.amazonaws.com",
-				WIFI_PASSWORD: req.body.wifiPassword || "Demo_Password",
-				WIFI_SSID: req.body.ssid || "Demo_Wifi_SSID",
+				WIFI_PASSWORD: data.wifiPassword || "Demo_Password",
+				WIFI_SSID: data.ssid || "Demo_Wifi_SSID",
 				THING_ID: device.id,
 				COMPONENT_COUNT: componentArray.length,
 				COMPONENT_ARRAY: componentArray,
@@ -218,17 +234,17 @@ export const generateArduinoFirmware = async (req: Request) => {
 			});
 
 			generateUtilsCode = utilsCompiledTemplate({});
-		} else {
+		} else if("privateKey" in data) { //! Check if this logic is ok later.
 			generatedConfigCode = configCompiledTemplate({
-				THING_PRIVATE_KEY: req.body.privateKey,
-				THING_CERTIFICATE_PEM: req.body.certification,
-				THING_ROOT_CA_CERT: req.body.caCertificate,
-				AWS_ENDPOINT: req.body.awsEndPoint,
-				WIFI_PASSWORD: req.body.wifiPassword,
-				WIFI_SSID: req.body.ssid,
-				THING_GROUP_NAME: req.body.thingGroupName,
-				THING_TYPE_NAME: req.body.thingTypeName,
-				THING_ID: req.body.thingId,
+				THING_PRIVATE_KEY: data.privateKey,
+				THING_CERTIFICATE_PEM: data.certification,
+				THING_ROOT_CA_CERT: data.caCertificate,
+				AWS_ENDPOINT: data.awsEndPoint,
+				WIFI_PASSWORD: data.wifiPassword,
+				WIFI_SSID: data.ssid,
+				THING_GROUP_NAME: data.thingGroupName,
+				THING_TYPE_NAME: data.thingTypeName,
+				THING_ID: data.thingId,
 			});
 			generatedMainCode = mainCompiledTemplate({});
 			generateUtilsCode = utilsCompiledTemplate({});
@@ -241,7 +257,7 @@ export const generateArduinoFirmware = async (req: Request) => {
 			{ fileName: mainFileName, code: generatedMainCode },
 			{ fileName: utilsFileName, code: generateUtilsCode },
 		];
-		await uploadFirmwareToS3(firmwareList, req.params.deviceId);
+		await uploadFirmwareToS3(firmwareList, deviceId!); //! Check what happens when deviceId is null
 	} catch (error) {
 		console.error("An error occurred:", error);
 		throw error;

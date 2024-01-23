@@ -209,7 +209,12 @@ router.post(
 				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
 			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
-			let actions = await handleMultipleActionRouting(req.body.actions, req);
+			for(let i in req.body.actions){
+				if (req.account?.id && !req.body.actions[i].accountId) {
+					req.body.actions[i].accountId = req.account?.id;
+				}
+			}
+			let actions = await handleMultipleActionRouting(req.body.actions);
 			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 		} catch (err) {
 			serverLogger.error(err);

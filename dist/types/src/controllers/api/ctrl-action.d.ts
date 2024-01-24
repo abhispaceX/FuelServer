@@ -1,6 +1,5 @@
 import { $Enums, AccessPolicy, CommunicationPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item, MessagingPolicy, Parameter, Transaction } from "../../data/prisma/generated/mongoClient";
 import { srvcDeviceReadManyByIdType } from "../../data/services";
-import { Request } from "express";
 type CreateActionRequest = {
     action: {
         topic: string;
@@ -156,7 +155,7 @@ export declare function extractDataFromObjectTemplate(obj1: Record<string, any>,
  *
  */
 export declare const extractData: (valueInTemplate: string, valueInObject: any, currentKey: any, regex: RegExp, result: Record<string, any>) => void;
-export declare function handleMultipleActionRouting(actions: CreateActionRequest[], req: Request): Promise<PromiseSettledResult<PromiseSettledResult<PromiseSettledResult<any>[] | undefined>[] | undefined>[]>;
+export declare function handleMultipleActionRouting(actions: CreateActionRequest[]): Promise<PromiseSettledResult<PromiseSettledResult<PromiseSettledResult<any>[] | undefined>[] | undefined>[]>;
 export declare function processPublishData(msg: string | Record<string, any>, device: Device & {
     Components: Component[];
     ConnectionPolicy: ConnectionPolicy | null;

@@ -8,7 +8,7 @@ type handleDeviceCreate = {
     metadata?: Record<string, any>;
     locationId: string;
 };
-export declare function handleDeviceCreate(data: handleDeviceCreate, req: any): Promise<{
+export declare function handleDeviceCreate(data: handleDeviceCreate, organizationId: string): Promise<{
     device: srvcDeviceCreateType;
     components: import("../../data/services").srvcComponentCreateManyType;
     connectionPolicy: {
@@ -96,7 +96,7 @@ export declare function handleDeviceCreate(data: handleDeviceCreate, req: any): 
 }>;
 export declare function handleDeviceCreateMany(params: {
     data: handleDeviceCreate[];
-}, req: any): Promise<PromiseSettledResult<{
+}, organizationId: string): Promise<PromiseSettledResult<{
     device: srvcDeviceCreateType;
     components: import("../../data/services").srvcComponentCreateManyType;
     connectionPolicy: {

@@ -397,14 +397,13 @@ const int pinLength = {{PIN_COUNT}};
 const int pins[pinLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}{{this}}{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
 const String devicePinString = "{{{DEVICE_PIN_STRING}}}";
 const String componentPinString = "{{{COMPONENT_PIN_STRING}}}";
-{{ TOPICS }}
 std::vector<std::string> subscribeTopics;
 const char* ota_hostname = thingId; // Set a unique name for your device
 char* secureKey;
 const String shadowTopic = "$aws/things/" + String(thingId) + "/shadow/update";
-const String otaValidateTopic = "mqtt/device/" + String(thingId) + "/ota/validate";
-const String publishTopic = "mqtt/device/" + String(thingId) + "/publish";
-const String publishBootTopic = "mqtt/device/" + String(thingId) + "/publish/boot";
+const String otaValidateTopic = "$aws/things/" + String(thingId) + "/ota/validate";
+const String publishTopic = "$aws/things/" + String(thingId) + "/publish";
+const String publishBootTopic = "$aws/things/" + String(thingId) + "/publish/boot";
 
 // Root CA, Client Certificate, and Client Private Key
 const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};

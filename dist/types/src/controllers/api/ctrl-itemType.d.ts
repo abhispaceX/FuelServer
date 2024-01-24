@@ -27,7 +27,7 @@ type handleItemTypeUpdateData = {
  * @throws {Error} If an error occurs during the item type creation process.
  *
  */
-export declare function handleItemTypeCreate(data: handleItemTypeData, req: any): Promise<{
+export declare function handleItemTypeCreate(data: handleItemTypeData, organizationId: string): Promise<{
     itemType: import("../../data/services").srvcItemTypeCreateType;
     vendor: {
         id: string;
@@ -73,7 +73,7 @@ export declare function handleItemTypeCreate(data: handleItemTypeData, req: any)
         } | null;
     };
 }>;
-export declare function handleItemTypeCreateMany(data: handleItemTypeData[], req: any): Promise<PromiseSettledResult<{
+export declare function handleItemTypeCreateMany(data: handleItemTypeData[], organizationId: string): Promise<PromiseSettledResult<{
     itemType: import("../../data/services").srvcItemTypeCreateType;
     vendor: {
         id: string;
@@ -147,7 +147,7 @@ export declare function handleItemTypeUpdate(params: {
             }[];
         };
     };
-}, req: any): Promise<import("../../data/services").srvcItemTypeUpdateType>;
+}, organizationId: string): Promise<import("../../data/services").srvcItemTypeUpdateType>;
 /**
  * Adds base parameters to the provided array of parameter IDs within a transaction.
  *

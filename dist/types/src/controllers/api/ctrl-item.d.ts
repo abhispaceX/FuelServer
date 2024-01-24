@@ -19,7 +19,7 @@ export declare function handleItemCreate(data: {
         type: $Enums.ParameterType;
         componentNumber?: number;
     }[];
-}, req: any): Promise<{
+}, organizationId: string): Promise<{
     item: import("../../data/services").srvcItemCreateType;
     itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
     communicationPolicy: {
@@ -124,7 +124,7 @@ export declare function handleItemCreateMany(data: {
         type: $Enums.ParameterType;
         componentNumber?: number;
     }[];
-}[], req: any): Promise<PromiseSettledResult<{
+}[], organizationId: string): Promise<PromiseSettledResult<{
     item: import("../../data/services").srvcItemCreateType;
     itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
 }>[]>;

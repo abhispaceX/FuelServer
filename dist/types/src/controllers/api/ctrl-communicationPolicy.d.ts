@@ -45,7 +45,7 @@ type handleSessionConfigData = {
  * @throws {Error} If there is an error during the communication policy creation.
  *
  */
-export declare function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData, req: any): Promise<{
+export declare function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData, organizationId: string): Promise<{
     communicationPolicy: import("../../data/services").srvcCommunicationPolicyCreateType;
     baseMessagingPolicies: any;
     itemType: {
@@ -123,7 +123,7 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
  * @throws {Error} If there is an error during the communication policy creation.
  *
  */
-export declare function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[], req: any): Promise<any[]>;
+export declare function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[], organizationId: string): Promise<any[]>;
 /**
  * Handles the update of a communication policy with the provided data.
  *

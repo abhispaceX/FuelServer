@@ -19,7 +19,7 @@ type handleParameterData = {
  * @throws {Error} If an error occurs during the parameter creation process.
  *
  */
-export declare function handleParameterCreate(data: handleParameterData, req: any): Promise<{
+export declare function handleParameterCreate(data: handleParameterData, organizationId: string): Promise<{
     parameter: {
         id: string;
         name: string;
@@ -94,7 +94,7 @@ export declare function handleParameterCreate(data: handleParameterData, req: an
 export declare function handleParameterUpdate(params: {
     parameter: Parameter;
     data: handleParameterData;
-}, req: any): Promise<{
+}, organizationId: string): Promise<{
     id: string;
     name: string;
     value: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;

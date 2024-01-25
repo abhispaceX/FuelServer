@@ -453,17 +453,18 @@ const handleMQTTAction = async (
 			payload: actionSpec.payload,
 		});
 		if (isPayloadValid.status) {
+			const transaction = await createMQTTTransaction(
+				action.id,
+				actionSpec.topic,
+				actionSpec.payload,
+				isPayloadValid.messagingPolicy.id,
+				actionSpec.componentId,
+				device.id,
+				actionSpec.options?.qos || 1
+			);
 			const modPayload = actionSpec.componentId
-				? { actionId: action.id, actionType: actionSpec.actionType, execution: {componentId: actionSpec?.componentId, ...actionSpec.payload} }
-				: { actionId: action.id, actionType: actionSpec.actionType, execution: actionSpec.payload };
-			let componentList: string[] = [];
-			if (actionSpec.componentId && typeof actionSpec.componentId === "string") {
-				componentList = [actionSpec.componentId];
-			} else if (device.Components && device.Components.length > 0) {
-				componentList = device?.Components?.map((e) => {
-					return e.id;
-				});
-			}
+				? { actionId: transaction.id, actionType: actionSpec.actionType, payload: {componentId: actionSpec?.componentId, ...actionSpec.payload} }
+				: { actionId: transaction.id, actionType: actionSpec.actionType, payload: actionSpec.payload };
 			const desiredPayload: any = {
 				state: {
 					desired: {
@@ -472,33 +473,24 @@ const handleMQTTAction = async (
 				},
 			};
 			// const shadow: any = await shadowController.getThingShadow(device.id);
-			// if (shadow?.state?.desired?.execution) {
-			// 	const executionKeys = Object.keys(shadow.state.desired.execution);
+			// if (shadow?.state?.desired?.payload) {
+			// 	const payloadKeys = Object.keys(shadow.state.desired.payload);
 			// 	const desiredKeys = Object.keys(shadow.state.desired);
 			// 	for (const desiredKey of desiredKeys) {
 			// 		if (desiredPayload.state.desired[desiredKey] === undefined) {
 			// 			desiredPayload.state.desired[desiredKey] = null;
 			// 		}
 			// 	}
-			// 	for (const executionKey of executionKeys) {
-			// 		if (desiredPayload.state.desired.execution[executionKey] === undefined) {
-			// 			desiredPayload.state.desired.execution[executionKey] = null;
+			// 	for (const payloadKey of payloadKeys) {
+			// 		if (desiredPayload.state.desired.payload[payloadKey] === undefined) {
+			// 			desiredPayload.state.desired.payload[payloadKey] = null;
 			// 		}
 			// 	}
 			// 	desiredPayload["state"]["desired"]["shadowMismatchCount"] = 0;
 			// }
 			await shadowController.updateThingShadow(device.id, desiredPayload);
 			const publishResponse = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
-			const { transactions } = await createMQTTTransaction(
-				action.id,
-				actionSpec.topic,
-				modPayload,
-				isPayloadValid.messagingPolicy.id,
-				componentList,
-				device.id,
-				actionSpec.options?.qos || 1
-			);
-			return { transactions, publishResponse: { status: true, payload: actionSpec.payload, ...publishResponse }, actionSpec };
+			return { transaction, publishResponse: { status: true, payload: actionSpec.payload, ...publishResponse }, actionSpec };
 		} else {
 			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
@@ -516,42 +508,37 @@ const handleMQTTAction = async (
  * @name createMQTTTransaction
  * @param {string} actionId - The ID of the action for which transactions are created. (required)
  * @param {string} topic - The MQTT topic for the transactions. (required)
- * @param {Object} payload - The payload for the transactions, including componentId (optional) and execution data. (required)
- * @param {Record<string, any>} payload - The execution data for the transaction. (required)
+ * @param {Object} payload - The payload for the transactions, including componentId (optional) and payload data. (required)
+ * @param {Record<string, any>} payload - The payload data for the transaction. (required)
  * @param {string} messagingPolicyId - The ID of the messaging policy associated with the transactions. (required)
- * @param {Component[]} componentIds - An array of components for which transactions are created. (required)
+ * @param {string | undefined} componentId - An array of components for which transactions are created. (required)
  * @param {number} [qos] - The Quality of Service (QoS) level for the transactions. (optional)
- * @returns {Promise<any>} - A promise that returns the modified payload which contains actionId, actionType and payload with componentId and execution command.
+ * @returns {Promise<any>} - A promise that returns the modified payload which contains actionId, actionType and payload with componentId and payload command.
  * @throws {Error} Throws an error if there's an issue creating transactions.
  *   Example: `Error creating MQTT transactions for action '${actionId}'`
  */
 const createMQTTTransaction = async (
 	actionId: string,
 	topic: string,
-	payload: { execution: Record<string, any> },
+	payload: Record<string, any>,
 	messagingPolicyId: string,
-	componentIds: string[],
+	componentId: string | undefined,
 	deviceId: string,
 	qos?: number | undefined
 ): Promise<any> => {
 	try {
-		const transactions = await Promise.all(
-			componentIds.map(async (e) => {
-				const transaction = await srvcTransactionCreate({
-					data: {
-						deviceId: deviceId,
-						topic: topic,
-						payload: payload,
-						QOS: qos,
-						messagingPolicyId: messagingPolicyId,
-						actionId: actionId,
-						componentId: e,
-					},
-				});
-				return transaction;
-			})
-		);
-		return { transactions };
+		const transaction = await srvcTransactionCreate({
+			data: {
+				deviceId: deviceId,
+				topic: topic,
+				payload: {componentId: componentId, ...payload},
+				QOS: qos,
+				messagingPolicyId: messagingPolicyId,
+				actionId: actionId,
+				componentId: componentId,
+			},
+		});
+		return transaction;
 	} catch (err) {
 		throw err;
 	}
@@ -967,7 +954,7 @@ export const fillPayloadTemplateValues = (inputString: string, source: Record<st
  * @param {Record<string, any>} obj2 - The object from which the data will be extracted.
  * @param {RegExp} regex - A regular expression; when matched, the extractor function is executed.
  * @param {Function} extractor - The function responsible for modifying the result based on the extracted data.
- * @returns {Record<string, any>} - The result object, modified according to the execution of the extractor function. Returns an empty object if no match is found.
+ * @returns {Record<string, any>} - The result object, modified according to the payload of the extractor function. Returns an empty object if no match is found.
  *
  * @throws {Error} If there is an error during the base messaging policy generation.
  *

@@ -165,7 +165,7 @@ export const getRetainedMessage = async (topic: string): Promise<Object | null> 
  */
 export const publishMessage = async (
 	topic: string,
-	payload: { actionId: string, execution: Record<string, any>, actionType?: string, componentId?: string },
+	payload: { actionId: string, payload: Record<string, any>, actionType?: string },
 	options: {
 		qos?: number,
 		retain?: boolean,

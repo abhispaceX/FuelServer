@@ -394,6 +394,9 @@ void ${topicName}(JsonObject& state) {
     StaticJsonDocument<1024> devicePinDoc;   // Document for storing pin configurations
     deserializeJson(devicePinDoc, devicePinString); // Deserialize pin configuration JSON
     ${condition}
+    
+    JsonObject docObject = doc.as<JsonObject>();
+    publish(docObject);
 }`;
 }
 

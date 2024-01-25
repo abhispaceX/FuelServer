@@ -15,7 +15,7 @@ export function mainMqttFileTemplate() {
 
 {{{ BOOT_FUNCTION }}}
 
-void publish() {
+void publish(JsonObject& state) {
     StaticJsonDocument<256> doc; 
     JsonObject docObject = doc.as<JsonObject>();
     updateShadow(docObject, publishTopic);
@@ -81,6 +81,7 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             shadowDoc["payload"]["sync"] = sync(docObject);
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
             updateShadow(shadowDocObject, shadowTopic);
+            publish(shadowDocObject);
         }
 
         else if(strcmp(topic, topicDoc["otarequest"].as<const char*>()) == 0) {
@@ -104,6 +105,7 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             shadowDoc["payload"]["lock"] = lock(doc["payload"]["lock"].as<bool>());
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
             updateShadow(shadowDocObject, shadowTopic);
+            publish(shadowDocObject);
         }
 
         else {
@@ -230,28 +232,32 @@ void updateShadow(JsonObject& state, String updateTopic) {
 
     // Check if the MQTT client is connected
     if (!client.connected()) {
-        Serial.println("MQTT client not connected. Cannot update shadow.");
-        return;
+      Serial.println("MQTT client not connected. Cannot update shadow.");
+      return;
     }
-
+  
     // Construct shadow update payload
     StaticJsonDocument<256> doc;
-    doc["state"]["reported"] = state;
-    doc["shadowMismatchCount"] = nullptr;
-
+    if (strcmp(updateTopic.c_str(), shadowTopic.c_str()) != 0) {
+      doc["state"]["reported"] = state;
+      doc["shadowMismatchCount"] = nullptr;
+    } else {
+      doc = state;
+    }
+  
     String payload;
     serializeJson(doc, payload);
-    
+  
     // Validate MQTT topic
     if (updateTopic.isEmpty()) {
-        Serial.println("Invalid MQTT update topic.");
-        return;
+      Serial.println("Invalid MQTT update topic.");
+      return;
     }
-
+  
     client.publish(updateTopic.c_str(), payload.c_str());
     Serial.println(payload.c_str());
     Serial.println("Shadow Updated");
-}
+  }
 
 void downloadFileFromS3(const char* s3Url, char* destinationPath) {
     HTTPClient http;

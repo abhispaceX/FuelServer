@@ -1,27 +1,26 @@
 import * as shadowController from "../mqtt/ctrl-iot-shadow";
 
 import { ConfirmTopicRuleDestinationCommand, IoTClient } from "@aws-sdk/client-iot";
+import { Hash, createHash } from "crypto";
+import { srvcActionCreate, srvcActionUpdate, srvcDeviceUpdate, srvcTransactionReadById } from "../../data/services";
 
+import { S3 } from "aws-sdk";
+import { Transaction } from "../../data/prisma/generated/mongoClient/index";
+import { handleActionRouting } from "../api/ctrl-action";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { srvcActionUpdate, srvcDeviceUpdate, srvcTransactionReadById } from "../../data/services";
 import { updateRuleDestination } from "../mqtt/ctrl-iot-rule";
-import { handleActionRouting } from "../api/ctrl-action";
-import { Hash, createHash } from "crypto";
-import { S3 } from "aws-sdk";
-import { Transaction } from '../../data/prisma/generated/mongoClient/index';
 
 function validateShadow(shadow: any, componentId?: string) {
-	if(componentId) {
+	if (componentId) {
 		Object.keys(shadow.state.desired.execution).map((key) => {
-			if(shadow.state.reported.execution[componentId][key] != shadow.state.desired.execution[key]) {
+			if (shadow.state.reported.execution[componentId][key] != shadow.state.desired.execution[key]) {
 				return false;
 			}
 		});
-	}
-	else {
+	} else {
 		Object.keys(shadow.state.desired.execution).map((key) => {
-			if(shadow.state.reported.execution[key] != shadow.state.desired.execution[key]) {
+			if (shadow.state.reported.execution[key] != shadow.state.desired.execution[key]) {
 				return false;
 			}
 		});
@@ -43,7 +42,7 @@ function validateShadow(shadow: any, componentId?: string) {
 export const handleShadowUpdate = async (body: { state: any }, thingId: string): Promise<void> => {
 	let shadow: any = await shadowController.getThingShadow(thingId);
 	let componentId: string = shadow?.state?.reported?.componentId;
-	let valid = componentId?validateShadow(shadow, componentId):validateShadow(shadow);
+	let valid = componentId ? validateShadow(shadow, componentId) : validateShadow(shadow);
 	if (valid) {
 		let transactionId = body["state"]["reported"]["transactionId"];
 		let componentId = body["state"]["reported"]["componentId"];
@@ -57,16 +56,30 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 			select: {
 				topic: true,
 				messagingPolicyId: true,
-				actionId: true
+				actionId: true,
 			},
 		});
+		let actionId = transaction?.actionId;
+
+		if(!actionId){
+			actionId = (await srvcActionCreate({
+				data: {
+					componentIds: [componentId],
+					deviceIds: [thingId],
+					isValid: false,
+					isAutomated: true,
+					status: false,
+					isUserGenerated: false,
+				},
+			})).id
+		}
 
 		let confTransaction = await mongo.transaction.create({
 			data: {
-				topic: transaction?.topic,
+				topic: transaction?.topic, //! Add topic while testing with device.
 				payload: body,
 				messagingPolicyId: transaction?.messagingPolicyId,
-				actionId: transaction?.actionId,
+				actionId: actionId,
 				deviceId: thingId,
 				componentId: componentId,
 				isConfirmation: true,
@@ -87,10 +100,10 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 		} else {
 			let transactionId = shadow["state"]["desired"]["transactionId"];
 			let transaction = await srvcTransactionReadById(transactionId);
-			if(transaction?.actionId) {
+			if (transaction?.actionId) {
 				await mongo.action.update({
 					where: {
-						id: transaction?.actionId
+						id: transaction?.actionId,
 					},
 					data: {
 						isValid: false,
@@ -145,23 +158,24 @@ export async function validateOta(body: { state: any }, thingId: string) {
 			let currentTime = current?.LastModified || 0;
 			return prevTime > currentTime ? prev : current;
 		});
-		let hash = createHash('sha256').update(body.state.reported.actionId + thingId).digest('hex');
-		if(hash===body?.state?.reported?.execution?.secret){
+		let hash = createHash("sha256")
+			.update(body.state.reported.actionId + thingId)
+			.digest("hex");
+		if (hash === body?.state?.reported?.execution?.secret) {
 			let actionPayload = {
 				action: [
 					{
 						topic: `mqtt/device/${thingId}/ota/initialize`,
 						payload: {
-							url: `https://${bucketName}.s3.amazonaws.com/${recentFile.Key}`
-						}
-					}
+							url: `https://${bucketName}.s3.amazonaws.com/${recentFile.Key}`,
+						},
+					},
 				],
 				isUserGenerated: true,
-				isAutomated: false
-			}
+				isAutomated: false,
+			};
 			handleActionRouting(actionPayload);
-		}
-		else {
+		} else {
 			throw new Error("Secret keys doesnot match");
 		}
 	} catch (err) {

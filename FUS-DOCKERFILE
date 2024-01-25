@@ -1,4 +1,4 @@
-FROM node:18
+FROM node:18-alpine
 WORKDIR /fuelserver
 #Set PATH /app/node_modules/.bin
 ENV PATH /fuelserver/node_modules/.bin:$PATH

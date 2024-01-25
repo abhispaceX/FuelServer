@@ -1,7 +1,7 @@
 import * as fs from "fs"; // Use promises interface
 
 import { bootTemplate, componentReadFunction, conditionTemplate, deviceReadFunction, lockTemplate, otaInitializeTemplate, otaRequestTemplate, readTemplate, syncTemplate, topicConditionTemplate, topicTemplate, writeTemplate } from "./ctrl-iot-template";
-import { configFileTemplate, mainFileTemplate, utilsFileTemplate } from "./ctrl-iot-fileTemplate";
+import { configMqttFileTemplate, configWebSocketFileTemplate, mainMqttFileTemplate, mainWebSocketFileTemplate, utilsMqttFileTemplate, utilsWebSocketFileTemplate } from "./ctrl-iot-fileTemplate";
 import { mongo, postgres } from "../../data/prisma";
 
 import Handlebars from "handlebars";
@@ -35,11 +35,6 @@ type handleCompiledTemplate = {
 	thingId: string;
 }
 
-const mainTemplate = mainFileTemplate();
-
-const configTemplate = configFileTemplate();
-
-const utilsTemplate = utilsFileTemplate();
 
 /**
  * Generates an Arduino IoT sketch code based on the provided request data.
@@ -52,13 +47,8 @@ const utilsTemplate = utilsFileTemplate();
  * @throws {Error} Throws an error if there's an issue generating the code.
  *   Example: `Error: Unable to generate Arduino code.`
  */
-export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmware | handleCompiledTemplate, deviceId?: string) => {
+export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmware, deviceId: string) => {
 	try {
-		let generatedConfigCode, generatedMainCode, generateUtilsCode;
-		const configCompiledTemplate = Handlebars.compile(configTemplate);
-		const mainCompiledTemplate = Handlebars.compile(mainTemplate);
-		const utilsCompiledTemplate = Handlebars.compile(utilsTemplate);
-
 		if (deviceId) {
 			let device = await mongo.device.findUnique({
 				where: {
@@ -89,12 +79,26 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 				},
 			});
 
+			let mainTemplate = mainMqttFileTemplate();
+			let configTemplate = configMqttFileTemplate();
+			let utilsTemplate = utilsMqttFileTemplate();
+
+			if(device?.ConnectionPolicy?.communicationType === "WEBSOCKET") {
+				mainTemplate = mainWebSocketFileTemplate();
+				configTemplate = configWebSocketFileTemplate();
+				utilsTemplate = utilsWebSocketFileTemplate();
+			}
+
+			let generatedConfigCode, generatedMainCode, generateUtilsCode;
+			const configCompiledTemplate = Handlebars.compile(configTemplate);
+			const mainCompiledTemplate = Handlebars.compile(mainTemplate);
+			const utilsCompiledTemplate = Handlebars.compile(utilsTemplate);
+
 			let messagingPolicies = await mongo.messagingPolicy.findMany({
 				where: {
 					communicationPolicyId: device?.ConnectionPolicy?.communicationPolicyId,
 				},
-				select: {
-					topic: true,
+				include: {
 					Parameters: true,
 				},
 			});
@@ -102,6 +106,7 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 			let topicFunction = ``;
 			let topicCondition = ``;
 			let topicObject: any = {};
+			let topicPublish = ``;
 
 			for (let messagingPolicy of messagingPolicies) {
 				let condition = ``;
@@ -126,27 +131,42 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 				let topicName: string = "";
 				if (messagingPolicy.topic.includes("@{deviceId}")) {
 					topicName = splitTopic[3]===""?"device":splitTopic[3];
-					topicObject[topicName] = messagingPolicy.topic.replace("@{deviceId}", device?.id || "");
-					if(topicName !== "sync" && topicName !== "otarequest" && topicName !== "otainitialize" && topicName !== "otavalidate" && topicName !== "publish" && topicName !== "publishboot" && topicName !== "lock") {
-						topicCondition += topicConditionTemplate(topicName);
+					if(messagingPolicy.commandType !== "PUBLISH") {
+						topicObject[topicName] = messagingPolicy.topic.replace("@{deviceId}", device?.id || "");
+						if(topicName !== "sync" && topicName !== "otarequest" && topicName !== "otainitialize" && topicName !== "lock") {
+							topicCondition += topicConditionTemplate(topicName);
+						}
+					}
+					else {
+						topicPublish += `\nconst String ${topicName} = "${messagingPolicy.topic.replace("@{deviceId}", device?.id || "")}"`;
 					}
 				} else if (messagingPolicy.topic.includes("@{groupName}") && device?.id) {
 					let thingGroups = await listThingGroupsForThing(device?.id);
 					if (thingGroups.thingGroups) {
 						thingGroups.thingGroups.forEach((thingGroup) => {
 							topicName = splitTopic[3]===""?thingGroup.groupName||"":splitTopic[3];
-							topicObject[topicName] = messagingPolicy.topic.replace("@{groupName}", thingGroup.groupName || "");
-							if(topicName !== "sync" && topicName !== "otarequest" && topicName !== "otainitialize" && topicName !== "otavalidate" && topicName !== "publish" && topicName !== "publishboot" && topicName !== "lock") {
-								topicCondition += topicConditionTemplate(topicName);
+							if(messagingPolicy.commandType !== "PUBLISH") {
+								topicObject[topicName] = messagingPolicy.topic.replace("@{groupName}", thingGroup.groupName || "");
+								if(topicName !== "sync" && topicName !== "otarequest" && topicName !== "otainitialize" && topicName !== "lock") {
+									topicCondition += topicConditionTemplate(topicName);
+								}
+							}
+							else {
+								topicPublish += `\nconst String ${topicName} = "${messagingPolicy.topic.replace("@{groupName}", thingGroup.groupName || "")}"`;
 							}
 						});
 					}
 				} else {
 					topicName = splitTopic[3]===""?"device":splitTopic[3];
-					topicObject[topicName] = messagingPolicy.topic;
-					if(topicName !== "sync" && topicName !== "otarequest" && topicName !== "otainitialize" && topicName !== "otavalidate" && topicName !== "publish" && topicName !== "publishboot" && topicName !== "lock") {
-						topicCondition += topicConditionTemplate(topicName);
-							}
+					if(messagingPolicy.commandType !== "PUBLISH") {
+						topicObject[topicName] = messagingPolicy.topic;
+						if(topicName !== "sync" && topicName !== "otarequest" && topicName !== "otainitialize" && topicName !== "lock") {
+							topicCondition += topicConditionTemplate(topicName);
+						}
+					}
+					else {
+						topicPublish += `\nconst String ${topicName} = "${messagingPolicy.topic}"`;
+					}
 				}
 				if(topicName !== "sync" && topicName !== "otarequest" && topicName !== "otainitialize" && topicName !== "otavalidate" && topicName !== "publish" && topicName !== "publishboot" && topicName !== "lock") {
 					topicFunction += topicTemplate(topicName, condition)
@@ -211,6 +231,7 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 				PIN_ARRAY: pinArray,
 				DEVICE_PIN_STRING: JSON.stringify(devicePinObject).replace(/"/g, '\\"'),
 				COMPONENT_PIN_STRING: JSON.stringify(componentPinObject).replace(/"/g, '\\"'),
+				TOPICS_PUBLISH: topicPublish,
 				OPEN_CURLY_BRACE: "{",
 				CLOSE_CURLY_BRACE: "}",
 				REOF: 'R"EOF(',
@@ -234,30 +255,16 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 			});
 
 			generateUtilsCode = utilsCompiledTemplate({});
-		} else if("privateKey" in data) { //! Check if this logic is ok later.
-			generatedConfigCode = configCompiledTemplate({
-				THING_PRIVATE_KEY: data.privateKey,
-				THING_CERTIFICATE_PEM: data.certification,
-				THING_ROOT_CA_CERT: data.caCertificate,
-				AWS_ENDPOINT: data.awsEndPoint,
-				WIFI_PASSWORD: data.wifiPassword,
-				WIFI_SSID: data.ssid,
-				THING_GROUP_NAME: data.thingGroupName,
-				THING_TYPE_NAME: data.thingTypeName,
-				THING_ID: data.thingId,
-			});
-			generatedMainCode = mainCompiledTemplate({});
-			generateUtilsCode = utilsCompiledTemplate({});
+			const configFileName = "./firmwareCode/config.h";
+			const mainFileName = "./firmwareCode/main.ino";
+			const utilsFileName = "./firmwareCode/utils.h";
+			let firmwareList = [
+				{ fileName: configFileName, code: generatedConfigCode },
+				{ fileName: mainFileName, code: generatedMainCode },
+				{ fileName: utilsFileName, code: generateUtilsCode },
+			];
+			await uploadFirmwareToS3(firmwareList, deviceId);
 		}
-		const configFileName = "./firmwareCode/config.h";
-		const mainFileName = "./firmwareCode/main.ino";
-		const utilsFileName = "./firmwareCode/utils.h";
-		let firmwareList = [
-			{ fileName: configFileName, code: generatedConfigCode },
-			{ fileName: mainFileName, code: generatedMainCode },
-			{ fileName: utilsFileName, code: generateUtilsCode },
-		];
-		await uploadFirmwareToS3(firmwareList, deviceId!); //! Check what happens when deviceId is null
 	} catch (error) {
 		console.error("An error occurred:", error);
 		throw error;
@@ -332,7 +339,7 @@ export async function uploadFirmwareToS3(firmwares: { fileName: string; code: an
 
 export async function uploadBinFirmwareToS3(fileName: string, deviceId: string): Promise<any> {
 	const s3 = new S3({ region: "ap-south-1" });
-	const bucketName = "acs-iotdata";
+	const bucketName = "fus-device-firmware";
 	let now = Date.now();
 	const firmwareKey = `${deviceId}/${now}/${fileName}`;
 	// Convert the firmware code string to a Buffer

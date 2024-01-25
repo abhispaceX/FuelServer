@@ -4,9 +4,12 @@ import { ConfirmTopicRuleDestinationCommand, IoTClient } from "@aws-sdk/client-i
 
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { srvcActionUpdate } from "../../data/services";
+import { srvcActionUpdate, srvcDeviceUpdate, srvcTransactionReadById } from "../../data/services";
 import { updateRuleDestination } from "../mqtt/ctrl-iot-rule";
 import { handleActionRouting } from "../api/ctrl-action";
+import { Hash, createHash } from "crypto";
+import { S3 } from "aws-sdk";
+import { Transaction } from '../../data/prisma/generated/mongoClient/index';
 
 function validateShadow(shadow: any, componentId?: string) {
 	if(componentId) {
@@ -42,48 +45,29 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 	let componentId: string = shadow?.state?.reported?.componentId;
 	let valid = componentId?validateShadow(shadow, componentId):validateShadow(shadow);
 	if (valid) {
-		let actionId = body["state"]["reported"]["actionId"];
+		let transactionId = body["state"]["reported"]["transactionId"];
 		let componentId = body["state"]["reported"]["componentId"];
 
-		let device = await mongo.device.findUnique({
-			where: {
-				id: thingId,
-			},
-			include: {
-				ConnectionPolicy: true,
-			},
-		});
+		//let device = await srvcDeviceUpdate({})
 
-		let transaction = await mongo.transaction.findFirst({
+		let transaction = await mongo.transaction.findUnique({
 			where: {
-				actionId: actionId,
+				id: transactionId,
 			},
 			select: {
 				topic: true,
-			},
-		});
-		let topicArray: string[] = transaction?.topic.split("/") || [];
-
-		topicArray[2] = topicArray[1] == "device" ? "@{deviceId}" : "@{groupId}";
-
-		let topic: string = topicArray.join("/");
-
-		let messagingPolicy = await mongo.messagingPolicy.findFirst({
-			where: {
-				communicationPolicyId: device?.ConnectionPolicy?.communicationPolicyId,
-				topic: topic,
-			},
-			select: {
-				id: true,
+				messagingPolicyId: true,
+				actionId: true
 			},
 		});
 
 		let confTransaction = await mongo.transaction.create({
 			data: {
-				topic: transaction?.topic || "",
+				topic: transaction?.topic,
 				payload: body,
-				messagingPolicyId: messagingPolicy?.id || "",
-				actionId: actionId,
+				messagingPolicyId: transaction?.messagingPolicyId,
+				actionId: transaction?.actionId,
+				deviceId: thingId,
 				componentId: componentId,
 				isConfirmation: true,
 			},
@@ -97,25 +81,22 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 				},
 			};
 			await shadowController.updateThingShadow(thingId, payload);
-			let actionId = shadow["state"]["desired"]["actionId"];
-			let transaction = await mongo.transaction.findFirst({
-				where: {
-					actionId: actionId,
-				},
-				select: {
-					topic: true,
-				},
-			});
+			let transactionId = shadow["state"]["desired"]["transactionId"];
+			let transaction = await srvcTransactionReadById(transactionId);
 			shadowController.publishMessage(transaction?.topic || "", shadow["state"]["desired"]);
 		} else {
-			await mongo.action.update({
-				where: {
-					id: shadow.state.desired.actionId,
-				},
-				data: {
-					isValid: false,
-				},
-			});
+			let transactionId = shadow["state"]["desired"]["transactionId"];
+			let transaction = await srvcTransactionReadById(transactionId);
+			if(transaction?.actionId) {
+				await mongo.action.update({
+					where: {
+						id: transaction?.actionId
+					},
+					data: {
+						isValid: false,
+					},
+				});
+			}
 			serverLogger.error("Error in performing Action");
 		}
 	}
@@ -152,15 +133,26 @@ export async function confirmHTTPRule(data: { arn: string; confirmationToken: st
 export async function validateOta(body: { state: any }, thingId: string) {
 	try {
 		handleShadowUpdate(body, thingId);
-		//let hash = Hash(body.state.reported.otaRequestActionId+thingId);
-		let hash = "";
+		const s3 = new S3({ region: "ap-south-1" });
+		const bucketName = "fus-device-firmware";
+		const s3Objects = await s3.listObjectsV2({ Bucket: bucketName, Prefix: thingId }).promise();
+		if (!s3Objects.Contents || s3Objects.Contents.length === 0) {
+			throw new Error("No folders found with the specified prefix.");
+		}
+		// Find the most recent folder
+		const recentFile = s3Objects.Contents?.reduce((prev, current) => {
+			let prevTime = prev?.LastModified || 0;
+			let currentTime = current?.LastModified || 0;
+			return prevTime > currentTime ? prev : current;
+		});
+		let hash = createHash('sha256').update(body.state.reported.actionId + thingId).digest('hex');
 		if(hash===body?.state?.reported?.execution?.secret){
 			let actionPayload = {
 				action: [
 					{
 						topic: `mqtt/device/${thingId}/ota/initialize`,
 						payload: {
-							url: "https://files.catbox.moe/zxbcgd.bin"
+							url: `https://${bucketName}.s3.amazonaws.com/${recentFile.Key}`
 						}
 					}
 				],

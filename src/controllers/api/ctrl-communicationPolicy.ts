@@ -338,6 +338,9 @@ export async function handleMessagingPolicyCreate(
 		let parameters: string[] = [];
 
 		if (data.payloadFormat) {
+			if(data.payloadFormat.match("@transactionId")){
+				throw new Error("@transactionId cannot be used in messaging policy. If you want to use it, then add it in communicationPolicy messageStructure.")
+			}
 			let matched = data.payloadFormat.match(/\$\{([^}]+)\}/g);
 			if (matched && matched.length > 0) {
 				if (!data.parameterIds) {
@@ -347,6 +350,9 @@ export async function handleMessagingPolicyCreate(
 			}
 		}
 		if (data.confPayloadFormat) {
+			if(data.confPayloadFormat.match("@transactionId")){
+				throw new Error("@transactionId cannot be used in messaging policy. If you want to use it, then add it in communicationPolicy confMessageStructure.")
+			}
 			let matched = data.confPayloadFormat.match(/\$\{([^}]+)\}/g);
 			if (matched && matched.length > 0) {
 				parameters = matched.map((e) => e.slice(2, -1));
@@ -425,7 +431,7 @@ export async function handleMessagingPolicyCreateMany(
 	let messagingPolicies = await mongo.$transaction(
 		async (transaction) => {
 			let resp = await Promise.allSettled(
-				data.map(async (e: any) => {
+				data.map(async (e: handleMessagingPolicyData) => {
 					e = {
 						topic: e.topic,
 						parameterIds: e.parameterIds,
@@ -462,7 +468,10 @@ export async function handleMessagingPolicyCreateMany(
 						let parameters: string[] = [];
 
 						if (e.payloadFormat) {
-							let matched: string[] = e.payloadFormat.match(/\$\{([^}]+)\}/g);
+							if(e.payloadFormat.match("@transactionId")){
+								throw new Error("@transactionId cannot be used in messaging policy. If you want to use it, then add it in communicationPolicy messageStructure.")
+							}
+							let matched = e.payloadFormat.match(/\$\{([^}]+)\}/g);
 							if (matched && matched.length > 0) {
 								if (!e.parameterIds) {
 									throw new Error(
@@ -473,7 +482,10 @@ export async function handleMessagingPolicyCreateMany(
 							}
 						}
 						if (e.confPayloadFormat) {
-							let matched: string[] = e.confPayloadFormat.match(/\$\{([^}]+)\}/g);
+							if(e.confPayloadFormat.match("@transactionId")){
+								throw new Error("@transactionId cannot be used in messaging policy. If you want to use it, then add it in communicationPolicy confMessageStructure.")
+							}
+							let matched = e.confPayloadFormat.match(/\$\{([^}]+)\}/g);
 							if (matched && matched.length > 0) {
 								parameters = matched.map((e) => e.slice(2, -1));
 							}
@@ -608,6 +620,9 @@ export async function handleMessagingPolicyUpdate(
 		let parameters: string[] = [];
 
 		if (data.payloadFormat) {
+			if(data.payloadFormat.match("@transactionId")){
+				throw new Error("@transactionId cannot be used in messaging policy. If you want to use it, then add it in communicationPolicy messageStructure.")
+			}
 			let matched = data.payloadFormat.match(/\$\{([^}]+)\}/g);
 			if (matched && matched.length > 0) {
 				if (!data.parameterIds) {
@@ -617,6 +632,9 @@ export async function handleMessagingPolicyUpdate(
 			}
 		}
 		if (data.confPayloadFormat) {
+			if(data.confPayloadFormat.match("@transactionId")){
+				throw new Error("@transactionId cannot be used in messaging policy. If you want to use it, then add it in communicationPolicy confMessageStructure.")
+			}
 			let matched = data.confPayloadFormat.match(/\$\{([^}]+)\}/g);
 			if (matched && matched.length > 0) {
 				parameters = matched.map((e) => e.slice(2, -1));

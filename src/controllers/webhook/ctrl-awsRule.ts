@@ -2,7 +2,7 @@ import * as shadowController from "../mqtt/ctrl-iot-shadow";
 
 import { ConfirmTopicRuleDestinationCommand, IoTClient } from "@aws-sdk/client-iot";
 import { Hash, createHash } from "crypto";
-import { srvcActionCreate, srvcActionUpdate, srvcDeviceUpdate, srvcTransactionReadById } from "../../data/services";
+import { srvcActionCreate, srvcComponentUpdate, srvcDeviceUpdate, srvcTransactionReadById } from "../../data/services";
 
 import { S3 } from "aws-sdk";
 import { Transaction } from "../../data/prisma/generated/mongoClient/index";
@@ -13,14 +13,14 @@ import { updateRuleDestination } from "../mqtt/ctrl-iot-rule";
 
 function validateShadow(shadow: any, componentId?: string) {
 	if (componentId) {
-		Object.keys(shadow.state.desired.execution).map((key) => {
-			if (shadow.state.reported.execution[componentId][key] != shadow.state.desired.execution[key]) {
+		Object.keys(shadow.state.desired.payload).map((key) => {
+			if (shadow.state.reported.payload[componentId][key] != shadow.state.desired.payload[key]) {
 				return false;
 			}
 		});
 	} else {
-		Object.keys(shadow.state.desired.execution).map((key) => {
-			if (shadow.state.reported.execution[key] != shadow.state.desired.execution[key]) {
+		Object.keys(shadow.state.desired.payload).map((key) => {
+			if (shadow.state.reported.payload[key] != shadow.state.desired.payload[key]) {
 				return false;
 			}
 		});
@@ -45,9 +45,32 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 	let valid = componentId ? validateShadow(shadow, componentId) : validateShadow(shadow);
 	if (valid) {
 		let transactionId = body["state"]["reported"]["transactionId"];
-		let componentId = body["state"]["reported"]["componentId"];
+		let componentId = body["state"]["reported"]["payload"]["componentId"];
 
-		//let device = await srvcDeviceUpdate({})
+		let device = await srvcDeviceUpdate({
+			where: {
+				id: thingId,
+			},
+			data: {
+				deviceState: body["state"]["reported"]["payload"]
+			},
+			include: {
+				Components: true,
+			}
+		})
+
+		device.Components.map((component) => {
+			if(body?.state?.reported?.payload[component.id]) {
+				srvcComponentUpdate({
+					where: {
+						id: component.id,
+					},
+					data: {
+						componentState: body["state"]["reported"]["payload"][component.id],
+					}
+				});
+			}
+		});
 
 		let transaction = await mongo.transaction.findUnique({
 			where: {
@@ -64,7 +87,7 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 		if(!actionId){
 			actionId = (await srvcActionCreate({
 				data: {
-					componentIds: [componentId],
+					componentIds: componentId?[componentId]:[],
 					deviceIds: [thingId],
 					isValid: false,
 					isAutomated: true,
@@ -161,7 +184,7 @@ export async function validateOta(body: { state: any }, thingId: string) {
 		let hash = createHash("sha256")
 			.update(body.state.reported.actionId + thingId)
 			.digest("hex");
-		if (hash === body?.state?.reported?.execution?.secret) {
+		if (hash === body?.state?.reported?.payload?.secret) {
 			let actionPayload = {
 				action: [
 					{

@@ -15,12 +15,10 @@ export function mainMqttFileTemplate() {
 
 {{{ BOOT_FUNCTION }}}
 
-String publish() {
+void publish() {
     StaticJsonDocument<256> doc; 
-    doc["publishboot"] = true;
-    String publishbootString;
-    serializeJson(doc, publishbootString);
-    return publishbootString;
+    JsonObject docObject = doc.as<JsonObject>();
+    updateShadow(docObject, publishTopic);
 }
 
 {{{ LOCK_FUNCTION }}}
@@ -74,13 +72,13 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
         StaticJsonDocument<1024> topicDoc;
         deserializeJson(topicDoc, topicsString);
 
-        shadowDoc["execution"]["sync"] = nullptr;
-        shadowDoc["execution"]["ota"] = nullptr;
-        shadowDoc["execution"]["boot"] = nullptr;
+        shadowDoc["payload"]["sync"] = nullptr;
+        shadowDoc["payload"]["ota"] = nullptr;
+        shadowDoc["payload"]["boot"] = nullptr;
 
         if(topic == topicDoc["sync"]) {
             JsonObject docObject = doc.as<JsonObject>();
-            shadowDoc["execution"]["sync"] = sync(docObject);
+            shadowDoc["payload"]["sync"] = sync(docObject);
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
             updateShadow(shadowDocObject, shadowTopic);
         }
@@ -90,56 +88,40 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             String otaRequestString = otaRequest(docObject);
             StaticJsonDocument<256> otaRequestDoc;
             deserializeJson(otaRequestDoc, otaRequestString);
-            shadowDoc["execution"] = otaRequestDoc;
+            shadowDoc["payload"] = otaRequestDoc;
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, otaValidateTopic);
+            updateShadow(shadowDocObject, otavalidateTopic);
         }
         
         else if(strcmp(topic, topicDoc["otainitialize"].as<const char*>()) == 0) {
             JsonObject docObject = doc.as<JsonObject>();
-            shadowDoc["execution"]["otaInitialize"] = otaInitialize(docObject);
+            shadowDoc["payload"]["otaInitialize"] = otaInitialize(docObject);
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
             updateShadow(shadowDocObject, shadowTopic);
         }
 
-        else if(strcmp(topic, topicDoc["publishboot"].as<const char*>()) == 0) {
-            String publishBootString;
-            publishBootString = publishboot();
-            deserializeJson(shadowDoc,publishBootString);
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, publishBootTopic);
-        }
-
-        else if(strcmp(topic, topicDoc["publish"].as<const char*>()) == 0) {
-            String publishString;
-            publishString = publish();
-            deserializeJson(shadowDoc,publishString);
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, publishTopic);
-        }
-
-        else if(strcmp(topic, topicDoc["lock"].as<const char*>()) == 0 && doc.containsKey("execution") && doc["execution"].containsKey("lock") && doc["execution"]["lock"].is<bool>()) {
-            shadowDoc["execution"]["lock"] = lock(doc["execution"]["lock"].as<bool>());
+        else if(strcmp(topic, topicDoc["lock"].as<const char*>()) == 0 && doc.containsKey("payload") && doc["payload"].containsKey("lock") && doc["payload"]["lock"].is<bool>()) {
+            shadowDoc["payload"]["lock"] = lock(doc["payload"]["lock"].as<bool>());
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
             updateShadow(shadowDocObject, shadowTopic);
         }
 
         else {
             bool lock = EEPROM.read(EEPROM_LOCK);
-            shadowDoc["execution"]["lock"] = lock;
+            shadowDoc["payload"]["lock"] = lock;
             if (!lock) {
-                if (doc.containsKey("execution")) {
+                if (doc.containsKey("payload")) {
                     {{{ TOPICS }}}
                 }
                 String readStateString = readState();
                 StaticJsonDocument<256> readStateDoc;
                 deserializeJson(readStateDoc, readStateString);
-                shadowDoc["execution"] = readStateDoc;
+                shadowDoc["payload"] = readStateDoc;
                 JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
                 updateShadow(shadowDocObject, shadowTopic);
             }
             else {
-                doc["execution"]["lock"] = lock;
+                doc["payload"]["lock"] = lock;
                 JsonObject docObject = doc.as<JsonObject>();
                 updateShadow(docObject, shadowTopic);
             }
@@ -154,13 +136,7 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
 void setup() {
     initialize();   // Initialize the device
 
-    StaticJsonDocument<256> shadowDoc;
-    StaticJsonDocument<256> publishbootDoc;
-    String publishbootString = publishboot();
-    deserializeJson(publishbootDoc, publishbootString);
-    shadowDoc["execution"] = publishbootDoc;
-    JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-    updateShadow(shadowDocObject, publishBootTopic);
+    publishboot();
 
     client.setCallback(messageHandler); // Set the callback function for incoming MQTT messages
 }
@@ -427,12 +403,10 @@ export function mainWebSocketFileTemplate() {
 
 {{{ BOOT_FUNCTION }}}
 
-String publish() {
+void publish() {
     StaticJsonDocument<256> doc; 
-    doc["publishboot"] = true;
-    String publishbootString;
-    serializeJson(doc, publishbootString);
-    return publishbootString;
+    JsonObject docObject = doc.as<JsonObject>();
+    updateShadow(docObject, publishTopic);
 }
 
 {{{ LOCK_FUNCTION }}}
@@ -486,13 +460,13 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
         StaticJsonDocument<1024> topicDoc;
         deserializeJson(topicDoc, topicsString);
 
-        shadowDoc["execution"]["sync"] = nullptr;
-        shadowDoc["execution"]["ota"] = nullptr;
-        shadowDoc["execution"]["boot"] = nullptr;
+        shadowDoc["payload"]["sync"] = nullptr;
+        shadowDoc["payload"]["ota"] = nullptr;
+        shadowDoc["payload"]["boot"] = nullptr;
 
         if(topic == topicDoc["sync"]) {
             JsonObject docObject = doc.as<JsonObject>();
-            shadowDoc["execution"]["sync"] = sync(docObject);
+            shadowDoc["payload"]["sync"] = sync(docObject);
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
             updateShadow(shadowDocObject, shadowTopic);
         }
@@ -502,56 +476,40 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             String otaRequestString = otaRequest(docObject);
             StaticJsonDocument<256> otaRequestDoc;
             deserializeJson(otaRequestDoc, otaRequestString);
-            shadowDoc["execution"] = otaRequestDoc;
+            shadowDoc["payload"] = otaRequestDoc;
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, otaValidateTopic);
+            updateShadow(shadowDocObject, otavalidateTopic);
         }
         
         else if(strcmp(topic, topicDoc["otainitialize"].as<const char*>()) == 0) {
             JsonObject docObject = doc.as<JsonObject>();
-            shadowDoc["execution"]["otaInitialize"] = otaInitialize(docObject);
+            shadowDoc["payload"]["otaInitialize"] = otaInitialize(docObject);
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
             updateShadow(shadowDocObject, shadowTopic);
         }
 
-        else if(strcmp(topic, topicDoc["publishboot"].as<const char*>()) == 0) {
-            String publishBootString;
-            publishBootString = publishboot();
-            deserializeJson(shadowDoc,publishBootString);
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, publishBootTopic);
-        }
-
-        else if(strcmp(topic, topicDoc["publish"].as<const char*>()) == 0) {
-            String publishString;
-            publishString = publish();
-            deserializeJson(shadowDoc,publishString);
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, publishTopic);
-        }
-
-        else if(strcmp(topic, topicDoc["lock"].as<const char*>()) == 0 && doc.containsKey("execution") && doc["execution"].containsKey("lock") && doc["execution"]["lock"].is<bool>()) {
-            shadowDoc["execution"]["lock"] = lock(doc["execution"]["lock"].as<bool>());
+        else if(strcmp(topic, topicDoc["lock"].as<const char*>()) == 0 && doc.containsKey("payload") && doc["payload"].containsKey("lock") && doc["payload"]["lock"].is<bool>()) {
+            shadowDoc["payload"]["lock"] = lock(doc["payload"]["lock"].as<bool>());
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
             updateShadow(shadowDocObject, shadowTopic);
         }
 
         else {
             bool lock = EEPROM.read(EEPROM_LOCK);
-            shadowDoc["execution"]["lock"] = lock;
+            shadowDoc["payload"]["lock"] = lock;
             if (!lock) {
-                if (doc.containsKey("execution")) {
+                if (doc.containsKey("payload")) {
                     {{{ TOPICS }}}
                 }
                 String readStateString = readState();
                 StaticJsonDocument<256> readStateDoc;
                 deserializeJson(readStateDoc, readStateString);
-                shadowDoc["execution"] = readStateDoc;
+                shadowDoc["payload"] = readStateDoc;
                 JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
                 updateShadow(shadowDocObject, shadowTopic);
             }
             else {
-                doc["execution"]["lock"] = lock;
+                doc["payload"]["lock"] = lock;
                 JsonObject docObject = doc.as<JsonObject>();
                 updateShadow(docObject, shadowTopic);
             }
@@ -566,13 +524,7 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
 void setup() {
     initialize();   // Initialize the device
 
-    StaticJsonDocument<256> shadowDoc;
-    StaticJsonDocument<256> publishbootDoc;
-    String publishbootString = publishboot();
-    deserializeJson(publishbootDoc, publishbootString);
-    shadowDoc["execution"] = publishbootDoc;
-    JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-    updateShadow(shadowDocObject, publishBootTopic);
+    publishboot();
 }
 
 void onMessageCallback(websockets::WebsocketsMessage message) {
@@ -696,7 +648,7 @@ void updateShadow(JsonObject& state, String updateTopic) {
     StaticJsonDocument<256> shadowDoc;
     shadowDoc["actionId"] = "";
     shadowDoc["topic"] = updateTopic;
-    shadowDoc["execution"] = state;
+    shadowDoc["payload"] = state;
     String data;
     serializeJson(shadowDoc, data);
     Serial.print("Sending data to server: ");

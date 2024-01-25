@@ -3,11 +3,11 @@ import { Parameter } from "../../data/prisma/generated/mongoClient";
 export function conditionTemplate(parameter: Parameter, parameterType: string){
     return `
     // Check if "${parameter.name}" parameter is present and is type ${parameterType}
-    if(doc["execution"].containsKey("${parameter.name}") && doc["execution"]["${parameter.name}"].is<${parameterType}>()){
+    if(doc["payload"].containsKey("${parameter.name}") && doc["payload"]["${parameter.name}"].is<${parameterType}>()){
         // Get the pin from the pin configuration
         JsonArray pinJsonArray;
-        if (doc.containsKey("componentId")) {
-            String componentId = doc["componentId"].as<String>();
+        if (doc["payload"].containsKey("componentId")) {
+            String componentId = doc["payload"]["componentId"].as<String>();
             pinJsonArray = componentPinDoc[componentId]["${parameter.name}"].as<JsonArray>();
         }
         else {
@@ -21,7 +21,7 @@ export function conditionTemplate(parameter: Parameter, parameterType: string){
                 pins[i] = pinJsonArray[i].as<int>();
             }
 
-            ${parameter.name}Write(doc["execution"]["${parameter.name}"].as<${parameterType}>(), pins);
+            ${parameter.name}Write(doc["payload"]["${parameter.name}"].as<${parameterType}>(), pins);
         }
     }`
 }
@@ -227,16 +227,16 @@ export function syncTemplate () {
 bool sync(JsonObject& paramDoc) {
     StaticJsonDocument<256> doc;
     doc = paramDoc;
-    if(doc.containsKey("deviceId")){
-        String deviceId = doc["deviceId"].as<String>();
+    if(doc["payload"].containsKey("deviceId")){
+        String deviceId = doc["payload"]["deviceId"].as<String>();
         if(deviceId != thingId){
             return false;
         }
     }
-    if(doc.containsKey("componentId")) {
-        const JsonArray componentArray = doc["componentId"].as<JsonArray>();
+    if(doc["payload"].containsKey("componentId")) {
+        const JsonArray componentArray = doc["payload"]["componentId"].as<JsonArray>();
         for(int i=0; i<componentArray.size(); i++) {
-            String componentId = doc["componentId"][i];
+            String componentId = doc["payload"]["componentId"][i];
             bool isExist = false;
             for(int i=0; i<componentLength; i++) {
                 if(components[i]==components[i]) {
@@ -249,8 +249,8 @@ bool sync(JsonObject& paramDoc) {
             }
         }
     }
-    if(doc.containsKey("publicKey")) {
-        String publicKey = doc["publicKey"];
+    if(doc["payload"].containsKey("publicKey")) {
+        String publicKey = doc["payload"]["publicKey"];
         if(clientPublicKey != publicKey.c_str()){
             return false;
         }
@@ -304,14 +304,14 @@ export function otaInitializeTemplate () {
         //Serial.println("OtaInitialize");
           StaticJsonDocument<256> doc;    // Document for incoming MQTT message
         doc = paramDoc;     
-        if (!doc.containsKey("execution") || !doc["execution"].containsKey("url")) {
+        if (!doc.containsKey("payload") || !doc["payload"].containsKey("url")) {
         Serial.println("Invalid MQTT message. Missing required fields.");
         return false;
         }
         // String s3_urlpayload;
         // serializeJson(doc, s3_urlpayload);
         //Serial.println(s3_urlpayload);
-        String s3_url = doc["execution"]["url"].as<String>();
+        String s3_url = doc["payload"]["url"].as<String>();
         // Check if the URL is valid
         if (s3_url.startsWith("http")) {
             Serial.println("Valid OTA URL: " + s3_url);
@@ -334,14 +334,13 @@ export function otaInitializeTemplate () {
 
 export function bootTemplate () {
     return `
-String publishboot() {
+void publishboot() {
     StaticJsonDocument<256> doc; 
     String readStateString = readState();
     deserializeJson(doc, readStateString);
     doc["publishboot"]["status"] = true;
-    String publishbootString;
-    serializeJson(doc, publishbootString);
-    return publishbootString;
+    JsonObject docObject = doc.as<JsonObject>();
+    updateShadow(docObject, publishbootTopic);
 }`;
 }
 

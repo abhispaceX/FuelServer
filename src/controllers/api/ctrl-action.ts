@@ -454,7 +454,7 @@ const handleMQTTAction = async (
 		});
 		if (isPayloadValid.status) {
 			const modPayload = actionSpec.componentId
-				? { actionId: action.id, actionType: actionSpec.actionType, componentId: actionSpec?.componentId, execution: actionSpec.payload }
+				? { actionId: action.id, actionType: actionSpec.actionType, execution: {componentId: actionSpec?.componentId, ...actionSpec.payload} }
 				: { actionId: action.id, actionType: actionSpec.actionType, execution: actionSpec.payload };
 			let componentList: string[] = [];
 			if (actionSpec.componentId && typeof actionSpec.componentId === "string") {

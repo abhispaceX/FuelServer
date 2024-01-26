@@ -240,7 +240,7 @@ export async function handleCommunicationPolicyUpdate(
 			throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 		}
 
-		if (data.protocol === "HTTP") {
+		if (communicationPolicy) { //! change
 			data.messageStructure = "@payload";
 			data.confMessageStructure = "@payload";
 		} else if (!data.confMessageStructure.match("@{transactionId}")) {
@@ -692,7 +692,7 @@ export async function handleMessagingPolicyUpdate(
 	}
 }
 
-export async function handleSessionConfigCreate(sessionConfig: SessionConfig, data: handleSessionConfigData) {
+export async function handleSessionConfigCreate(data: handleSessionConfigData) {
 	data = {
 		start: data.start,
 		stop: data.stop,

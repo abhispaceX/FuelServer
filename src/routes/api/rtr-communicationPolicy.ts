@@ -444,7 +444,7 @@ router.post(
 		try {
 			let sessionConfig;
 			if (req.communicationPolicy) {
-				sessionConfig = await handleSessionConfigCreate(req.sessionConfig, req.body);
+				sessionConfig = await handleSessionConfigCreate(req.body);
 				res.status(200).json({
 					data: { communicationPolicy: req.communicationPolicy, sessionConfig },
 					message: "Session Config Created Successfully",

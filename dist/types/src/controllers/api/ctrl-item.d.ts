@@ -145,43 +145,7 @@ export declare function handleItemConfigCreate(params: {
     };
     transaction?: any;
 }): Promise<{
-    itemConfiguration: {
-        Item: {
-            id: string;
-            name: string;
-            image: string | null;
-            vendorId: string;
-            organizationId: string;
-            itemCode: string | null;
-            itemTypeId: string;
-            metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
-            communicationPolicyId: string;
-            firmware: string | null;
-            itemVersion: number | null;
-            description: string | null;
-            tags: string[];
-            isSecure: boolean | null;
-            isDeleted: boolean;
-            createdAt: Date;
-            updatedAt: Date;
-        };
-        ItemConfigParameters: {
-            id: string;
-            itemConfigurationId: string;
-            parameterId: string;
-            pins: string[];
-            type: $Enums.ParameterType;
-            componentNumber: number | null;
-            createdAt: Date;
-            updatedAt: Date;
-        }[];
-    } & {
-        id: string;
-        componentCount: number | null;
-        itemId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
+    itemConfiguration: import("../../data/services").srvcItemConfigurationCreateType;
     itemParamConfigurations: any;
 }>;
 export declare function handleItemUpdate(params: {

@@ -249,7 +249,7 @@ async function retrieveActionContextData(data) {
         });
         const modComponents = removeDuplicatesFromObjectArray(components, "id");
         const modConnectionPolicies = removeDuplicatesFromObjectArray(connectionPolicies, "id");
-        return { components: modComponents, connectionPolicies: modConnectionPolicies, devices, actionContext };
+        return { components: modComponents, connectionPolicies: modConnectionPolicies, devices, actionContext, deviceIds };
     }
     catch (err) {
         serverLogger_1.serverLogger.error(`An error when Retrieving Action Context, check your request. Error: ${err}`);
@@ -275,7 +275,7 @@ async function handleActionRouting(data) {
     try {
         if (data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
             //! Add req.auth in if condition after testing.
-            const { components, connectionPolicies, devices, actionContext } = await retrieveActionContextData(data);
+            const { components, connectionPolicies, devices, actionContext, deviceIds } = await retrieveActionContextData(data);
             // let isAllowed = await isActionAllowedByAccount(
             // 	devices,
             // 	req.auth
@@ -290,6 +290,7 @@ async function handleActionRouting(data) {
                 });
                 const action = await (0, services_1.srvcActionCreate)({
                     data: {
+                        deviceIds: deviceIds,
                         componentIds: componentIds,
                         status: true,
                         actionType: data.actionType || "CONTROL",
@@ -361,18 +362,14 @@ const handleMQTTAction = async (device, actionSpec, action) => {
             payload: actionSpec.payload,
         });
         if (isPayloadValid.status) {
+            const transaction = await createMQTTTransaction(action.id, actionSpec.topic, actionSpec.payload, isPayloadValid.messagingPolicy.id, actionSpec.componentId, device.id, actionSpec.options?.qos || 1);
             const modPayload = actionSpec.componentId
-                ? { actionId: action.id, actionType: actionSpec.actionType, componentId: actionSpec?.componentId, execution: actionSpec.payload }
-                : { actionId: action.id, actionType: actionSpec.actionType, execution: actionSpec.payload };
-            let componentList = [];
-            if (actionSpec.componentId && typeof actionSpec.componentId === "string") {
-                componentList = [actionSpec.componentId];
-            }
-            else if (device.Components && device.Components.length > 0) {
-                componentList = device?.Components?.map((e) => {
-                    return e.id;
-                });
-            }
+                ? {
+                    actionId: transaction.id,
+                    actionType: actionSpec.actionType,
+                    payload: { componentId: actionSpec?.componentId, ...actionSpec.payload },
+                }
+                : { actionId: transaction.id, actionType: actionSpec.actionType, payload: actionSpec.payload };
             const desiredPayload = {
                 state: {
                     desired: {
@@ -381,25 +378,24 @@ const handleMQTTAction = async (device, actionSpec, action) => {
                 },
             };
             // const shadow: any = await shadowController.getThingShadow(device.id);
-            // if (shadow?.state?.desired?.execution) {
-            // 	const executionKeys = Object.keys(shadow.state.desired.execution);
+            // if (shadow?.state?.desired?.payload) {
+            // 	const payloadKeys = Object.keys(shadow.state.desired.payload);
             // 	const desiredKeys = Object.keys(shadow.state.desired);
             // 	for (const desiredKey of desiredKeys) {
             // 		if (desiredPayload.state.desired[desiredKey] === undefined) {
             // 			desiredPayload.state.desired[desiredKey] = null;
             // 		}
             // 	}
-            // 	for (const executionKey of executionKeys) {
-            // 		if (desiredPayload.state.desired.execution[executionKey] === undefined) {
-            // 			desiredPayload.state.desired.execution[executionKey] = null;
+            // 	for (const payloadKey of payloadKeys) {
+            // 		if (desiredPayload.state.desired.payload[payloadKey] === undefined) {
+            // 			desiredPayload.state.desired.payload[payloadKey] = null;
             // 		}
             // 	}
             // 	desiredPayload["state"]["desired"]["shadowMismatchCount"] = 0;
             // }
             await shadowController.updateThingShadow(device.id, desiredPayload);
             const publishResponse = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
-            const { transactions } = await createMQTTTransaction(action.id, actionSpec.topic, modPayload, isPayloadValid.messagingPolicy.id, componentList, actionSpec.options?.qos || 1);
-            return { transactions, publishResponse: { status: true, payload: actionSpec.payload, ...publishResponse }, actionSpec };
+            return { transaction, publishResponse: { status: true, payload: actionSpec.payload, ...publishResponse }, actionSpec };
         }
         else {
             serverLogger_1.serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
@@ -418,31 +414,29 @@ const handleMQTTAction = async (device, actionSpec, action) => {
  * @name createMQTTTransaction
  * @param {string} actionId - The ID of the action for which transactions are created. (required)
  * @param {string} topic - The MQTT topic for the transactions. (required)
- * @param {Object} payload - The payload for the transactions, including componentId (optional) and execution data. (required)
- * @param {Record<string, any>} payload - The execution data for the transaction. (required)
+ * @param {Object} payload - The payload for the transactions, including componentId (optional) and payload data. (required)
+ * @param {Record<string, any>} payload - The payload data for the transaction. (required)
  * @param {string} messagingPolicyId - The ID of the messaging policy associated with the transactions. (required)
- * @param {Component[]} componentIds - An array of components for which transactions are created. (required)
+ * @param {string | undefined} componentId - An array of components for which transactions are created. (required)
  * @param {number} [qos] - The Quality of Service (QoS) level for the transactions. (optional)
- * @returns {Promise<any>} - A promise that returns the modified payload which contains actionId, actionType and payload with componentId and execution command.
+ * @returns {Promise<any>} - A promise that returns the modified payload which contains actionId, actionType and payload with componentId and payload command.
  * @throws {Error} Throws an error if there's an issue creating transactions.
  *   Example: `Error creating MQTT transactions for action '${actionId}'`
  */
-const createMQTTTransaction = async (actionId, topic, payload, messagingPolicyId, componentIds, qos) => {
+const createMQTTTransaction = async (actionId, topic, payload, messagingPolicyId, componentId, deviceId, qos) => {
     try {
-        const transactions = await Promise.all(componentIds.map(async (e) => {
-            const transaction = await (0, services_1.srvcTransactionCreate)({
-                data: {
-                    topic: topic,
-                    payload: payload,
-                    QOS: qos,
-                    messagingPolicyId: messagingPolicyId,
-                    actionId: actionId,
-                    componentId: e,
-                },
-            });
-            return transaction;
-        }));
-        return { transactions };
+        const transaction = await (0, services_1.srvcTransactionCreate)({
+            data: {
+                deviceId: deviceId,
+                topic: topic,
+                payload: { componentId: componentId, ...payload },
+                QOS: qos,
+                messagingPolicyId: messagingPolicyId,
+                actionId: actionId,
+                componentId: componentId,
+            },
+        });
+        return transaction;
     }
     catch (err) {
         throw err;
@@ -488,217 +482,46 @@ const handleWEBSOCKETAction = async (device, actionSpec, action) => {
             let globalSession;
             let sessionConfig;
             let _messagingPolicy = isPayloadValid.messagingPolicy;
-            if (_messagingPolicy && _messagingPolicy.sessionConfigId) {
-                //! Or, change the if condition to if there is a sessionId, then check for sessionConfig.
-                // Create a session, create an action, get the unique sessionId from the data and store it in the session.
-                let uniqueKey = null;
-                sessionConfig = await prisma_1.mongo.sessionConfig.findFirst({
-                    where: {
-                        id: _messagingPolicy.sessionConfigId, //! Either this, or if you are not confident about sessionConfigId value present in messagingpolicy, change this code to search all sessionConfigs that might contain this messaging policy Id
-                    },
-                });
-                // Processes the message being sent. Add the messageId to the message being sent change.
-                _messagingPolicy.payloadFormat = _messagingPolicy.payloadFormat.replace(/\@{sessionId(?:\.\w+)*}/g, (matched) => {
-                    let requestedValue;
-                    let p1 = matched.trim().slice(2, -1);
-                    let values = p1.split(".");
-                    let firstValue = values[0];
-                    requestedValue = data[values[0]];
-                    if (!requestedValue) {
-                        return "null";
-                    }
-                    values.shift();
-                    for (let i of values) {
-                        if (requestedValue[i]) {
-                            requestedValue = requestedValue[i];
-                        }
-                        else {
-                            return "null";
-                        }
-                    }
-                    if (firstValue === "sessionId") {
-                        uniqueKey = requestedValue;
-                    }
-                    if (typeof requestedValue === "object")
-                        requestedValue = JSON.stringify(requestedValue);
-                    else if (typeof requestedValue === "string")
-                        requestedValue = `"${requestedValue}"`;
-                    return requestedValue;
-                });
-                globalSession = await prisma_1.mongo.session.findFirst({
-                    where: {
-                        deviceId: device.id,
-                        isActive: true,
-                        uniqueKey: {
-                            equals: {
-                                value: null,
-                            },
-                        },
-                    },
-                });
-                if (sessionConfig) {
-                    if (uniqueKey) {
-                        data["sessionId"] = uniqueKey;
-                        if (_messagingPolicy.id === sessionConfig.start) {
-                            await prisma_1.mongo.session.updateMany({
-                                data: {
-                                    isActive: false,
-                                },
-                                where: {
-                                    isActive: true,
-                                    sessionConfigId: sessionConfig.id,
-                                    deviceId: device.id,
-                                    uniqueKey: {
-                                        equals: {
-                                            value: uniqueKey,
-                                        },
-                                    },
-                                },
-                            });
-                            session = await prisma_1.mongo.session.create({
-                                data: {
-                                    sessionConfigId: sessionConfig.id,
-                                    deviceId: device.id,
-                                    activeActionId: action.id,
-                                    isActive: true,
-                                    uniqueKey: {
-                                        value: uniqueKey,
-                                    },
-                                },
-                            });
-                        }
-                        else if (_messagingPolicy.id === sessionConfig.stop) {
-                            session = await prisma_1.mongo.session.findFirst({
-                                where: {
-                                    deviceId: device.id,
-                                    sessionConfigId: sessionConfig.id,
-                                    uniqueKey: {
-                                        equals: {
-                                            value: uniqueKey,
-                                        },
-                                    },
-                                },
-                            });
-                            if (session) {
-                                await prisma_1.mongo.session.update({
-                                    //! After implementation, check if you can directly update insead of finding and updating seperately
-                                    data: {
-                                        isActive: false,
-                                    },
-                                    where: {
-                                        id: session.id,
-                                    },
-                                });
-                                let sessions = await prisma_1.mongo.session.findMany({
-                                    where: {
-                                        isActive: true,
-                                        activeActionId: action.id,
-                                    },
-                                });
-                                if (sessions.length === 0) {
-                                    await prisma_1.mongo.action.update({
-                                        where: {
-                                            id: action.id,
-                                        },
-                                        data: {
-                                            status: false,
-                                            isValid: false,
-                                        },
-                                    });
-                                }
-                            }
-                        }
-                        else if (sessionConfig.update.includes(_messagingPolicy.id)) {
-                            session = await prisma_1.mongo.session.findFirst({
-                                where: {
-                                    deviceId: device.id,
-                                    sessionConfigId: sessionConfig.id,
-                                    uniqueKey: {
-                                        equals: {
-                                            value: uniqueKey,
-                                        },
-                                    },
-                                },
-                            });
-                        }
+            let component = null;
+            if (actionSpec.componentId) {
+                component = await (0, services_1.srvcComponentReadById)(actionSpec.componentId);
+            }
+            let uniqueKey = null;
+            // Processes the message being sent. Add the messageId to the message being sent change.
+            _messagingPolicy.payloadFormat = _messagingPolicy.payloadFormat.replace(/\@{sessionId(?:\.\w+)*}/g, (matched) => {
+                let requestedValue;
+                let p1 = matched.trim().slice(2, -1);
+                let values = p1.split(".");
+                let firstValue = values[0];
+                requestedValue = data[values[0]];
+                if (!requestedValue) {
+                    return "null";
+                }
+                values.shift();
+                for (let i of values) {
+                    if (requestedValue[i]) {
+                        requestedValue = requestedValue[i];
                     }
                     else {
-                        if (_messagingPolicy.id === sessionConfig.start) {
-                            if (globalSession) {
-                                throw new Error("There is a global session already running! Only by ending that global session, you can start another global session.");
-                            }
-                            await prisma_1.mongo.session.updateMany({
-                                data: {
-                                    isActive: false,
-                                },
-                                where: {
-                                    isActive: true,
-                                    sessionConfigId: sessionConfig.id,
-                                    deviceId: device.id,
-                                    uniqueKey: {
-                                        equals: {
-                                            value: uniqueKey,
-                                        },
-                                    },
-                                },
-                            });
-                            session = await prisma_1.mongo.session.create({
-                                data: {
-                                    sessionConfigId: sessionConfig.id,
-                                    deviceId: device.id,
-                                    activeActionId: action.id,
-                                    isActive: true,
-                                    uniqueKey: {
-                                        value: uniqueKey,
-                                    },
-                                },
-                            });
-                        }
-                        else if (_messagingPolicy.id === sessionConfig.stop) {
-                            //! If there is someone trying to stop a session, why bother stopping him whether he has issue or not.
-                            session = await prisma_1.mongo.session.findFirst({
-                                where: {
-                                    deviceId: device.id,
-                                    sessionConfigId: sessionConfig.id,
-                                    uniqueKey: {
-                                        equals: {
-                                            value: uniqueKey,
-                                        },
-                                    },
-                                },
-                            });
-                            if (session) {
-                                await prisma_1.mongo.session.update({
-                                    //! After implementation, check if you can directly update insead of finding and updating seperately
-                                    data: {
-                                        isActive: false,
-                                    },
-                                    where: {
-                                        id: session.id,
-                                    },
-                                });
-                                let sessions = await prisma_1.mongo.session.findMany({
-                                    where: {
-                                        isActive: true,
-                                        activeActionId: action.id,
-                                    },
-                                });
-                                if (sessions.length === 0) {
-                                    await prisma_1.mongo.action.update({
-                                        where: {
-                                            id: action.id,
-                                        },
-                                        data: {
-                                            status: false,
-                                            isValid: false,
-                                        },
-                                    });
-                                }
-                            }
-                        }
+                        return "null";
                     }
                 }
+                if (firstValue === "sessionId") {
+                    uniqueKey = requestedValue;
+                }
+                if (typeof requestedValue === "object")
+                    requestedValue = JSON.stringify(requestedValue);
+                else if (typeof requestedValue === "string")
+                    requestedValue = `"${requestedValue}"`;
+                return requestedValue;
+            });
+            if (uniqueKey || uniqueKey === 0) {
+                data["sessionId"] = uniqueKey;
             }
+            let resp = await findActiveSessionsAndActions(_messagingPolicy, device, uniqueKey, component, action);
+            globalSession = resp.globalSession;
+            session = resp.session;
+            sessionConfig = resp.sessionConfig;
             // Preparing to send http request
             let body = (0, exports.fillPayloadTemplateValues)(_messagingPolicy.payloadFormat, data, /\@\{([^}]+)\}/g); // Filling the payload data
             body = (0, exports.fillPayloadTemplateValues)(body, actionSpec.payload, /\$\{([^}]+)\}/g);
@@ -725,19 +548,8 @@ const handleWEBSOCKETAction = async (device, actionSpec, action) => {
                     id: globalSession.id,
                 });
             }
-            await (0, services_1.srvcTransactionCreate)({
-                data: {
-                    topic: _messagingPolicy.topic,
-                    actionId: action.id,
-                    messagingPolicyId: _messagingPolicy.id,
-                    payload: message,
-                    Sessions: {
-                        connect: sessionIds,
-                    },
-                },
-            });
             const publishResponse = await (0, websockets_1.sendWEBSOCKETMessage)(wsClient.ws, message, device);
-            const { transactions } = await createWEBSOCKETTransaction(action.id, actionSpec.topic, actionSpec.payload, isPayloadValid.messagingPolicy.id, componentList, actionSpec.options?.qos || 1);
+            const { transactions } = await createWEBSOCKETTransaction(action.id, actionSpec.topic, actionSpec.payload, isPayloadValid.messagingPolicy.id, componentList, device.id, actionSpec.options?.qos || 1);
             return { transactions, publishResponse, actionSpec };
         }
         else {
@@ -749,11 +561,12 @@ const handleWEBSOCKETAction = async (device, actionSpec, action) => {
         throw err;
     }
 };
-const createWEBSOCKETTransaction = async (actionId, topic, payload, messagingPolicyId, componentIds, qos) => {
+const createWEBSOCKETTransaction = async (actionId, topic, payload, messagingPolicyId, componentIds, deviceId, qos) => {
     try {
         const transactions = await Promise.all(componentIds.map(async (e) => {
             const transaction = await (0, services_1.srvcTransactionCreate)({
                 data: {
+                    deviceId: deviceId,
                     topic: topic,
                     payload: payload,
                     QOS: qos,
@@ -769,6 +582,150 @@ const createWEBSOCKETTransaction = async (actionId, topic, payload, messagingPol
     catch (err) {
         throw err;
     }
+};
+const findActiveSessionsAndActions = async (messagingPolicy, device, uniqueKey = null, component, action) => {
+    let session;
+    let globalSession;
+    let _action = action;
+    let sessionConfig;
+    if (messagingPolicy.sessionConfigId) {
+        //! Or, change the if condition to if there is a sessionId, then check for sessionConfig.
+        // Create a session, create an action, get the unique sessionId from the data and store it in the session.
+        sessionConfig = await prisma_1.mongo.sessionConfig.findFirst({
+            where: {
+                id: messagingPolicy.sessionConfigId, //! Either this, or if you are not confident about sessionConfigId value present in messagingpolicy, change this code to search all sessionConfigs that might contain this messaging policy Id
+            },
+        });
+        globalSession = await prisma_1.mongo.session.findFirst({
+            where: {
+                deviceId: device.id,
+                isActive: true,
+                uniqueKey: {
+                    equals: {
+                        value: null,
+                    },
+                },
+            },
+        });
+        if (sessionConfig) {
+            if (messagingPolicy.id === sessionConfig.start) {
+                if (globalSession && !uniqueKey && uniqueKey !== 0) {
+                    throw new Error("There is a global session already running! Only by ending that global session, you can start another global session.");
+                }
+                if (!_action) {
+                    _action = await (0, services_1.srvcActionCreate)({
+                        data: {
+                            componentIds: component ? [component.id] : undefined,
+                            deviceIds: [device.id],
+                            isValid: false,
+                            isAutomated: true,
+                            status: false,
+                            isUserGenerated: false,
+                            metadata: {
+                                components: component ? [component] : undefined,
+                                devices: [device],
+                            },
+                        },
+                    });
+                }
+                await prisma_1.mongo.session.updateMany({
+                    data: {
+                        isActive: false,
+                    },
+                    where: {
+                        isActive: true,
+                        sessionConfigId: sessionConfig.id,
+                        deviceId: device.id,
+                        uniqueKey: {
+                            equals: {
+                                value: !uniqueKey && uniqueKey !== 0 ? null : uniqueKey,
+                            },
+                        },
+                    },
+                });
+                session = await prisma_1.mongo.session.create({
+                    data: {
+                        sessionConfigId: sessionConfig.id,
+                        deviceId: device.id,
+                        activeActionId: _action.id,
+                        isActive: true,
+                        uniqueKey: {
+                            value: uniqueKey,
+                        },
+                    },
+                });
+            }
+            else if (messagingPolicy.id === sessionConfig.stop) {
+                session = await prisma_1.mongo.session.findFirst({
+                    where: {
+                        deviceId: device.id,
+                        sessionConfigId: sessionConfig.id,
+                        uniqueKey: {
+                            equals: {
+                                value: !uniqueKey && uniqueKey !== 0 ? null : uniqueKey,
+                            },
+                        },
+                    },
+                });
+                if (session) {
+                    if (!_action) {
+                        _action = (await prisma_1.mongo.action.findUnique({
+                            where: {
+                                id: session.activeActionId,
+                            },
+                        }));
+                    }
+                    await prisma_1.mongo.session.update({
+                        //! After implementation, check if you can directly update insead of finding and updating seperately
+                        data: {
+                            isActive: false,
+                        },
+                        where: {
+                            id: session.id,
+                        },
+                    });
+                    let sessions = await prisma_1.mongo.session.findMany({
+                        where: {
+                            isActive: true,
+                            activeActionId: _action.id,
+                        },
+                    });
+                    if (sessions.length === 0) {
+                        await prisma_1.mongo.action.update({
+                            where: {
+                                id: _action.id,
+                            },
+                            data: {
+                                status: false,
+                                isValid: false,
+                            },
+                        });
+                    }
+                }
+            }
+            else if (sessionConfig.update.includes(messagingPolicy.id) && (uniqueKey || uniqueKey === 0)) {
+                session = await prisma_1.mongo.session.findFirst({
+                    where: {
+                        deviceId: device.id,
+                        sessionConfigId: sessionConfig.id,
+                        uniqueKey: {
+                            equals: {
+                                value: uniqueKey,
+                            },
+                        },
+                    },
+                });
+                if (session) {
+                    _action = (await prisma_1.mongo.action.findUnique({
+                        where: {
+                            id: session.activeActionId,
+                        },
+                    }));
+                }
+            }
+        }
+    }
+    return { session, globalSession, sessionConfig, _action };
 };
 /**
  * This function replaces values in a given input string with data obtained from a source object.
@@ -801,7 +758,7 @@ const fillPayloadTemplateValues = (inputString, source, regex) => {
         let values = p1.split(".");
         requestedValue = source[values[0]];
         if (!requestedValue && requestedValue !== false) {
-            return "null";
+            throw new Error(`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."}`);
         }
         values.shift();
         for (let i of values) {
@@ -809,7 +766,7 @@ const fillPayloadTemplateValues = (inputString, source, regex) => {
                 requestedValue = requestedValue[i];
             }
             else {
-                return "null";
+                throw new Error(`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."}`);
             }
         }
         if (typeof requestedValue === "object")
@@ -820,7 +777,6 @@ const fillPayloadTemplateValues = (inputString, source, regex) => {
     }
     // Repeat the process until there are no matches left
     let result = inputString;
-    let previousResult;
     result = result.replace(regex, replacer);
     return result;
 };
@@ -834,7 +790,7 @@ exports.fillPayloadTemplateValues = fillPayloadTemplateValues;
  * @param {Record<string, any>} obj2 - The object from which the data will be extracted.
  * @param {RegExp} regex - A regular expression; when matched, the extractor function is executed.
  * @param {Function} extractor - The function responsible for modifying the result based on the extracted data.
- * @returns {Record<string, any>} - The result object, modified according to the execution of the extractor function. Returns an empty object if no match is found.
+ * @returns {Record<string, any>} - The result object, modified according to the payload of the extractor function. Returns an empty object if no match is found.
  *
  * @throws {Error} If there is an error during the base messaging policy generation.
  *
@@ -923,6 +879,38 @@ const handleHTTPAction = async (device, actionSpec, action) => {
                 state: device.deviceState,
                 now: Date.now(),
             };
+            let uniqueKey = null;
+            // Processes the message being sent. Add the messageId to the message being sent change.
+            isPayloadValid.messagingPolicy.payloadFormat = isPayloadValid.messagingPolicy.payloadFormat.replace(/\@{sessionId(?:\.\w+)*}/g, (matched) => {
+                let requestedValue;
+                let p1 = matched.trim().slice(2, -1);
+                let values = p1.split(".");
+                let firstValue = values[0];
+                requestedValue = data[values[0]];
+                if (!requestedValue) {
+                    return "null";
+                }
+                values.shift();
+                for (let i of values) {
+                    if (requestedValue[i]) {
+                        requestedValue = requestedValue[i];
+                    }
+                    else {
+                        return "null";
+                    }
+                }
+                if (firstValue === "sessionId") {
+                    uniqueKey = requestedValue;
+                }
+                if (typeof requestedValue === "object")
+                    requestedValue = JSON.stringify(requestedValue);
+                else if (typeof requestedValue === "string")
+                    requestedValue = `"${requestedValue}"`;
+                return requestedValue;
+            });
+            if (uniqueKey || uniqueKey === 0) {
+                data["sessionId"] = uniqueKey;
+            }
             // Preparing to send http request
             let body = (0, exports.fillPayloadTemplateValues)(isPayloadValid.messagingPolicy.payloadFormat, data, deviceRegex); // Filling the payload data
             body = (0, exports.fillPayloadTemplateValues)(body, actionSpec.payload, /\$\{([^}]+)\}/g);
@@ -985,11 +973,21 @@ const handleHTTPAction = async (device, actionSpec, action) => {
                         return e.id;
                     });
                 }
-                transactions = await createHTTPTransaction(action.id, actionSpec.topic, actionSpec.payload, response.data, isPayloadValid.messagingPolicy.id, componentList, actionSpec.options?.qos || 1);
+                let component = await (0, services_1.srvcComponentReadById)(actionSpec.componentId);
                 //Processing the response
                 let regex = /\$\{([^}]+)\}/g;
                 let newTemplateObject = JSON.parse(isPayloadValid.messagingPolicy.confPayloadFormat.replace(regex, (match, group) => `"${match}"`));
                 let extractedData = extractDataFromObjectTemplate(newTemplateObject, response.data, regex, exports.extractData);
+                let extractedSearchableData = extractDataFromObjectTemplate(newTemplateObject, response.data, /\@\{([^}]+)\}/g, exports.extractData);
+                if (!uniqueKey) {
+                    uniqueKey = extractedSearchableData["sessionId"] ? extractedSearchableData["sessionId"][1] : null;
+                }
+                let resp = await findActiveSessionsAndActions(isPayloadValid.messagingPolicy, device, uniqueKey, component, action);
+                let globalSession = resp.globalSession;
+                action = resp._action || action;
+                let session = resp.session;
+                let sessionConfig = resp.sessionConfig;
+                transactions = await createHTTPTransaction(action.id, actionSpec.topic, actionSpec.payload, response.data, isPayloadValid.messagingPolicy.id, componentList, device.id, actionSpec.options?.qos || 1, globalSession, session);
                 if (Object.keys(extractedData).length) {
                     if (!device.deviceState) {
                         device.deviceState = {};
@@ -1026,21 +1024,37 @@ const handleHTTPAction = async (device, actionSpec, action) => {
         throw err;
     }
 };
-const createHTTPTransaction = async (actionId, topic, payload, confPayload, messagingPolicyId, componentIds, qos) => {
+const createHTTPTransaction = async (actionId, topic, payload, confPayload, messagingPolicyId, componentIds, deviceId, qos, globalSession, session) => {
     try {
+        let sessionIds = [];
+        if (session) {
+            sessionIds.push({
+                id: session.id,
+            });
+        }
+        if (globalSession) {
+            sessionIds.push({
+                id: globalSession.id,
+            });
+        }
         const transactions = await Promise.all(componentIds.map(async (e) => {
             const transaction = await (0, services_1.srvcTransactionCreate)({
                 data: {
+                    deviceId: deviceId,
                     topic: topic,
                     payload: payload,
                     QOS: qos,
                     messagingPolicyId: messagingPolicyId,
                     actionId: actionId,
                     componentId: e,
+                    Sessions: {
+                        connect: sessionIds,
+                    }
                 },
             });
             const confTransaction = await (0, services_1.srvcTransactionCreate)({
                 data: {
+                    deviceId: deviceId,
                     topic: topic,
                     payload: confPayload,
                     QOS: qos,
@@ -1048,6 +1062,9 @@ const createHTTPTransaction = async (actionId, topic, payload, confPayload, mess
                     actionId: actionId,
                     componentId: e,
                     isConfirmation: true,
+                    Sessions: {
+                        connect: sessionIds,
+                    }
                 },
             });
             return { transaction: transaction, confTransaction: confTransaction };
@@ -1069,7 +1086,6 @@ async function handleMultipleActionRouting(actions) {
         }
         return action;
     });
-    ;
 }
 exports.handleMultipleActionRouting = handleMultipleActionRouting;
 async function processPublishData(msg, device, messagingPolicy) {
@@ -1078,90 +1094,149 @@ async function processPublishData(msg, device, messagingPolicy) {
     deviceLogger.info("Message Received to Server by " + device.id + ": " + msg);
     const paramRegex = /\$\{([^}]+)\}/g;
     const deviceRegex = /\@\{([^}]+)\}/g;
-    let communicationPolicy = (await (0, services_1.srvcCommunicationPolicyReadById)(device.ConnectionPolicy.communicationPolicyId));
+    let _device = { ...device };
     let message, topic, body;
     let _messagingPolicy;
     let action;
     let dataToStoreInAction = {};
     let extractedCommunicationPolicyData = {};
-    if (!messagingPolicy) {
-        // Fetches messaging policy
-        if (typeof msg === "string") {
-            //! check this logic later
-            if (!device.ConnectionPolicy) {
-                throw new Error("Connection Policy is not available for device: " + device.id);
-            }
-            if (communicationPolicy.messageFormat === "JSON") {
-                message = JSON.parse(msg);
-            }
-            else if (communicationPolicy.messageFormat === "ARRAY") {
-                message = JSON.parse(msg);
-            }
-            else {
-                throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
-            }
-        }
-        else {
-            message = msg;
-        }
-        let communicationPolicyTemplateObject = JSON.parse(communicationPolicy.messageStructure.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`));
-        extractedCommunicationPolicyData = extractDataFromObjectTemplate(communicationPolicyTemplateObject, message, deviceRegex, exports.extractData);
-        topic = "websocket/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
-        body = extractedCommunicationPolicyData["body"][1];
-        _messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
-        if (!_messagingPolicy) {
-            throw new Error("No messaging Policy was found");
-        }
-        _messagingPolicy = await (0, services_1.srvcMessagingPolicyReadById)(_messagingPolicy.id);
-        if (!_messagingPolicy) {
-            throw new Error("No messaging Policy was found");
-        }
-    }
-    else {
-        _messagingPolicy = messagingPolicy;
-        topic = messagingPolicy.topic;
-        body = typeof msg === "string" ? JSON.parse(msg) : msg;
-    }
-    let _device = { ...device };
-    let newTemplateObject = JSON.parse(_messagingPolicy.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`));
-    // Extract data from the payload object sent in messaging policy
-    let extractedData = extractDataFromObjectTemplate(newTemplateObject, body, paramRegex, exports.extractData);
-    if (Object.keys(extractedData).length > 0) {
-        _messagingPolicy.Parameters.forEach((parameter) => {
-            if (extractedData[parameter.name] && isValidParam(parameter, extractedData[parameter.name][1])) {
-                dataToStoreInAction[extractedData[parameter.name][0]] = extractedData[parameter.name][1];
-            }
-        });
-    }
+    let commPolTransaction;
+    let component;
     let session = undefined;
     let globalSession = undefined;
     let uniqueKey;
     let sessionConfig = undefined;
     let sessionIds = [];
-    let data = {
-        deviceId: device.id,
-        state: { ...device.deviceState, ...dataToStoreInAction },
-        sessionId: {
-            ISOtimestamp: new Date().toISOString(),
-            timestamp: Date.now(),
-        },
-        generator: {
-            ISOtimestamp: new Date().toISOString(),
-            timestamp: Date.now(),
-        },
-    };
-    if (_messagingPolicy.sessionConfigId) {
-        //! Or, change the if condition to if there is a sessionId, then check for sessionConfig.
-        // Create a session, create an action, get the unique sessionId from the data and store it in the session.
-        let extractedSearchableData = extractDataFromObjectTemplate(newTemplateObject, body, deviceRegex, exports.extractData);
-        sessionConfig = await prisma_1.mongo.sessionConfig.findFirst({
-            where: {
-                id: _messagingPolicy.sessionConfigId, //! Either this, or if you are not confident about sessionConfigId value present in messagingpolicy, change this code to search all sessionConfigs that might contain this messaging policy Id
+    let communicationPolicy = (await (0, services_1.srvcCommunicationPolicyReadById)(device.ConnectionPolicy.communicationPolicyId));
+    let communicationPolicyTemplateObject = JSON.parse(communicationPolicy.messageStructure.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`));
+    if (typeof msg === "string") {
+        //! check this logic later
+        if (!device.ConnectionPolicy) {
+            throw new Error("Connection Policy is not available for device: " + device.id);
+        }
+        if (communicationPolicy.messageFormat === "JSON") {
+            message = JSON.parse(msg);
+        }
+        else if (communicationPolicy.messageFormat === "ARRAY") {
+            message = JSON.parse(msg);
+        }
+        else {
+            throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
+        }
+    }
+    else {
+        message = msg;
+    }
+    extractedCommunicationPolicyData = extractDataFromObjectTemplate(communicationPolicyTemplateObject, message, deviceRegex, exports.extractData);
+    if (extractedCommunicationPolicyData["transactionId"]) {
+        commPolTransaction = await (0, services_1.srvcTransactionReadById)(extractedCommunicationPolicyData["transactionId"][1]);
+        if (commPolTransaction && commPolTransaction.actionId) {
+            action = await (0, services_1.srvcActionReadById)(commPolTransaction.actionId);
+            if (action) {
+                session = await prisma_1.mongo.session.findFirst({
+                    where: {
+                        activeActionId: action.id,
+                        deviceId: device.id,
+                        isActive: true,
+                    },
+                });
+            }
+        }
+        if (commPolTransaction && commPolTransaction.componentId) {
+            component = await (0, services_1.srvcComponentReadById)(commPolTransaction.componentId);
+        }
+    }
+    globalSession = await prisma_1.mongo.session.findFirst({
+        where: {
+            deviceId: device.id,
+            isActive: true,
+            uniqueKey: {
+                equals: {
+                    value: null,
+                },
             },
-        });
+        },
+    });
+    //Sets the messaging policy, topic and payload.
+    if (extractedCommunicationPolicyData["payload"] &&
+        extractedCommunicationPolicyData["payload"][1] &&
+        ((extractedCommunicationPolicyData["topic"] && extractedCommunicationPolicyData["topic"][1]) || messagingPolicy)) {
+        if (!messagingPolicy) {
+            topic = device.ConnectionPolicy.connectionType.toLowerCase() + "/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
+            body = extractedCommunicationPolicyData["payload"][1];
+            _messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
+            if (!_messagingPolicy) {
+                throw new Error("No messaging Policy was found");
+            }
+            _messagingPolicy = await (0, services_1.srvcMessagingPolicyReadById)(_messagingPolicy.id);
+            if (!_messagingPolicy) {
+                throw new Error("No messaging Policy was found");
+            }
+        }
+        else {
+            _messagingPolicy = messagingPolicy;
+            topic = messagingPolicy.topic;
+            body = typeof msg === "string" ? JSON.parse(msg) : msg;
+        }
+        let __message = _messagingPolicy.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`);
+        let newTemplateObject = JSON.parse(__message);
+        // Extract data from the payload object sent in messaging policy
+        let extractedData = extractDataFromObjectTemplate(newTemplateObject, body, paramRegex, exports.extractData);
+        if (Object.keys(extractedData).length > 0) {
+            _messagingPolicy.Parameters.filter((e) => e || e === false).forEach((parameter) => {
+                if (extractedData[parameter.name] && isValidParam(parameter, extractedData[parameter.name][1])) {
+                    dataToStoreInAction[extractedData[parameter.name][0]] = extractedData[parameter.name][1];
+                }
+            });
+        }
+        let data = {
+            deviceId: device.id,
+            state: { ...device.deviceState, ...dataToStoreInAction },
+            sessionId: {
+                ISOtimestamp: new Date().toISOString(),
+                timestamp: Date.now(),
+            },
+            generator: {
+                ISOtimestamp: new Date().toISOString(),
+                timestamp: Date.now(),
+            },
+        };
+        let extractedSearchableData = extractDataFromObjectTemplate(newTemplateObject, body, deviceRegex, exports.extractData);
+        if (extractedSearchableData["componentId"] && extractedSearchableData["componentId"][1]) {
+            component = await (0, services_1.srvcComponentReadById)(extractedSearchableData["componentId"][1]);
+        }
+        else if (extractedSearchableData["componentNumber"] && extractedSearchableData["componentNumber"][1]) {
+            component = await (0, services_1.srvcComponentRead)({
+                where: {
+                    componentNumber_deviceId: {
+                        componentNumber: extractedSearchableData["componentNumber"][1],
+                        deviceId: device.id,
+                    },
+                },
+            });
+        }
+        else if (extractedSearchableData["componentPin"] && extractedSearchableData["componentPin"][1]) {
+            let item = await (0, services_1.srvcItemReadById)(device.itemId);
+            if (item && item.ItemConfiguration) {
+                let itemConfig = await (0, services_1.srvcItemConfigurationReadById)(item.ItemConfiguration.id);
+                if (itemConfig) {
+                    let itemConfigParameter = itemConfig.ItemConfigParameters.find((e) => e.pins.includes(extractedSearchableData["componentPin"][1]));
+                    if (itemConfigParameter?.componentNumber) {
+                        component = await (0, services_1.srvcComponentRead)({
+                            where: {
+                                componentNumber_deviceId: {
+                                    componentNumber: itemConfigParameter.componentNumber,
+                                    deviceId: device.id,
+                                },
+                            },
+                        });
+                    }
+                }
+            }
+        }
         uniqueKey = extractedSearchableData["sessionId"] ? extractedSearchableData["sessionId"][1] : null;
         // Processes the message being sent. Add the messageId to the message being sent change.
-        if (!uniqueKey && sessionConfig?.start === _messagingPolicy.id && _messagingPolicy.confPayloadFormat) {
+        if (!uniqueKey && _messagingPolicy.confPayloadFormat) {
             _messagingPolicy.confPayloadFormat = _messagingPolicy.confPayloadFormat.replace(/\@{sessionId(?:\.\w+)*}/g, (matched) => {
                 let requestedValue;
                 let p1 = matched.trim().slice(2, -1);
@@ -1190,303 +1265,188 @@ async function processPublishData(msg, device, messagingPolicy) {
                 return requestedValue;
             });
         }
-        globalSession = await prisma_1.mongo.session.findFirst({
-            where: {
-                deviceId: device.id,
-                isActive: true,
-                uniqueKey: {
-                    equals: {
-                        value: null,
+        let resp = await findActiveSessionsAndActions(_messagingPolicy, device, uniqueKey, component, action);
+        globalSession = resp.globalSession;
+        action = resp._action;
+        session = resp.session;
+        sessionConfig = resp.sessionConfig;
+        if (!action) {
+            action = await (0, services_1.srvcActionCreate)({
+                data: {
+                    componentIds: component ? [component.id] : undefined,
+                    deviceIds: [device.id],
+                    isValid: false,
+                    isAutomated: true,
+                    status: false,
+                    isUserGenerated: false,
+                    metadata: {
+                        components: component ? [component] : undefined,
+                        devices: [device],
                     },
                 },
-            },
-        });
-        if (sessionConfig) {
-            if (uniqueKey) {
-                data["sessionId"] = uniqueKey;
-                if (_messagingPolicy.id === sessionConfig.start) {
-                    action = await (0, services_1.srvcActionCreate)({
-                        data: {
-                            isUserGenerated: false,
-                            status: false,
-                        },
-                    });
-                    await prisma_1.mongo.session.updateMany({
-                        data: {
-                            isActive: false,
-                        },
-                        where: {
-                            isActive: true,
-                            sessionConfigId: sessionConfig.id,
-                            deviceId: device.id,
-                            uniqueKey: {
-                                equals: {
-                                    value: uniqueKey,
-                                },
-                            },
-                        },
-                    });
-                    session = await prisma_1.mongo.session.create({
-                        data: {
-                            sessionConfigId: sessionConfig.id,
-                            deviceId: device.id,
-                            activeActionId: action.id,
-                            isActive: true,
-                            uniqueKey: {
-                                value: uniqueKey,
-                            },
-                        },
-                    });
-                }
-                else if (_messagingPolicy.id === sessionConfig.stop) {
-                    session = await prisma_1.mongo.session.findFirst({
-                        where: {
-                            deviceId: device.id,
-                            sessionConfigId: sessionConfig.id,
-                            uniqueKey: {
-                                equals: {
-                                    value: uniqueKey,
-                                },
-                            },
-                        },
-                    });
-                    if (session) {
-                        action = await prisma_1.mongo.action.findUnique({
-                            where: {
-                                id: session.activeActionId,
-                            },
-                        });
-                        await prisma_1.mongo.session.update({
-                            //! After implementation, check if you can directly update insead of finding and updating seperately
-                            data: {
-                                isActive: false,
-                            },
-                            where: {
-                                id: session.id,
-                            },
-                        });
-                        let sessions = await prisma_1.mongo.session.findMany({
-                            where: {
-                                isActive: true,
-                                activeActionId: action.id,
-                            },
-                        });
-                        if (sessions.length === 0) {
-                            await prisma_1.mongo.action.update({
-                                where: {
-                                    id: action.id,
-                                },
-                                data: {
-                                    status: false,
-                                    isValid: false,
-                                },
-                            });
-                        }
-                    }
-                }
-                else if (sessionConfig.update.includes(_messagingPolicy.id)) {
-                    session = await prisma_1.mongo.session.findFirst({
-                        where: {
-                            deviceId: device.id,
-                            sessionConfigId: sessionConfig.id,
-                            uniqueKey: {
-                                equals: {
-                                    value: uniqueKey,
-                                },
-                            },
-                        },
-                    });
-                    if (session) {
-                        action = await prisma_1.mongo.action.findUnique({
-                            where: {
-                                id: session.activeActionId,
-                            },
-                        });
-                    }
-                }
-            }
-            else {
-                if (_messagingPolicy.id === sessionConfig.start) {
-                    if (globalSession) {
-                        throw new Error("There is a global session already running! Only by ending that global session, you can start another global session.");
-                    }
-                    action = await (0, services_1.srvcActionCreate)({
-                        data: {
-                            isUserGenerated: false,
-                            status: false,
-                        },
-                    });
-                    await prisma_1.mongo.session.updateMany({
-                        data: {
-                            isActive: false,
-                        },
-                        where: {
-                            isActive: true,
-                            sessionConfigId: sessionConfig.id,
-                            deviceId: device.id,
-                            uniqueKey: {
-                                equals: {
-                                    value: uniqueKey,
-                                },
-                            },
-                        },
-                    });
-                    session = await prisma_1.mongo.session.create({
-                        data: {
-                            sessionConfigId: sessionConfig.id,
-                            deviceId: device.id,
-                            activeActionId: action.id,
-                            isActive: true,
-                            uniqueKey: {
-                                value: uniqueKey,
-                            },
-                        },
-                    });
-                }
-                else if (_messagingPolicy.id === sessionConfig.stop) {
-                    //! If there is someone trying to stop a session, why bother stopping him whether he has issue or not.
-                    session = await prisma_1.mongo.session.findFirst({
-                        where: {
-                            deviceId: device.id,
-                            sessionConfigId: sessionConfig.id,
-                            uniqueKey: {
-                                equals: {
-                                    value: uniqueKey,
-                                },
-                            },
-                        },
-                    });
-                    if (session) {
-                        action = await prisma_1.mongo.action.findUnique({
-                            where: {
-                                id: session.activeActionId,
-                            },
-                        });
-                        await prisma_1.mongo.session.update({
-                            //! After implementation, check if you can directly update insead of finding and updating seperately
-                            data: {
-                                isActive: false,
-                            },
-                            where: {
-                                id: session.id,
-                            },
-                        });
-                        let sessions = await prisma_1.mongo.session.findMany({
-                            where: {
-                                isActive: true,
-                                activeActionId: action.id,
-                            },
-                        });
-                        if (sessions.length === 0) {
-                            await prisma_1.mongo.action.update({
-                                where: {
-                                    id: action.id,
-                                },
-                                data: {
-                                    status: false,
-                                    isValid: false,
-                                },
-                            });
-                        }
-                    }
-                }
-            }
+            });
         }
-    }
-    if (!action) {
-        action = await (0, services_1.srvcActionCreate)({
-            data: {
-                status: false,
-                isUserGenerated: false,
-            },
-        });
-    }
-    if (session) {
-        sessionIds.push({
-            id: session.id,
-        });
-    }
-    if (globalSession) {
-        sessionIds.push({
-            id: globalSession.id,
-        });
-    }
-    data.actionId = action.id;
-    let transaction = await (0, services_1.srvcTransactionCreate)({
-        data: {
-            topic: _messagingPolicy.topic,
-            actionId: action.id,
-            messagingPolicyId: _messagingPolicy.id,
-            payload: msg,
-            Sessions: {
-                connect: sessionIds,
-            },
-        },
-    });
-    if (_messagingPolicy.confPayloadFormat) {
-        let payloadMessage = (0, exports.fillPayloadTemplateValues)(_messagingPolicy.confPayloadFormat, data, deviceRegex); //! For messages sent from websocket, there is no $
-        if (communicationPolicy.confMessageStructure && communicationPolicy.confMessageStructure !== "@{payload}") {
-            let communicationPolicyData = {};
-            for (let i in extractedCommunicationPolicyData) {
-                communicationPolicyData[i] = extractedCommunicationPolicyData[i][1];
-            }
-            if (communicationPolicy.messageFormat === "JSON") {
-                payloadMessage = JSON.parse(payloadMessage);
-            }
-            else if (communicationPolicy.messageFormat === "ARRAY") {
-                payloadMessage = JSON.parse(payloadMessage);
-            }
-            else {
-                throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
-            }
-            communicationPolicyData["body"] = payloadMessage;
-            payloadMessage = (0, exports.fillPayloadTemplateValues)(communicationPolicy.confMessageStructure, communicationPolicyData, deviceRegex);
+        if (session) {
+            sessionIds.push({
+                id: session.id,
+            });
         }
-        await (0, services_1.srvcTransactionCreate)({
+        if (globalSession) {
+            sessionIds.push({
+                id: globalSession.id,
+            });
+        }
+        data.actionId = action.id;
+        let transaction = await (0, services_1.srvcTransactionCreate)({
             data: {
+                componentId: component ? component.id : undefined,
                 topic: _messagingPolicy.topic,
+                deviceId: device.id,
                 actionId: action.id,
                 messagingPolicyId: _messagingPolicy.id,
-                payload: payloadMessage,
+                payload: msg,
                 Sessions: {
                     connect: sessionIds,
                 },
             },
         });
-        if (device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-            global.wssDict[device.ConnectionPolicy.connectionString].clients.forEach((ws) => {
-                if (ws.deviceName === device.ConnectionPolicy.connectionString) {
-                    //! This should work with present logic later change it depending on new websocket logic.
-                    serverLogger_1.serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
-                    ws.send(payloadMessage); //! Change this to the websocket function being used in the handleWebsocket later.
+        if (_messagingPolicy.confPayloadFormat) {
+            let payloadMessage = (0, exports.fillPayloadTemplateValues)(_messagingPolicy.confPayloadFormat, data, deviceRegex); //! For messages sent from websocket, there is no $
+            if (communicationPolicy.confMessageStructure && communicationPolicy.confMessageStructure !== "@{payload}") {
+                let communicationPolicyData = {};
+                for (let i in extractedCommunicationPolicyData) {
+                    communicationPolicyData[i] = extractedCommunicationPolicyData[i][1];
                 }
+                if (communicationPolicy.messageFormat === "JSON") {
+                    payloadMessage = JSON.parse(payloadMessage);
+                }
+                else if (communicationPolicy.messageFormat === "ARRAY") {
+                    payloadMessage = JSON.parse(payloadMessage);
+                }
+                else {
+                    throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
+                }
+                communicationPolicyData["payload"] = payloadMessage;
+                payloadMessage = (0, exports.fillPayloadTemplateValues)(communicationPolicy.confMessageStructure, communicationPolicyData, deviceRegex);
+            }
+            await (0, services_1.srvcTransactionCreate)({
+                data: {
+                    componentId: component ? component.id : undefined,
+                    deviceId: device.id,
+                    topic: _messagingPolicy.topic,
+                    actionId: action.id,
+                    messagingPolicyId: _messagingPolicy.id,
+                    payload: payloadMessage,
+                    Sessions: {
+                        connect: sessionIds,
+                    },
+                },
             });
+            if (device.ConnectionPolicy.connectionType === "WEBSOCKET") {
+                global.wssDict[device.ConnectionPolicy.connectionString].clients.forEach((ws) => {
+                    if (ws.deviceName === device.ConnectionPolicy.connectionString) {
+                        //! This should work with present logic later change it depending on new websocket logic.
+                        serverLogger_1.serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
+                        ws.send(payloadMessage); //! Change this to the websocket function being used in the handleWebsocket later.
+                    }
+                });
+            }
+        }
+        else if (communicationPolicy.defaultConfMessage) {
+            // Default message if no payload is there to send.
+            let payloadMessage = (0, exports.fillPayloadTemplateValues)(communicationPolicy.defaultConfMessage, data, deviceRegex);
+            await (0, services_1.srvcTransactionCreate)({
+                data: {
+                    componentId: component ? component.id : undefined,
+                    topic: _messagingPolicy.topic,
+                    deviceId: device.id,
+                    actionId: action.id,
+                    messagingPolicyId: _messagingPolicy.id,
+                    payload: payloadMessage,
+                    Sessions: {
+                        connect: sessionIds,
+                    },
+                },
+            });
+            if (device.ConnectionPolicy.connectionType === "WEBSOCKET") {
+                global.wssDict[device.ConnectionPolicy.connectionString].clients.forEach((ws) => {
+                    if (ws.deviceName === device.ConnectionPolicy.connectionString) {
+                        //! This should work with present logic later change it depending on new websocket logic.
+                        serverLogger_1.serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
+                        ws.send(payloadMessage);
+                    }
+                });
+            }
         }
     }
-    else if (communicationPolicy.defaultConfMessage) {
-        // Default message if no payload is there to send.
-        let payloadMessage = (0, exports.fillPayloadTemplateValues)(communicationPolicy.defaultConfMessage, data, deviceRegex);
+    else {
+        if (session) {
+            sessionIds.push({
+                id: session.id,
+            });
+        }
+        if (globalSession) {
+            sessionIds.push({
+                id: globalSession.id,
+            });
+        }
         await (0, services_1.srvcTransactionCreate)({
             data: {
-                topic: _messagingPolicy.topic,
-                actionId: action.id,
-                messagingPolicyId: _messagingPolicy.id,
-                payload: payloadMessage,
+                componentId: component?.id,
+                deviceId: device.id,
+                actionId: action?.id,
+                payload: message,
                 Sessions: {
                     connect: sessionIds,
                 },
             },
         });
-        if (device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-            global.wssDict[device.ConnectionPolicy.connectionString].clients.forEach((ws) => {
-                if (ws.deviceName === device.ConnectionPolicy.connectionString) {
-                    //! This should work with present logic later change it depending on new websocket logic.
-                    serverLogger_1.serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
-                    ws.send(payloadMessage);
-                }
-            });
-        }
     }
+    // else {
+    // 	let communicationPolicyConfTemplateObject = JSON.parse(
+    // 		communicationPolicy.confMessageStructure.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+    // 	);
+    // 	extractedCommunicationPolicyData = extractDataFromObjectTemplate(communicationPolicyConfTemplateObject, message, deviceRegex, extractData);
+    // 	if (
+    // 		extractedCommunicationPolicyData["topic"] &&
+    // 		extractedCommunicationPolicyData["topic"][1] &&
+    // 		extractedCommunicationPolicyData["actionId"] &&
+    // 		extractedCommunicationPolicyData["actionId"][1]
+    // 	) {
+    // 		if (!messagingPolicy) {
+    // 			topic = device.ConnectionPolicy!.connectionType.toLowerCase() + "/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
+    // 			_messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
+    // 			if (!_messagingPolicy) {
+    // 				throw new Error("No messaging Policy was found");
+    // 			}
+    // 			_messagingPolicy = await srvcMessagingPolicyReadById(_messagingPolicy.id);
+    // 			if (!_messagingPolicy) {
+    // 				throw new Error("No messaging Policy was found");
+    // 			}
+    // 		} else {
+    // 			_messagingPolicy = messagingPolicy!;
+    // 			topic = messagingPolicy.topic;
+    // 		}
+    // 		action = await srvcActionReadById(extractedCommunicationPolicyData["actionId"][1]);
+    // 		if (!action) {
+    // 			action = await srvcActionCreate({
+    // 				data: {
+    // 					status: false,
+    // 					isUserGenerated: false,
+    // 				},
+    // 			});
+    // 		}
+    // 		//! There cannot be a messaging policy here!
+    // 		let transaction = await srvcTransactionCreate({
+    // 			data: {
+    // 				topic: _messagingPolicy.topic,
+    // 				actionId: action.id,
+    // 				messagingPolicyId: _messagingPolicy.id,
+    // 				payload: message,
+    // 			},
+    // 		});
+    // 	}
+    // }
     if (Object.keys(dataToStoreInAction).length > 0) {
         _device = await (0, services_1.srvcDeviceUpdate)({
             where: {
@@ -1500,7 +1460,7 @@ async function processPublishData(msg, device, messagingPolicy) {
             },
         });
     }
-    return { action, transaction, device: _device };
+    return { action, device: _device }; //! must return action, session, globalSession, device, transaction, confTransaction.
 }
 exports.processPublishData = processPublishData;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiY3RybC1hY3Rpb24uanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi9zcmMvY29udHJvbGxlcnMvYXBpL2N0cmwtYWN0aW9uLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0FBQUEseUZBQTJFO0FBbUIzRSw4Q0FBK0Y7QUFDL0YsdUVBQXFGO0FBQ3JGLGtEQW9CNkI7QUFFN0Isa0RBQTBCO0FBQzFCLDhEQUE2RDtBQUU3RCwyREFBZ0U7QUFDaEUsbURBQXdDO0FBQ3hDLDhDQUEwQztBQUMxQyxnREFBd0I7QUF1RHhCOzs7Ozs7Ozs7Ozs7Ozs7OztHQWlCRztBQUVJLEtBQUssVUFBVSxjQUFjLENBQ25DLE1BQThGLEVBQzlGLE9BQXdEO0lBRXhELElBQUksQ0FBQztRQUNKLE1BQU0sZUFBZSxHQUFRLE1BQU0sSUFBQSx1Q0FBNEIsRUFBQztZQUMvRCxLQUFLLEVBQUU7Z0JBQ04scUJBQXFCLEVBQUUsTUFBTSxFQUFFLGdCQUFnQixFQUFFLHFCQUFxQjtnQkFDdEUsS0FBSyxFQUFFLE9BQU8sQ0FBQyxLQUFLO2FBQ3BCO1lBQ0QsT0FBTyxFQUFFO2dCQUNSLFVBQVUsRUFBRSxJQUFJO2FBQ2hCO1NBQ0QsQ0FBQyxDQUFDO1FBQ0gsSUFBSSxlQUFlLElBQUksZUFBZSxFQUFFLFVBQVUsRUFBRSxDQUFDO1lBQ3BELE1BQU0sVUFBVSxHQUFHLGVBQWUsRUFBRSxVQUFVLENBQUM7WUFDL0MsTUFBTSxjQUFjLEdBQWEsTUFBTSxDQUFDLElBQUksQ0FBQyxPQUFPLENBQUMsT0FBTyxDQUFDLENBQUM7WUFDOUQsS0FBSyxNQUFNLFNBQVMsSUFBSSxVQUFVLElBQUksRUFBRSxFQUFFLENBQUM7Z0JBQzFDLElBQ0MsY0FBYyxDQUFDLFFBQVEsQ0FBQyxTQUFTLENBQUMsSUFBSSxDQUFDO29CQUN2QyxDQUFDLENBQ0EsQ0FBQyxTQUFTLENBQUMsSUFBSSxLQUFLLFFBQVEsSUFBSSxPQUFPLE9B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
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiY3RybC1hY3Rpb24uanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi9zcmMvY29udHJvbGxlcnMvYXBpL2N0cmwtYWN0aW9uLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0FBQUEseUZBQTJFO0FBbUIzRSw4Q0FBK0Y7QUFDL0YsdUVBQXFGO0FBQ3JGLGtEQTBCNkI7QUFFN0Isa0RBQTBCO0FBQzFCLDhEQUE2RDtBQUU3RCwyREFBZ0U7QUFDaEUsbURBQXdDO0FBQ3hDLDhDQUEwQztBQUMxQyxnREFBd0I7QUF1RHhCOzs7Ozs7Ozs7Ozs7Ozs7OztHQWlCRztBQUVJLEtBQUssVUFBVSxjQUFjLENBQ25DLE1BQThGLEVBQzlGLE9BQXdEO0lBRXhELElBQUksQ0FBQztRQUNKLE1BQU0sZUFBZSxHQUFRLE1BQU0sSUFBQSx1Q0FBNEIsRUFBQztZQUMvRCxLQUFLLEVBQUU7Z0JBQ04scUJBQXFCLEVBQUUsTUFBTSxFQUFFLGdCQUFnQixFQUFFLHFCQUFxQjtnQkFDdEUsS0FBSyxFQUFFLE9BQU8sQ0FBQyxLQUFLO2FBQ3BCO1lBQ0QsT0FBTyxFQUFFO2dCQUNSLFVBQVUsRUFBRSxJQUFJO2FBQ2hCO1NBQ0QsQ0FBQyxDQUFDO1FBQ0gsSUFBSSxlQUFlLElBQUksZUFBZSxFQUFFLFVBQVUsRUFBRSxDQUFDO1lBQ3BELE1BQU0sVUFBVSxHQUFHLGVBQWUsRUFBRSxVQUFVLENBQUM7WUFDL0MsTUFBTSxjQUFjLEdBQWEsTUFBTSxDQUFDLElBQUksQ0FBQyxPQUFPLENBQUMsT0FBTyxDQUFDLENBQUM7WUFDOUQsS0FBSyxNQUFNLFNBQVMsSUFBSSxVQUFVLElBQUksRUFBRSxFQUFFLENBQUM7Z0JBQzFDLElBQ0MsY0FBYyxDQUFDLFFBQVEsQ0FBQyxTQUFTLENBQUMsSUFBSSxDQUFDO29CQUN2QyxDQUFDLENBQ0EsQ0FBQyxTQUFTLENBQUMsSUFBSSxLQUFLLFFBQVEsSUFBSSxPQUFPLE9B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

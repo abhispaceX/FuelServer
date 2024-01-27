@@ -94,6 +94,7 @@ export declare function retrieveActionContextData(data: CreateActionRequest): Pr
         } | undefined;
         deviceIds: string[];
     }[];
+    deviceIds: string[];
 }>;
 /**
  * Creates action and handles routing and processing according to its communication policy.
@@ -133,7 +134,7 @@ export declare const fillPayloadTemplateValues: (inputString: string, source: Re
  * @param {Record<string, any>} obj2 - The object from which the data will be extracted.
  * @param {RegExp} regex - A regular expression; when matched, the extractor function is executed.
  * @param {Function} extractor - The function responsible for modifying the result based on the extracted data.
- * @returns {Record<string, any>} - The result object, modified according to the execution of the extractor function. Returns an empty object if no match is found.
+ * @returns {Record<string, any>} - The result object, modified according to the payload of the extractor function. Returns an empty object if no match is found.
  *
  * @throws {Error} If there is an error during the base messaging policy generation.
  *
@@ -168,7 +169,6 @@ export declare function processPublishData(msg: string | Record<string, any>, de
     Transactions: Transaction[];
 }): Promise<{
     action: any;
-    transaction: import("../../data/services").srvcTransactionCreateType;
     device: any;
 }>;
 export {};

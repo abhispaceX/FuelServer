@@ -1,29 +1,57 @@
-import { Action, Notification, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { Action, Device, Notification, Session, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
 import { MongoPrismaTransaction } from "./index";
 export type srvcActionCreateType = Action & {
     Notifications: Notification[];
+} & {
+    Sessions: Session[];
+} & {
+    Devices: Device[];
 };
 export type srvcActionCreateManyType = srvcActionCreateType[];
 export type srvcActionUpdateType = Action & {
     Notifications: Notification[];
+} & {
+    Sessions: Session[];
+} & {
+    Devices: Device[];
 };
 export type srvcActionUpdateManyType = srvcActionUpdateType[];
 export type srvcActionDeleteType = Action & {
     Notifications: Notification[];
+} & {
+    Sessions: Session[];
+} & {
+    Devices: Device[];
 };
 export type srvcActionDeleteManyType = srvcActionDeleteType[];
 export type srvcActionReadByIdType = (Action & {
     Notifications: Notification[];
+} & {
+    Sessions: Session[];
+} & {
+    Devices: Device[];
 }) | null;
 export type srvcActionReadManyByIdType = srvcActionReadByIdType[];
 export type srvcActionReadType = (Action & {
     Notifications?: Notification[];
+} & {
+    Sessions?: Session[];
+} & {
+    Devices?: Device[];
 }) | null;
 export type srvcActionReadManyType = (Action & {
     Notifications?: Notification[];
+} & {
+    Sessions?: Session[];
+} & {
+    Devices?: Device[];
 })[];
 export type srvcActionReadFirstorThrowType = Action & {
     Notifications?: Notification[];
+} & {
+    Sessions?: Session[];
+} & {
+    Devices?: Device[];
 };
 export type srvcActionReadFirstType = srvcActionReadFirstorThrowType | null;
 export declare function srvcActionCacheByObject(actions: srvcActionReadType[]): void;

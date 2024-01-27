@@ -4,6 +4,7 @@ import * as path from "path";
 import * as promClient from "prom-client";
 
 import { Application, Request, Response } from "express";
+import { mongo, postgres } from "../data/prisma";
 
 import { serverLogger } from "../middleware/logger/serverLogger";
 
@@ -169,9 +170,11 @@ export const handleMonitors = (server: Application) => {
 	server.get("/metrics", async (req: Request, res: Response) => {
 		const end = httpRequestTimer.startTimer();
 		const route = req.route.path;
-
+		let appMetrics = await register.metrics();
+		let postgresMetrics = await postgres.$metrics.prometheus({globalLabels: {db: "postgres"}});
+		let mongoMetrics = await mongo.$metrics.prometheus({globalLabels: {db: "mongo"}});
 		res.setHeader("Content-Type", register.contentType);
-		res.send(await register.metrics());
+		res.send(appMetrics + postgresMetrics + mongoMetrics);
 		end({ route, code: res.statusCode, method: req.method });
 	});
 	server.get("/logs/combined", function (req, res) {

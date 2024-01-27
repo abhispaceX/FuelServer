@@ -16,12 +16,12 @@ exports.Prisma = Prisma
 exports.$Enums = {}
 
 /**
- * Prisma Client JS version: 5.5.2
- * Query Engine version: e95e739751f42d8ca026f6b910f5a2dc5adeaeee
+ * Prisma Client JS version: 5.6.0
+ * Query Engine version: aebc046ce8b88ebbcb45efe31cbe7d06fd6abc0a
  */
 Prisma.prismaVersion = {
-  client: "5.5.2",
-  engine: "e95e739751f42d8ca026f6b910f5a2dc5adeaeee"
+  client: "5.6.0",
+  engine: "aebc046ce8b88ebbcb45efe31cbe7d06fd6abc0a"
 }
 
 Prisma.PrismaClientKnownRequestError = () => {
@@ -163,6 +163,7 @@ exports.Prisma.DeviceScalarFieldEnum = {
   locationId: 'locationId',
   provisionState: 'provisionState',
   isDeleted: 'isDeleted',
+  actionIds: 'actionIds',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -227,6 +228,7 @@ exports.Prisma.TransactionScalarFieldEnum = {
   messagingPolicyId: 'messagingPolicyId',
   actionId: 'actionId',
   componentId: 'componentId',
+  deviceId: 'deviceId',
   expiryDate: 'expiryDate',
   sessionIds: 'sessionIds',
   metadata: 'metadata',
@@ -243,6 +245,7 @@ exports.Prisma.ActionScalarFieldEnum = {
   isAutomated: 'isAutomated',
   isValid: 'isValid',
   metadata: 'metadata',
+  deviceIds: 'deviceIds',
   componentIds: 'componentIds',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

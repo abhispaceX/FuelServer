@@ -5,6 +5,8 @@ generator client {
   provider      = "prisma-client-js"
   output        = "./generated/postgresClient"
   binaryTargets = ["native", "debian-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x"]
+  previewFeatures = ["metrics"]
+
 }
 
 generator pothos {

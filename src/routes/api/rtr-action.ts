@@ -70,7 +70,7 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCr
 		if (req.account?.id && !req.body.accountId) {
 			req.body.accountId = req.account?.id;
 		}
-		let action = await handleActionRouting(req.body);
+		let action = await handleActionRouting(req.body, req.auth);
 		res.status(200).json({ data: action, message: "Action Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);

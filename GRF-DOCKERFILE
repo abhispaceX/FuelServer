@@ -1,10 +1,10 @@
 FROM grafana/grafana:latest
 
-# Replace with your logo file path
+# # Replace with your logo file path
 COPY ./src/monitors/grafana/public/grafana_icon.svg /usr/share/grafana/public/img/grafana_icon.svg
 COPY ./src/monitors/grafana/public/grafana_com_auth_icon.svg /usr/share/grafana/public/img/grafana_com_auth_icon.svg
 COPY ./src/monitors/grafana/public/grafana_mask_icon.svg /usr/share/grafana/public/img/grafana_mask_icon.svg
 COPY ./src/monitors/grafana/public/grafana_mask_icon_white.svg /usr/share/grafana/public/img/grafana_mask_icon_white.svg
 
-# Custom HTML file that includes the script tag for your JS file
-COPY ./src/monitors/grafana/public/custom-index.html /usr/share/grafana/public/views/index.html
+# # Custom HTML file that includes the script tag for your JS file
+COPY ./src/monitors/grafana/public/custom-index.html /usr/share/grafana/public/views/index.html 

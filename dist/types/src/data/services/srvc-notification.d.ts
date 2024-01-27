@@ -18,6 +18,7 @@ export declare function srvcNotificationCreate(query: mongoPrisma.NotificationCr
         isAutomated: boolean | null;
         isValid: boolean | null;
         metadata: mongoPrisma.JsonValue;
+        deviceIds: string[];
         componentIds: string[];
         createdAt: Date;
         updatedAt: Date;
@@ -57,6 +58,7 @@ export declare function srvcNotificationCreateMany(query: mongoPrisma.Notificati
         isAutomated: boolean | null;
         isValid: boolean | null;
         metadata: mongoPrisma.JsonValue;
+        deviceIds: string[];
         componentIds: string[];
         createdAt: Date;
         updatedAt: Date;
@@ -96,6 +98,7 @@ export declare function srvcNotificationDelete(query: mongoPrisma.NotificationDe
         isAutomated: boolean | null;
         isValid: boolean | null;
         metadata: mongoPrisma.JsonValue;
+        deviceIds: string[];
         componentIds: string[];
         createdAt: Date;
         updatedAt: Date;
@@ -135,6 +138,7 @@ export declare function srvcNotificationDeleteMany(query: mongoPrisma.Notificati
         isAutomated: boolean | null;
         isValid: boolean | null;
         metadata: mongoPrisma.JsonValue;
+        deviceIds: string[];
         componentIds: string[];
         createdAt: Date;
         updatedAt: Date;
@@ -262,6 +266,7 @@ export declare function srvcNotificationUpdate(query: mongoPrisma.NotificationUp
         isAutomated: boolean | null;
         isValid: boolean | null;
         metadata: mongoPrisma.JsonValue;
+        deviceIds: string[];
         componentIds: string[];
         createdAt: Date;
         updatedAt: Date;
@@ -301,6 +306,7 @@ export declare function srvcNotificationUpdateMany(query: mongoPrisma.Notificati
         isAutomated: boolean | null;
         isValid: boolean | null;
         metadata: mongoPrisma.JsonValue;
+        deviceIds: string[];
         componentIds: string[];
         createdAt: Date;
         updatedAt: Date;

@@ -118,8 +118,8 @@ export default interface PrismaTypes {
         Where: Prisma.DeviceWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Item" | "Components" | "ConnectionPolicy" | "AccessPolicy" | "InteractionLogs" | "Dashboards" | "Sessions";
-        ListRelations: "Components" | "InteractionLogs" | "Dashboards" | "Sessions";
+        RelationName: "Item" | "Components" | "ConnectionPolicy" | "AccessPolicy" | "InteractionLogs" | "Dashboards" | "Sessions" | "Transactions" | "Actions";
+        ListRelations: "Components" | "InteractionLogs" | "Dashboards" | "Sessions" | "Transactions" | "Actions";
         Relations: {
             Item: {
                 Shape: Item;
@@ -148,6 +148,14 @@ export default interface PrismaTypes {
             Sessions: {
                 Shape: Session[];
                 Name: "Session";
+            };
+            Transactions: {
+                Shape: Transaction[];
+                Name: "Transaction";
+            };
+            Actions: {
+                Shape: Action[];
+                Name: "Action";
             };
         };
     };
@@ -257,7 +265,7 @@ export default interface PrismaTypes {
         Where: Prisma.TransactionWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Sessions" | "Action" | "Component" | "MessagingPolicy";
+        RelationName: "Sessions" | "Action" | "Component" | "Device" | "MessagingPolicy";
         ListRelations: "Sessions";
         Relations: {
             Sessions: {
@@ -272,8 +280,12 @@ export default interface PrismaTypes {
                 Shape: Component | null;
                 Name: "Component";
             };
+            Device: {
+                Shape: Device;
+                Name: "Device";
+            };
             MessagingPolicy: {
-                Shape: MessagingPolicy;
+                Shape: MessagingPolicy | null;
                 Name: "MessagingPolicy";
             };
         };
@@ -288,9 +300,13 @@ export default interface PrismaTypes {
         Where: Prisma.ActionWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Transactions" | "Notifications" | "Sessions";
-        ListRelations: "Transactions" | "Notifications" | "Sessions";
+        RelationName: "Devices" | "Transactions" | "Notifications" | "Sessions";
+        ListRelations: "Devices" | "Transactions" | "Notifications" | "Sessions";
         Relations: {
+            Devices: {
+                Shape: Device[];
+                Name: "Device";
+            };
             Transactions: {
                 Shape: Transaction[];
                 Name: "Transaction";

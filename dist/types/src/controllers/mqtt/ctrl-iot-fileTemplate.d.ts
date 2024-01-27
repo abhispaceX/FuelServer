@@ -1,3 +1,6 @@
-export declare function mainFileTemplate(): string;
-export declare function utilsFileTemplate(): string;
-export declare function configFileTemplate(): string;
+export declare function mainMqttFileTemplate(): string;
+export declare function utilsMqttFileTemplate(): string;
+export declare function configMqttFileTemplate(): string;
+export declare function mainWebSocketFileTemplate(): string;
+export declare function utilsWebSocketFileTemplate(): string;
+export declare function configWebSocketFileTemplate(): string;

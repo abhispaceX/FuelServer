@@ -41,6 +41,7 @@ export declare function srvcDashboardCreate(query: mongoPrisma.DashboardCreateAr
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -108,6 +109,7 @@ export declare function srvcDashboardCreateMany(query: mongoPrisma.DashboardCrea
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -175,6 +177,7 @@ export declare function srvcDashboardDelete(query: mongoPrisma.DashboardDeleteAr
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -242,6 +245,7 @@ export declare function srvcDashboardDeleteMany(query: mongoPrisma.DashboardDele
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -393,6 +397,7 @@ export declare function srvcDashboardUpdate(query: mongoPrisma.DashboardUpdateAr
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -460,6 +465,7 @@ export declare function srvcDashboardUpdateMany(query: mongoPrisma.DashboardUpda
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };

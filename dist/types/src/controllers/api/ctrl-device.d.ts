@@ -25,6 +25,7 @@ export declare function handleDeviceCreate(data: handleDeviceCreate, organizatio
             locationId: string | null;
             provisionState: $Enums.ProvisionState | null;
             isDeleted: boolean;
+            actionIds: string[];
             createdAt: Date;
             updatedAt: Date;
         };
@@ -113,6 +114,7 @@ export declare function handleDeviceCreateMany(params: {
             locationId: string | null;
             provisionState: $Enums.ProvisionState | null;
             isDeleted: boolean;
+            actionIds: string[];
             createdAt: Date;
             updatedAt: Date;
         };

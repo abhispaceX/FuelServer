@@ -1,13 +1,15 @@
 import { MongoPrismaTransaction } from ".";
-import { Action, Component, MessagingPolicy, Session, Transaction, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { Action, Component, Device, MessagingPolicy, Session, Transaction, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
 export type srvcTransactionCreateType = Transaction & {
     Action: Action | null;
 } & {
     Component: Component | null;
 } & {
-    MessagingPolicy: MessagingPolicy;
+    MessagingPolicy: MessagingPolicy | null;
 } & {
     Sessions: Session[] | null;
+} & {
+    Device: Device;
 };
 export type srvcTransactionCreateManyType = srvcTransactionCreateType[];
 export type srvcTransactionUpdateType = Transaction & {
@@ -15,9 +17,11 @@ export type srvcTransactionUpdateType = Transaction & {
 } & {
     Component: Component | null;
 } & {
-    MessagingPolicy: MessagingPolicy;
+    MessagingPolicy: MessagingPolicy | null;
 } & {
     Sessions: Session[] | null;
+} & {
+    Device: Device;
 };
 export type srvcTransactionUpdateManyType = srvcTransactionUpdateType[];
 export type srvcTransactionDeleteType = Transaction & {
@@ -25,9 +29,11 @@ export type srvcTransactionDeleteType = Transaction & {
 } & {
     Component: Component | null;
 } & {
-    MessagingPolicy: MessagingPolicy;
+    MessagingPolicy: MessagingPolicy | null;
 } & {
     Sessions: Session[] | null;
+} & {
+    Device: Device;
 };
 export type srvcTransactionDeleteManyType = srvcTransactionDeleteType[];
 export type srvcTransactionReadByIdType = (Transaction & {
@@ -35,9 +41,11 @@ export type srvcTransactionReadByIdType = (Transaction & {
 } & {
     Component: Component | null;
 } & {
-    MessagingPolicy: MessagingPolicy;
+    MessagingPolicy: MessagingPolicy | null;
 } & {
     Sessions: Session[] | null;
+} & {
+    Device: Device;
 }) | null;
 export type srvcTransactionReadManyByIdType = srvcTransactionReadByIdType[];
 export type srvcTransactionReadType = (Transaction & {
@@ -45,27 +53,33 @@ export type srvcTransactionReadType = (Transaction & {
 } & {
     Component?: Component | null;
 } & {
-    MessagingPolicy?: MessagingPolicy;
+    MessagingPolicy?: MessagingPolicy | null;
 } & {
     Sessions?: Session[] | null;
+} & {
+    Device?: Device;
 }) | null;
 export type srvcTransactionReadManyType = (Transaction & {
     Action?: Action | null;
 } & {
     Component?: Component | null;
 } & {
-    MessagingPolicy?: MessagingPolicy;
+    MessagingPolicy?: MessagingPolicy | null;
 } & {
     Sessions?: Session[] | null;
+} & {
+    Device?: Device;
 })[];
 export type srvcTransactionReadFirstorThrowType = Transaction & {
     Action?: Action | null;
 } & {
     Component?: Component | null;
 } & {
-    MessagingPolicy?: MessagingPolicy;
+    MessagingPolicy?: MessagingPolicy | null;
 } & {
     Sessions?: Session[] | null;
+} & {
+    Device?: Device;
 };
 export type srvcTransactionReadFirstType = srvcTransactionReadFirstorThrowType | null;
 export declare function srvcTransactionCacheByObject(transactions: any): void;

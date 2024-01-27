@@ -2,9 +2,10 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider      = "prisma-client-js"
-  output        = "./generated/mongoClient"
-  binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x", "debian-openssl-3.0.x"]
+  provider        = "prisma-client-js"
+  output          = "./generated/mongoClient"
+  binaryTargets   = ["native", "linux-musl-arm64-openssl-3.0.x", "debian-openssl-3.0.x"]
+  previewFeatures = ["metrics"]
 }
 
 generator pothos {
@@ -349,11 +350,14 @@ model Device {
   Item             Item              @relation(fields: [itemId], references: [id])
   Components       Component[]
   isDeleted        Boolean           @default(false)
+  actionIds        String[]          @db.ObjectId
   ConnectionPolicy ConnectionPolicy?
   AccessPolicy     AccessPolicy?
   InteractionLogs  InteractionLog[]
   Dashboards       Dashboard[]
   Sessions         Session[]
+  Transactions     Transaction[]
+  Actions          Action[]          @relation(fields: [actionIds], references: [id])
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
@@ -371,6 +375,7 @@ model Component {
   Device          Device         @relation(fields: [deviceId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
+  @@unique([componentNumber, deviceId])
 }
 
 //why we are using device as optional
@@ -424,23 +429,25 @@ model Parameter {
 }
 
 model Transaction {
-  id                String          @id @default(auto()) @map("_id") @db.ObjectId
-  topic             String
-  QOS               Int?            @default(0) //TODO: Needs to be Review
+  id                String           @id @default(auto()) @map("_id") @db.ObjectId
+  topic             String?
+  QOS               Int?             @default(0) //TODO: Needs to be Review
   payload           Json?
-  isConfirmation    Boolean?        @default(false)
-  messagingPolicyId String          @db.ObjectId
-  actionId          String?         @db.ObjectId
-  componentId       String?         @db.ObjectId
+  isConfirmation    Boolean?         @default(false)
+  messagingPolicyId String?          @db.ObjectId
+  actionId          String?          @db.ObjectId
+  componentId       String?          @db.ObjectId
+  deviceId          String           @db.ObjectId
   expiryDate        DateTime?
-  sessionIds        String[]        @db.ObjectId
-  Sessions          Session[]       @relation(fields: [sessionIds], references: [id])
-  Action            Action?         @relation(fields: [actionId], references: [id])
-  Component         Component?      @relation(fields: [componentId], references: [id])
+  sessionIds        String[]         @db.ObjectId
+  Sessions          Session[]        @relation(fields: [sessionIds], references: [id])
+  Action            Action?          @relation(fields: [actionId], references: [id])
+  Component         Component?       @relation(fields: [componentId], references: [id])
+  Device            Device           @relation(fields: [deviceId], references: [id])
   metadata          Json?
-  MessagingPolicy   MessagingPolicy @relation(fields: [messagingPolicyId], references: [id], onDelete: Cascade)
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  MessagingPolicy   MessagingPolicy? @relation(fields: [messagingPolicyId], references: [id], onDelete: Cascade)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 }
 
 model Action {
@@ -452,7 +459,9 @@ model Action {
   isAutomated     Boolean?
   isValid         Boolean?
   metadata        Json?
+  deviceIds       String[]       @db.ObjectId
   componentIds    String[]       @db.ObjectId
+  Devices         Device[]       @relation(fields: [deviceIds], references: [id])
   Transactions    Transaction[]
   Notifications   Notification[]
   Sessions        Session[]
@@ -493,6 +502,8 @@ model CommunicationPolicy {
   ItemType             ItemType           @relation(fields: [itemTypeId], references: [id])
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
+
+  @@unique([organizationId, name])
 }
 
 model MessagingPolicy {

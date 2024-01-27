@@ -80,9 +80,8 @@ export declare const getRetainedMessage: (topic: string) => Promise<Object | nul
  */
 export declare const publishMessage: (topic: string, payload: {
     actionId: string;
-    execution: Record<string, any>;
-    actionType?: string;
-    componentId?: string;
+    payload: Record<string, any>;
+    actionType?: string | undefined;
 }, options?: {
     qos?: number;
     retain?: boolean;

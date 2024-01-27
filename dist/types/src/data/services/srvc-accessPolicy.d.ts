@@ -22,6 +22,7 @@ export declare function srvcAccessPolicyCreate(query: mongoPrisma.AccessPolicyCr
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -57,6 +58,7 @@ export declare function srvcAccessPolicyCreateMany(query: mongoPrisma.AccessPoli
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -92,6 +94,7 @@ export declare function srvcAccessPolicyDelete(query: mongoPrisma.AccessPolicyDe
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -127,6 +130,7 @@ export declare function srvcAccessPolicyDeleteMany(query: mongoPrisma.AccessPoli
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -250,6 +254,7 @@ export declare function srvcAccessPolicyUpdate(query: mongoPrisma.AccessPolicyUp
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -285,6 +290,7 @@ export declare function srvcAccessPolicyUpdateMany(query: mongoPrisma.AccessPoli
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };

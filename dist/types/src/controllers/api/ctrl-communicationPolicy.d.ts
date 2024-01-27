@@ -226,13 +226,14 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
 } & {
     Transactions: {
         id: string;
-        topic: string;
+        topic: string | null;
         QOS: number | null;
         payload: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
         isConfirmation: boolean | null;
-        messagingPolicyId: string;
+        messagingPolicyId: string | null;
         actionId: string | null;
         componentId: string | null;
+        deviceId: string;
         expiryDate: Date | null;
         sessionIds: string[];
         metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
@@ -257,7 +258,7 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
 export declare function handleMessagingPolicyUpdate(messagingPolicy: MessagingPolicy, communicationPolicy: CommunicationPolicy & {
     Messages?: MessagingPolicy[];
 }, data: handleMessagingPolicyData): Promise<import("../../data/services").srvcMessagingPolicyUpdateType>;
-export declare function handleSessionConfigCreate(sessionConfig: SessionConfig, data: handleSessionConfigData): Promise<{
+export declare function handleSessionConfigCreate(data: handleSessionConfigData): Promise<{
     id: string;
     update: string[];
     start: string;

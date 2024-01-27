@@ -21,6 +21,7 @@ export declare function srvcInteractionLogCreate(query: mongoPrisma.InteractionL
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -93,6 +94,7 @@ export declare function srvcInteractionLogCreateMany(query: mongoPrisma.Interact
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -165,6 +167,7 @@ export declare function srvcInteractionLogDelete(query: mongoPrisma.InteractionL
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -237,6 +240,7 @@ export declare function srvcInteractionLogDeleteMany(query: mongoPrisma.Interact
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -425,6 +429,7 @@ export declare function srvcInteractionLogUpdate(query: mongoPrisma.InteractionL
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -497,6 +502,7 @@ export declare function srvcInteractionLogUpdateMany(query: mongoPrisma.Interact
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
         isDeleted: boolean;
+        actionIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };

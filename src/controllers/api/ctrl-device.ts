@@ -14,48 +14,35 @@ import {
 	createThing,
 	deleteThing,
 	listThingGroups,
-	registerCertificate,
 	updateThing,
 } from "../mqtt/ctrl-iot-thing";
 import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctrl-iot-rule";
 import { getDeviceLogger, serverLogger } from "../../middleware/logger/serverLogger";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
 import {
-	srvcAccessPolicyCacheByObject,
-	srvcCertificateCacheByObject,
 	srvcCertificateCreate,
 	srvcCertificateRead,
-	srvcCommunicationPolicyCacheByObject,
 	srvcCommunicationPolicyReadById,
-	srvcComponentCacheByObject,
 	srvcComponentCreateMany,
-	srvcConnectionPolicyCacheByObject,
 	srvcConnectionPolicyCreate,
 	srvcDeviceCache,
-	srvcDeviceCacheByObject,
 	srvcDeviceCreate,
 	srvcDeviceCreateType,
 	srvcDeviceReadByIdType,
 	srvcDeviceUpdate,
-	srvcItemCacheByObject,
 	srvcItemReadById,
 	srvcItemReadByIdType,
 	srvcLocationReadById,
-	srvcProjectCacheByObject,
 	srvcProjectReadById,
 	srvcProjectReadByIdType,
 	srvcTransactionCacheByObject,
-	srvcVendorCacheByObject,
 	srvcVendorReadById,
 } from "../../data/services";
 
 import { WebSocketServer } from "ws";
 import { attachPolicyToDevice } from "../mqtt/ctrl-iot-policy";
-import { fillPayloadTemplateValues } from "./ctrl-action";
 import jwt from "jsonwebtoken";
-import { logger } from "wavefuel-utils";
 import { mongo } from "../../data/prisma";
-import path from "path";
 
 type handleDeviceCreate = {
 	deviceName: string;

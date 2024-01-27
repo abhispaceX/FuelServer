@@ -1,4 +1,4 @@
-import { AccessPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { AccessPolicy, Action, Component, ConnectionPolicy, Device, InteractionLog, Item, Session, Transaction, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
 import { MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType } from "./index";
 export type srvcDeviceCreateType = Device & {
     Components: Component[];
@@ -6,6 +6,9 @@ export type srvcDeviceCreateType = Device & {
     InteractionLogs: InteractionLog[];
     Item: Item;
     AccessPolicy: AccessPolicy | null;
+    Actions: Action[];
+    Transactions: Transaction[];
+    Sessions: Session[];
 };
 export type srvcDeviceCreateManyType = srvcDeviceCreateType[];
 export type srvcDeviceUpdateType = Device & {
@@ -14,6 +17,9 @@ export type srvcDeviceUpdateType = Device & {
     InteractionLogs: InteractionLog[];
     Item: Item;
     AccessPolicy: AccessPolicy | null;
+    Actions: Action[];
+    Transactions: Transaction[];
+    Sessions: Session[];
 };
 export type srvcDeviceUpdateManyType = srvcDeviceUpdateType[];
 export type srvcDeviceDeleteType = Device & {
@@ -22,6 +28,9 @@ export type srvcDeviceDeleteType = Device & {
     InteractionLogs: InteractionLog[];
     Item: Item;
     AccessPolicy: AccessPolicy | null;
+    Actions: Action[];
+    Transactions: Transaction[];
+    Sessions: Session[];
 };
 export type srvcDeviceDeleteManyType = srvcDeviceDeleteType[];
 export type srvcDeviceReadByIdType = (Device & {
@@ -30,6 +39,9 @@ export type srvcDeviceReadByIdType = (Device & {
     InteractionLogs: InteractionLog[];
     Item: Item;
     AccessPolicy: AccessPolicy | null;
+    Actions: Action[];
+    Transactions: Transaction[];
+    Sessions: Session[];
 }) | null;
 export type srvcDeviceReadManyByIdType = srvcDeviceReadByIdType[];
 export type srvcDeviceReadType = (Device & {
@@ -38,6 +50,9 @@ export type srvcDeviceReadType = (Device & {
     InteractionLogs?: InteractionLog[];
     Item?: Item;
     AccessPolicy?: AccessPolicy | null;
+    Actions?: Action[];
+    Transactions?: Transaction[];
+    Sessions?: Session[];
 }) | null;
 export type srvcDeviceReadManyType = (Device & {
     Components?: Component[];
@@ -45,6 +60,9 @@ export type srvcDeviceReadManyType = (Device & {
     InteractionLogs?: InteractionLog[];
     Item?: Item;
     AccessPolicy?: AccessPolicy | null;
+    Actions?: Action[];
+    Transactions?: Transaction[];
+    Sessions?: Session[];
 })[];
 export type srvcDeviceReadFirstorThrowType = Device & {
     Components?: Component[];
@@ -52,6 +70,9 @@ export type srvcDeviceReadFirstorThrowType = Device & {
     InteractionLogs?: InteractionLog[];
     Item?: Item;
     AccessPolicy?: AccessPolicy | null;
+    Actions?: Action[];
+    Transactions?: Transaction[];
+    Sessions?: Session[];
 };
 export type srvcDeviceReadFirstType = srvcDeviceReadFirstorThrowType | null;
 export declare function srvcDeviceUpdateOrganization(organization: srvcOrganizationReadByIdType & {

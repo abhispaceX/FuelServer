@@ -5,7 +5,7 @@
 import * as controller from "../../controllers/mqtt/ctrl-iot-firmware";
 
 import express, { NextFunction, Request, Response } from "express";
-import { handleActionRouting, handleMultipleActionRouting } from "../../controllers/api/ctrl-action";
+import { handleActionRouting, handleMultipleActionRouting } from "../../controllers/api/action";
 import {
 	srvcActionDelete,
 	srvcActionDeleteMany,

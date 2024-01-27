@@ -214,7 +214,7 @@ router.post(
 					req.body.actions[i].accountId = req.account?.id;
 				}
 			}
-			let actions = await handleMultipleActionRouting(req.body.actions);
+			let actions = await handleMultipleActionRouting(req.body.actions, req.auth);
 			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 		} catch (err) {
 			serverLogger.error(err);

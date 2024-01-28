@@ -1,5 +1,6 @@
-import { Action, Component, ConnectionPolicy, Device } from "../../../data/prisma/generated/mongoClient";
-import { ActionSpec, PayloadValidation, isValidMessage } from ".";
+import { Action, Component, ConnectionPolicy, Device, Prisma, Session } from "../../../data/prisma/generated/mongoClient";
+import { ActionSpec, PayloadValidation, isValidMessage, processSubscribeData } from ".";
+import { getThingShadow, publishMessage, updateThingShadow } from "../../mqtt/ctrl-iot-shadow";
 
 import { serverLogger } from "../../../middleware/logger/serverLogger";
 import { srvcTransactionCreate } from "../../../data/services";
@@ -15,25 +16,25 @@ export const handleMQTTAction = async (
 			payload: actionSpec.payload,
 		});
 		if (isPayloadValid.status) {
-			if (isPayloadValid.messagingPolicy.payloadFormat?.includes("@{component")) {
-				//write logic to get
-			}
+            const { message, globalSession, session, components } = await processSubscribeData(
+				device,
+				action,
+				actionSpec,
+				isPayloadValid.messagingPolicy
+			);
+            let parsedMessage = JSON.parse(message);
 			const transaction = await createMQTTTransaction(
 				action.id,
 				actionSpec.topic,
-				actionSpec.payload,
+                parsedMessage,
 				isPayloadValid.messagingPolicy.id,
-				undefined, //actionSpec.componentId,
+				components.map(e => e.id), //actionSpec.componentId,
 				device.id,
-				actionSpec.options?.qos || 1
+				actionSpec.options?.qos || 1,
+                session, 
+                globalSession
 			);
-			const modPayload = undefined //actionSpec.componentId
-				? {
-						actionId: transaction.id,
-						actionType: actionSpec.actionType,
-						payload: { componentId: undefined, ...actionSpec.payload }, //actionSpec.componentId
-				  }
-				: { actionId: transaction.id, actionType: actionSpec.actionType, payload: actionSpec.payload };
+			const modPayload = { transactionId: transaction.id, actionType: actionSpec.actionType, payload: parsedMessage };
 			const desiredPayload: any = {
 				state: {
 					desired: {
@@ -41,24 +42,8 @@ export const handleMQTTAction = async (
 					},
 				},
 			};
-			// const shadow: any = await shadowController.getThingShadow(device.id);
-			// if (shadow?.state?.desired?.payload) {
-			// 	const payloadKeys = Object.keys(shadow.state.desired.payload);
-			// 	const desiredKeys = Object.keys(shadow.state.desired);
-			// 	for (const desiredKey of desiredKeys) {
-			// 		if (desiredPayload.state.desired[desiredKey] === undefined) {
-			// 			desiredPayload.state.desired[desiredKey] = null;
-			// 		}
-			// 	}
-			// 	for (const payloadKey of payloadKeys) {
-			// 		if (desiredPayload.state.desired.payload[payloadKey] === undefined) {
-			// 			desiredPayload.state.desired.payload[payloadKey] = null;
-			// 		}
-			// 	}
-			// 	desiredPayload["state"]["desired"]["shadowMismatchCount"] = 0;
-			// }
-			// await shadowController.updateThingShadow(device.id, desiredPayload);
-			const publishResponse = {};//await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
+			updateThingShadow(device.id, desiredPayload);
+			const publishResponse = await publishMessage(actionSpec.topic, modPayload, actionSpec.options);
 			return { transaction, publishResponse: { status: true, payload: actionSpec.payload, ...publishResponse }, actionSpec };
 		} else {
 			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
@@ -91,23 +76,44 @@ const createMQTTTransaction = async (
 	topic: string,
 	payload: Record<string, any>,
 	messagingPolicyId: string,
-	componentId: string | undefined,
+	componentIds: string[],
 	deviceId: string,
-	qos?: number | undefined
+	qos?: number | undefined,
+	globalSession?: Session | null,
+	session?: Session | null
 ): Promise<any> => {
 	try {
-		const transaction = await srvcTransactionCreate({
-			data: {
-				deviceId: deviceId,
-				topic: topic,
-				payload: { componentId: componentId, ...payload },
-				QOS: qos,
-				messagingPolicyId: messagingPolicyId,
-				actionId: actionId,
-				componentId: componentId,
-			},
-		});
-		return transaction;
+		let sessionIds: Prisma.SessionWhereUniqueInput[] = [];
+		if (session) {
+			sessionIds.push({
+				id: session.id,
+			});
+		}
+		if (globalSession) {
+			sessionIds.push({
+				id: globalSession.id,
+			});
+		}
+		const transactions: Record<string, any> = await Promise.all(
+			componentIds.map(async (e) => {
+				const transaction = await srvcTransactionCreate({
+					data: {
+						deviceId: deviceId,
+						topic: topic,
+						payload: payload,
+						QOS: qos,
+						messagingPolicyId: messagingPolicyId,
+						actionId: actionId,
+						componentId: e,
+						Sessions: {
+							connect: sessionIds,
+						},
+					},
+				});
+				return transaction;
+			})
+		);
+		return { transactions };
 	} catch (err) {
 		throw err;
 	}

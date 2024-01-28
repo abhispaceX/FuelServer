@@ -1,6 +1,31 @@
-import { Action, CommunicationPolicy, Component, ConnectionPolicy, Device, MessagingPolicy, Prisma, Session } from "../../../data/prisma/generated/mongoClient";
-import { ActionSpec, PayloadValidation, extractData, extractDataFromObjectTemplate, fillPayloadTemplateValues, findActiveSessionsAndActions, isValidMessage, isValidParam } from ".";
-import { srvcCommunicationPolicyReadById, srvcCommunicationPolicyReadByIdType, srvcDeviceUpdate, srvcTransactionCreate, srvcVendorReadById } from "../../../data/services";
+import {
+	Action,
+	CommunicationPolicy,
+	Component,
+	ConnectionPolicy,
+	Device,
+	MessagingPolicy,
+	Prisma,
+	Session,
+} from "../../../data/prisma/generated/mongoClient";
+import {
+	ActionSpec,
+	PayloadValidation,
+	extractData,
+	extractDataFromObjectTemplate,
+	fillPayloadTemplateValues,
+	findActiveSessionsAndActions,
+	isValidMessage,
+	isValidParam,
+	processSubscribeData,
+} from ".";
+import {
+	srvcCommunicationPolicyReadById,
+	srvcCommunicationPolicyReadByIdType,
+	srvcDeviceUpdate,
+	srvcTransactionCreate,
+	srvcVendorReadById,
+} from "../../../data/services";
 
 import axios from "axios";
 import { handleVendorOAuth } from "../../event/ctrl-vendorAuth";
@@ -37,78 +62,18 @@ export const handleHTTPAction = async (
 			topic: actionSpec.topicTemplate,
 			payload: actionSpec.payload,
 		});
-		if (isPayloadValid.status && isPayloadValid.messagingPolicy.payloadFormat && isPayloadValid.messagingPolicy.confPayloadFormat) {
-			let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
-				device!.ConnectionPolicy!.communicationPolicyId
-			))!;
-			const deviceRegex = /\@\{([^}]+)\}/g;
-			const paramRegex = /\$\{([^}]+)\}/g;
-			const data: Record<string, any> = {
-				// Data to be used for replacing values in the payload template
-				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
-				action: { id: action.id, actionType: action.actionType, status: action.status },
-				actionSpec: { topic: actionSpec.topic },
-				deviceId: device.id,
-				componentIds: device.Components?.map((e) => e.id),
-				topics: device.CommunicationPolicy?.Messages.map((e) => e.topic),
-				state: device.deviceState,
-				now: Date.now(),
-			};
-
-			let uniqueKey = null;
-
-			// Processes the message being sent. Add the messageId to the message being sent change.
-			isPayloadValid.messagingPolicy.payloadFormat = isPayloadValid.messagingPolicy.payloadFormat!.replace(
-				/\@{sessionId(?:\.\w+)*}/g,
-				(matched: string) => {
-					let requestedValue;
-					let p1 = matched.trim().slice(2, -1);
-					let values = p1.split(".");
-					let firstValue = values[0];
-					requestedValue = data[values[0]];
-					if (!requestedValue) {
-						return "null";
-					}
-					values.shift();
-					for (let i of values) {
-						if (requestedValue[i]) {
-							requestedValue = requestedValue[i];
-						} else {
-							return "null";
-						}
-					}
-					if (firstValue === "sessionId") {
-						uniqueKey = requestedValue;
-					}
-					if (typeof requestedValue === "object") requestedValue = JSON.stringify(requestedValue);
-					else if (typeof requestedValue === "string") requestedValue = `"${requestedValue}"`;
-					return requestedValue;
-				}
+		if (isPayloadValid.status) {
+			const { message, globalSession, session, components, communicationPolicy } = await processSubscribeData(
+				device,
+				action,
+				actionSpec,
+				isPayloadValid.messagingPolicy
 			);
-
-			if (uniqueKey || uniqueKey === 0) {
-				data["sessionId"] = uniqueKey;
-			}
-
-			// Preparing to send http request
-			let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat, actionSpec.payload, paramRegex).result; // Filling the payload data
-			body = fillPayloadTemplateValues(body, data, deviceRegex).result;
-
-			if (communicationPolicy.messageStructure && communicationPolicy.messageStructure !== "@{payload}") {
-				let communicationPolicyPayloadData = {
-					topic: actionSpec.topicName,
-					body: body,
-				};
-				body = fillPayloadTemplateValues(communicationPolicy.messageStructure, communicationPolicyPayloadData, paramRegex).result;
-			}
-			body = JSON.parse(body);
-
+			let parsedMessage = JSON.parse(message);
 			let response: Record<string, any> | null = null;
 
 			let vendor = await srvcVendorReadById(communicationPolicy.vendorId);
-
-			let vendorAuth = await handleVendorOAuth(vendor, "OAUTH2");
-
+			let vendorAuth = vendor?.VendorAuthToken ? await handleVendorOAuth(vendor, vendor.VendorAuthToken.authType) : undefined;
 			const defaultHeaders = {
 				"Content-Type": "application/json",
 				Accept: "application/json",
@@ -124,7 +89,7 @@ export const handleHTTPAction = async (
 			};
 			// Sending HTTP request
 			if (isPayloadValid.messagingPolicy.commandType === "POST") {
-				response = await axios.post(actionSpec.topicName, JSON.parse(body), {
+				response = await axios.post(actionSpec.topicName, parsedMessage, {
 					headers: { ...defaultHeaders },
 					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)
 					maxRedirects: 5, // Maximum number of redirects allowed
@@ -146,44 +111,20 @@ export const handleHTTPAction = async (
 			}
 			let transactions;
 			if (response) {
-				let componentList: string[] = [];
-				if (false) { // actionSpec.componentId && typeof actionSpec.componentId === "string" //! Change this component later.
-					// componentList = [actionSpec.componentId];
-				} else if (device.Components && device.Components.length > 0) {
-					componentList = device?.Components?.map((e) => {
-						return e.id;
-					});
-				}
-				let component = null; //await srvcComponentReadById(actionSpec.componentId!);
-
 				//Processing the response
 				let regex = /\$\{([^}]+)\}/g;
-				let newTemplateObject = JSON.parse(isPayloadValid.messagingPolicy.confPayloadFormat.replace(regex, (match, group) => `"${match}"`));
+				let newTemplateObject = isPayloadValid.messagingPolicy.confPayloadFormat
+					? JSON.parse(isPayloadValid.messagingPolicy.confPayloadFormat.replace(regex, (match, group) => `"${match}"`))
+					: {};
 				let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, response.data, regex, extractData);
-				let extractedSearchableData: Record<string, [any, any]> = extractDataFromObjectTemplate(
-					newTemplateObject,
-					response.data,
-					/\@\{([^}]+)\}/g,
-					extractData
-				);
-
-				if (!uniqueKey) {
-					uniqueKey = extractedSearchableData["sessionId"] ? extractedSearchableData["sessionId"][1] : null;
-				}
-
-				let resp = await findActiveSessionsAndActions(isPayloadValid.messagingPolicy, device, uniqueKey, component, action);
-				let globalSession = resp.globalSession;
-				action = resp.modAction || action;
-				let session = resp.session;
-				let sessionConfig = resp.sessionConfig;
 
 				transactions = await createHTTPTransaction(
 					action.id,
 					actionSpec.topic,
-					actionSpec.payload,
+					parsedMessage,
 					response.data,
 					isPayloadValid.messagingPolicy.id,
-					componentList,
+					components.map(e => e.id),
 					device.id,
 					actionSpec.options?.qos || 1,
 					globalSession,

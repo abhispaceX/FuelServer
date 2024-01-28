@@ -1,15 +1,15 @@
+import { AuthType, VendorAuthToken } from "../../data/prisma/generated/postgresClient";
 import QueryString, { ParsedQs } from "qs";
 import { srvcVendorAuthTokenRead, srvcVendorAuthTokenReadByIdType, srvcVendorAuthTokenUpdate } from "../../data/services/srvc-vendorAuthToken";
 
 import { Request } from "express";
-import { VendorAuthToken } from "../../data/prisma/generated/postgresClient";
 import axios from "axios";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcVendorReadByIdType } from "../../data/services";
 
 export async function handleVendorOAuth(
 	vendor: srvcVendorReadByIdType,
-	type: "OAUTH2" | "CREDENTIALS",
+	type: AuthType,
 	authCode?: string | ParsedQs | string[] | QueryString.ParsedQs[] | undefined
 ) {
 	try {
@@ -31,7 +31,7 @@ export async function handleVendorOAuth(
 			if (type === "OAUTH2") {
 				return await handleOauth2(vendorAuthToken, authCode);
 			}
-			else if(type === "CREDENTIALS") {
+			else if(type === "Credentials") {
 				return null
 			}
 			else {

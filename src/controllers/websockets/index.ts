@@ -12,13 +12,9 @@ import {
 	Parameter,
 } from "../../data/prisma/generated/mongoClient";
 import {
-	PayloadValidation,
-	extractData,
-	extractDataFromObjectTemplate,
 	handleActionRouting,
-	isValidMessage,
 	processPublishData,
-} from "../api/ctrl-action";
+} from "../api/action";
 import {
 	srvcCertificateReadById,
 	srvcCommunicationPolicyReadById,

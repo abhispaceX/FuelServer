@@ -29,16 +29,6 @@ export const handleWEBSOCKETAction = async (
 			payload: actionSpec.payload,
 		});
 		if (isPayloadValid.status) {
-			let componentList: string[] = [];
-			if (false) {
-				// actionSpec.componentId && typeof actionSpec.componentId === "string" //! Change this component later.
-				// componentList = [actionSpec.componentId];
-			} else if (device.Components && device.Components.length > 0) {
-				componentList = device?.Components?.map((e) => {
-					return e.id;
-				});
-			}
-			
 			const wsClient = findWebsocketClient(device);
 			const { message, globalSession, session, components } = await processSubscribeData(
 				device,
@@ -46,13 +36,14 @@ export const handleWEBSOCKETAction = async (
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
+			let parsedMessage = JSON.parse(message);
 			const publishResponse = await sendWEBSOCKETMessage(wsClient.ws, message, device);
 			const { transactions } = await createWEBSOCKETTransaction(
 				action.id,
 				actionSpec.topic,
-				actionSpec.payload,
+				parsedMessage,
 				isPayloadValid.messagingPolicy.id,
-				componentList,
+				components.map((e) => e.id),
 				device.id,
 				actionSpec.options?.qos || 1,
 				session,

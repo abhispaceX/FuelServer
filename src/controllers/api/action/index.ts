@@ -117,7 +117,7 @@ const deviceRegex = /\@\{([^}]+)\}/g;
  */
 export async function handleActionRouting(
 	data: CreateActionRequest,
-	auth: ApplicationAccessContext & {
+	auth?: ApplicationAccessContext & {
 		FUS: AccessContext;
 		Account: Account & { Organization: Organization; Role: Role; Projects: Project[] };
 	}
@@ -126,11 +126,13 @@ export async function handleActionRouting(
 		if (data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
 			//! Add req.auth in if condition after testing.
 			const { connectionPolicies, devices, actionContext, deviceIds } = await retrieveActionContextData(data);
-			let isAllowed = await isActionAllowedByAccount(devices, auth);
-			if (!isAllowed)
-				throw new Error(
-					"Authentication Failed, you are not authorized to create an Action for this topic. You do not have permissions to control some of these devices."
-				);
+			if (auth) {
+				let isAllowed = await isActionAllowedByAccount(devices, auth);
+				if (!isAllowed)
+					throw new Error(
+						"Authentication Failed, you are not authorized to create an Action for this topic. You do not have permissions to control some of these devices."
+					);
+			}
 			if (devices && devices.length > 0 && connectionPolicies && connectionPolicies.length > 0) {
 				const action = await srvcActionCreate({
 					data: {
@@ -471,7 +473,7 @@ export const processSubscribeData = async (
 		componentIds: device.Components?.map((e) => e.id),
 		components: device.Components,
 		component: {},
-		modComponentIds: [],
+		modifiedComponents: [],
 		topics: device.CommunicationPolicy?.Messages.map((e) => e.topic),
 		state: device.deviceState,
 		sessionId: actionSpec.payload.sessionId || {
@@ -486,14 +488,7 @@ export const processSubscribeData = async (
 
 	let modPayload = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat!, actionSpec.payload, /\$\{([^}]+)\}/g); // Filling the payload data.
 	let { result, modifiedValues } = fillPayloadTemplateValues(modPayload.result, data, /\@\{([^}]+)\}/g);
-	let component: srvcComponentReadByIdType | null | undefined = null;
-	let modFields = Object.keys(modifiedValues).filter((e) => e.startsWith("components")); // components.2.rkskjn || components[2].asiuh
-	// components.id?componentNumber=2
-	let components: any[] = [];
-	if (modFields.length > 0) {
-		components = [...new Set(data.modifiedComponents)];
-		let componentIds = components.map((e) => e.id);
-	}
+	let searchedComponents: any[] = [...new Set(data.modifiedComponents)];
 	let uniqueKey = modifiedValues.sessionId || null;
 	// Processes the message being sent. Add the messageId to the message being sent change.
 	if (uniqueKey || uniqueKey === 0) {
@@ -503,11 +498,9 @@ export const processSubscribeData = async (
 		modMessagingPolicy,
 		device,
 		uniqueKey,
-		component,
+		searchedComponents,
 		action
 	);
-
-	// Preparing to send http request
 	let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
 		device!.ConnectionPolicy!.communicationPolicyId
 	))!;
@@ -522,14 +515,14 @@ export const processSubscribeData = async (
 
 	let message = fillPayloadTemplateValues(communicationPolicy.messageStructure, data, /\@\{([^}]+)\}/g).result;
 
-	return { message, session, globalSession, components };
+	return { message, session, globalSession, components: searchedComponents, communicationPolicy };
 };
 
 export const findActiveSessionsAndActions = async (
 	messagingPolicy: MessagingPolicy,
 	device: Device,
 	uniqueKey: any = null,
-	component?: Component | srvcComponentReadByIdType | null,
+	components?: Component[] | srvcComponentReadByIdType[] | null,
 	action?: Action | null
 ) => {
 	let session;
@@ -568,14 +561,14 @@ export const findActiveSessionsAndActions = async (
 				if (!_action) {
 					_action = await srvcActionCreate({
 						data: {
-							componentIds: component ? [component.id] : undefined,
+							componentIds: components ? components.map(e => e.id) : undefined,
 							deviceIds: [device.id],
 							isValid: false,
 							isAutomated: true,
 							status: false,
 							isUserGenerated: false,
 							metadata: {
-								components: component ? [component] : undefined,
+								components: components ? components : undefined,
 								devices: [device],
 							},
 						},
@@ -737,7 +730,11 @@ export const handleQueryValue = (p1: string, source: Record<string, any>) => {
  * @throws {Error} If there is an error during the base messaging policy generation.
  *
  */ //component.id?
-export const fillPayloadTemplateValues = (inputString: string, source: Record<string, any>, regex: RegExp): {result: string, modifiedValues: Record<string, any>} => {
+export const fillPayloadTemplateValues = (
+	inputString: string,
+	source: Record<string, any>,
+	regex: RegExp
+): { result: string; modifiedValues: Record<string, any> } => {
 	let modifiedValues = {};
 	function replacer(match: string, p1: string): string {
 		let requestedValue;
@@ -775,11 +772,11 @@ export const fillPayloadTemplateValues = (inputString: string, source: Record<st
 					}
 				}
 			}
-			if(p1.startsWith("component") && i===0 && requestedValue){
+			if (p1.startsWith("component") && i === 0 && requestedValue) {
 				if (!source.modifiedComponents) {
-					source.modifiedComponents = [requestedValue.id];
+					source.modifiedComponents = [requestedValue];
 				} else {
-					source.modifiedComponents.push(requestedValue.id);
+					source.modifiedComponents.push(requestedValue);
 				}
 			}
 		});
@@ -1073,7 +1070,7 @@ export async function processPublishData(
 			});
 		}
 
-		let resp = await findActiveSessionsAndActions(_messagingPolicy, device, uniqueKey, component, action);
+		let resp = await findActiveSessionsAndActions(_messagingPolicy, device, uniqueKey, components, action);
 		globalSession = resp.globalSession;
 		action = resp.modAction;
 		session = resp.session;

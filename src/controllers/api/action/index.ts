@@ -1022,7 +1022,7 @@ export const handleQueryValue = (p1: string, source: Record<string, any>) => {
 						if (e.componentNumber !== itemConfigParameter?.componentNumber) {
 							return false;
 						}
-					} else if (query[i] !== e[i]) {
+					} else if (query[i] != e[i]) {
 						return false;
 					}
 				}

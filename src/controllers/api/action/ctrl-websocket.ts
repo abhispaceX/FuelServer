@@ -59,8 +59,8 @@ export const handleWEBSOCKETAction = async (
 	}
 };
 
-const createWEBSOCKETTransaction = async (
-	actionId: string,
+export const createWEBSOCKETTransaction = async (
+	actionId: string | undefined,
 	topic: string,
 	payload: Record<string, any>,
 	messagingPolicyId: string,

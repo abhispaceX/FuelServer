@@ -715,11 +715,6 @@ export const handleQueryValue = (p1: string, source: Record<string, any>) => {
 			if (component) {
 				//! If you want to track query used by component, just Make source.modifiedComponentIds an object with componentId as key and query as value.
 				source.component = component;
-				if (!source.modifiedComponents) {
-					source.modifiedComponents = [component.id];
-				} else {
-					source.modifiedComponents.push(component.id);
-				}
 				p1 = fullString[0];
 			} else {
 				throw new Error("There is no Component found with the query parameters you sent, Check the query parameters being sent!");
@@ -778,6 +773,13 @@ export const fillPayloadTemplateValues = (inputString: string, source: Record<st
 							} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."}`
 						);
 					}
+				}
+			}
+			if(p1.startsWith("component") && i===0 && requestedValue){
+				if (!source.modifiedComponents) {
+					source.modifiedComponents = [requestedValue.id];
+				} else {
+					source.modifiedComponents.push(requestedValue.id);
 				}
 			}
 		});

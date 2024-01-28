@@ -11,19 +11,16 @@ import {
 import {
 	ActionSpec,
 	PayloadValidation,
+	createTransaction,
 	extractData,
 	extractDataFromObjectTemplate,
-	fillPayloadTemplateValues,
-	findActiveSessionsAndActions,
 	isValidMessage,
 	isValidParam,
 	processSubscribeData,
 } from ".";
 import {
-	srvcCommunicationPolicyReadById,
-	srvcCommunicationPolicyReadByIdType,
 	srvcDeviceUpdate,
-	srvcTransactionCreate,
+	srvcTransactionCreateType,
 	srvcVendorReadById,
 } from "../../../data/services";
 
@@ -62,13 +59,15 @@ export const handleHTTPAction = async (
 			topic: actionSpec.topicTemplate,
 			payload: actionSpec.payload,
 		});
+		let transactions: srvcTransactionCreateType[] = [];
 		if (isPayloadValid.status) {
-			const { message, globalSession, session, components, communicationPolicy } = await processSubscribeData(
+			const { message, globalSession, session, components, communicationPolicy, transaction } = await processSubscribeData(
 				device,
 				action,
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
+			transactions.push(transaction);
 			let parsedMessage = JSON.parse(message);
 			let response: Record<string, any> | null = null;
 
@@ -109,7 +108,6 @@ export const handleHTTPAction = async (
 			} else {
 				throw new Error("Invalid Command Type for HTTP. Check your Messaging policy's Command Type!");
 			}
-			let transactions;
 			if (response) {
 				//Processing the response
 				let regex = /\$\{([^}]+)\}/g;
@@ -118,18 +116,18 @@ export const handleHTTPAction = async (
 					: {};
 				let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, response.data, regex, extractData);
 
-				transactions = await createHTTPTransaction(
+				const confTransaction = await createTransaction(
 					action.id,
 					actionSpec.topic,
-					parsedMessage,
 					response.data,
 					isPayloadValid.messagingPolicy.id,
-					components.map(e => e.id),
+					components.map((e) => e.id),
 					device.id,
 					actionSpec.options?.qos || 1,
-					globalSession,
-					session
+					session,
+					globalSession
 				);
+				transactions.push(confTransaction);
 
 				if (Object.keys(extractedData).length) {
 					if (!device.deviceState) {
@@ -162,70 +160,6 @@ export const handleHTTPAction = async (
 			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
-	} catch (err) {
-		throw err;
-	}
-};
-
-const createHTTPTransaction = async (
-	actionId: string,
-	topic: string,
-	payload: Record<string, any>,
-	confPayload: Record<string, any>,
-	messagingPolicyId: string,
-	componentIds: string[],
-	deviceId: string,
-	qos?: number | undefined,
-	globalSession?: Session | null,
-	session?: Session | null
-): Promise<any> => {
-	try {
-		let sessionIds: any[] = [];
-		if (session) {
-			sessionIds.push({
-				id: session.id,
-			});
-		}
-		if (globalSession) {
-			sessionIds.push({
-				id: globalSession.id,
-			});
-		}
-		const transactions: Record<string, any> = await Promise.all(
-			componentIds.map(async (e) => {
-				const transaction = await srvcTransactionCreate({
-					data: {
-						deviceId: deviceId,
-						topic: topic,
-						payload: payload,
-						QOS: qos,
-						messagingPolicyId: messagingPolicyId,
-						actionId: actionId,
-						componentId: e,
-						Sessions: {
-							connect: sessionIds,
-						},
-					},
-				});
-				const confTransaction = await srvcTransactionCreate({
-					data: {
-						deviceId: deviceId,
-						topic: topic,
-						payload: confPayload,
-						QOS: qos,
-						messagingPolicyId: messagingPolicyId,
-						actionId: actionId,
-						componentId: e,
-						isConfirmation: true,
-						Sessions: {
-							connect: sessionIds,
-						},
-					},
-				});
-				return { transaction: transaction, confTransaction: confTransaction };
-			})
-		);
-		return { transactions };
 	} catch (err) {
 		throw err;
 	}

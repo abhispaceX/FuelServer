@@ -17,7 +17,6 @@ import {
 	Transaction,
 } from "../../../data/prisma/generated/mongoClient";
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../../data/prisma/generated/postgresClient";
-import { createWEBSOCKETTransaction, handleWEBSOCKETAction } from "./ctrl-websocket";
 import { getDeviceLogger, serverLogger } from "../../../middleware/logger/serverLogger";
 import {
 	srvcActionCreate,
@@ -49,7 +48,9 @@ import {
 
 import { handleHTTPAction } from "./ctrl-http";
 import { handleMQTTAction } from "./ctrl-mqtt";
+import { handleWEBSOCKETAction } from "./ctrl-websocket";
 import { isActionAllowedByAccount } from "../../../middleware/authentication/mw-auth";
+import { isMongoId } from "../../../middleware/route-validations";
 import { listThingsInThingGroup } from "../../mqtt/ctrl-iot-thing";
 import { logger } from "wavefuel-utils";
 import { mongo } from "../../../data/prisma";
@@ -449,6 +450,49 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 	}
 }
 
+export const createTransaction = async (
+	actionId: string | undefined,
+	topic: string,
+	payload: Record<string, any>,
+	messagingPolicyId: string,
+	componentIds: string[],
+	deviceId: string,
+	qos?: number | undefined,
+	globalSession?: Session | null,
+	session?: Session | null
+): Promise<any> => {
+	try {
+		let sessionIds: Prisma.SessionWhereUniqueInput[] = [];
+		if (session) {
+			sessionIds.push({
+				id: session.id,
+			});
+		}
+		if (globalSession) {
+			sessionIds.push({
+				id: globalSession.id,
+			});
+		}
+		const transaction = await srvcTransactionCreate({
+			data: {
+				deviceId: deviceId,
+				topic: topic,
+				payload: payload,
+				QOS: qos,
+				messagingPolicyId: messagingPolicyId,
+				actionId: actionId,
+				componentId: e,
+				Sessions: {
+					connect: sessionIds,
+				},
+			},
+		});
+		return transaction;
+	} catch (err) {
+		throw err;
+	}
+};
+
 export const processSubscribeData = async (
 	device: Device & {
 		Components?: Component[];
@@ -459,6 +503,7 @@ export const processSubscribeData = async (
 	actionSpec: ActionSpec,
 	messagingPolicy: srvcMessagingPolicyReadFirstType
 ) => {
+	let transactions: Transaction[] = [];
 	if (!messagingPolicy) throw new Error("Invalid Messaging Policy, Could not process Payload appropriately.");
 	const modMessagingPolicy = messagingPolicy;
 
@@ -515,16 +560,30 @@ export const processSubscribeData = async (
 	))!;
 	data.topic = actionSpec.topicName;
 	if (communicationPolicy.messageFormat === "JSON") {
-		data.body = JSON.parse(result);
+		data.payload = JSON.parse(result);
 	} else if (communicationPolicy.messageFormat === "ARRAY") {
-		data.body = JSON.parse(result);
+		data.payload = JSON.parse(result);
 	} else {
 		throw new Error("Invalid Message Structure! Change message structure of this device's communication policy.");
 	}
 
+	const transaction = await createTransaction(
+		action.id,
+		actionSpec.topic,
+		data.payload,
+		modMessagingPolicy.id,
+		searchedComponents.map((e) => e.id),
+		device.id,
+		actionSpec.options?.qos || 1,
+		session,
+		globalSession
+	);
+
+	data.transactionId = transaction.id;
+
 	let message = fillPayloadTemplateValues(communicationPolicy.messageStructure, data, /\@\{([^}]+)\}/g).result;
 
-	return { message, session, globalSession, components: searchedComponents, communicationPolicy };
+	return { message, session, globalSession, components: searchedComponents, communicationPolicy, transaction };
 };
 
 async function handleStartSession(
@@ -977,7 +1036,7 @@ async function processPublishConfirmation(
 		let parsedPayload = JSON.parse(payloadMessage);
 
 		confTransaction = (
-			await createWEBSOCKETTransaction(
+			await createTransaction(
 				action.id,
 				messagingPolicy.topic,
 				parsedPayload,
@@ -988,7 +1047,7 @@ async function processPublishConfirmation(
 				session,
 				globalSession
 			)
-		).transactions[0];
+		);
 
 		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET") {
 			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {
@@ -1006,7 +1065,7 @@ async function processPublishConfirmation(
 		let parsedPayload = JSON.parse(payloadMessage);
 
 		confTransaction = (
-			await createWEBSOCKETTransaction(
+			await createTransaction(
 				action.id,
 				messagingPolicy.topic,
 				parsedPayload,
@@ -1017,7 +1076,7 @@ async function processPublishConfirmation(
 				session,
 				globalSession
 			)
-		).transactions[0];
+		);
 
 		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET") {
 			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {
@@ -1114,7 +1173,7 @@ export async function processPublishData(
 		if (!communicationPolicy.messageFormat) {
 			throw new Error("No communication policy message format found!");
 		}
-		message = convertMessage(communicationPolicy.messageFormat, msg);
+		message = convertMessage(msg, communicationPolicy.messageFormat);
 	} else {
 		message = msg;
 	}
@@ -1133,7 +1192,7 @@ export async function processPublishData(
 
 	extractedCommunicationPolicyData = extractDataFromObjectTemplate(communicationPolicyTemplateObject, message, deviceRegex, extractData);
 
-	if (extractedCommunicationPolicyData["transactionId"]) {
+	if (extractedCommunicationPolicyData["transactionId"] && isMongoId(extractedCommunicationPolicyData["transactionId"][1])) {
 		commPolTransaction = await srvcTransactionReadById(extractedCommunicationPolicyData["transactionId"][1]);
 		if (commPolTransaction && commPolTransaction.actionId) {
 			action = await srvcActionReadById(commPolTransaction.actionId);
@@ -1254,7 +1313,7 @@ export async function processPublishData(
 		data.actionId = action.id;
 		(data.action = { id: action.id, actionType: action.actionType, status: action.status }),
 			(transaction = (
-				await createWEBSOCKETTransaction(
+				await createTransaction(
 					action.id,
 					_messagingPolicy.topic,
 					body,
@@ -1265,7 +1324,7 @@ export async function processPublishData(
 					session,
 					globalSession
 				)
-			).transactions[0]);
+			));
 
 		confTransaction = await processPublishConfirmation(
 			_messagingPolicy,
@@ -1295,7 +1354,7 @@ export async function processPublishData(
 		}
 	} else {
 		transaction = (
-			await createWEBSOCKETTransaction(
+			await createTransaction(
 				action?.id,
 				_messagingPolicy.topic,
 				body,
@@ -1306,7 +1365,7 @@ export async function processPublishData(
 				session,
 				globalSession
 			)
-		).transactions[0];
+		);
 	}
 
 	return { action, device: _device, transaction, confTransaction, session, globalSession };

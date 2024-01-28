@@ -323,7 +323,7 @@ export async function isValidMessage(
  * @throws {Error} If there is an error during body generation, data validation, etc.
  */
 
-const isValidParam = (parameter: Parameter, value: any) => {
+export const isValidParam = (parameter: Parameter, value: any) => {
 	if (
 		(parameter.type === "STRING" && typeof value === "string") ||
 		(parameter.type === "BOOLEAN" && typeof value === "boolean") ||
@@ -450,11 +450,22 @@ export const processSubscribeData = async (
 ) => {
 	if (!messagingPolicy) throw new Error("Invalid Messaging Policy, Could not process Payload appropriately.");
 	const modMessagingPolicy = messagingPolicy;
+
+	let item = await srvcItemReadById(device.itemId);
+	let itemConfig;
+	if (item && item.ItemConfiguration) {
+		itemConfig = await srvcItemConfigurationReadById(item.ItemConfiguration.id);
+	}
+
 	const data: Record<string, any> = {
 		// Data to be used for replacing values in the payload template
 		device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
 		action: { id: action.id, actionType: action.actionType, status: action.status },
 		actionSpec: { topic: actionSpec.topic },
+		item: item,
+		itemConfig: itemConfig,
+		itemConfigParameters: itemConfig?.ItemConfigParameters || [],
+		itemId: device.itemId,
 		actionId: action.id,
 		deviceId: device.id,
 		componentIds: device.Components?.map((e) => e.id),
@@ -473,15 +484,15 @@ export const processSubscribeData = async (
 		},
 	};
 
-	let modPayload = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat!, actionSpec.payload, /\$\{([^}]+)\}/g); // Filling the payload data. 
+	let modPayload = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat!, actionSpec.payload, /\$\{([^}]+)\}/g); // Filling the payload data.
 	let { result, modifiedValues } = fillPayloadTemplateValues(modPayload.result, data, /\@\{([^}]+)\}/g);
 	let component: srvcComponentReadByIdType | null | undefined = null;
 	let modFields = Object.keys(modifiedValues).filter((e) => e.startsWith("components")); // components.2.rkskjn || components[2].asiuh
 	// components.id?componentNumber=2
-
+	let components: any[] = [];
 	if (modFields.length > 0) {
-		let componentIds = modFields.map((e) => modifiedValues[e]);
-		component = await srvcComponentReadById(actionSpec.componentId);
+		components = [...new Set(data.modifiedComponents)];
+		let componentIds = components.map((e) => e.id);
 	}
 	let uniqueKey = modifiedValues.sessionId || null;
 	// Processes the message being sent. Add the messageId to the message being sent change.
@@ -509,24 +520,12 @@ export const processSubscribeData = async (
 		throw new Error("Invalid Message Structure! Change message structure of this device's communication policy.");
 	}
 
-	let message = fillPayloadTemplateValues(communicationPolicy.messageStructure, data, /\@\{([^}]+)\}/g);
+	let message = fillPayloadTemplateValues(communicationPolicy.messageStructure, data, /\@\{([^}]+)\}/g).result;
 
-	let sessionIds: Prisma.SessionWhereUniqueInput[] = [];
-
-	if (session) {
-		sessionIds.push({
-			id: session.id,
-		});
-	}
-	if (globalSession) {
-		sessionIds.push({
-			id: globalSession.id,
-		});
-	}
-	return { message, sessionIds, session, globalSession };
+	return { message, session, globalSession, components };
 };
 
-const findActiveSessionsAndActions = async (
+export const findActiveSessionsAndActions = async (
 	messagingPolicy: MessagingPolicy,
 	device: Device,
 	uniqueKey: any = null,
@@ -707,16 +706,23 @@ export const handleQueryValue = (p1: string, source: Record<string, any>) => {
 						if (e.componentNumber !== itemConfigParameter?.componentNumber) {
 							return false;
 						}
-					}
-					if (query[i] !== e[i]) {
+					} else if (query[i] !== e[i]) {
 						return false;
 					}
 				}
 				return true;
 			});
 			if (component) {
+				//! If you want to track query used by component, just Make source.modifiedComponentIds an object with componentId as key and query as value.
 				source.component = component;
+				if (!source.modifiedComponents) {
+					source.modifiedComponents = [component.id];
+				} else {
+					source.modifiedComponents.push(component.id);
+				}
 				p1 = fullString[0];
+			} else {
+				throw new Error("There is no Component found with the query parameters you sent, Check the query parameters being sent!");
 			}
 		}
 	}
@@ -736,9 +742,9 @@ export const handleQueryValue = (p1: string, source: Record<string, any>) => {
  * @throws {Error} If there is an error during the base messaging policy generation.
  *
  */ //component.id?
-export const fillPayloadTemplateValues = (inputString: string, source: Record<string, any>, regex: RegExp): Record<string, any> => {
+export const fillPayloadTemplateValues = (inputString: string, source: Record<string, any>, regex: RegExp): {result: string, modifiedValues: Record<string, any>} => {
 	let modifiedValues = {};
-	function replacer(match: string, p1: string): string { 
+	function replacer(match: string, p1: string): string {
 		let requestedValue;
 		p1 = handleQueryValue(p1, source);
 		let values: string[] = p1.split(".");
@@ -777,8 +783,7 @@ export const fillPayloadTemplateValues = (inputString: string, source: Record<st
 		});
 		if (typeof requestedValue === "object") {
 			requestedValue = JSON.stringify(requestedValue);
-		}
-		else if (typeof requestedValue === "string") {
+		} else if (typeof requestedValue === "string") {
 			requestedValue = `"${requestedValue}"`;
 		}
 		modifiedValues[p1] = requestedValue;
@@ -1117,7 +1122,7 @@ export async function processPublishData(
 		});
 
 		if (_messagingPolicy.confPayloadFormat) {
-			let payloadMessage = fillPayloadTemplateValues(_messagingPolicy.confPayloadFormat, data, deviceRegex); //! For messages sent from websocket, there is no $
+			let payloadMessage = fillPayloadTemplateValues(_messagingPolicy.confPayloadFormat, data, deviceRegex).result; //! For messages sent from websocket, there is no $
 			if (communicationPolicy.confMessageStructure && communicationPolicy.confMessageStructure !== "@{payload}") {
 				let communicationPolicyData: Record<string, any> = {};
 				for (let i in extractedCommunicationPolicyData) {
@@ -1131,7 +1136,7 @@ export async function processPublishData(
 					throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
 				}
 				communicationPolicyData["payload"] = payloadMessage;
-				payloadMessage = fillPayloadTemplateValues(communicationPolicy.confMessageStructure, communicationPolicyData, deviceRegex);
+				payloadMessage = fillPayloadTemplateValues(communicationPolicy.confMessageStructure, communicationPolicyData, deviceRegex).result;
 			}
 
 			await srvcTransactionCreate({
@@ -1159,7 +1164,7 @@ export async function processPublishData(
 			}
 		} else if (communicationPolicy.defaultConfMessage) {
 			// Default message if no payload is there to send.
-			let payloadMessage = fillPayloadTemplateValues(communicationPolicy.defaultConfMessage, data, deviceRegex);
+			let payloadMessage = fillPayloadTemplateValues(communicationPolicy.defaultConfMessage, data, deviceRegex).result;
 
 			await srvcTransactionCreate({
 				data: {

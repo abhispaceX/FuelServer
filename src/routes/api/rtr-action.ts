@@ -70,6 +70,9 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCr
 		if (req.account?.id && !req.body.accountId) {
 			req.body.accountId = req.account?.id;
 		}
+		if(!req.auth){ //! Change this error message later!
+			throw new Error("No authentication was sent!");
+		}
 		let action = await handleActionRouting(req.body, req.auth);
 		res.status(200).json({ data: action, message: "Action Created Successfully" });
 	} catch (err) {
@@ -213,6 +216,9 @@ router.post(
 				if (req.account?.id && !req.body.actions[i].accountId) {
 					req.body.actions[i].accountId = req.account?.id;
 				}
+			}
+			if(!req.auth){ //! Change this error message later!
+				throw new Error("No authentication was sent!");
 			}
 			let actions = await handleMultipleActionRouting(req.body.actions, req.auth);
 			res.status(200).json({ data: actions, message: "Actions Created Successfully" });

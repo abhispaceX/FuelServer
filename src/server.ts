@@ -141,7 +141,7 @@ export function startServer(): Application {
 				initiateWebsocketServer(server);
 				serverLogger.info("Database Connectors Instantiated and Connected");
 			} else {
-				serverLogger.error("Database Connectors Unable to Instantiate");
+				throw new Error("Database Connectors Unable to Instantiate");
 			}
 		})
 		.catch((err) => {

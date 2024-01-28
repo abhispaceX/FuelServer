@@ -1,6 +1,10 @@
 import { Action, CommunicationPolicy, Component, ConnectionPolicy, Device, MessagingPolicy, Prisma, Session } from "../../../data/prisma/generated/mongoClient";
-import { ActionSpec, PayloadValidation, isValidMessage } from ".";
-import { srvcCommunicationPolicyReadById, srvcCommunicationPolicyReadByIdType } from "../../../data/services";
+import { ActionSpec, PayloadValidation, extractData, extractDataFromObjectTemplate, fillPayloadTemplateValues, findActiveSessionsAndActions, isValidMessage, isValidParam } from ".";
+import { srvcCommunicationPolicyReadById, srvcCommunicationPolicyReadByIdType, srvcDeviceUpdate, srvcTransactionCreate, srvcVendorReadById } from "../../../data/services";
+
+import axios from "axios";
+import { handleVendorOAuth } from "../../event/ctrl-vendorAuth";
+import { serverLogger } from "../../../middleware/logger/serverLogger";
 
 /**
  * Asynchronously handles an HTTP action for a given device based on specified action specifications.
@@ -87,15 +91,15 @@ export const handleHTTPAction = async (
 			}
 
 			// Preparing to send http request
-			let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat, data, deviceRegex); // Filling the payload data
-			body = fillPayloadTemplateValues(body, actionSpec.payload, /\$\{([^}]+)\}/g);
+			let body = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadFormat, actionSpec.payload, paramRegex).result; // Filling the payload data
+			body = fillPayloadTemplateValues(body, data, deviceRegex).result;
 
 			if (communicationPolicy.messageStructure && communicationPolicy.messageStructure !== "@{payload}") {
 				let communicationPolicyPayloadData = {
 					topic: actionSpec.topicName,
 					body: body,
 				};
-				body = fillPayloadTemplateValues(communicationPolicy.messageStructure, communicationPolicyPayloadData, paramRegex);
+				body = fillPayloadTemplateValues(communicationPolicy.messageStructure, communicationPolicyPayloadData, paramRegex).result;
 			}
 			body = JSON.parse(body);
 
@@ -143,14 +147,14 @@ export const handleHTTPAction = async (
 			let transactions;
 			if (response) {
 				let componentList: string[] = [];
-				if (actionSpec.componentId && typeof actionSpec.componentId === "string") {
-					componentList = [actionSpec.componentId];
+				if (false) { // actionSpec.componentId && typeof actionSpec.componentId === "string" //! Change this component later.
+					// componentList = [actionSpec.componentId];
 				} else if (device.Components && device.Components.length > 0) {
 					componentList = device?.Components?.map((e) => {
 						return e.id;
 					});
 				}
-				let component = await srvcComponentReadById(actionSpec.componentId!);
+				let component = null; //await srvcComponentReadById(actionSpec.componentId!);
 
 				//Processing the response
 				let regex = /\$\{([^}]+)\}/g;
@@ -169,7 +173,7 @@ export const handleHTTPAction = async (
 
 				let resp = await findActiveSessionsAndActions(isPayloadValid.messagingPolicy, device, uniqueKey, component, action);
 				let globalSession = resp.globalSession;
-				action = resp._action || action;
+				action = resp.modAction || action;
 				let session = resp.session;
 				let sessionConfig = resp.sessionConfig;
 

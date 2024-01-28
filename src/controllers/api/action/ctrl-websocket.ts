@@ -1,4 +1,13 @@
-import { Action, CommunicationPolicy, Component, ConnectionPolicy, Device, MessagingPolicy, Prisma, Session } from "../../../data/prisma/generated/mongoClient";
+import {
+	Action,
+	CommunicationPolicy,
+	Component,
+	ConnectionPolicy,
+	Device,
+	MessagingPolicy,
+	Prisma,
+	Session,
+} from "../../../data/prisma/generated/mongoClient";
 import { ActionSpec, PayloadValidation, isValidMessage, processSubscribeData } from ".";
 import { findWebsocketClient, sendWEBSOCKETMessage } from "../../websockets";
 
@@ -21,15 +30,22 @@ export const handleWEBSOCKETAction = async (
 		});
 		if (isPayloadValid.status) {
 			let componentList: string[] = [];
-			if (actionSpec.componentId && typeof actionSpec.componentId === "string") {
-				componentList = [actionSpec.componentId];
+			if (false) {
+				// actionSpec.componentId && typeof actionSpec.componentId === "string" //! Change this component later.
+				// componentList = [actionSpec.componentId];
 			} else if (device.Components && device.Components.length > 0) {
 				componentList = device?.Components?.map((e) => {
 					return e.id;
 				});
 			}
+			
 			const wsClient = findWebsocketClient(device);
-			const { message, globalSession, session, sessionIds } = await processSubscribeData(device, action, actionSpec, isPayloadValid.messagingPolicy);
+			const { message, globalSession, session, components } = await processSubscribeData(
+				device,
+				action,
+				actionSpec,
+				isPayloadValid.messagingPolicy
+			);
 			const publishResponse = await sendWEBSOCKETMessage(wsClient.ws, message, device);
 			const { transactions } = await createWEBSOCKETTransaction(
 				action.id,
@@ -39,7 +55,7 @@ export const handleWEBSOCKETAction = async (
 				componentList,
 				device.id,
 				actionSpec.options?.qos || 1,
-				session, 
+				session,
 				globalSession
 			);
 			return { transactions, publishResponse, actionSpec };

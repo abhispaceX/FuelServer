@@ -1,3 +1,8 @@
+import { Action, Component, ConnectionPolicy, Device } from "../../../data/prisma/generated/mongoClient";
+import { ActionSpec, PayloadValidation, isValidMessage } from ".";
+
+import { serverLogger } from "../../../middleware/logger/serverLogger";
+import { srvcTransactionCreate } from "../../../data/services";
 
 export const handleMQTTAction = async (
 	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
@@ -18,15 +23,15 @@ export const handleMQTTAction = async (
 				actionSpec.topic,
 				actionSpec.payload,
 				isPayloadValid.messagingPolicy.id,
-				actionSpec.componentId,
+				undefined, //actionSpec.componentId,
 				device.id,
 				actionSpec.options?.qos || 1
 			);
-			const modPayload = actionSpec.componentId
+			const modPayload = undefined //actionSpec.componentId
 				? {
 						actionId: transaction.id,
 						actionType: actionSpec.actionType,
-						payload: { componentId: actionSpec?.componentId, ...actionSpec.payload },
+						payload: { componentId: undefined, ...actionSpec.payload }, //actionSpec.componentId
 				  }
 				: { actionId: transaction.id, actionType: actionSpec.actionType, payload: actionSpec.payload };
 			const desiredPayload: any = {
@@ -52,8 +57,8 @@ export const handleMQTTAction = async (
 			// 	}
 			// 	desiredPayload["state"]["desired"]["shadowMismatchCount"] = 0;
 			// }
-			await shadowController.updateThingShadow(device.id, desiredPayload);
-			const publishResponse = await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
+			// await shadowController.updateThingShadow(device.id, desiredPayload);
+			const publishResponse = {};//await shadowController.publishMessage(actionSpec.topic, modPayload, actionSpec.options);
 			return { transaction, publishResponse: { status: true, payload: actionSpec.payload, ...publishResponse }, actionSpec };
 		} else {
 			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);

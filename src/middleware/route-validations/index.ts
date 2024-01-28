@@ -53,16 +53,17 @@ export const isProjectValid = (val: string, request: Meta) => {
 };
 
 export const isParameterValid = (val: string, request: Meta) => {
-	if (
-		request.req.organization &&
-		request.req.organization.ParameterIds &&
-		request.req.organization.ParameterIds.length > 0 &&
-		request.req.organization.ParameterIds.includes(val)
-	) {
-		return true;
-	} else {
-		return false;
-	}
+	// if (
+	// 	request.req.organization &&
+	// 	request.req.organization.ParameterIds &&
+	// 	request.req.organization.ParameterIds.length > 0 &&
+	// 	request.req.organization.ParameterIds.includes(val)
+	// ) {
+	// 	return true;
+	// } else {
+	// 	return false;
+	// }
+	return true;
 };
 
 export const isItemTypeValid = (val: string, request: Meta) => {

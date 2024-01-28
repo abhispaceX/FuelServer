@@ -3,7 +3,7 @@ import express, { NextFunction, Request, Response } from "express";
 import { srvcDeviceReadById, srvcDeviceReadFirstorThrow, srvcMessagingPolicyReadById } from "../../data/services";
 
 import { mongo } from "../../data/prisma";
-import { processPublishData } from "../../controllers/api/ctrl-action";
+import { processPublishData } from "../../controllers/api/action";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();

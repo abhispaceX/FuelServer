@@ -6,7 +6,7 @@ import { srvcActionCreate, srvcComponentUpdate, srvcDeviceUpdate, srvcTransactio
 
 import { S3 } from "aws-sdk";
 import { Transaction } from "../../data/prisma/generated/mongoClient/index";
-import { handleActionRouting } from "../api/ctrl-action";
+import { handleActionRouting } from "../api/action";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { updateRuleDestination } from "../mqtt/ctrl-iot-rule";

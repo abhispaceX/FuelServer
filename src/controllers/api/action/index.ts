@@ -8,6 +8,7 @@ import {
 	Device,
 	InteractionLog,
 	Item,
+	ItemConfigParameter,
 	MessagingPolicy,
 	Parameter,
 	Prisma,
@@ -561,7 +562,7 @@ export const findActiveSessionsAndActions = async (
 				if (!_action) {
 					_action = await srvcActionCreate({
 						data: {
-							componentIds: components ? components.map(e => e.id) : undefined,
+							componentIds: components ? components.map((e) => e!.id) : undefined,
 							deviceIds: [device.id],
 							isValid: false,
 							isAutomated: true,
@@ -675,27 +676,28 @@ export const findActiveSessionsAndActions = async (
 	return { session, globalSession, sessionConfig, modAction: _action };
 };
 
-function parseQueryString(fullString) {
-	let _fullString = fullString.split("?");
-	const queryString = _fullString[1]; // Extracts the query string part
+function parseQueryString(fullString: string): { query?: Record<string, any>; fullString?: string[] } {
+	let _fullString: string[] = fullString ? fullString.split("?") : [];
+	const queryString: string = _fullString[1]; // Extracts the query string part
 	if (!queryString) return {};
 
 	const pattern = /([^&=]+)=([^&]*)/g;
-	const query = {};
-	queryString.replace(pattern, function (match, key, value) {
+	const query: Record<string, any> = {};
+	queryString.replace(pattern, (match: string, key: string, value: string) => {
 		query[key] = decodeURIComponent(value || "");
+		return match;
 	});
 	return { query, fullString: _fullString };
 }
 
 export const handleQueryValue = (p1: string, source: Record<string, any>) => {
 	if (p1.includes("?")) {
-		let { query, fullString } = parseQueryString(p1);
-		if (fullString[0].startsWith("component")) {
-			let component = source.components.find((e) => {
+		let { query, fullString }: { query?: Record<string, any>; fullString?: string[] }  = parseQueryString(p1);
+		if (fullString && fullString[0].startsWith("component")) {
+			let component = source.components.find((e: Record<string, any>) => {
 				for (let i in query) {
 					if (i === "pin") {
-						let itemConfigParameter = source.itemConfig.ItemConfigParameters.find((e) => e.pins.includes(query!["pin"]));
+						let itemConfigParameter = source.itemConfig.ItemConfigParameters.find((itemConfigParameter: ItemConfigParameter) => itemConfigParameter.pins.includes(query!["pin"]));
 						if (e.componentNumber !== itemConfigParameter?.componentNumber) {
 							return false;
 						}
@@ -735,9 +737,9 @@ export const fillPayloadTemplateValues = (
 	source: Record<string, any>,
 	regex: RegExp
 ): { result: string; modifiedValues: Record<string, any> } => {
-	let modifiedValues = {};
+	let modifiedValues: Record<string, any> = {};
 	function replacer(match: string, p1: string): string {
-		let requestedValue;
+		let requestedValue: any = "";
 		p1 = handleQueryValue(p1, source);
 		let values: string[] = p1.split(".");
 		let arrayValues: string[] = [];
@@ -868,6 +870,47 @@ export const extractData = (valueInTemplate: string, valueInObject: any, current
 	result[valueInTemplate.replace(regex, "$1")] = [currentKey, valueInObject];
 };
 
+export const processSearchableData = async (
+	extractedSearchableData: Record<string, any>,
+	device: Device
+): Promise<{ component: Component | null | undefined; uniqueKey: any }> => {
+	let component;
+	if (extractedSearchableData["componentId"] && extractedSearchableData["componentId"][1]) {
+		component = await srvcComponentReadById(extractedSearchableData["componentId"][1]);
+	} else if (extractedSearchableData["componentNumber"] && extractedSearchableData["componentNumber"][1]) {
+		component = await srvcComponentRead({
+			where: {
+				componentNumber_deviceId: {
+					componentNumber: extractedSearchableData["componentNumber"][1],
+					deviceId: device.id,
+				},
+			},
+		});
+	} else if (extractedSearchableData["componentPin"] && extractedSearchableData["componentPin"][1]) {
+		let item = await srvcItemReadById(device.itemId);
+		if (item && item.ItemConfiguration) {
+			let itemConfig = await srvcItemConfigurationReadById(item.ItemConfiguration.id);
+			if (itemConfig) {
+				let itemConfigParameter = itemConfig.ItemConfigParameters.find((e) => e.pins.includes(extractedSearchableData["componentPin"][1]));
+				if (itemConfigParameter?.componentNumber) {
+					component = await srvcComponentRead({
+						where: {
+							componentNumber_deviceId: {
+								componentNumber: itemConfigParameter.componentNumber,
+								deviceId: device.id,
+							},
+						},
+					});
+				}
+			}
+		}
+	}
+
+	let uniqueKey = extractedSearchableData["sessionId"] ? extractedSearchableData["sessionId"][1] : null;
+
+	return { component, uniqueKey };
+};
+
 export async function processPublishData(
 	msg: string | Record<string, any>,
 	device: Device & {
@@ -954,43 +997,41 @@ export async function processPublishData(
 		},
 	});
 
+	if (!messagingPolicy) {
+		topic = device.ConnectionPolicy!.connectionType.toLowerCase() + "/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
+		body = extractedCommunicationPolicyData["payload"][1];
+
+		_messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
+		if (!_messagingPolicy) {
+			throw new Error("No messaging Policy was found");
+		}
+		_messagingPolicy = await srvcMessagingPolicyReadById(_messagingPolicy.id);
+		if (!_messagingPolicy) {
+			throw new Error("No messaging Policy was found");
+		}
+	} else {
+		_messagingPolicy = messagingPolicy!;
+		topic = messagingPolicy.topic;
+		body = typeof msg === "string" ? JSON.parse(msg) : msg;
+	}
+
 	//Sets the messaging policy, topic and payload.
 	if (
 		extractedCommunicationPolicyData["payload"] &&
 		extractedCommunicationPolicyData["payload"][1] &&
 		((extractedCommunicationPolicyData["topic"] && extractedCommunicationPolicyData["topic"][1]) || messagingPolicy)
 	) {
-		if (!messagingPolicy) {
-			topic = device.ConnectionPolicy!.connectionType.toLowerCase() + "/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
-			body = extractedCommunicationPolicyData["payload"][1];
-
-			_messagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
-			if (!_messagingPolicy) {
-				throw new Error("No messaging Policy was found");
-			}
-			_messagingPolicy = await srvcMessagingPolicyReadById(_messagingPolicy.id);
-			if (!_messagingPolicy) {
-				throw new Error("No messaging Policy was found");
-			}
-		} else {
-			_messagingPolicy = messagingPolicy!;
-			topic = messagingPolicy.topic;
-			body = typeof msg === "string" ? JSON.parse(msg) : msg;
-		}
-
 		let __message = _messagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`);
 		let newTemplateObject = JSON.parse(__message);
 
 		// Extract data from the payload object sent in messaging policy
 		let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, body, paramRegex, extractData);
 
-		if (Object.keys(extractedData).length > 0) {
-			_messagingPolicy.Parameters.filter((e) => e || e === false).forEach((parameter: Parameter) => {
-				if (extractedData[parameter.name] && isValidParam(parameter, extractedData[parameter.name][1])) {
-					dataToStoreInAction[extractedData[parameter.name][0]] = extractedData[parameter.name][1];
-				}
-			});
-		}
+		_messagingPolicy.Parameters.filter((e) => e || e === false).forEach((parameter: Parameter) => {
+			if (extractedData[parameter.name] && isValidParam(parameter, extractedData[parameter.name][1])) {
+				dataToStoreInAction[extractedData[parameter.name][0]] = extractedData[parameter.name][1];
+			}
+		});
 
 		let data: Record<string, any> = {
 			deviceId: device.id,
@@ -1007,70 +1048,34 @@ export async function processPublishData(
 
 		let extractedSearchableData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, body, deviceRegex, extractData);
 
-		if (extractedSearchableData["componentId"] && extractedSearchableData["componentId"][1]) {
-			component = await srvcComponentReadById(extractedSearchableData["componentId"][1]);
-		} else if (extractedSearchableData["componentNumber"] && extractedSearchableData["componentNumber"][1]) {
-			component = await srvcComponentRead({
-				where: {
-					componentNumber_deviceId: {
-						componentNumber: extractedSearchableData["componentNumber"][1],
-						deviceId: device.id,
-					},
-				},
-			});
-		} else if (extractedSearchableData["componentPin"] && extractedSearchableData["componentPin"][1]) {
-			let item = await srvcItemReadById(device.itemId);
-			if (item && item.ItemConfiguration) {
-				let itemConfig = await srvcItemConfigurationReadById(item.ItemConfiguration.id);
-				if (itemConfig) {
-					let itemConfigParameter = itemConfig.ItemConfigParameters.find((e) =>
-						e.pins.includes(extractedSearchableData["componentPin"][1])
-					);
-					if (itemConfigParameter?.componentNumber) {
-						component = await srvcComponentRead({
-							where: {
-								componentNumber_deviceId: {
-									componentNumber: itemConfigParameter.componentNumber,
-									deviceId: device.id,
-								},
-							},
-						});
-					}
-				}
-			}
-		}
-
-		uniqueKey = extractedSearchableData["sessionId"] ? extractedSearchableData["sessionId"][1] : null;
+		({ component, uniqueKey } = await processSearchableData(extractedSearchableData, device));
 
 		// Processes the message being sent. Add the messageId to the message being sent change.
 		if (!uniqueKey && _messagingPolicy.confPayloadFormat) {
 			_messagingPolicy.confPayloadFormat = _messagingPolicy.confPayloadFormat.replace(/\@{sessionId(?:\.\w+)*}/g, (matched: string) => {
-				let requestedValue;
-				let p1 = matched.trim().slice(2, -1);
-				let values = p1.split(".");
-				let firstValue = values[0];
-				requestedValue = data[values[0]];
-				if (!requestedValue) {
-					return "null";
-				}
-				values.shift();
-				for (let i of values) {
-					if (requestedValue[i]) {
-						requestedValue = requestedValue[i];
-					} else {
-						return "null";
-					}
-				}
-				if (firstValue === "sessionId") {
-					uniqueKey = requestedValue;
-				}
-				if (typeof requestedValue === "object") requestedValue = JSON.stringify(requestedValue);
-				else if (typeof requestedValue === "string") requestedValue = `"${requestedValue}"`;
+				let requestedValue: any = undefined;
+				matched
+					.trim()
+					.slice(2, -1)
+					.split(".")
+					.every((e: string, i: number) => {
+						if (i === 0) {
+							requestedValue = data[e];
+						} else {
+							requestedValue = requestedValue[e];
+						}
+						if (!requestedValue && requestedValue !== 0) {
+							requestedValue = "null";
+							return false;
+						}
+					});
+				uniqueKey = requestedValue;
+				requestedValue = `"${requestedValue}"`;
 				return requestedValue;
 			});
 		}
 
-		let resp = await findActiveSessionsAndActions(_messagingPolicy, device, uniqueKey, components, action);
+		let resp = await findActiveSessionsAndActions(_messagingPolicy, device, uniqueKey, [], action); //!
 		globalSession = resp.globalSession;
 		action = resp.modAction;
 		session = resp.session;

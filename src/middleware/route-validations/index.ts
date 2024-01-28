@@ -109,6 +109,10 @@ export const isPostgresId = (value: string) => {
 	return value.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/g);
 };
 
+export const isMongoId = (value: string) => {
+	return value.match(/^[0-9a-fA-F]{24}$/g);
+};
+
 export const isValidPayload = (string: string) => {
 	try {
 		string = string.replace(/\$\{([^}]+)\}/g, (match: string) => `"${match}"`);

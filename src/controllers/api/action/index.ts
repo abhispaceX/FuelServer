@@ -27,6 +27,7 @@ import {
 	srvcComponentRead,
 	srvcComponentReadById,
 	srvcComponentReadByIdType,
+	srvcComponentReadManyById,
 	srvcDeviceReadManyById,
 	srvcDeviceReadManyByIdType,
 	srvcDeviceUpdate,
@@ -481,7 +482,7 @@ export const createTransaction = async (
 				QOS: qos,
 				messagingPolicyId: messagingPolicyId,
 				actionId: actionId,
-				componentId: e,
+				componentIds: componentIds,
 				Sessions: {
 					connect: sessionIds,
 				},
@@ -1009,7 +1010,7 @@ async function processPublishConfirmation(
 		Item: Item;
 		AccessPolicy: AccessPolicy | null;
 	},
-	component: Component | null | undefined,
+	components: (Component | null | undefined)[],
 	session: Session | null | undefined,
 	globalSession: Session | null | undefined,
 	deviceLogger: any
@@ -1041,7 +1042,7 @@ async function processPublishConfirmation(
 				messagingPolicy.topic,
 				parsedPayload,
 				messagingPolicy.id,
-				component ? [component.id] : [],
+				components.filter(e => e).map(e => e!.id),
 				device.id,
 				messagingPolicy.QOS || 1,
 				session,
@@ -1070,7 +1071,7 @@ async function processPublishConfirmation(
 				messagingPolicy.topic,
 				parsedPayload,
 				messagingPolicy.id,
-				component ? [component.id] : [],
+				components.filter(e => e).map(e => e!.id),
 				device.id,
 				messagingPolicy.QOS || 1,
 				session,
@@ -1149,7 +1150,7 @@ export async function processPublishData(
 	let dataToStoreInDevice: Record<string, any> = {};
 	let extractedCommunicationPolicyData: Record<string, [any, any]> = {};
 	let commPolTransaction: Transaction | null;
-	let component: Component | null | undefined;
+	let components: (Component | null | undefined)[] = [];
 	let transaction: Transaction;
 	let confTransaction: Transaction | undefined;
 
@@ -1194,7 +1195,7 @@ export async function processPublishData(
 
 	if (extractedCommunicationPolicyData["transactionId"] && isMongoId(extractedCommunicationPolicyData["transactionId"][1])) {
 		commPolTransaction = await srvcTransactionReadById(extractedCommunicationPolicyData["transactionId"][1]);
-		if (commPolTransaction && commPolTransaction.actionId) {
+		if (commPolTransaction?.actionId) {
 			action = await srvcActionReadById(commPolTransaction.actionId);
 			if (action) {
 				session = await srvcSessionReadFirst({
@@ -1206,8 +1207,8 @@ export async function processPublishData(
 				});
 			}
 		}
-		if (commPolTransaction && commPolTransaction.componentId) {
-			component = await srvcComponentReadById(commPolTransaction.componentId);
+		if(commPolTransaction?.componentIds){
+			components = await srvcComponentReadManyById(commPolTransaction?.componentIds)
 		}
 	}
 
@@ -1277,7 +1278,11 @@ export async function processPublishData(
 
 		let extractedSearchableData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, body, deviceRegex, extractData);
 
-		({ component, uniqueKey } = await processSearchableData(extractedSearchableData, device));
+		let processedData = await processSearchableData(extractedSearchableData, device);
+		uniqueKey = processedData.uniqueKey;
+		if(processedData.component && components.every(e => e?.id !== processedData.component?.id)){
+			components.push(processedData.component);
+		}
 
 		// Processes the message being sent. Add the messageId to the message being sent change.
 		if (!uniqueKey && _messagingPolicy.confPayloadFormat) {
@@ -1296,14 +1301,14 @@ export async function processPublishData(
 		if (!action) {
 			action = await srvcActionCreate({
 				data: {
-					componentIds: component ? [component.id] : undefined,
+					componentIds: components.filter(e => e).map(e => e!.id),
 					deviceIds: [device.id],
 					isValid: false,
 					isAutomated: true,
 					status: false,
 					isUserGenerated: false,
 					metadata: {
-						components: component ? [component] : undefined,
+						components: components.filter(e => e) as Array<Component>,
 						devices: [device],
 					},
 				},
@@ -1318,7 +1323,7 @@ export async function processPublishData(
 					_messagingPolicy.topic,
 					body,
 					_messagingPolicy.id,
-					component ? [component.id] : [],
+					components.filter(e => e).map(e => e!.id),
 					device.id,
 					_messagingPolicy.QOS || 1,
 					session,
@@ -1333,22 +1338,29 @@ export async function processPublishData(
 			extractedCommunicationPolicyData,
 			action,
 			device,
-			component,
+			components,
 			session,
 			globalSession,
 			deviceLogger
 		);
 
 		if (Object.keys(dataToStoreInDevice).length > 0) {
+			let deviceState: Record<string, any> = {
+				...(device.deviceState as Record<string, any>),
+				...dataToStoreInDevice,
+			};
+			components.filter(e => e).forEach(e => {
+				deviceState[e!.id] = {
+					...deviceState[e!.id],
+					...dataToStoreInDevice
+				}
+			})
 			_device = await srvcDeviceUpdate({
 				where: {
 					id: device.id,
 				},
 				data: {
-					deviceState: {
-						...(device.deviceState as Record<string, any>),
-						...dataToStoreInDevice,
-					},
+					deviceState: deviceState,
 				},
 			});
 		}
@@ -1359,7 +1371,7 @@ export async function processPublishData(
 				_messagingPolicy.topic,
 				body,
 				_messagingPolicy.id,
-				component ? [component.id] : [],
+				components.filter(e => e).map(e => e!.id),
 				device.id,
 				_messagingPolicy.QOS || 1,
 				session,

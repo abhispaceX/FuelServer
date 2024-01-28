@@ -104,7 +104,7 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 				messagingPolicyId: transaction?.messagingPolicyId,
 				actionId: actionId,
 				deviceId: thingId,
-				componentId: componentId,
+				componentIds: [componentId],
 				isConfirmation: true,
 			},
 		});

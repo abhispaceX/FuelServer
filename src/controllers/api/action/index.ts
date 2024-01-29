@@ -541,8 +541,7 @@ export const processSubscribeData = async (
 		},
 	};
 
-	let modPayload = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat!, actionSpec.payload, /\$\{([^}]+)\}/g); // Filling the payload data.
-	let { result, modifiedValues } = fillPayloadTemplateValues(modPayload.result, data, /\@\{([^}]+)\}/g);
+	let { result, modifiedValues } = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat!, data, actionSpec.payload); // Filling the payload data.
 	let searchedComponents: any[] = [...new Set(data.modifiedComponents)];
 	let uniqueKey = modifiedValues.sessionId || null;
 	// Processes the message being sent. Add the messageId to the message being sent change.
@@ -582,7 +581,7 @@ export const processSubscribeData = async (
 
 	data.transactionId = transaction.id;
 
-	let message = fillPayloadTemplateValues(communicationPolicy.messageStructure, data, /\@\{([^}]+)\}/g).result;
+	let message = fillPayloadTemplateValues(communicationPolicy.messageStructure, data).result;
 
 	return { message, session, globalSession, components: searchedComponents, communicationPolicy, transaction };
 };
@@ -603,7 +602,10 @@ export async function processPublishData(
 	deviceLogger.info("Message Received to Server by " + device.id + ": " + msg);
 	let modDevice: any = { ...device };
 	let message: Record<string, any>, topic: string, payload: Record<string, any>;
-	let modMessagingPolicy: MessagingPolicy & { CommunicationPolicy: CommunicationPolicy; Parameters: Parameter[]; Transactions: Transaction[] } | null | undefined;
+	let modMessagingPolicy:
+		| (MessagingPolicy & { CommunicationPolicy: CommunicationPolicy; Parameters: Parameter[]; Transactions: Transaction[] })
+		| null
+		| undefined;
 	let action;
 	let dataToStoreInDevice: Record<string, any> = {};
 	let extractedCommunicationPolicyData: Record<string, [any, any]> = {};
@@ -669,7 +671,7 @@ export async function processPublishData(
 		topic = device.ConnectionPolicy!.connectionType.toLowerCase() + "/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
 		payload = extractedCommunicationPolicyData["payload"][1];
 		let retrievedMessagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
-		modMessagingPolicy = retrievedMessagingPolicy ? (await srvcMessagingPolicyReadById(retrievedMessagingPolicy.id)) : null;
+		modMessagingPolicy = retrievedMessagingPolicy ? await srvcMessagingPolicyReadById(retrievedMessagingPolicy.id) : null;
 	} else {
 		modMessagingPolicy = messagingPolicy!;
 		topic = messagingPolicy.topic;
@@ -806,7 +808,6 @@ export async function processPublishData(
 			});
 		}
 	} else {
-		
 		transaction = await createTransaction(
 			action?.id,
 			topic,
@@ -1055,12 +1056,39 @@ export const handleQueryValue = (p1: string, source: Record<string, any>) => {
  */ //component.id?
 export const fillPayloadTemplateValues = (
 	inputString: string,
-	source: Record<string, any>,
-	regex: RegExp
+	deviceSource: Record<string, any> = {},
+	paramSource: Record<string, any> = {}
 ): { result: string; modifiedValues: Record<string, any> } => {
 	let modifiedValues: Record<string, any> = {};
+	function extractNestedStrings(str: string) {
+		let matches: string[] = [];
+		let stack: string[] = [];
+		let current: string = "";
+
+		for (let i = 0; i < str.length; i++) {
+			let char = str[i];
+
+			if ((char === "@" || char === "$") && str[i + 1] === "{") {
+				// Start of a new segment
+				stack.push(current);
+				current = char;
+			} else if (char === "}" && i !== str.length - 1) {
+				let last = stack.pop();
+				let segment = current + char;
+				matches.push(segment.trim());
+
+				current = last + segment;
+			} else {
+				current += char;
+			}
+		}
+
+		return matches.filter(Boolean);
+	}
+
 	function replacer(match: string, p1: string): string {
 		let requestedValue: any = "";
+		let source = match.startsWith("$") ? paramSource : deviceSource;
 		p1 = handleQueryValue(p1, source);
 		let values: string[] = p1.split(".");
 		let arrayValues: string[] = [];
@@ -1075,7 +1103,7 @@ export const fillPayloadTemplateValues = (
 			} else {
 				requestedValue = requestedValue[values[i]];
 			}
-			if (!requestedValue && requestedValue !== 0) {
+			if (!requestedValue && requestedValue !== 0 && requestedValue !== false) {
 				throw new Error(
 					`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"} sent as ${match}. Check if the ${match} is valid in ${
 						match[0] === "$" ? "Payload sent" : "data accessible."
@@ -1084,7 +1112,7 @@ export const fillPayloadTemplateValues = (
 			}
 			if (arrayValues && arrayValues.length > 0) {
 				for (let key of arrayValues) {
-					if (requestedValue[key] || requestedValue[key] === 0) {
+					if (requestedValue[key] || requestedValue[key] === 0 || requestedValue[key] === false) {
 						requestedValue = requestedValue[key];
 					} else {
 						throw new Error(
@@ -1112,12 +1140,23 @@ export const fillPayloadTemplateValues = (
 		return requestedValue;
 	}
 
-	// Repeat the process until there are no matches left
-	let result = inputString;
+	let matches = extractNestedStrings(inputString);
 
-	result = result.replace(regex, replacer);
+	for (let i = 0; i < matches.length; ++i) {
+		if (matches[i].split("{").length === 2 && matches[i].split("}").length === 2) {
+			let result = replacer(matches[i], matches[i].slice(2, -1));
+			for (let j = i + 1; j < matches.length; ++j) {
+				while (matches[j].includes(matches[i])) {
+					matches[j] = matches[j].replace(matches[i], result);
+				}
+			}
+			while (inputString.includes(matches[i])) {
+				inputString = inputString.replace(matches[i], result);
+			}
+		}
+	}
 
-	return { result, modifiedValues };
+	return { result: inputString, modifiedValues };
 };
 
 /**
@@ -1252,7 +1291,7 @@ async function processPublishConfirmation(
 ) {
 	let confTransaction;
 	if (messagingPolicy.confPayloadFormat) {
-		let payloadMessage = fillPayloadTemplateValues(messagingPolicy.confPayloadFormat, data, deviceRegex).result; //! For messages sent from websocket, there is no $
+		let payloadMessage = fillPayloadTemplateValues(messagingPolicy.confPayloadFormat, data).result; //! For messages sent from websocket, there is no $
 		if (communicationPolicy.confMessageStructure && communicationPolicy.confMessageStructure !== "@{payload}") {
 			let communicationPolicyData: Record<string, any> = {};
 			Object.keys(extractedCommunicationPolicyData).forEach((i) => {
@@ -1267,7 +1306,7 @@ async function processPublishConfirmation(
 				throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
 			}
 			communicationPolicyData["payload"] = payloadMessage;
-			payloadMessage = fillPayloadTemplateValues(communicationPolicy.confMessageStructure, communicationPolicyData, deviceRegex).result;
+			payloadMessage = fillPayloadTemplateValues(communicationPolicy.confMessageStructure, communicationPolicyData).result;
 		}
 		let parsedPayload = JSON.parse(payloadMessage);
 
@@ -1295,7 +1334,7 @@ async function processPublishConfirmation(
 		}
 	} else if (communicationPolicy.defaultConfMessage) {
 		// Default message if no payload is there to send.
-		let payloadMessage = fillPayloadTemplateValues(communicationPolicy.defaultConfMessage, data, deviceRegex).result;
+		let payloadMessage = fillPayloadTemplateValues(communicationPolicy.defaultConfMessage, data).result;
 		let parsedPayload = JSON.parse(payloadMessage);
 
 		confTransaction = await createTransaction(

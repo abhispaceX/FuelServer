@@ -116,8 +116,11 @@ export const isMongoId = (value: string) => {
 
 export const isValidPayload = (string: string) => {
 	try {
+		string = string.replace(/\@\{([^}]+)\}/g, (match: string) => {
+			match = match.replace(/\$\{([^}]+)\}/g, "0");
+			return `"${match}"`;
+		});
 		string = string.replace(/\$\{([^}]+)\}/g, (match: string) => `"${match}"`);
-		string = string.replace(/\@\{([^}]+)\}/g, (match: string) => `"${match}"`);
 		JSON.parse(string);
 		return true;
 	} catch (err) {

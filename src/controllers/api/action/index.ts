@@ -651,7 +651,7 @@ export async function processPublishData(
 		.replace(paramRegex, (match) => `"${match}"`)
 		.replace(deviceRegex, (match) => `"${match}"`);
 
-	if (communicationPolicy.messageStructure.includes('..."@{payload}"')) {
+	if (communicationPolicyTemplate.includes('..."@{payload}"')) {
 		extractedCommunicationPolicyData = processSpreadOfPayload(communicationPolicyTemplate, message, communicationPolicy.messageFormat || "JSON");
 	} else {
 		extractedCommunicationPolicyData = extractDataFromObjectTemplate(JSON.parse(communicationPolicyTemplate), message, deviceRegex, extractData);
@@ -787,9 +787,11 @@ export async function processPublishData(
 			dates.push(Date.now());
 			serverLogger.info("Find Unique key from confirmationPayloadFormat: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 		}
-		let resp = await findActiveSessionsAndActions(modMessagingPolicy, device, uniqueKey, [], action); //!
-		action = resp.modAction;
-		session = resp.session;
+		if (!session && !action) {
+			let resp = await findActiveSessionsAndActions(modMessagingPolicy, device, uniqueKey, [], action); //!
+			action = resp.modAction;
+			session = resp.session;
+		}
 		dates.push(Date.now());
 		serverLogger.info("Find Session and Action: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 
@@ -1020,8 +1022,8 @@ export const findActiveSessionsAndActions = async (
 	components?: Component[] | srvcComponentReadByIdType[] | null,
 	action?: Action | null
 ) => {
-	let session;
-	let globalSession;
+	let session: Session | null | undefined;
+	let globalSession: (Session & { SessionConfig?: SessionConfig }) | null | undefined;
 	let sessionConfig: SessionConfig | null | undefined;
 	if (messagingPolicy.sessionConfigId) {
 		//! Or, change the if condition to if there is a sessionId, then check for sessionConfig.
@@ -1042,9 +1044,22 @@ export const findActiveSessionsAndActions = async (
 					},
 				},
 			},
+			include: {
+				SessionConfig: true,
+			},
 		});
+		if (globalSession && Date.now() - (globalSession.updatedAt.valueOf() || 0) > (globalSession.SessionConfig?.timeout || 0) * 1000) {
+			srvcSessionUpdate({
+				data: {
+					isActive: false,
+				},
+				where: {
+					id: globalSession.id,
+				},
+			});
+		}
 
-		if (!sessionConfig) {
+		if (!sessionConfig || !uniqueKey) {
 			return { session, globalSession, sessionConfig, modAction: action };
 		}
 
@@ -1054,6 +1069,16 @@ export const findActiveSessionsAndActions = async (
 			({ action: action, session: session } = await handleStopSession(action, device, sessionConfig, uniqueKey));
 		} else if (sessionConfig.update.includes(messagingPolicy.id) && (uniqueKey || uniqueKey === 0)) {
 			({ action: action, session: session } = await handleUpdateSession(action, device, sessionConfig, uniqueKey));
+		}
+		if (session && sessionConfig && Date.now() - (session.updatedAt.valueOf() || 0) > (sessionConfig.timeout || 0) * 1000) {
+			srvcSessionUpdate({
+				data: {
+					isActive: false,
+				},
+				where: {
+					id: session.id,
+				},
+			});
 		}
 	}
 
@@ -1459,7 +1484,7 @@ function fetchFromTemplate(format: string, data: Record<string, any>, regex: Reg
 			.trim()
 			.slice(2, -1)
 			.split(".")
-			.every((e: string, i: number) => {
+			.forEach((e: string, i: number) => {
 				if (i === 0) {
 					requestedValue = data[e];
 				} else {
@@ -1471,7 +1496,7 @@ function fetchFromTemplate(format: string, data: Record<string, any>, regex: Reg
 				}
 			});
 		searchedData = requestedValue;
-		requestedValue = `"${requestedValue}"`;
+		if (typeof requestedValue === "string") requestedValue = `"${requestedValue}"`;
 		return requestedValue;
 	});
 	return { searchedData, format };
@@ -1530,14 +1555,18 @@ function processSpreadOfPayload(messageStructure: string, message: Record<string
 			for (let i in message) {
 				key = null;
 				if (firstHalf[i]) {
-					key = firstHalf[i].match(/\@\{([^}]+)\}/g);
-					if (key && key[0]) {
-						extractedData[key[0].slice(2, -1)] = [i, message[i]];
+					if (typeof firstHalf[i] === "string") {
+						key = firstHalf[i].match(/\@\{([^}]+)\}/g);
+						if (key && key[0]) {
+							extractedData[key[0].slice(2, -1)] = [i, message[i]];
+						}
 					}
 				} else if (lastHalf[i]) {
-					key = lastHalf[i].match(/\@\{([^}]+)\}/g);
-					if (key && key[0]) {
-						extractedData[key[0].slice(2, -1)] = [i, message[i]];
+					if (typeof lastHalf[i] === "string") {
+						key = lastHalf[i].match(/\@\{([^}]+)\}/g);
+						if (key && key[0]) {
+							extractedData[key[0].slice(2, -1)] = [i, message[i]];
+						}
 					}
 				} else {
 					result[i] = message[i];
@@ -1548,18 +1577,22 @@ function processSpreadOfPayload(messageStructure: string, message: Record<string
 			firstHalf = (firstHalf ? JSON.parse(firstHalf) : []) as string[];
 			lastHalf = (lastHalf ? JSON.parse(lastHalf) : []) as string[];
 			for (let i = 0; i < firstHalf.length; ++i) {
-				key = firstHalf[i].match(/\@\{([^}]+)\}/g);
-				if (key && key[0]) {
-					extractedData[key[0].slice(2, -1)] = [i, message[i]];
+				if (typeof firstHalf[i] === "string") {
+					key = firstHalf[i].match(/\@\{([^}]+)\}/g);
+					if (key && key[0]) {
+						extractedData[key[0].slice(2, -1)] = [i, message[i]];
+					}
 				}
 			}
 			for (let i = firstHalf.length; i < message.length - lastHalf.length; ++i) {
 				result.push(message[i]);
 			}
 			for (let i = message.length - lastHalf.length; i < message.length; ++i) {
-				key = lastHalf[i - message.length + lastHalf.length].match(/\@\{([^}]+)\}/g);
-				if (key && key[0]) {
-					extractedData[key[0].slice(2, -1)] = [i, message[i]];
+				if (typeof lastHalf[i] === "string") {
+					key = lastHalf[i - message.length + lastHalf.length].match(/\@\{([^}]+)\}/g);
+					if (key && key[0]) {
+						extractedData[key[0].slice(2, -1)] = [i, message[i]];
+					}
 				}
 			}
 		} else {

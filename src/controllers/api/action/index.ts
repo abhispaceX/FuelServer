@@ -607,7 +607,6 @@ export async function processPublishData(
 	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy!.connectionString); //! Make sure connection policy is not null for whatever device is sent
 	const deviceLogger = logger.initiateLogger(deviceRoot, true);
 	deviceLogger.info("Message Received to Server by " + device.id + ": " + msg);
-	let modDevice: any = { ...device };
 	let message: Record<string, any>, topic: string, payload: Record<string, any>;
 	let modMessagingPolicy:
 		| (MessagingPolicy & { CommunicationPolicy: CommunicationPolicy; Parameters: Parameter[]; Transactions: Transaction[] })
@@ -849,6 +848,7 @@ export async function processPublishData(
 				...(device.deviceState as Record<string, any>),
 				...dataToStoreInDevice,
 			};
+			device.deviceState = deviceState;
 			components
 				.filter((e) => e)
 				.forEach((e) => {
@@ -857,7 +857,7 @@ export async function processPublishData(
 						...dataToStoreInDevice,
 					};
 				});
-			modDevice = srvcDeviceUpdate({
+			srvcDeviceUpdate({
 				where: {
 					id: device.id,
 				},
@@ -884,7 +884,7 @@ export async function processPublishData(
 		serverLogger.info("Create Transaction: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 	}
 	serverLogger.info("End: " + (Date.now() - dates[0]));
-	return { action, device: modDevice, transaction, confTransaction, session, globalSession };
+	return { action, device, transaction, confTransaction, session, globalSession };
 }
 
 async function handleStartSession(

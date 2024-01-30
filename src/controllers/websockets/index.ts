@@ -120,7 +120,7 @@ export async function spawnWebsocketClient(
 				let syncMessage = communicationPolicy.Messages.find((e) => e.policyType === "SYNC");
 
 				if (syncMessage) {
-					await handleActionRouting({
+					handleActionRouting({
 						action: [{ payload: {}, topic: syncMessage.topic.replace("@{deviceId}", device.id) }],
 						isAutomated: true,
 						isUserGenerated: false,

@@ -58,6 +58,7 @@ export declare function handleItemTypeCreate(data: handleItemTypeData, organizat
     } & {
         VendorAuthToken: {
             id: string;
+            authType: import("../../data/prisma/generated/postgresClient").$Enums.AuthType;
             apiToken: string | null;
             clientId: string | null;
             clientSecret: string | null;
@@ -66,9 +67,14 @@ export declare function handleItemTypeCreate(data: handleItemTypeData, organizat
             redirectUri: string | null;
             accessToken: string | null;
             requestAccessBodyFormat: import("../../data/prisma/generated/postgresClient").Prisma.JsonValue;
-            tokenType: import("../../data/prisma/generated/postgresClient").$Enums.AuthType | null;
+            tokenType: import("../../data/prisma/generated/postgresClient").$Enums.TokenType;
             expiresOn: Date | null;
             refreshToken: string | null;
+            certificate: string | null;
+            privateKey: string | null;
+            publicKey: string | null;
+            macKey: string | null;
+            macAlgorithm: string | null;
             vendorId: string;
         } | null;
     };
@@ -104,6 +110,7 @@ export declare function handleItemTypeCreateMany(data: handleItemTypeData[], org
     } & {
         VendorAuthToken: {
             id: string;
+            authType: import("../../data/prisma/generated/postgresClient").$Enums.AuthType;
             apiToken: string | null;
             clientId: string | null;
             clientSecret: string | null;
@@ -112,9 +119,14 @@ export declare function handleItemTypeCreateMany(data: handleItemTypeData[], org
             redirectUri: string | null;
             accessToken: string | null;
             requestAccessBodyFormat: import("../../data/prisma/generated/postgresClient").Prisma.JsonValue;
-            tokenType: import("../../data/prisma/generated/postgresClient").$Enums.AuthType | null;
+            tokenType: import("../../data/prisma/generated/postgresClient").$Enums.TokenType;
             expiresOn: Date | null;
             refreshToken: string | null;
+            certificate: string | null;
+            privateKey: string | null;
+            publicKey: string | null;
+            macKey: string | null;
+            macAlgorithm: string | null;
             vendorId: string;
         } | null;
     };

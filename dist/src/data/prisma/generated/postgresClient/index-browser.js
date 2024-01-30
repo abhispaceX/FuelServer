@@ -123,6 +123,7 @@ exports.Prisma.OrganizationScalarFieldEnum = {
 
 exports.Prisma.VendorAuthTokenScalarFieldEnum = {
   id: 'id',
+  authType: 'authType',
   apiToken: 'apiToken',
   clientId: 'clientId',
   clientSecret: 'clientSecret',
@@ -134,6 +135,11 @@ exports.Prisma.VendorAuthTokenScalarFieldEnum = {
   tokenType: 'tokenType',
   expiresOn: 'expiresOn',
   refreshToken: 'refreshToken',
+  certificate: 'certificate',
+  privateKey: 'privateKey',
+  publicKey: 'publicKey',
+  macKey: 'macKey',
+  macAlgorithm: 'macAlgorithm',
   vendorId: 'vendorId'
 };
 
@@ -551,9 +557,15 @@ exports.Industry = exports.$Enums.Industry = {
 };
 
 exports.AuthType = exports.$Enums.AuthType = {
-  Bearer: 'Bearer',
+  OAUTH2: 'OAUTH2',
   Credentials: 'Credentials',
-  JWT: 'JWT'
+  JWT: 'JWT',
+  Certificate: 'Certificate'
+};
+
+exports.TokenType = exports.$Enums.TokenType = {
+  Bearer: 'Bearer',
+  MAC: 'MAC'
 };
 
 exports.Occupation = exports.$Enums.Occupation = {

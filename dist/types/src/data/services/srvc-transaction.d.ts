@@ -3,7 +3,7 @@ import { Action, Component, Device, MessagingPolicy, Session, Transaction, Prism
 export type srvcTransactionCreateType = Transaction & {
     Action: Action | null;
 } & {
-    Component: Component | null;
+    Components: Component[];
 } & {
     MessagingPolicy: MessagingPolicy | null;
 } & {
@@ -15,7 +15,7 @@ export type srvcTransactionCreateManyType = srvcTransactionCreateType[];
 export type srvcTransactionUpdateType = Transaction & {
     Action: Action | null;
 } & {
-    Component: Component | null;
+    Components: Component[];
 } & {
     MessagingPolicy: MessagingPolicy | null;
 } & {
@@ -27,7 +27,7 @@ export type srvcTransactionUpdateManyType = srvcTransactionUpdateType[];
 export type srvcTransactionDeleteType = Transaction & {
     Action: Action | null;
 } & {
-    Component: Component | null;
+    Components: Component[];
 } & {
     MessagingPolicy: MessagingPolicy | null;
 } & {
@@ -39,7 +39,7 @@ export type srvcTransactionDeleteManyType = srvcTransactionDeleteType[];
 export type srvcTransactionReadByIdType = (Transaction & {
     Action: Action | null;
 } & {
-    Component: Component | null;
+    Components: Component[];
 } & {
     MessagingPolicy: MessagingPolicy | null;
 } & {
@@ -51,7 +51,7 @@ export type srvcTransactionReadManyByIdType = srvcTransactionReadByIdType[];
 export type srvcTransactionReadType = (Transaction & {
     Action?: Action | null;
 } & {
-    Component?: Component | null;
+    Components?: Component[];
 } & {
     MessagingPolicy?: MessagingPolicy | null;
 } & {
@@ -62,7 +62,7 @@ export type srvcTransactionReadType = (Transaction & {
 export type srvcTransactionReadManyType = (Transaction & {
     Action?: Action | null;
 } & {
-    Component?: Component | null;
+    Components?: Component[];
 } & {
     MessagingPolicy?: MessagingPolicy | null;
 } & {
@@ -73,7 +73,7 @@ export type srvcTransactionReadManyType = (Transaction & {
 export type srvcTransactionReadFirstorThrowType = Transaction & {
     Action?: Action | null;
 } & {
-    Component?: Component | null;
+    Components?: Component[];
 } & {
     MessagingPolicy?: MessagingPolicy | null;
 } & {

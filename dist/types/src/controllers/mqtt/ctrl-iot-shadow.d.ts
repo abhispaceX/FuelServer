@@ -79,7 +79,7 @@ export declare const getRetainedMessage: (topic: string) => Promise<Object | nul
  * @throws {Error} If there is an error publishing the message.
  */
 export declare const publishMessage: (topic: string, payload: {
-    actionId: string;
+    transactionId: string;
     payload: Record<string, any>;
     actionType?: string | undefined;
 }, options?: {

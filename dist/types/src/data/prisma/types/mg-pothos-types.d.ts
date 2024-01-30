@@ -265,8 +265,8 @@ export default interface PrismaTypes {
         Where: Prisma.TransactionWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Sessions" | "Action" | "Component" | "Device" | "MessagingPolicy";
-        ListRelations: "Sessions";
+        RelationName: "Sessions" | "Action" | "Components" | "Device" | "MessagingPolicy";
+        ListRelations: "Sessions" | "Components";
         Relations: {
             Sessions: {
                 Shape: Session[];
@@ -276,8 +276,8 @@ export default interface PrismaTypes {
                 Shape: Action | null;
                 Name: "Action";
             };
-            Component: {
-                Shape: Component | null;
+            Components: {
+                Shape: Component[];
                 Name: "Component";
             };
             Device: {

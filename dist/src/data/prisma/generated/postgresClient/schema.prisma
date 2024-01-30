@@ -2,11 +2,10 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider      = "prisma-client-js"
-  output        = "./generated/postgresClient"
-  binaryTargets = ["native", "debian-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x"]
+  provider        = "prisma-client-js"
+  output          = "./generated/postgresClient"
+  binaryTargets   = ["native", "debian-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x"]
   previewFeatures = ["metrics"]
-
 }
 
 generator pothos {
@@ -190,13 +189,20 @@ model Organization {
 }
 
 enum AuthType {
-  Bearer
+  OAUTH2
   Credentials
   JWT
+  Certificate
+}
+
+enum TokenType {
+  Bearer
+  MAC
 }
 
 model VendorAuthToken {
   id                      String    @id @default(uuid())
+  authType                AuthType  @default(OAUTH2)
   apiToken                String?
   clientId                String?
   clientSecret            String?
@@ -205,9 +211,14 @@ model VendorAuthToken {
   redirectUri             String?
   accessToken             String?
   requestAccessBodyFormat Json?
-  tokenType               AuthType?
+  tokenType               TokenType @default(Bearer)
   expiresOn               DateTime?
   refreshToken            String?
+  certificate             String?
+  privateKey              String?
+  publicKey               String?
+  macKey                  String?
+  macAlgorithm            String?
   vendorId                String    @unique
   Vendor                  Vendor    @relation(fields: [vendorId], references: [id])
 }

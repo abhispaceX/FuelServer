@@ -232,7 +232,7 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
         isConfirmation: boolean | null;
         messagingPolicyId: string | null;
         actionId: string | null;
-        componentId: string | null;
+        componentIds: string[];
         deviceId: string;
         expiryDate: Date | null;
         sessionIds: string[];

@@ -170,6 +170,7 @@ exports.Prisma.DeviceScalarFieldEnum = {
 
 exports.Prisma.ComponentScalarFieldEnum = {
   id: 'id',
+  transactionIds: 'transactionIds',
   componentState: 'componentState',
   activeActionId: 'activeActionId',
   componentNumber: 'componentNumber',
@@ -227,7 +228,7 @@ exports.Prisma.TransactionScalarFieldEnum = {
   isConfirmation: 'isConfirmation',
   messagingPolicyId: 'messagingPolicyId',
   actionId: 'actionId',
-  componentId: 'componentId',
+  componentIds: 'componentIds',
   deviceId: 'deviceId',
   expiryDate: 'expiryDate',
   sessionIds: 'sessionIds',

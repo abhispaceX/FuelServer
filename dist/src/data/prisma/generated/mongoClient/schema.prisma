@@ -36,7 +36,7 @@ generator docs {
 
 datasource db {
   provider = "mongodb"
-  url      = "mongodb+srv://mrpurple:TXMGMH1OHDUmBrlG@wf-iot.pddojoy.mongodb.net/dev?retryWrites=true&w=majority"
+  url      = env("MONGO_DB_URI")
 }
 
 enum NotificationType {
@@ -366,7 +366,8 @@ model Device {
 
 model Component {
   id              String         @id @default(auto()) @map("_id") @db.ObjectId
-  Transactions    Transaction[]
+  transactionIds  String[]       @db.ObjectId
+  Transactions    Transaction[]  @relation(fields: [transactionIds], references: [id])
   componentState  ComponentState @default(UNAVAILABLE)
   activeActionId  String?        @db.ObjectId
   componentNumber Int
@@ -375,6 +376,7 @@ model Component {
   Device          Device         @relation(fields: [deviceId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
+
   @@unique([componentNumber, deviceId])
 }
 
@@ -436,13 +438,13 @@ model Transaction {
   isConfirmation    Boolean?         @default(false)
   messagingPolicyId String?          @db.ObjectId
   actionId          String?          @db.ObjectId
-  componentId       String?          @db.ObjectId
+  componentIds      String[]         @db.ObjectId
   deviceId          String           @db.ObjectId
   expiryDate        DateTime?
   sessionIds        String[]         @db.ObjectId
   Sessions          Session[]        @relation(fields: [sessionIds], references: [id])
   Action            Action?          @relation(fields: [actionId], references: [id])
-  Component         Component?       @relation(fields: [componentId], references: [id])
+  Components        Component[]      @relation(fields: [componentIds], references: [id])
   Device            Device           @relation(fields: [deviceId], references: [id])
   metadata          Json?
   MessagingPolicy   MessagingPolicy? @relation(fields: [messagingPolicyId], references: [id], onDelete: Cascade)

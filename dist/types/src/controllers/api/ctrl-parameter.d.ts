@@ -63,6 +63,7 @@ export declare function handleParameterCreate(data: handleParameterData, organiz
     } & {
         VendorAuthToken: {
             id: string;
+            authType: import("../../data/prisma/generated/postgresClient").$Enums.AuthType;
             apiToken: string | null;
             clientId: string | null;
             clientSecret: string | null;
@@ -71,9 +72,14 @@ export declare function handleParameterCreate(data: handleParameterData, organiz
             redirectUri: string | null;
             accessToken: string | null;
             requestAccessBodyFormat: import("../../data/prisma/generated/postgresClient").Prisma.JsonValue;
-            tokenType: import("../../data/prisma/generated/postgresClient").$Enums.AuthType | null;
+            tokenType: import("../../data/prisma/generated/postgresClient").$Enums.TokenType;
             expiresOn: Date | null;
             refreshToken: string | null;
+            certificate: string | null;
+            privateKey: string | null;
+            publicKey: string | null;
+            macKey: string | null;
+            macAlgorithm: string | null;
             vendorId: string;
         } | null;
     };

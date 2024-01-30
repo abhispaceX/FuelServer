@@ -209,15 +209,8 @@ export async function spawnWebsocketClient(
 							uiMsg = "Message Received to Server by " + device.id + ": " + msg;
 							sendUISocketMessage(wsUI, uiMsg);
 							let freshDevice = await srvcDeviceReadById(device.id);
-							let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
-								freshDevice!.ConnectionPolicy!.communicationPolicyId
-							))!;
-							let messagingPolicy;
-							if (!communicationPolicy) {
-								throw new Error("Communication Policy not found!");
-							}
 
-							await processPublishData(msg, freshDevice!);
+							processPublishData(msg, freshDevice!);
 						} else {
 							ws.isAlive = true;
 							let websocketClient = setWebsocketClientState(device, true);

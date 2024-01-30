@@ -622,9 +622,6 @@ export async function processPublishData(
 	let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
 		device!.ConnectionPolicy!.communicationPolicyId
 	))!;
-	let communicationPolicyTemplateObject = JSON.parse(
-		communicationPolicy.messageStructure.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-	);
 
 	if (typeof msg === "string") {
 		if (!communicationPolicy.messageFormat) {
@@ -633,6 +630,16 @@ export async function processPublishData(
 		message = convertMessage(msg, communicationPolicy.messageFormat);
 	} else {
 		message = msg;
+	}
+
+	let communicationPolicyTemplate = communicationPolicy.messageStructure
+		.replace(paramRegex, (match) => `"${match}"`)
+		.replace(deviceRegex, (match) => `"${match}"`);
+
+	if (communicationPolicy.messageStructure.includes('..."@{payload}"')) {
+		extractedCommunicationPolicyData = processSpreadOfPayload(communicationPolicyTemplate, message, communicationPolicy.messageFormat || "JSON");
+	} else {
+		extractedCommunicationPolicyData = extractDataFromObjectTemplate(JSON.parse(communicationPolicyTemplate), message, deviceRegex, extractData);
 	}
 
 	let globalSession: Session | undefined | null = await srvcSessionReadFirst({
@@ -647,7 +654,6 @@ export async function processPublishData(
 		},
 	});
 
-	extractedCommunicationPolicyData = extractDataFromObjectTemplate(communicationPolicyTemplateObject, message, deviceRegex, extractData);
 	if (extractedCommunicationPolicyData["transactionId"] && isMongoId(extractedCommunicationPolicyData["transactionId"][1])) {
 		commPolTransaction = await srvcTransactionReadById(extractedCommunicationPolicyData["transactionId"][1]);
 		if (commPolTransaction?.actionId) {
@@ -1041,6 +1047,32 @@ export const handleQueryValue = (p1: string, source: Record<string, any>) => {
 	return p1;
 };
 
+export function extractNestedStrings(str: string) {
+	let matches: string[] = [];
+	let stack: string[] = [];
+	let current: string = "";
+
+	for (let i = 0; i < str.length; i++) {
+		let char = str[i];
+
+		if ((char === "@" || char === "$") && str[i + 1] === "{") {
+			// Start of a new segment
+			stack.push(current);
+			current = char;
+		} else if (char === "}" && i !== str.length - 1) {
+			let last = stack.pop();
+			let segment = current + char;
+			matches.push(segment.trim());
+
+			current = (last || "") + segment;
+		} else {
+			current += char;
+		}
+	}
+
+	return matches.filter(Boolean);
+}
+
 /**
  * This function replaces values in a given input string with data obtained from a source object.
  *
@@ -1060,31 +1092,6 @@ export const fillPayloadTemplateValues = (
 	paramSource: Record<string, any> = {}
 ): { result: string; modifiedValues: Record<string, any> } => {
 	let modifiedValues: Record<string, any> = {};
-	function extractNestedStrings(str: string) {
-		let matches: string[] = [];
-		let stack: string[] = [];
-		let current: string = "";
-
-		for (let i = 0; i < str.length; i++) {
-			let char = str[i];
-
-			if ((char === "@" || char === "$") && str[i + 1] === "{") {
-				// Start of a new segment
-				stack.push(current);
-				current = char;
-			} else if (char === "}" && i !== str.length - 1) {
-				let last = stack.pop();
-				let segment = current + char;
-				matches.push(segment.trim());
-
-				current = last + segment;
-			} else {
-				current += char;
-			}
-		}
-
-		return matches.filter(Boolean);
-	}
 
 	function replacer(match: string, p1: string): string {
 		let requestedValue: any = "";
@@ -1141,9 +1148,10 @@ export const fillPayloadTemplateValues = (
 	}
 
 	let matches = extractNestedStrings(inputString);
+	//[{"componentId": 3,"on": 1},{"componentId": 2,"on": 1}'
 
 	for (let i = 0; i < matches.length; ++i) {
-		if (matches[i].split("{").length === 2 && matches[i].split("}").length === 2) {
+		if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
 			let result = replacer(matches[i], matches[i].slice(2, -1));
 			for (let j = i + 1; j < matches.length; ++j) {
 				while (matches[j].includes(matches[i])) {
@@ -1156,7 +1164,43 @@ export const fillPayloadTemplateValues = (
 		}
 	}
 
-	return { result: inputString, modifiedValues };
+	const bracketMatchingAlgorithm = (string: string) => {
+		while (string.includes("...")) {
+			let index = string.indexOf("...");
+			let startIndex = index + 3;
+			let endIndex = index + 3;
+			let curly = 0;
+			let square = 0;
+			if (string[startIndex] === "{") {
+				curly++;
+			} else if (string[startIndex] === "[") {
+				square++;
+			}
+
+			while (endIndex < string.length && !(curly === 0 && square === 0)) {
+				endIndex++;
+				if (string[endIndex] === "{") {
+					curly++;
+				} else if (string[endIndex] === "[") {
+					square++;
+				} else if (string[endIndex] === "}") {
+					curly--;
+				} else if (string[endIndex] === "]") {
+					square--;
+				}
+			}
+
+			if (curly === 0 && square === 0) {
+				let slicedString = string.slice(startIndex, endIndex + 1);
+				string = string.replace("..." + slicedString, slicedString.slice(1, -1));
+			}
+		}
+		return string;
+	};
+
+	let result = bracketMatchingAlgorithm(inputString);
+
+	return { result: result, modifiedValues };
 };
 
 /**
@@ -1396,5 +1440,92 @@ function convertMessage(msg: string, messageFormat: string) {
 		return JSON.parse(msg);
 	} else {
 		throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
+	}
+}
+
+function processSpreadOfPayload(messageStructure: string, message: Record<string, any>, messageFormat = "JSON") {
+	try {
+		// Search for the pattern in the input string
+		const subString = '..."@{payload}"';
+		const match = messageStructure.split(subString);
+		let structureOpen: string;
+		let structureClose: string;
+		let result: Record<string, any>;
+		let extractedData: Record<string, any> = {};
+		if (messageFormat === "JSON") {
+			structureOpen = "{";
+			structureClose = "}";
+		} else if (messageFormat === "ARRAY") {
+			structureOpen = "[";
+			structureClose = "]";
+		} else {
+			throw Error("");
+		}
+		// Left nearest substring
+		let firstHalf: string | Record<string, string> | string[] = match[0].trim();
+		// Right nearest substring
+		let lastHalf: string | Record<string, string> | string[] = match[1].trim();
+		let index: number = messageStructure.indexOf(subString);
+
+		if (index === 1) {
+			lastHalf = structureOpen + lastHalf.slice(1);
+			firstHalf = "";
+		} else if (index === messageStructure.length - subString.length - 1) {
+			firstHalf = firstHalf.slice(0, -1) + structureClose;
+			lastHalf = "";
+		} else {
+			firstHalf = firstHalf.slice(0, -1) + structureClose;
+			lastHalf = structureOpen + lastHalf.slice(1);
+		}
+
+		let key: string[] | null;
+		if (messageFormat === "JSON") {
+			result = {};
+			firstHalf = (firstHalf ? JSON.parse(firstHalf) : {}) as Record<string, string>;
+			lastHalf = (lastHalf ? JSON.parse(lastHalf) : {}) as Record<string, string>;
+			for (let i in message) {
+				key = null;
+				if (firstHalf[i]) {
+					key = firstHalf[i].match(/\@\{([^}]+)\}/g);
+					if (key && key[0]) {
+						extractedData[key[0].slice(2, -1)] = [i, message[i]];
+					}
+				} else if (lastHalf[i]) {
+					key = lastHalf[i].match(/\@\{([^}]+)\}/g);
+					if (key && key[0]) {
+						extractedData[key[0].slice(2, -1)] = [i, message[i]];
+					}
+				} else {
+					result[i] = message[i];
+				}
+			}
+		} else if (messageFormat === "ARRAY") {
+			result = [];
+			firstHalf = (firstHalf ? JSON.parse(firstHalf) : []) as string[];
+			lastHalf = (lastHalf ? JSON.parse(lastHalf) : []) as string[];
+			for (let i = 0; i < firstHalf.length; ++i) {
+				key = firstHalf[i].match(/\@\{([^}]+)\}/g);
+				if (key && key[0]) {
+					extractedData[key[0].slice(2, -1)] = [i, message[i]];
+				}
+			}
+			for (let i = firstHalf.length; i < message.length - lastHalf.length; ++i) {
+				result.push(message[i]);
+			}
+			for (let i = message.length - lastHalf.length; i < message.length; ++i) {
+				key = lastHalf[i - message.length + lastHalf.length].match(/\@\{([^}]+)\}/g);
+				if (key && key[0]) {
+					extractedData[key[0].slice(2, -1)] = [i, message[i]];
+				}
+			}
+		} else {
+			throw Error();
+		}
+
+		extractedData["payload"] = ["payload", result];
+
+		return extractedData;
+	} catch (err) {
+		throw new Error("Error occured while processing ...${payload}. Check your communication policy payload implementation.");
 	}
 }

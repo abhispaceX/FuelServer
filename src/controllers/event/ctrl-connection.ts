@@ -169,7 +169,9 @@ export async function generateDeviceConnections(device: Device & { ConnectionPol
 export async function initiateDeviceConnections() {
 	try {
 		let devices = await srvcDeviceReadMany({
-			where: {},
+			where: {
+				provisionState: "COMPLETED"
+			},
 			include: {
 				ConnectionPolicy: true,
 			},
@@ -186,6 +188,7 @@ export async function initiateDeviceConnections() {
 			},
 			where: {
 				id: { in: filteredDevices },
+				provisionState: "COMPLETED",
 			},
 		});
 	} catch (err) {
@@ -195,7 +198,9 @@ export async function initiateDeviceConnections() {
 export async function deActivateDeviceConnections() {
 	try {
 		let devices = await srvcDeviceReadMany({
-			where: {},
+			where: {
+				provisionState: "COMPLETED"
+			},
 			include: {
 				ConnectionPolicy: true,
 			},
@@ -211,6 +216,7 @@ export async function deActivateDeviceConnections() {
 						},
 						where: {
 							id: { in: filteredDevices },
+							provisionState: "COMPLETED"
 						},
 					},
 					transaction

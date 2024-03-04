@@ -182,8 +182,38 @@ export declare const processSubscribeData: (device: Device & {
     };
 }, action: Action, actionSpec: ActionSpec, messagingPolicy: srvcMessagingPolicyReadFirstType) => Promise<{
     message: string;
-    session: any;
-    globalSession: any;
+    session: {
+        id: string;
+        sessionConfigId: string;
+        deviceId: string;
+        activeActionId: string;
+        isActive: boolean;
+        uniqueKey: Prisma.JsonValue;
+        transactionIds: string[];
+        createdAt: Date;
+        updatedAt: Date;
+    } | null | undefined;
+    globalSession: ({
+        id: string;
+        sessionConfigId: string;
+        deviceId: string;
+        activeActionId: string;
+        isActive: boolean;
+        uniqueKey: Prisma.JsonValue;
+        transactionIds: string[];
+        createdAt: Date;
+        updatedAt: Date;
+    } & {
+        SessionConfig?: {
+            id: string;
+            update: string[];
+            start: string;
+            stop: string;
+            timeout: number | null;
+            createdAt: Date;
+            updatedAt: Date;
+        } | undefined;
+    }) | null | undefined;
     components: any[];
     communicationPolicy: {
         id: string;
@@ -360,8 +390,38 @@ export declare function processPublishData(msg: string | Record<string, any>, de
     } | null;
 }>;
 export declare const findActiveSessionsAndActions: (messagingPolicy: MessagingPolicy, device: Device, uniqueKey?: any, components?: Component[] | srvcComponentReadByIdType[] | null, action?: Action | null) => Promise<{
-    session: any;
-    globalSession: any;
+    session: {
+        id: string;
+        sessionConfigId: string;
+        deviceId: string;
+        activeActionId: string;
+        isActive: boolean;
+        uniqueKey: Prisma.JsonValue;
+        transactionIds: string[];
+        createdAt: Date;
+        updatedAt: Date;
+    } | null | undefined;
+    globalSession: ({
+        id: string;
+        sessionConfigId: string;
+        deviceId: string;
+        activeActionId: string;
+        isActive: boolean;
+        uniqueKey: Prisma.JsonValue;
+        transactionIds: string[];
+        createdAt: Date;
+        updatedAt: Date;
+    } & {
+        SessionConfig?: {
+            id: string;
+            update: string[];
+            start: string;
+            stop: string;
+            timeout: number | null;
+            createdAt: Date;
+            updatedAt: Date;
+        } | undefined;
+    }) | null | undefined;
     sessionConfig: {
         id: string;
         update: string[];

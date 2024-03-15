@@ -318,7 +318,7 @@ export async function handleMessagingPolicyCreate(
 
 	let protocol = communicationPolicy?.protocol.toLowerCase();
 	try {
-		if (!data.topic.startsWith(`${protocol}/device/@{deviceId}/`)) {
+		if (!data.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !data.topic.startsWith(`${protocol}/group/@{groupName}/`)) {
 			data.topic = `${protocol}/device/@{deviceId}/` + data.topic;
 		}
 		if (

@@ -1,17 +1,45 @@
 import { Parameter } from "../../data/prisma/generated/mongoClient";
 
-export function conditionTemplate(parameter: Parameter, parameterType: string){
-    return `
-    // Check if "${parameter.name}" parameter is present and is type ${parameterType}
-    if(doc["payload"].containsKey("${parameter.name}") && doc["payload"]["${parameter.name}"].is<${parameterType}>()){
+export function parameterType(paramType: string) {
+    let parameterType = "";
+    if (paramType == "BOOLEAN") {
+        parameterType = "bool";
+    } else if (paramType == "INTEGER" || paramType == "INTEGER_RANGE") {
+        parameterType = "int";
+    } else if (paramType == "FLOAT" || paramType == "FLOAT_RANGE") {
+        parameterType = "float";
+    } else if (paramType == "STRING" || paramType == "ARRAY") {
+        parameterType = "string";
+    } else if (paramType == "JSON") {
+        parameterType = "JsonObject";
+    }
+    return parameterType;
+}
+
+export function conditionTemplate(parameterName: string, parameterActualName: string, paramType: string, componentType: string, componentName: string | number[], index: number){
+    
+    let cppParameterType = parameterType(paramType)
+    if(index>=0){
+        if(componentType === "ID" || componentType === "NUMBER") {
+            let resultCondition = `
+    // Check if "${parameterActualName}" parameter is present and is type ${cppParameterType}
+    if(doc["payload"][${index}].containsKey("${parameterName}") && doc["payload"][${index}]["${parameterName}"].is<${cppParameterType}>()){
         // Get the pin from the pin configuration
         JsonArray pinJsonArray;
-        if (doc["payload"].containsKey("componentId")) {
-            String componentId = doc["payload"]["componentId"].as<String>();
-            pinJsonArray = componentPinDoc[componentId]["${parameter.name}"].as<JsonArray>();
+        if (doc["payload"][${index}].containsKey("${componentName}")) {`
+            if (componentType === "NUMBER") {
+                resultCondition += `
+            int componentNumber = doc["payload"][${index}]["${componentName}"].as<int>();
+            String component = components[componentNumber-1];`
+            }
+            else {
+                resultCondition += `
+            String component = doc["payload"][${index}]["${componentName}"].as<String>();`
+            }
+            resultCondition += `
         }
         else {
-            pinJsonArray = devicePinDoc["${parameter.name}"].as<JsonArray>();
+            pinJsonArray = devicePinDoc["${parameterActualName}"].as<JsonArray>();
         }
         if (!pinJsonArray.isNull() && pinJsonArray.size() > 0) {
             const int pinArraySize = pinJsonArray.size();
@@ -21,9 +49,68 @@ export function conditionTemplate(parameter: Parameter, parameterType: string){
                 pins[i] = pinJsonArray[i].as<int>();
             }
 
-            ${parameter.name}Write(doc["payload"]["${parameter.name}"].as<${parameterType}>(), pins);
+            ${parameterActualName}Write(doc["payload"][${index}]["${parameterName}"].as<${cppParameterType}>(), pins);
         }
     }`
+            return resultCondition
+        }
+        else if (componentType === "PIN") {
+            return `
+        // Check if "${parameterActualName}" parameter is present and is type ${cppParameterType}
+        if(doc["payload"][${index}].containsKey("${parameterName}") && doc["payload"][${index}]["${parameterName}"].is<${cppParameterType}>()){
+            ${parameterActualName}Write(doc["payload"][${index}]["${parameterName}"].as<${cppParameterType}>(), ${componentName});
+        }`
+        }
+        else {
+            return ``;
+        }
+    }
+    else {
+        if(componentType === "ID" || componentType === "NUMBER") {
+            let resultCondition = `
+    // Check if "${parameterActualName}" parameter is present and is type ${cppParameterType}
+    if(doc["payload"].containsKey("${parameterName}") && doc["payload"]["${parameterName}"].is<${cppParameterType}>()){
+        // Get the pin from the pin configuration
+        JsonArray pinJsonArray;
+        if (doc["payload"].containsKey("${componentName}")) {`
+            if (componentType === "NUMBER") {
+                resultCondition += `
+            int componentNumber = doc["payload"]["${componentName}"].as<int>();
+            String component = components[componentNumber-1];`
+            }
+            else {
+                resultCondition += `
+            String component = doc["payload"]["${componentName}"].as<String>();`
+            }
+            resultCondition += `
+        }
+        else {
+            pinJsonArray = devicePinDoc["${parameterActualName}"].as<JsonArray>();
+        }
+        if (!pinJsonArray.isNull() && pinJsonArray.size() > 0) {
+            const int pinArraySize = pinJsonArray.size();
+            int pins[pinArraySize];
+
+            for (int i = 0; i < pinArraySize; ++i) {
+                pins[i] = pinJsonArray[i].as<int>();
+            }
+
+            ${parameterActualName}Write(doc["payload"]["${parameterName}"].as<${cppParameterType}>(), pins);
+        }
+    }`
+            return resultCondition
+        }
+        else if (componentType === "PIN") {
+            return `
+        // Check if "${parameterActualName}" parameter is present and is type ${cppParameterType}
+        if(doc["payload"].containsKey("${parameterName}") && doc["payload"]["${parameterName}"].is<${cppParameterType}>()){
+            ${parameterActualName}Write(doc["payload"]["${parameterName}"].as<${cppParameterType}>(), ${componentName});
+        }`
+        }
+        else {
+            return ``;
+        }
+    }
 }
 
 export function writeTemplate(parameter: Parameter){
@@ -108,6 +195,14 @@ void ${parameter.name}Write(int status, int pins[4]){
     }
 }`
         }
+        else {
+            return `
+//check whether your status Type and array of pins size are there according to your need.
+void ${parameter.name}Write(bool status, int pins[${parameter.pinCount}]){
+    //Write your own logic to change device state.
+}
+`
+        }
     }
     else if(parameter.pinType == "ANALOG"){
         if(parameter.name=="analogBrightness" && parameter.pinCount==1){
@@ -135,6 +230,14 @@ void ${parameter.name}Write(JsonObject& status, int pins[3]){
 void ${parameter.name}Write(int status, int pins[1]){
     analogWrite(pins[0], status);
 }`
+        }
+        else {
+            let paramType = parameterType(parameter.type);
+            return `
+//check whether your status Type and array of pins size are there according to your need.
+void ${parameter.name}Write(${paramType} status, int pins[${parameter.pinCount}]){
+    //Write your own logic to change device state.
+`
         }
     }
 }
@@ -195,6 +298,13 @@ int ${parameter.name}Read(int pins[4]){
     }
 }`
         }
+        else {
+            return `
+//check whether your array of pins size and type of returning function are there according to your need.
+bool ${parameter.name}Read(int pins[1]) {
+    //write you on logic here to read the state of your device for specified pins
+}`
+        }
     }
     else if(parameter.pinType == "ANALOG"){
         if(parameter.name=="analogBrightness" && parameter.pinCount==1){
@@ -217,6 +327,14 @@ JsonObject ${parameter.name}Read(int pins[3]){
             return `
 int ${parameter.name}Read(int pins[1]){
     return analogRead(pins[0]);
+}`
+        }
+        else {
+            let paramType = parameterType(parameter.type);
+                return `
+//check whether your array of pins size and type of returning function are there according to your need.
+${paramType} ${parameter.name}Read(int pins[1]) {
+    //write you on logic here to read the state of your device for specified pins
 }`
         }
     }
@@ -334,7 +452,7 @@ export function otaInitializeTemplate () {
 
 export function bootTemplate () {
     return `
-void publishboot() {
+void publishBoot() {
     StaticJsonDocument<256> doc; 
     String readStateString = readState();
     deserializeJson(doc, readStateString);
@@ -384,7 +502,7 @@ export function deviceReadFunction(parameterName: string) {
         }`;
 }
 
-export function topicTemplate(topicName: string, condition: any) {
+export function topicTemplate(topicName: string, condition: string, topic: string, confPayload: string|null) {
     return `
 void ${topicName}(JsonObject& state) {
     StaticJsonDocument<256> doc;
@@ -395,6 +513,7 @@ void ${topicName}(JsonObject& state) {
     deserializeJson(devicePinDoc, devicePinString); // Deserialize pin configuration JSON
     ${condition}
     
+    //write your return logic according to the confirmation payload (${confPayload}) defined in messaging policy of topic (${topic})
     JsonObject docObject = doc.as<JsonObject>();
     publish(docObject);
 }`;

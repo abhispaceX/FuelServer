@@ -22,7 +22,7 @@ export const handleMQTTAction = async (
 				isPayloadValid.messagingPolicy
 			);
             let parsedMessage = JSON.parse(message);
-			const modPayload = { transactionId: transaction.id, actionType: actionSpec.actionType, payload: parsedMessage };
+			const modPayload = { transactionId: transaction.id, payload: parsedMessage };
 			const desiredPayload: any = {
 				state: {
 					desired: {
@@ -30,6 +30,7 @@ export const handleMQTTAction = async (
 					},
 				},
 			};
+			updateThingShadow(device.id, {state: {desired: undefined}});
 			updateThingShadow(device.id, desiredPayload);
 			const publishResponse = await publishMessage(actionSpec.topic, modPayload, actionSpec.options);
 			return { transaction, publishResponse: { status: true, payload: actionSpec.payload, ...publishResponse }, actionSpec };

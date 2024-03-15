@@ -343,8 +343,8 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 		let item = await srvcItemReadById(device.itemId);
 		if (!item) throw new Error("Invalid Device, Could not find associated Item for this Device.");
 		if (!device.ConnectionPolicy) throw new Error("Invalid Device, Could not find associated Connection Policy for this Device.");
-		let vendor = await srvcVendorReadById(item?.vendorId);
-		if (!vendor) throw new Error("Invalid Vendor Id, could not create a Device Sync Link");
+		//let vendor = await srvcVendorReadById(item?.vendorId);
+		//if (!vendor) throw new Error("Invalid Vendor Id, could not create a Device Sync Link");
 		let certificate = await srvcCertificateRead({ where: { connectionPolicyId: device.ConnectionPolicy.id } });
 		if (!certificate || !certificate.certificatePEM || !certificate.certificateARN)
 			throw new Error("Something went wrong when creating the Device, Invalid Certificate Generation.");
@@ -366,7 +366,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 			let thing = await createThing({
 				thingName: device.id,
 				thingTypeName: `${item.itemTypeId}`,
-				attributes: { projectId: device.projectId, organizationId: vendor.organizationId, itemId: item.id, vendorId: vendor.id },
+				attributes: { projectId: device.projectId, organizationId: "8c8e970a-4834-4c4b-8457-bb21e28f3e0a", itemId: item.id, vendorId: "0c98a4c2-2572-49b9-a7b6-ded5d067bd6c" },
 			});
 			if (!thing || !thing.thingName) throw new Error("Something went wrong when creating the Device.");
 			// await registerCertificate({

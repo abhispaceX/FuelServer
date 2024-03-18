@@ -88,8 +88,8 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				}
 
 				if (data.protocol === "HTTP") {
-					data.messageStructure = "@payload";
-					data.confMessageStructure = "@payload";
+					data.messageStructure = "@{payload}";
+					data.confMessageStructure = "@{payload}";
 				} else if (!data.confMessageStructure.match("@{transactionId}")) {
 					throw new Error("There is no @{transactionId} kept in confirmation message structure.");
 				}
@@ -157,8 +157,8 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 						}
 
 						if (e.protocol === "HTTP") {
-							e.messageStructure = "@payload";
-							e.confMessageStructure = "@payload";
+							e.messageStructure = "@{payload}";
+							e.confMessageStructure = "@{payload}";
 						} else if (!e.confMessageStructure.match("@{transactionId}")) {
 							throw new Error("There is no @{transactionId} kept in confirmation message structure.");
 						}
@@ -241,8 +241,8 @@ export async function handleCommunicationPolicyUpdate(
 		}
 
 		if (communicationPolicy) { //! change
-			data.messageStructure = "@payload";
-			data.confMessageStructure = "@payload";
+			data.messageStructure = "@{payload}";
+			data.confMessageStructure = "@{payload}";
 		} else if (!data.confMessageStructure.match("@{transactionId}")) {
 			throw new Error("There is no @{transactionId} kept in confirmation message structure.");
 		}

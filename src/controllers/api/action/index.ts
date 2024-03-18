@@ -588,7 +588,12 @@ export const processSubscribeData = async (
 
 	data.transactionId = transaction.id;
 
-	let message = fillPayloadTemplateValues(communicationPolicy.messageStructure, data).result;
+	let message = "";
+	if (communicationPolicy.messageStructure === "@{payload}") {
+		message = JSON.stringify(data.payload);
+	} else {
+		message = fillPayloadTemplateValues(communicationPolicy.messageStructure, data).result;
+	}
 
 	return { message, session, globalSession, components: searchedComponents, communicationPolicy, transaction };
 };
@@ -1427,9 +1432,9 @@ async function processPublishConfirmation(
 			});
 
 			if (communicationPolicy.messageFormat === "JSON") {
-				payloadMessage = JSON.parse(payloadMessage);
+				payloadMessage = payloadMessage ? JSON.parse(payloadMessage) : {};
 			} else if (communicationPolicy.messageFormat === "ARRAY") {
-				payloadMessage = JSON.parse(payloadMessage);
+				payloadMessage = payloadMessage ? JSON.parse(payloadMessage) : {};
 			} else {
 				throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
 			}
@@ -1465,7 +1470,7 @@ async function processPublishConfirmation(
 	confTransaction = await createTransaction(
 		action.id,
 		messagingPolicy.topic,
-		JSON.parse(payloadMessage),
+		payloadMessage ? JSON.parse(payloadMessage) : {},
 		messagingPolicy.id,
 		components.filter((e) => e).map((e) => e!.id),
 		device.id,

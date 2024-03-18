@@ -37,7 +37,19 @@ interface UpdateThingShadowPayload {
 export const updateThingShadow = async (thingName: string, payload: UpdateThingShadowPayload): Promise<any> => {
 	const iotDataPlaneClient = new IoTDataPlaneClient({ region: "ap-south-1" }); // replace 'your-region' with your AWS region
 
+	const nullPayload: any = {
+		state: {
+			desired: undefined,
+		},
+	};
+
+	let nullPayloadString = JSON.stringify(nullPayload)
 	let payloadString = JSON.stringify(payload);
+
+	const nullCommand = new UpdateThingShadowCommand({
+		thingName: thingName,
+		payload: nullPayloadString,
+	});
 
 	const command = new UpdateThingShadowCommand({
 		thingName: thingName,
@@ -45,6 +57,9 @@ export const updateThingShadow = async (thingName: string, payload: UpdateThingS
 	});
 
 	try {
+		
+		await iotDataPlaneClient.send(nullCommand);
+
 		const { payload } = await iotDataPlaneClient.send(command);
 
 		if (payload) {

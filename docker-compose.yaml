@@ -5,14 +5,14 @@ networks:
 volumes:
     prometheus_data: {}
     grafana_data: {}
-    certbot-etc:
-    certbot-var:
-    web-root:
-        driver: local
-        driver_opts:
-            type: none
-            device: ./dist
-            o: bind
+    # certbot-etc:
+    # certbot-var:
+    # web-root:
+    #     driver: local
+    #     driver_opts:
+    #         type: none
+    #         device: ./dist
+    #         o: bind
 services:
     prometheus:
         image: prom/prometheus:latest
@@ -92,7 +92,7 @@ services:
         env_file:
             - .env.prod
         ports:
-            - "80:8000"
+            - "8000:8000"
             - "8080:8080"
         expose:
             - 8000

@@ -117,15 +117,17 @@ export async function spawnWebsocketClient(
 					freshDevice!.ConnectionPolicy!.communicationPolicyId
 				))!;
 
-				let syncMessage = communicationPolicy.Messages.find((e) => e.policyType === "SYNC");
+				// let syncMessage = communicationPolicy.Messages.find((e) => e.policyType === "SYNC");
 
-				if (syncMessage) {
-					handleActionRouting({
-						action: [{ payload: {}, topic: syncMessage.topic.replace("@{deviceId}", device.id) }],
-						isAutomated: true,
-						isUserGenerated: false,
-					});
-				}
+				// if (syncMessage) {
+				// 	handleActionRouting({
+				// 		action: [{ payload: {}, topic: syncMessage.topic.replace("@{deviceId}", device.id) }],
+				// 		isAutomated: true,
+				// 		isUserGenerated: false,
+				// 	});
+				// }
+
+				ws.send('[2,"65e10524f7d7a13d8e45c0d6","TriggerMessage",{"requestedMessage":"BootNotification","connectorId":0}]')
 				ws.on("pong", () => {
 					if (!ws.isAlive) {
 						ws.isAlive = true;

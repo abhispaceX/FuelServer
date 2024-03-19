@@ -1,6 +1,9 @@
 type handleGenerateArduinoFirmware = {
     wifiPassword?: string;
     ssid?: string;
+    serverIp?: string;
+    serverPort?: string;
+    serverUrl?: string;
 };
 /**
  * Generates an Arduino IoT sketch code based on the provided request data.
@@ -19,5 +22,4 @@ export declare function uploadFirmwareToS3(firmwares: {
     fileName: string;
     code: any;
 }[], deviceId: string): Promise<any>;
-export declare function uploadBinFirmwareToS3(fileName: string, deviceId: string): Promise<any>;
 export {};

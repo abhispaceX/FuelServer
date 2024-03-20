@@ -6,6 +6,8 @@ import {
 	srvcItemTypeReadById,
 	srvcMessagingPolicyCache,
 	srvcMessagingPolicyCreate,
+	srvcMessagingPolicyDelete,
+	srvcMessagingPolicyReadMany,
 	srvcMessagingPolicyReadManyById,
 	srvcMessagingPolicyUpdate,
 	srvcMessagingPolicyUpdateMany,
@@ -17,6 +19,17 @@ import {
 
 import { MongoPrismaTransaction } from "../../data/services/index";
 import { mongo } from "../../data/prisma";
+import {
+	deviceRegex,
+	deviceWithQuotesRegex,
+	extractData,
+	extractDataFromObjectTemplate,
+	fillPayloadTemplateValues,
+	paramRegex,
+	paramWithQuotesRegex,
+	processSpreadOfPayload,
+} from "./action";
+import { srvcSessionConfigCreate, srvcSessionConfigReadById, srvcSessionConfigUpdate } from "../../data/services/srvc-sessionConfig";
 
 type handleCommunicationPolicyData = {
 	name: string;
@@ -240,7 +253,8 @@ export async function handleCommunicationPolicyUpdate(
 			throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 		}
 
-		if (communicationPolicy) { //! change
+		if (communicationPolicy) {
+			//! change
 			data.messageStructure = "@{payload}";
 			data.confMessageStructure = "@{payload}";
 		} else if (!data.confMessageStructure.match("@{transactionId}")) {
@@ -296,7 +310,7 @@ export async function handleCommunicationPolicyUpdate(
 
 export async function handleMessagingPolicyCreate(
 	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
-	data: handleMessagingPolicyData,
+	data: handleMessagingPolicyData & { stopMessagingPolicy?: string; updateMessagingPolicies?: string[]; syncTimeout?: number },
 	transaction?: MongoPrismaTransaction
 ) {
 	data = {
@@ -314,6 +328,9 @@ export async function handleMessagingPolicyCreate(
 		messageType: data.messageType,
 		commandType: data.commandType,
 		policyType: data.policyType,
+		stopMessagingPolicy: data.stopMessagingPolicy,
+		updateMessagingPolicies: data.updateMessagingPolicies,
+		syncTimeout: data.syncTimeout,
 	};
 
 	let protocol = communicationPolicy?.protocol.toLowerCase();
@@ -335,13 +352,49 @@ export async function handleMessagingPolicyCreate(
 		) {
 			throw new Error("Messaging Policy Type already exists in this Communication Policy.");
 		}
+		if (data.policyType === "SYNC" && !data.stopMessagingPolicy) {
+			throw new Error("Cannot create a sync message without having a Stop Messaging Policy for a Sync Session.");
+		}
 		let parameters: string[] = [];
 
 		if (data.payloadFormat) {
-			if(data.payloadFormat.match("@transactionId")){
-				throw new Error("@transactionId cannot be used in messaging policy. If you want to use it, then add it in communicationPolicy messageStructure.")
+			let messagingPolicyPayloadTemplate = JSON.parse(
+				data.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+			);
+			let communicationPolicyTemplate = communicationPolicy.messageStructure
+				.replace(paramRegex, (match) => `"${match}"`)
+				.replace(deviceRegex, (match) => `"${match}"`);
+			let extractedPayload: any = undefined;
+			if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+				extractedPayload = processSpreadOfPayload(
+					communicationPolicyTemplate,
+					messagingPolicyPayloadTemplate,
+					communicationPolicy.messageFormat || "JSON"
+				);
+			} else {
+				extractedPayload = extractDataFromObjectTemplate(
+					JSON.parse(communicationPolicyTemplate),
+					messagingPolicyPayloadTemplate,
+					deviceRegex,
+					extractData
+				);
 			}
-			let matched = data.payloadFormat.match(/\$\{([^}]+)\}/g);
+			for (let key in extractedPayload) {
+				if (!extractedPayload[key][1]) {
+					throw new Error("Invalid payload structure has been sent");
+				}
+			}
+
+			let payloadMessage = JSON.stringify(extractedPayload["payload"][1])
+				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+
+			if (payloadMessage.match("@{transactionId}")) {
+				throw new Error(
+					"@{transactionId} cannot be used in messaging policy @{payload}. If you want to use it, then add it in communicationPolicy messageStructure."
+				);
+			}
+			let matched = payloadMessage.match(/\$\{([^}]+)\}/g);
 			if (matched && matched.length > 0) {
 				if (!data.parameterIds) {
 					throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
@@ -350,10 +403,42 @@ export async function handleMessagingPolicyCreate(
 			}
 		}
 		if (data.confPayloadFormat) {
-			if(data.confPayloadFormat.match("@transactionId")){
-				throw new Error("@transactionId cannot be used in messaging policy. If you want to use it, then add it in communicationPolicy confMessageStructure.")
+			let messagingPolicyPayloadTemplate = JSON.parse(
+				data.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+			);
+			let communicationPolicyTemplate = communicationPolicy.confMessageStructure
+				.replace(paramRegex, (match) => `"${match}"`)
+				.replace(deviceRegex, (match) => `"${match}"`);
+			let extractedPayload: any = undefined;
+			if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+				extractedPayload = processSpreadOfPayload(
+					communicationPolicyTemplate,
+					messagingPolicyPayloadTemplate,
+					communicationPolicy.messageFormat || "JSON"
+				);
+			} else {
+				extractedPayload = extractDataFromObjectTemplate(
+					JSON.parse(communicationPolicyTemplate),
+					messagingPolicyPayloadTemplate,
+					deviceRegex,
+					extractData
+				);
 			}
-			let matched = data.confPayloadFormat.match(/\$\{([^}]+)\}/g);
+			for (let key in extractedPayload) {
+				if (!extractedPayload[key][1]) {
+					throw new Error("Invalid payload structure has been sent");
+				}
+			}
+
+			let payloadMessage = JSON.stringify(extractedPayload["payload"][1])
+				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+			if (payloadMessage.match("@{transactionId}")) {
+				throw new Error(
+					"@{transactionId} cannot be used in messaging policy @{payload}. If you want to use it, then add it outside the @{payload} space."
+				);
+			}
+			let matched = payloadMessage.match(/\$\{([^}]+)\}/g);
 			if (matched && matched.length > 0) {
 				parameters = matched.map((e) => e.slice(2, -1));
 			}
@@ -375,12 +460,33 @@ export async function handleMessagingPolicyCreate(
 		} else if (parameters.length > 0) {
 			throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
 		}
+
+		if (data.policyType === "SYNC") {
+			let messagingPolicies = await srvcMessagingPolicyReadMany({
+				where: {
+					id: {
+						in: [...(data.updateMessagingPolicies || []), data.stopMessagingPolicy!],
+					},
+					sessionConfigId: {
+						isSet: true,
+					},
+				},
+			});
+			if (messagingPolicies && messagingPolicies.length > 0) {
+				throw new Error(
+					"One or more of the messaging policies have a session config in them, hence they cannot be used for sync session. Their Ids are " +
+						JSON.stringify(messagingPolicies.map((e) => e.id))
+				);
+			}
+		}
+
 		const modParameters =
 			data.parameterIds?.map((e) => {
 				return { id: e };
 			}) || [];
 		data.communicationPolicyId = communicationPolicy?.id;
-		const messagingPolicy = await srvcMessagingPolicyCreate(
+
+		let messagingPolicy = await srvcMessagingPolicyCreate(
 			{
 				data: {
 					topic: data.topic,
@@ -404,6 +510,28 @@ export async function handleMessagingPolicyCreate(
 			transaction
 		);
 
+		if (data.policyType === "SYNC") {
+			let sessionConfig = await srvcSessionConfigCreate({
+				data: {
+					start: messagingPolicy.id,
+					stop: data.stopMessagingPolicy!,
+					update: data.updateMessagingPolicies || [],
+					timeout: data.syncTimeout,
+				},
+			});
+			srvcMessagingPolicyUpdateMany({
+				where: {
+					id: {
+						in: [...(data.updateMessagingPolicies || []), data.stopMessagingPolicy!, messagingPolicy.id],
+					},
+				},
+				data: {
+					sessionConfigId: sessionConfig.id,
+				},
+			});
+			messagingPolicy.sessionConfigId = sessionConfig.id;
+		}
+
 		return messagingPolicy;
 	} catch (err) {
 		throw err;
@@ -426,12 +554,17 @@ export async function handleMessagingPolicyCreate(
 
 export async function handleMessagingPolicyCreateMany(
 	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
-	data: handleMessagingPolicyData[]
+	data: (handleMessagingPolicyData & { stopMessagingPolicy?: string; updateMessagingPolicies?: string[]; syncTimeout?: number })[]
 ) {
+	if (data.filter((e) => e.policyType === "SYNC").length > 1) {
+		throw new Error(
+			"There are more than 1 messaging policy that has SYNC policy type. You are only allowed to send a maximum of 1 SYNC Message."
+		);
+	}
 	let messagingPolicies = await mongo.$transaction(
 		async (transaction) => {
 			let resp = await Promise.allSettled(
-				data.map(async (e: handleMessagingPolicyData) => {
+				data.map(async (e) => {
 					e = {
 						topic: e.topic,
 						parameterIds: e.parameterIds,
@@ -447,6 +580,9 @@ export async function handleMessagingPolicyCreateMany(
 						messageType: e.messageType,
 						commandType: e.commandType,
 						policyType: e.policyType,
+						stopMessagingPolicy: e.stopMessagingPolicy,
+						updateMessagingPolicies: e.updateMessagingPolicies,
+						syncTimeout: e.syncTimeout,
 					};
 
 					let protocol = communicationPolicy?.protocol.toLowerCase();
@@ -461,17 +597,56 @@ export async function handleMessagingPolicyCreateMany(
 							}).length > 0
 						)
 							throw new Error("Communication Policy already has this Messaging Policy Topic Registered");
-						if (e.policyType === "SYNC") {
-							throw new Error("Sync Messaging Type already exists in this communication Policy.");
+						let messagePolicyTypes = communicationPolicy.Messages?.map((e) => e.policyType);
+						if (
+							(e.policyType === "SYNC" && messagePolicyTypes?.includes("SYNC")) ||
+							(e.policyType === "BOOT" && messagePolicyTypes?.includes("BOOT"))
+						) {
+							throw new Error("Messaging Policy Type already exists in this Communication Policy.");
 						}
-
+						if (e.policyType === "SYNC" && !e.stopMessagingPolicy) {
+							throw new Error("Cannot create a sync message without having a Stop Messaging Policy for a Sync Session.");
+						}
 						let parameters: string[] = [];
 
 						if (e.payloadFormat) {
-							if(e.payloadFormat.match("@transactionId")){
-								throw new Error("@transactionId cannot be used in messaging policy. If you want to use it, then add it in communicationPolicy messageStructure.")
+							let messagingPolicyPayloadTemplate = JSON.parse(
+								e.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+							);
+							let communicationPolicyTemplate = communicationPolicy.messageStructure
+								.replace(paramRegex, (match) => `"${match}"`)
+								.replace(deviceRegex, (match) => `"${match}"`);
+							let extractedPayload: any = undefined;
+							if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+								extractedPayload = processSpreadOfPayload(
+									communicationPolicyTemplate,
+									messagingPolicyPayloadTemplate,
+									communicationPolicy.messageFormat || "JSON"
+								);
+							} else {
+								extractedPayload = extractDataFromObjectTemplate(
+									JSON.parse(communicationPolicyTemplate),
+									messagingPolicyPayloadTemplate,
+									deviceRegex,
+									extractData
+								);
 							}
-							let matched = e.payloadFormat.match(/\$\{([^}]+)\}/g);
+							for (let key in extractedPayload) {
+								if (!extractedPayload[key][1]) {
+									throw new Error("Invalid payload structure has been sent");
+								}
+							}
+
+							let payloadMessage = JSON.stringify(extractedPayload["payload"][1])
+								.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+								.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+
+							if (payloadMessage.match("@{transactionId}")) {
+								throw new Error(
+									"@{transactionId} cannot be used in messaging policy @{payload}. If you want to use it, then add it in communicationPolicy messageStructure."
+								);
+							}
+							let matched = payloadMessage.match(/\$\{([^}]+)\}/g);
 							if (matched && matched.length > 0) {
 								if (!e.parameterIds) {
 									throw new Error(
@@ -482,10 +657,42 @@ export async function handleMessagingPolicyCreateMany(
 							}
 						}
 						if (e.confPayloadFormat) {
-							if(e.confPayloadFormat.match("@transactionId")){
-								throw new Error("@transactionId cannot be used in messaging policy. If you want to use it, then add it in communicationPolicy confMessageStructure.")
+							let messagingPolicyPayloadTemplate = JSON.parse(
+								e.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+							);
+							let communicationPolicyTemplate = communicationPolicy.confMessageStructure
+								.replace(paramRegex, (match) => `"${match}"`)
+								.replace(deviceRegex, (match) => `"${match}"`);
+							let extractedPayload: any = undefined;
+							if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+								extractedPayload = processSpreadOfPayload(
+									communicationPolicyTemplate,
+									messagingPolicyPayloadTemplate,
+									communicationPolicy.messageFormat || "JSON"
+								);
+							} else {
+								extractedPayload = extractDataFromObjectTemplate(
+									JSON.parse(communicationPolicyTemplate),
+									messagingPolicyPayloadTemplate,
+									deviceRegex,
+									extractData
+								);
 							}
-							let matched = e.confPayloadFormat.match(/\$\{([^}]+)\}/g);
+							for (let key in extractedPayload) {
+								if (!extractedPayload[key][1]) {
+									throw new Error("Invalid payload structure has been sent");
+								}
+							}
+
+							let payloadMessage = JSON.stringify(extractedPayload["payload"][1])
+								.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+								.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+							if (payloadMessage.match("@{transactionId}")) {
+								throw new Error(
+									"@{transactionId} cannot be used in messaging policy @{payload}. If you want to use it, then add it outside the @{payload} space."
+								);
+							}
+							let matched = payloadMessage.match(/\$\{([^}]+)\}/g);
 							if (matched && matched.length > 0) {
 								parameters = matched.map((e) => e.slice(2, -1));
 							}
@@ -510,6 +717,24 @@ export async function handleMessagingPolicyCreateMany(
 							throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
 						}
 
+						if (e.policyType === "SYNC") {
+							let messagingPolicies = await srvcMessagingPolicyReadMany({
+								where: {
+									id: {
+										in: [...(e.updateMessagingPolicies || []), e.stopMessagingPolicy!],
+									},
+									sessionConfigId: {
+										isSet: true,
+									},
+								},
+							});
+							if (messagingPolicies && messagingPolicies.length > 0) {
+								throw new Error(
+									"One or more of the messaging policies have a session config in them, hence they cannot be used for sync session. Their Ids are " +
+										JSON.stringify(messagingPolicies.map((e) => e.id))
+								);
+							}
+						}
 						const modParameters =
 							e.parameterIds?.map((e: string) => {
 								return { id: e };
@@ -538,6 +763,29 @@ export async function handleMessagingPolicyCreateMany(
 							},
 							transaction
 						);
+
+						if (e.policyType === "SYNC") {
+							let sessionConfig = await srvcSessionConfigCreate({
+								data: {
+									start: messagingPolicy.id,
+									stop: e.stopMessagingPolicy!,
+									update: e.updateMessagingPolicies || [],
+									timeout: e.syncTimeout,
+								},
+							});
+							srvcMessagingPolicyUpdateMany({
+								where: {
+									id: {
+										in: [...(e.updateMessagingPolicies || []), e.stopMessagingPolicy!, messagingPolicy.id],
+									},
+								},
+								data: {
+									sessionConfigId: sessionConfig.id,
+								},
+							});
+							messagingPolicy.sessionConfigId = sessionConfig.id;
+						}
+
 						return messagingPolicy;
 					} catch (err) {
 						throw err;
@@ -581,7 +829,7 @@ export async function handleMessagingPolicyCreateMany(
 export async function handleMessagingPolicyUpdate(
 	messagingPolicy: MessagingPolicy,
 	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
-	data: handleMessagingPolicyData
+	data: handleMessagingPolicyData & { stopMessagingPolicy?: string; updateMessagingPolicies?: string[]; syncTimeout?: number }
 ) {
 	data = {
 		topic: data.topic,
@@ -599,6 +847,9 @@ export async function handleMessagingPolicyUpdate(
 		commandType: data.commandType,
 		policyType: data.policyType,
 		sessionConfigId: data.sessionConfigId,
+		stopMessagingPolicy: data.stopMessagingPolicy,
+		updateMessagingPolicies: data.updateMessagingPolicies,
+		syncTimeout: data.syncTimeout,
 	};
 
 	try {
@@ -613,17 +864,53 @@ export async function handleMessagingPolicyUpdate(
 			}).length > 0
 		)
 			throw new Error("Communication Policy already has this Messaging Policy Topic Registered");
-		if (data.policyType === "SYNC") {
-			throw new Error("Sync Messaging Type already exists in this communication Policy.");
+		let messagePolicyTypes = communicationPolicy.Messages?.map((e) => e.policyType);
+		if (
+			(data.policyType === "SYNC" && (messagingPolicy.policyType === "SYNC" || messagePolicyTypes?.includes("SYNC"))) ||
+			(data.policyType === "BOOT" && messagePolicyTypes?.includes("BOOT"))
+		) {
+			throw new Error("Messaging Policy Type already exists in this Communication Policy.");
 		}
 
 		let parameters: string[] = [];
-
 		if (data.payloadFormat) {
-			if(data.payloadFormat.match("@transactionId")){
-				throw new Error("@transactionId cannot be used in messaging policy. If you want to use it, then add it in communicationPolicy messageStructure.")
+			let messagingPolicyPayloadTemplate = JSON.parse(
+				data.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+			);
+			let communicationPolicyTemplate = communicationPolicy.messageStructure
+				.replace(paramRegex, (match) => `"${match}"`)
+				.replace(deviceRegex, (match) => `"${match}"`);
+			let extractedPayload: any = undefined;
+			if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+				extractedPayload = processSpreadOfPayload(
+					communicationPolicyTemplate,
+					messagingPolicyPayloadTemplate,
+					communicationPolicy.messageFormat || "JSON"
+				);
+			} else {
+				extractedPayload = extractDataFromObjectTemplate(
+					JSON.parse(communicationPolicyTemplate),
+					messagingPolicyPayloadTemplate,
+					deviceRegex,
+					extractData
+				);
 			}
-			let matched = data.payloadFormat.match(/\$\{([^}]+)\}/g);
+			for (let key in extractedPayload) {
+				if (!extractedPayload[key][1]) {
+					throw new Error("Invalid payload structure has been sent");
+				}
+			}
+
+			let payloadMessage = JSON.stringify(extractedPayload["payload"][1])
+				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+
+			if (payloadMessage.match("@{transactionId}")) {
+				throw new Error(
+					"@{transactionId} cannot be used in messaging policy @{payload}. If you want to use it, then add it in communicationPolicy messageStructure."
+				);
+			}
+			let matched = payloadMessage.match(/\$\{([^}]+)\}/g);
 			if (matched && matched.length > 0) {
 				if (!data.parameterIds) {
 					throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
@@ -632,12 +919,104 @@ export async function handleMessagingPolicyUpdate(
 			}
 		}
 		if (data.confPayloadFormat) {
-			if(data.confPayloadFormat.match("@transactionId")){
-				throw new Error("@transactionId cannot be used in messaging policy. If you want to use it, then add it in communicationPolicy confMessageStructure.")
+			let messagingPolicyPayloadTemplate = JSON.parse(
+				data.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+			);
+			let communicationPolicyTemplate = communicationPolicy.confMessageStructure
+				.replace(paramRegex, (match) => `"${match}"`)
+				.replace(deviceRegex, (match) => `"${match}"`);
+			let extractedPayload: any = undefined;
+			if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+				extractedPayload = processSpreadOfPayload(
+					communicationPolicyTemplate,
+					messagingPolicyPayloadTemplate,
+					communicationPolicy.messageFormat || "JSON"
+				);
+			} else {
+				extractedPayload = extractDataFromObjectTemplate(
+					JSON.parse(communicationPolicyTemplate),
+					messagingPolicyPayloadTemplate,
+					deviceRegex,
+					extractData
+				);
 			}
-			let matched = data.confPayloadFormat.match(/\$\{([^}]+)\}/g);
+			for (let key in extractedPayload) {
+				if (!extractedPayload[key][1]) {
+					throw new Error("Invalid payload structure has been sent");
+				}
+			}
+
+			let payloadMessage = JSON.stringify(extractedPayload["payload"][1])
+				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+			if (payloadMessage.match("@{transactionId}")) {
+				throw new Error(
+					"@{transactionId} cannot be used in messaging policy @{payload}. If you want to use it, then add it outside the @{payload} space."
+				);
+			}
+			let matched = payloadMessage.match(/\$\{([^}]+)\}/g);
 			if (matched && matched.length > 0) {
 				parameters = matched.map((e) => e.slice(2, -1));
+			}
+		}
+
+		if (data.parameterIds) {
+			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
+			if (!itemType) throw new Error("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
+			const allIncluded = data.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
+			if (!allIncluded) {
+				throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
+			}
+			if (parameters.length) {
+				let dbParameters = (await srvcParameterReadManyById(data.parameterIds)).filter((e) => e);
+				if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
+					throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
+				}
+			}
+		} else if (parameters.length > 0) {
+			throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
+		}
+		if (messagingPolicy.policyType === "SYNC") {
+			if (messagingPolicy.sessionConfigId) {
+				let sessionConfig = await srvcSessionConfigReadById(messagingPolicy.sessionConfigId);
+				if (sessionConfig) {
+					if (sessionConfig.start === messagingPolicy.id || sessionConfig.stop === messagingPolicy.id) {
+						throw new Error(
+							"This Messaging Policy [" +
+								messagingPolicy.id +
+								"] belongs to a Start/Stop message of a sessionConfig. To update this messaging policy, remove the messaging policy from the sessionConfig it belongs to."
+						);
+					} else {
+						await srvcSessionConfigUpdate({
+							where: {
+								id: sessionConfig.id,
+							},
+							data: {
+								update: sessionConfig.update.filter((e) => e !== messagingPolicy.id),
+							},
+						});
+					}
+				}
+			}
+		} else if (data.policyType === "SYNC") {
+			if (!data.stopMessagingPolicy) {
+				throw new Error("Cannot create a sync message without having a Stop Messaging Policy for a Sync Session.");
+			}
+			let messagingPolicies = await srvcMessagingPolicyReadMany({
+				where: {
+					id: {
+						in: [...(data.updateMessagingPolicies || []), data.stopMessagingPolicy!],
+					},
+					sessionConfigId: {
+						isSet: true,
+					},
+				},
+			});
+			if (messagingPolicies && messagingPolicies.length > 0) {
+				throw new Error(
+					"One or more of the messaging policies have a session config in them, hence they cannot be used for sync session. Their Ids are " +
+						JSON.stringify(messagingPolicies.map((e) => e.id))
+				);
 			}
 		}
 		parameters = [...new Set(parameters)];
@@ -660,6 +1039,7 @@ export async function handleMessagingPolicyUpdate(
 				throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
 			}
 		}
+
 		if (data.sessionConfigId !== messagingPolicy.sessionConfigId) {
 			if (messagingPolicy.sessionConfigId) {
 				let sessionConfig = await mongo.sessionConfig.findFirst({
@@ -683,13 +1063,76 @@ export async function handleMessagingPolicyUpdate(
 			}
 		}
 		const updatedMessagingPolicy = await srvcMessagingPolicyUpdate({
-			where: { id: messagingPolicy.id, communicationPolicyId: communicationPolicy?.id },
-			data: { ...data },
+			where: { id: messagingPolicy.id },
+			data: {
+				topic: data.topic,
+				parameterIds: data.parameterIds,
+				communicationPolicyId: data.communicationPolicyId,
+				payloadFormat: data.payloadFormat,
+				confPayloadFormat: data.confPayloadFormat,
+				QOS: data.QOS,
+				retain: data.retain,
+				messageExpiry: data.messageExpiry,
+				correlationData: data.correlationData,
+				frequency: data.frequency,
+				isLoggedMessage: data.isLoggedMessage,
+				messageType: data.messageType,
+				commandType: data.commandType,
+				policyType: data.policyType,
+				sessionConfigId: data.sessionConfigId,
+			},
 		});
+		if (data.policyType === "SYNC") {
+			let sessionConfig = await srvcSessionConfigCreate({
+				data: {
+					start: updatedMessagingPolicy.id,
+					stop: data.stopMessagingPolicy!,
+					update: data.updateMessagingPolicies || [],
+					timeout: data.syncTimeout,
+				},
+			});
+			srvcMessagingPolicyUpdateMany({
+				where: {
+					id: {
+						in: [...(data.updateMessagingPolicies || []), data.stopMessagingPolicy!, updatedMessagingPolicy.id],
+					},
+				},
+				data: {
+					sessionConfigId: sessionConfig.id,
+				},
+			});
+			updatedMessagingPolicy.sessionConfigId = sessionConfig.id;
+		}
 		return updatedMessagingPolicy;
 	} catch (err) {
 		throw err;
 	}
+}
+
+export async function handleMessagingPolicyDelete(messagingPolicy: MessagingPolicy) {
+	if (messagingPolicy.sessionConfigId) {
+		let sessionConfig = await srvcSessionConfigReadById(messagingPolicy.sessionConfigId);
+		if (sessionConfig) {
+			if (sessionConfig.start === messagingPolicy.id || sessionConfig.stop === messagingPolicy.id) {
+				throw new Error(
+					"This Messaging Policy [" +
+						messagingPolicy.id +
+						"] belongs to a Start/Stop message of a sessionConfig. To delete this messaging policy, remove the messaging policy from the sessionConfig it belongs to."
+				);
+			} else {
+				await srvcSessionConfigUpdate({
+					where: {
+						id: sessionConfig.id,
+					},
+					data: {
+						update: sessionConfig.update.filter((e) => e !== messagingPolicy.id),
+					},
+				});
+			}
+		}
+	}
+	let deletedMessagingPolicy = await srvcMessagingPolicyDelete({ where: { id: messagingPolicy?.id } });
+	return deletedMessagingPolicy;
 }
 
 export async function handleSessionConfigCreate(data: handleSessionConfigData) {

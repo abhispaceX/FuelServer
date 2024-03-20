@@ -9,6 +9,7 @@ import {
 	handleCommunicationPolicyUpdate,
 	handleMessagingPolicyCreate,
 	handleMessagingPolicyCreateMany,
+	handleMessagingPolicyDelete,
 	handleMessagingPolicyUpdate,
 	handleSessionConfigCreate,
 	handleSessionConfigDelete,
@@ -58,6 +59,7 @@ import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { srvcSessionConfigReadById, srvcSessionConfigUpdate } from "../../data/services/srvc-sessionConfig";
 
 const router = express.Router({ mergeParams: true });
 
@@ -399,7 +401,7 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let communicationPolicy = await srvcMessagingPolicyDelete({ where: { id: req.messagingPolicy?.id } });
+			let communicationPolicy = await handleMessagingPolicyDelete(req.messagingPolicy!);
 			res.status(200).json({ data: communicationPolicy, message: "MessagingPolicy Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -884,15 +886,9 @@ router.delete(
 			let messagingPolicies = await mongo.messagingPolicy.findMany({
 				where: { id: { in: req.body.data.ids } },
 			});
+			let response: any[] = [];
 			if (messagingPolicies && messagingPolicies.length > 0) {
-				await srvcMessagingPolicyDeleteMany({
-					where: {
-						communicationPolicyId: req.communicationPolicy!.id,
-						id: {
-							in: [...req.body.data.ids],
-						},
-					},
-				});
+				response = await Promise.allSettled(messagingPolicies.map(e => handleMessagingPolicyDelete(e)))
 			}
 			res.status(200).json({ data: messagingPolicies, message: "MessagingPolicies Deleted Successfully" });
 		} catch (err) {

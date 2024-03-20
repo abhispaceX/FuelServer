@@ -259,9 +259,9 @@ export const validateMessagingPolicyCreate = () => {
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
 		body("confPayloadFormat")
+			.optional()
 			.isString()
 			.trim()
-			.notEmpty()
 			.withMessage("Payload format is sent Empty!")
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),

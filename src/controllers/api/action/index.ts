@@ -109,10 +109,10 @@ export type PayloadValidation = {
 	status: boolean;
 };
 
-const paramRegex = /\$\{([^}]+)\}/g;
-const deviceRegex = /\@\{([^}]+)\}/g;
-const paramWithQuotesRegex = /"\$\{([^{}]+)\}"/g;
-const deviceWithQuotesRegex = /"\@\{([^}]+)\}"/g;
+export const paramRegex = /\$\{([^}]+)\}/g;
+export const deviceRegex = /\@\{([^}]+)\}/g;
+export const paramWithQuotesRegex = /"\$\{([^{}]+)\}"/g;
+export const deviceWithQuotesRegex = /"\@\{([^}]+)\}"/g;
 
 /**
  * Creates action and handles routing and processing according to its communication policy.
@@ -573,13 +573,12 @@ export const processSubscribeData = async (
 			extractData
 		);
 	}
-	modMessagingPolicy.payloadFormat = JSON.stringify(extractedPayload["payload"][1])
-		.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-		.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 
 	let confMessage = JSON.stringify(extractedPayload["payload"][1])
 		.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 		.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+
+	modMessagingPolicy.payloadFormat = confMessage;
 
 	if (modMessagingPolicy.confPayloadFormat) {
 		let messagingPolicyConfPayloadTemplate = JSON.parse(
@@ -1640,7 +1639,7 @@ function convertMessage(msg: string, messageFormat: string) {
 	}
 }
 
-function processSpreadOfPayload(messageStructure: string, message: Record<string, any>, messageFormat = "JSON") {
+export function processSpreadOfPayload(messageStructure: string, message: Record<string, any>, messageFormat = "JSON") {
 	try {
 		// Search for the pattern in the input string
 		const subString = '..."@{payload}"';

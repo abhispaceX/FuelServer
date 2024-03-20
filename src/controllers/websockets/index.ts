@@ -11,10 +11,7 @@ import {
 	MessagingPolicy,
 	Parameter,
 } from "../../data/prisma/generated/mongoClient";
-import {
-	handleActionRouting,
-	processPublishData,
-} from "../api/action";
+import { handleActionRouting, processPublishData } from "../api/action";
 import {
 	srvcCertificateReadById,
 	srvcCommunicationPolicyReadById,
@@ -127,7 +124,7 @@ export async function spawnWebsocketClient(
 				// 	});
 				// }
 
-				ws.send('[2,"65e10524f7d7a13d8e45c0d6","TriggerMessage",{"requestedMessage":"BootNotification","connectorId":0}]')
+				ws.send('[2,"65e10524f7d7a13d8e45c0d6","TriggerMessage",{"requestedMessage":"BootNotification","connectorId":0}]');
 				ws.on("pong", () => {
 					if (!ws.isAlive) {
 						ws.isAlive = true;
@@ -212,7 +209,9 @@ export async function spawnWebsocketClient(
 							sendUISocketMessage(wsUI, uiMsg);
 							let freshDevice = await srvcDeviceReadById(device.id);
 
-							processPublishData(msg, freshDevice!);
+							processPublishData(msg, freshDevice!).catch((err) => {
+								serverLogger.error(err);
+							});
 						} else {
 							ws.isAlive = true;
 							let websocketClient = setWebsocketClientState(device, true);

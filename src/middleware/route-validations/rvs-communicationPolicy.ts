@@ -1,5 +1,5 @@
 import { body, param } from "express-validator";
-import { isCommunicationPolicyValid, isItemTypeValid, isParameterValid, isValidPayload, objectFieldCheck } from ".";
+import { isCommunicationPolicyValid, isItemTypeValid, isMongoId, isParameterValid, isValidPayload, objectFieldCheck } from ".";
 
 import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { mongo } from "../../data/prisma";
@@ -265,6 +265,17 @@ export const validateMessagingPolicyCreate = () => {
 			.withMessage("Payload format is sent Empty!")
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
+		body("stopMessagingPolicy").optional().isString().custom(isMongoId).trim().notEmpty().withMessage("stopMessagingPolicy needs to be a string"),
+		body("updateMessagingPolicy").optional().isArray().withMessage("updateMessagingPolicy needs to be an array"),
+		body("updateMessagingPolicy.*")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.isMongoId()
+			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id")
+			.custom(isMongoId)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("commandType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("retain").optional().isBoolean(),
 		body("messageExpiry").optional().isInt(),
@@ -315,6 +326,23 @@ export const validateMessagingPolicyCreateMany = () => {
 			.withMessage("Payload format is sent Empty!")
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
+		body("data.*.stopMessagingPolicy")
+			.optional()
+			.isString()
+			.custom(isMongoId)
+			.trim()
+			.notEmpty()
+			.withMessage("stopMessagingPolicy needs to be a string"),
+		body("data.*.updateMessagingPolicy").optional().isArray().withMessage("updateMessagingPolicy needs to be an array"),
+		body("data.*.updateMessagingPolicy.*")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.isMongoId()
+			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id")
+			.custom(isMongoId)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("data.*.commandType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("data.*.retain").optional().isBoolean(),
 		body("data.*.messageExpiry").optional().isInt(),

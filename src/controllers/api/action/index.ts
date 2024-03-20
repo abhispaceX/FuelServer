@@ -610,7 +610,7 @@ export const processSubscribeData = async (
 		confMessagingStructure = fillPayloadTemplateValues(confPayloadMessage, data, actionSpec.payload).result; // Filling the payload data.
 	}
 
-	let { result, modifiedValues } = fillPayloadTemplateValues(confMessage, data, actionSpec.payload); // Filling the payload data.
+	let { result, modifiedValues, parameters } = fillPayloadTemplateValues(confMessage, data, actionSpec.payload); // Filling the payload data.
 	let searchedComponents: any[] = [...new Set(data.modifiedComponents)];
 	let uniqueKey = modifiedValues.sessionId || null;
 	// Processes the message being sent. Add the messageId to the message being sent change.
@@ -647,21 +647,30 @@ export const processSubscribeData = async (
 	);
 
 	data.transactionId = transaction.id;
-
 	let message = "";
 	if (communicationPolicy.messageStructure === "@{payload}") {
 		message = JSON.stringify(data.payload);
 	} else {
 		messagingPolicyPayloadTemplate[extractedPayload["payload"][0]] = data.payload;
-		message = fillPayloadTemplateValues(
+		let payloadTemplate = fillPayloadTemplateValues(
 			JSON.stringify(messagingPolicyPayloadTemplate)
 				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
-			data
-		).result;
+			data,
+			actionSpec.payload
+		);
+		message = payloadTemplate.result
+		modifiedValues = {
+			...modifiedValues,
+			...payloadTemplate.modifiedValues
+		}
+		parameters = {
+			...parameters,
+			...payloadTemplate.parameters
+		}
 	}
 
-	return { message, session, globalSession, components: searchedComponents, communicationPolicy, transaction, confMessagingStructure };
+	return { message, session, globalSession, components: searchedComponents, communicationPolicy, transaction, confMessagingStructure, modifiedValues: modifiedValues, parameters };
 };
 
 export async function processPublishData(
@@ -1268,8 +1277,9 @@ export const fillPayloadTemplateValues = (
 	deviceSource: Record<string, any> = {},
 	paramSource: Record<string, any> = {},
 	isOnlyPayload?: boolean | undefined
-): { result: string; modifiedValues: Record<string, any> } => {
+): { result: string; modifiedValues: Record<string, any>; parameters: Record<string, any> } => {
 	let modifiedValues: Record<string, any> = {};
+	let parameters: Record<string, any> = {}
 
 	function replacer(match: string, p1: string): string {
 		let requestedValue: any = "";
@@ -1319,9 +1329,12 @@ export const fillPayloadTemplateValues = (
 		if (typeof requestedValue === "object") {
 			requestedValue = JSON.stringify(requestedValue);
 		} else if (typeof requestedValue === "string" && !isOnlyPayload) {
+			modifiedValues[p1] = `${requestedValue}`;
 			requestedValue = `"${requestedValue}"`;
 		}
-		modifiedValues[p1] = requestedValue;
+		if(!modifiedValues[p1]) {
+			modifiedValues[p1] = requestedValue;
+		}
 		return requestedValue;
 	}
 
@@ -1332,6 +1345,7 @@ export const fillPayloadTemplateValues = (
 
 	for (let i = 0; i < matches.length; ++i) {
 		if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
+			let type = matches[i].startsWith("$") ? "parameter" : "notParameter";
 			let result = replacer(matches[i], matches[i].slice(2, -1));
 			for (let j = i + 1; j < matches.length; ++j) {
 				while (matches[j].includes(matches[i])) {
@@ -1340,6 +1354,9 @@ export const fillPayloadTemplateValues = (
 			}
 			while (inputString.includes(matches[i])) {
 				inputString = inputString.replace(matches[i], result);
+			}
+			if(type==="parameter"){
+				parameters[matches[i].slice(2, -1)] = result;
 			}
 		}
 	}
@@ -1380,7 +1397,7 @@ export const fillPayloadTemplateValues = (
 
 	let result = bracketMatchingAlgorithm(inputString);
 
-	return { result: result, modifiedValues };
+	return { result: result, modifiedValues,  parameters};
 };
 
 /**

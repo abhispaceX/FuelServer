@@ -15,18 +15,25 @@ export const handleMQTTAction = async (
 			payload: actionSpec.payload,
 		});
 		if (isPayloadValid.status) {
-            const { message, globalSession, session, components, transaction } = await processSubscribeData(
+            const { message, globalSession, session, components, transaction, modifiedValues, parameters } = await processSubscribeData(
 				device,
 				action,
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
             let parsedMessage = JSON.parse(message);
-			const modPayload = { transactionId: transaction.id, actionType: actionSpec.actionType, payload: parsedMessage };
+			const modPayload = { transactionId: transaction.id, actionType: actionSpec.actionType, payload: parsedMessage[1].payload};
+			const desiredModPayload: Record<string, any> = {}
+			Object.keys(modifiedValues).map((key) => {
+				if(transaction.componentIds.includes(modifiedValues[key])){
+					desiredModPayload[modifiedValues[key]] = parameters
+				}
+			})
 			const desiredPayload: any = {
 				state: {
 					desired: {
-						...modPayload,
+						payload: desiredModPayload,
+						shadowMismatchCount: 0 
 					},
 				},
 			};

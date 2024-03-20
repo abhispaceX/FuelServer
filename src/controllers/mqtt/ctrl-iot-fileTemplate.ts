@@ -17,6 +17,7 @@ export function mainMqttFileTemplate() {
 
 void publish(JsonObject& state) {
     StaticJsonDocument<256> doc; 
+    doc = state;
     JsonObject docObject = doc.as<JsonObject>();
     updateShadow(docObject, publishTopic);
 }
@@ -135,6 +136,7 @@ void setup() {
     publishBoot();
 
     client.setCallback(messageHandler); // Set the callback function for incoming MQTT messages
+    client.setBufferSize(4096);
 }
 
 // Loop function
@@ -232,9 +234,8 @@ void updateShadow(JsonObject& state, String updateTopic) {
   
     // Construct shadow update payload
     StaticJsonDocument<256> doc;
-    if (strcmp(updateTopic.c_str(), shadowTopic.c_str()) != 0) {
+    if (strcmp(updateTopic.c_str(), shadowTopic.c_str()) == 0) {
       doc["state"]["reported"] = state;
-      doc["shadowMismatchCount"] = nullptr;
     } else {
       doc = state;
     }
@@ -408,6 +409,7 @@ export function mainWebSocketFileTemplate() {
 
 void publish(JsonObject& state) {
     StaticJsonDocument<256> doc; 
+    doc = state;
     JsonObject docObject = doc.as<JsonObject>();
     updateShadow(docObject, publishTopic);
 }
@@ -812,6 +814,7 @@ export function mainHttpFileTemplate() {
 
 void publish(JsonObject& state) {
     StaticJsonDocument<256> doc; 
+    doc = state;
     JsonObject docObject = doc.as<JsonObject>();
     updateShadow(docObject, publishTopic);
 }
@@ -1001,9 +1004,8 @@ void updateShadow(JsonObject& state, String updateTopic) {
   
     // Construct shadow update payload
     StaticJsonDocument<256> doc;
-    if (strcmp(updateTopic.c_str(), shadowTopic.c_str()) != 0) {
+    if (strcmp(updateTopic.c_str(), shadowTopic.c_str()) == 0) {
       doc["state"]["reported"] = state;
-      doc["shadowMismatchCount"] = nullptr;
     } else {
       doc = state;
     }

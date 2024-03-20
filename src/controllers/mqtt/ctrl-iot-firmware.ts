@@ -127,7 +127,9 @@ const getParameterState = (l: string[], messagingPolicy: any) => {
 }
 
 function parsePayload(payload: string, device: any, messagingPolicy: any) {
-	let {stringList, isArray} = bracketMatchingAlgorithm(payload);
+	let payloadformat = bracketMatchingAlgorithm(payload);
+	let jsonPayload = payloadformat.stringList[1].split('"payload": ')
+	let {stringList, isArray} = bracketMatchingAlgorithm(jsonPayload[1].slice(0,-1));
 	let inputTypes: any = []
 	for(let i of stringList) {
 		let d: any = {}
@@ -316,7 +318,7 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
     deserializeJson(componentPinDoc, componentPinString);`
 							}
 							readComponentState += `
-		pinJsonArray = componentPinDoc[components[${itemConfigParameter.componentNumber}]]["${itemConfigParameter.Parameter.name}"].as<JsonArray>();
+		pinJsonArray = componentPinDoc[components[${itemConfigParameter.componentNumber-1}]]["${itemConfigParameter.Parameter.name}"].as<JsonArray>();
         if (!pinJsonArray.isNull() && pinJsonArray.size() > 0) {
             const int arraySize = pinJsonArray.size();
             int pins[arraySize];
@@ -326,7 +328,7 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
             }
     
             // Populate the stateDoc with the read state
-            stateDoc[components[${itemConfigParameter.componentNumber}]]["${itemConfigParameter.Parameter.name}"] = ${itemConfigParameter.Parameter.name}Read(pins);
+            stateDoc[components[${itemConfigParameter.componentNumber-1}]]["${itemConfigParameter.Parameter.name}"] = ${itemConfigParameter.Parameter.name}Read(pins);
         }`
 						}
 						else if(itemConfigParameter.type === "DEVICE") {

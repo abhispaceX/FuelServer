@@ -39,7 +39,7 @@ export const updateThingShadow = async (thingName: string, payload: UpdateThingS
 
 	const nullPayload: any = {
 		state: {
-			desired: undefined,
+			desired: null,
 		},
 	};
 

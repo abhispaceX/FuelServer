@@ -30,11 +30,13 @@ export function conditionTemplate(parameterName: string, parameterActualName: st
             if (componentType === "NUMBER") {
                 resultCondition += `
             int componentNumber = doc["payload"][${index}]["${componentName}"].as<int>();
-            String component = components[componentNumber-1];`
+            String component = components[componentNumber-1];
+            pinJsonArray = componentPinDoc[component]["${parameterName}"].as<JsonArray>();`
             }
             else {
                 resultCondition += `
-            String component = doc["payload"][${index}]["${componentName}"].as<String>();`
+            String component = doc["payload"][${index}]["${componentName}"].as<String>();
+            pinJsonArray = componentPinDoc[component]["${parameterName}"].as<JsonArray>();`
             }
             resultCondition += `
         }
@@ -76,11 +78,13 @@ export function conditionTemplate(parameterName: string, parameterActualName: st
             if (componentType === "NUMBER") {
                 resultCondition += `
             int componentNumber = doc["payload"]["${componentName}"].as<int>();
-            String component = components[componentNumber-1];`
+            String component = components[componentNumber-1];
+            pinJsonArray = componentPinDoc[component]["${parameterName}"].as<JsonArray>();`
             }
             else {
                 resultCondition += `
-            String component = doc["payload"]["${componentName}"].as<String>();`
+            String component = doc["payload"]["${componentName}"].as<String>();
+            pinJsonArray = componentPinDoc[component]["${parameterName}"].as<JsonArray>();`
             }
             resultCondition += `
         }

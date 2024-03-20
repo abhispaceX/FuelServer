@@ -11,21 +11,16 @@ import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { updateRuleDestination } from "../mqtt/ctrl-iot-rule";
 
-function validateShadow(shadow: any, componentId?: string) {
-	if (componentId) {
+function validateShadow(shadow: any) {
+	let flag = true;
+	if(shadow.state.desired.payload) {
 		Object.keys(shadow.state.desired.payload).map((key) => {
-			if (shadow.state.reported.payload[componentId][key] != shadow.state.desired.payload[key]) {
-				return false;
-			}
-		});
-	} else {
-		Object.keys(shadow.state.desired.payload).map((key) => {
-			if (shadow.state.reported.payload[key] != shadow.state.desired.payload[key]) {
-				return false;
+			if ((Object.keys(shadow.state.reported.payload)).includes(key) && (JSON.stringify(shadow.state.reported.payload[key]) != JSON.stringify(shadow.state.desired.payload[key]))) {
+				flag=false;
 			}
 		});
 	}
-	return true;
+	return flag;
 }
 
 /**
@@ -41,11 +36,10 @@ function validateShadow(shadow: any, componentId?: string) {
  */
 export const handleShadowUpdate = async (body: { state: any }, thingId: string): Promise<void> => {
 	let shadow: any = await shadowController.getThingShadow(thingId);
-	let componentId: string = shadow?.state?.reported?.componentId;
-	let valid = componentId ? validateShadow(shadow, componentId) : validateShadow(shadow);
+	let valid = validateShadow(shadow);
 	if (valid) {
 		let transactionId = body["state"]["reported"]["transactionId"];
-		let componentId = body["state"]["reported"]["payload"]["componentId"];
+		let componentIds = Object.keys(body["state"]["reported"]["payload"]);
 
 		let device = await srvcDeviceUpdate({
 			where: {
@@ -58,19 +52,6 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 				Components: true,
 			}
 		})
-
-		device.Components.map((component) => {
-			if(body?.state?.reported?.payload[component.id]) {
-				srvcComponentUpdate({
-					where: {
-						id: component.id,
-					},
-					data: {
-						componentState: body["state"]["reported"]["payload"][component.id],
-					}
-				});
-			}
-		});
 
 		let transaction = await mongo.transaction.findUnique({
 			where: {
@@ -87,7 +68,7 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 		if(!actionId){
 			actionId = (await srvcActionCreate({
 				data: {
-					componentIds: componentId?[componentId]:[],
+					componentIds: componentIds?componentIds:[],
 					deviceIds: [thingId],
 					isValid: false,
 					isAutomated: true,
@@ -104,22 +85,24 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 				messagingPolicyId: transaction?.messagingPolicyId,
 				actionId: actionId,
 				deviceId: thingId,
-				componentIds: [componentId],
+				componentIds: componentIds?componentIds:[],
 				isConfirmation: true,
 			},
 		});
 	} else {
 		shadow["state"]["desired"]["shadowMismatchCount"] += 1;
-		if (shadow["state"]["desired"]["shadowMismatchCount"] < 5) {
-			let payload = {
+		if (shadow["state"]["desired"]["shadowMismatchCount"] <= 5) {
+			let desiredPayload = {
 				state: {
 					desired: shadow["state"]["desired"],
 				},
 			};
-			await shadowController.updateThingShadow(thingId, payload);
 			let transactionId = shadow["state"]["desired"]["transactionId"];
 			let transaction = await srvcTransactionReadById(transactionId);
-			shadowController.publishMessage(transaction?.topic || "", shadow["state"]["desired"]);
+			if(transaction){
+				await shadowController.updateThingShadow(thingId, desiredPayload);
+				shadowController.publishMessage(transaction?.topic || "", {transactionId: transaction.id, payload: transaction?.payload as Record<string, any> ||{} });
+			}
 		} else {
 			let transactionId = shadow["state"]["desired"]["transactionId"];
 			let transaction = await srvcTransactionReadById(transactionId);

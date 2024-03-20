@@ -29,7 +29,13 @@ import {
 	paramWithQuotesRegex,
 	processSpreadOfPayload,
 } from "./action";
-import { srvcSessionConfigCreate, srvcSessionConfigReadById, srvcSessionConfigUpdate } from "../../data/services/srvc-sessionConfig";
+import {
+	srvcSessionConfigCreate,
+	srvcSessionConfigDelete,
+	srvcSessionConfigReadById,
+	srvcSessionConfigUpdate,
+} from "../../data/services/srvc-sessionConfig";
+import { srvcSessionDeleteMany } from "../../data/services/srvc-mgSession";
 
 type handleCommunicationPolicyData = {
 	name: string;
@@ -1042,11 +1048,7 @@ export async function handleMessagingPolicyUpdate(
 
 		if (data.sessionConfigId !== messagingPolicy.sessionConfigId) {
 			if (messagingPolicy.sessionConfigId) {
-				let sessionConfig = await mongo.sessionConfig.findFirst({
-					where: {
-						id: messagingPolicy.sessionConfigId,
-					},
-				});
+				let sessionConfig = await srvcSessionConfigReadById(messagingPolicy.sessionConfigId);
 				if (sessionConfig) {
 					//! This check is to see if the messaging policy actually belongs to the sessionConfig or not.
 					if (
@@ -1153,7 +1155,7 @@ export async function handleSessionConfigCreate(data: handleSessionConfigData) {
 		// 		"Session Config: There are one or more messaging policies that belong to a sessionConfig. Either change the messaging policy or delete the session config document."
 		// 	);
 		// }
-		let sessionConfig = await mongo.sessionConfig.create({
+		let sessionConfig = await srvcSessionConfigCreate({
 			data: {
 				...data,
 			},
@@ -1192,30 +1194,39 @@ export async function handleSessionConfigDelete(sessionConfig: SessionConfig) {
 					);
 				}
 
-				await transaction.messagingPolicy.updateMany({
-					where: {
-						id: {
-							in: [...sessionConfig.update, sessionConfig.start, sessionConfig.stop],
+				await srvcMessagingPolicyUpdateMany(
+					{
+						where: {
+							id: {
+								in: [...sessionConfig.update, sessionConfig.start, sessionConfig.stop],
+							},
+						},
+						data: {
+							sessionConfigId: null,
 						},
 					},
-					data: {
-						sessionConfigId: null,
-					},
-				});
+					transaction
+				);
 
-				await transaction.session.deleteMany({
-					where: {
-						sessionConfigId: sessionConfig.id,
-						isActive: false,
+				await srvcSessionDeleteMany(
+					{
+						where: {
+							sessionConfigId: sessionConfig.id,
+							isActive: false,
+						},
 					},
-				});
+					transaction
+				);
 
-				await transaction.sessionConfig.delete({
-					//! If all sessions are not deleted, prisma will throw an error when I try deleting sessionConfig. Later try processing that error into another message.
-					where: {
-						id: sessionConfig.id,
+				await srvcSessionConfigDelete(
+					{
+						//! If all sessions are not deleted, prisma will throw an error when I try deleting sessionConfig. Later try processing that error into another message.
+						where: {
+							id: sessionConfig.id,
+						},
 					},
-				});
+					transaction
+				);
 				return {
 					sessionConfig,
 				};

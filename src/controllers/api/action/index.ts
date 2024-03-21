@@ -997,7 +997,8 @@ async function handleStartSession(
 	components: Component[] | srvcComponentReadByIdType[] | undefined | null,
 	device: Device,
 	sessionConfig: SessionConfig,
-	uniqueKey: any
+	uniqueKey: any,
+	messagingPolicy: MessagingPolicy,
 ) {
 	let session: Session | null | undefined = null;
 	if (!action) {
@@ -1033,7 +1034,7 @@ async function handleStartSession(
 		},
 	});
 
-	session = await srvcSessionCreate({
+	session = await mongo.session.create({
 		data: {
 			sessionConfigId: sessionConfig.id,
 			deviceId: device.id,
@@ -1042,6 +1043,7 @@ async function handleStartSession(
 			uniqueKey: {
 				value: uniqueKey,
 			},
+			sessionType: messagingPolicy.policyType,
 		},
 	});
 
@@ -1162,12 +1164,12 @@ export const findActiveSessionsAndActions = async (
 			});
 		}
 
-		if (!sessionConfig || !uniqueKey) {
+		if (!sessionConfig) {
 			return { session, globalSession, sessionConfig, modAction: action };
 		}
 
 		if (messagingPolicy.id === sessionConfig.start) {
-			({ action: action, session: session } = await handleStartSession(action, components, device, sessionConfig, uniqueKey));
+			({ action: action, session: session } = await handleStartSession(action, components, device, sessionConfig, uniqueKey, messagingPolicy));
 		} else if (messagingPolicy.id === sessionConfig.stop) {
 			({ action: action, session: session } = await handleStopSession(action, device, sessionConfig, uniqueKey));
 		} else if (sessionConfig.update.includes(messagingPolicy.id) && (uniqueKey || uniqueKey === 0)) {

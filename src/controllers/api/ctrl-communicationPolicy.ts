@@ -358,9 +358,6 @@ export async function handleMessagingPolicyCreate(
 		) {
 			throw new Error("Messaging Policy Type already exists in this Communication Policy.");
 		}
-		if (data.policyType === "SYNC" && !data.stopMessagingPolicy) {
-			throw new Error("Cannot create a sync message without having a Stop Messaging Policy for a Sync Session.");
-		}
 		let parameters: string[] = [];
 
 		if (data.payloadFormat) {
@@ -467,25 +464,6 @@ export async function handleMessagingPolicyCreate(
 			throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
 		}
 
-		if (data.policyType === "SYNC") {
-			let messagingPolicies = await srvcMessagingPolicyReadMany({
-				where: {
-					id: {
-						in: [...(data.updateMessagingPolicies || []), data.stopMessagingPolicy!],
-					},
-					sessionConfigId: {
-						isSet: true,
-					},
-				},
-			});
-			if (messagingPolicies && messagingPolicies.length > 0) {
-				throw new Error(
-					"One or more of the messaging policies have a session config in them, hence they cannot be used for sync session. Their Ids are " +
-						JSON.stringify(messagingPolicies.map((e) => e.id))
-				);
-			}
-		}
-
 		const modParameters =
 			data.parameterIds?.map((e) => {
 				return { id: e };
@@ -515,28 +493,6 @@ export async function handleMessagingPolicyCreate(
 			},
 			transaction
 		);
-
-		if (data.policyType === "SYNC") {
-			let sessionConfig = await srvcSessionConfigCreate({
-				data: {
-					start: messagingPolicy.id,
-					stop: data.stopMessagingPolicy!,
-					update: data.updateMessagingPolicies || [],
-					timeout: data.syncTimeout,
-				},
-			});
-			srvcMessagingPolicyUpdateMany({
-				where: {
-					id: {
-						in: [...(data.updateMessagingPolicies || []), data.stopMessagingPolicy!, messagingPolicy.id],
-					},
-				},
-				data: {
-					sessionConfigId: sessionConfig.id,
-				},
-			});
-			messagingPolicy.sessionConfigId = sessionConfig.id;
-		}
 
 		return messagingPolicy;
 	} catch (err) {
@@ -609,9 +565,6 @@ export async function handleMessagingPolicyCreateMany(
 							(e.policyType === "BOOT" && messagePolicyTypes?.includes("BOOT"))
 						) {
 							throw new Error("Messaging Policy Type already exists in this Communication Policy.");
-						}
-						if (e.policyType === "SYNC" && !e.stopMessagingPolicy) {
-							throw new Error("Cannot create a sync message without having a Stop Messaging Policy for a Sync Session.");
 						}
 						let parameters: string[] = [];
 
@@ -723,24 +676,6 @@ export async function handleMessagingPolicyCreateMany(
 							throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
 						}
 
-						if (e.policyType === "SYNC") {
-							let messagingPolicies = await srvcMessagingPolicyReadMany({
-								where: {
-									id: {
-										in: [...(e.updateMessagingPolicies || []), e.stopMessagingPolicy!],
-									},
-									sessionConfigId: {
-										isSet: true,
-									},
-								},
-							});
-							if (messagingPolicies && messagingPolicies.length > 0) {
-								throw new Error(
-									"One or more of the messaging policies have a session config in them, hence they cannot be used for sync session. Their Ids are " +
-										JSON.stringify(messagingPolicies.map((e) => e.id))
-								);
-							}
-						}
 						const modParameters =
 							e.parameterIds?.map((e: string) => {
 								return { id: e };
@@ -769,29 +704,6 @@ export async function handleMessagingPolicyCreateMany(
 							},
 							transaction
 						);
-
-						if (e.policyType === "SYNC") {
-							let sessionConfig = await srvcSessionConfigCreate({
-								data: {
-									start: messagingPolicy.id,
-									stop: e.stopMessagingPolicy!,
-									update: e.updateMessagingPolicies || [],
-									timeout: e.syncTimeout,
-								},
-							});
-							srvcMessagingPolicyUpdateMany({
-								where: {
-									id: {
-										in: [...(e.updateMessagingPolicies || []), e.stopMessagingPolicy!, messagingPolicy.id],
-									},
-								},
-								data: {
-									sessionConfigId: sessionConfig.id,
-								},
-							});
-							messagingPolicy.sessionConfigId = sessionConfig.id;
-						}
-
 						return messagingPolicy;
 					} catch (err) {
 						throw err;
@@ -870,9 +782,9 @@ export async function handleMessagingPolicyUpdate(
 			}).length > 0
 		)
 			throw new Error("Communication Policy already has this Messaging Policy Topic Registered");
-		let messagePolicyTypes = communicationPolicy.Messages?.map((e) => e.policyType);
+		let messagePolicyTypes = communicationPolicy.Messages?.filter(e => e.id !== messagingPolicy.id).map((e) => e.policyType);
 		if (
-			(data.policyType === "SYNC" && (messagingPolicy.policyType === "SYNC" || messagePolicyTypes?.includes("SYNC"))) ||
+			(data.policyType === "SYNC" && (messagePolicyTypes?.includes("SYNC"))) ||
 			(data.policyType === "BOOT" && messagePolicyTypes?.includes("BOOT"))
 		) {
 			throw new Error("Messaging Policy Type already exists in this Communication Policy.");
@@ -982,49 +894,6 @@ export async function handleMessagingPolicyUpdate(
 		} else if (parameters.length > 0) {
 			throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
 		}
-		if (messagingPolicy.policyType === "SYNC") {
-			if (messagingPolicy.sessionConfigId) {
-				let sessionConfig = await srvcSessionConfigReadById(messagingPolicy.sessionConfigId);
-				if (sessionConfig) {
-					if (sessionConfig.start === messagingPolicy.id || sessionConfig.stop === messagingPolicy.id) {
-						throw new Error(
-							"This Messaging Policy [" +
-								messagingPolicy.id +
-								"] belongs to a Start/Stop message of a sessionConfig. To update this messaging policy, remove the messaging policy from the sessionConfig it belongs to."
-						);
-					} else {
-						await srvcSessionConfigUpdate({
-							where: {
-								id: sessionConfig.id,
-							},
-							data: {
-								update: sessionConfig.update.filter((e) => e !== messagingPolicy.id),
-							},
-						});
-					}
-				}
-			}
-		} else if (data.policyType === "SYNC") {
-			if (!data.stopMessagingPolicy) {
-				throw new Error("Cannot create a sync message without having a Stop Messaging Policy for a Sync Session.");
-			}
-			let messagingPolicies = await srvcMessagingPolicyReadMany({
-				where: {
-					id: {
-						in: [...(data.updateMessagingPolicies || []), data.stopMessagingPolicy!],
-					},
-					sessionConfigId: {
-						isSet: true,
-					},
-				},
-			});
-			if (messagingPolicies && messagingPolicies.length > 0) {
-				throw new Error(
-					"One or more of the messaging policies have a session config in them, hence they cannot be used for sync session. Their Ids are " +
-						JSON.stringify(messagingPolicies.map((e) => e.id))
-				);
-			}
-		}
 		parameters = [...new Set(parameters)];
 		if (data.parameterIds) {
 			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
@@ -1084,27 +953,6 @@ export async function handleMessagingPolicyUpdate(
 				sessionConfigId: data.sessionConfigId,
 			},
 		});
-		if (data.policyType === "SYNC") {
-			let sessionConfig = await srvcSessionConfigCreate({
-				data: {
-					start: updatedMessagingPolicy.id,
-					stop: data.stopMessagingPolicy!,
-					update: data.updateMessagingPolicies || [],
-					timeout: data.syncTimeout,
-				},
-			});
-			srvcMessagingPolicyUpdateMany({
-				where: {
-					id: {
-						in: [...(data.updateMessagingPolicies || []), data.stopMessagingPolicy!, updatedMessagingPolicy.id],
-					},
-				},
-				data: {
-					sessionConfigId: sessionConfig.id,
-				},
-			});
-			updatedMessagingPolicy.sessionConfigId = sessionConfig.id;
-		}
 		return updatedMessagingPolicy;
 	} catch (err) {
 		throw err;
@@ -1150,11 +998,11 @@ export async function handleSessionConfigCreate(data: handleSessionConfigData) {
 		if (messagingPolicies.find((e) => !e)) {
 			throw new Error("Session Config: There are one or many messaging policy ids that don't exist in database!");
 		}
-		// if (messagingPolicies.filter((e) => e!.sessionConfigId).length > 0) {
-		// 	throw new Error(
-		// 		"Session Config: There are one or more messaging policies that belong to a sessionConfig. Either change the messaging policy or delete the session config document."
-		// 	);
-		// }
+		if (messagingPolicies.filter((e) => e!.sessionConfigId).length > 0) {
+			throw new Error(
+				"Session Config: There are one or more messaging policies that belong to a sessionConfig. Either change the messaging policy or delete the session config document."
+			);
+		}
 		let sessionConfig = await srvcSessionConfigCreate({
 			data: {
 				...data,

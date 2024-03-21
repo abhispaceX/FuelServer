@@ -1061,6 +1061,7 @@ async function handleStopSession(action: Action | null | undefined, device: Devi
 					value: !uniqueKey && uniqueKey !== 0 ? null : uniqueKey,
 				},
 			},
+			isActive: true,
 		},
 	});
 	if (session) {
@@ -1111,6 +1112,7 @@ async function handleUpdateSession(action: Action | null | undefined, device: De
 					value: uniqueKey,
 				},
 			},
+			isActive: true,
 		},
 	});
 	if (session) {

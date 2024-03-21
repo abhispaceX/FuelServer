@@ -1,0 +1,64 @@
+
+# FROM node:18-alpine as builder
+
+# WORKDIR /fuelserver
+# ENV NODE_ENV=production
+# COPY package.json package-lock.json* ./
+# COPY dist dist
+# RUN npm install --production
+# RUN wget https://gobinaries.com/tj/node-prune --output-document - | /bin/sh && node-prune
+
+# FROM gcr.io/distroless/nodejs18-debian11
+
+# WORKDIR /fuelserver
+
+# # RUN addgroup --system --gid 1001 fus
+# # RUN adduser --system --uid 1001 fususer
+# # USER fususer
+
+# COPY --from=builder /fuelserver .
+
+# CMD ["npm", "run", "prod"]
+
+# FROM node:18-alpine
+# WORKDIR /fuelserver
+# RUN addgroup --system --gid 1001 fus
+# RUN adduser --system --uid 1001 fus-user
+# USER fus-user
+# #Set PATH /app/node_modules/.bin
+# ENV PATH --chown=fus-user:fus /fuelserver/node_modules/.bin:$PATH
+# #Copy package.json in the image
+# COPY package.json .
+# RUN npm install
+# COPY dist dist
+# EXPOSE 8000 8080
+
+# FROM node:18-alpine AS base
+
+# FROM base AS builder
+# WORKDIR /fuelserver
+# #Set PATH /app/node_modules/.bin
+# ENV PATH /fuelserver/node_modules/.bin:$PATH
+# #Copy package.json in the image
+# COPY package.json package-lock.json* ./
+# COPY dist dist
+
+# RUN \
+#   if [ -f package-lock.json ]; then npm ci; \
+#   # Allow install without lockfile, so example works even without Node.js installed locally
+#   else echo "Warning: Lockfile not found. It is recommended to commit lockfiles to version control." && npm install; \
+#   fi
+
+# FROM base AS runner
+
+# WORKDIR /fuelserver
+# RUN addgroup --system --gid 1001 fus
+# RUN adduser --system --uid 1001 fus-user
+# USER fus-user
+
+# COPY --from=builder --chown=fus-user:fus . .
+# COPY --from=builder --chown=fus-user:fus /fuelserver/dist ./dist
+# COPY --from=builder --chown=fus-user:fus /fuelserver/node_modules ./node_modules
+# COPY --from=builder --chown=fus-user:fus /fuelserver/package.json ./package.json
+
+# CMD ["npm", "prod"]

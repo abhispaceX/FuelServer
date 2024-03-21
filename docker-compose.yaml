@@ -97,7 +97,6 @@ services:
         expose:
             - 8000
             - 8080
-        command: sh -c "npm run prod"
         networks:
             - monitoring
     # fuel-server-stage:

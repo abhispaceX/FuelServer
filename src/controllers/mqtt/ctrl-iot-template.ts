@@ -31,12 +31,12 @@ export function conditionTemplate(parameterName: string, parameterActualName: st
                 resultCondition += `
             int componentNumber = doc["payload"][${index}]["${componentName}"].as<int>();
             String component = components[componentNumber-1];
-            pinJsonArray = componentPinDoc[component]["${parameterName}"].as<JsonArray>();`
+            pinJsonArray = componentPinDoc[component]["${parameterActualName}"].as<JsonArray>();`
             }
             else {
                 resultCondition += `
             String component = doc["payload"][${index}]["${componentName}"].as<String>();
-            pinJsonArray = componentPinDoc[component]["${parameterName}"].as<JsonArray>();`
+            pinJsonArray = componentPinDoc[component]["${parameterActualName}"].as<JsonArray>();`
             }
             resultCondition += `
         }
@@ -79,12 +79,12 @@ export function conditionTemplate(parameterName: string, parameterActualName: st
                 resultCondition += `
             int componentNumber = doc["payload"]["${componentName}"].as<int>();
             String component = components[componentNumber-1];
-            pinJsonArray = componentPinDoc[component]["${parameterName}"].as<JsonArray>();`
+            pinJsonArray = componentPinDoc[component]["${parameterActualName}"].as<JsonArray>();`
             }
             else {
                 resultCondition += `
             String component = doc["payload"]["${componentName}"].as<String>();
-            pinJsonArray = componentPinDoc[component]["${parameterName}"].as<JsonArray>();`
+            pinJsonArray = componentPinDoc[component]["${parameterActualName}"].as<JsonArray>();`
             }
             resultCondition += `
         }

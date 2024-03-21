@@ -702,8 +702,6 @@ export async function processPublishData(
 	let session: Session | undefined | null = undefined;
 	let uniqueKey;
 
-	let dates: number[] = [Date.now()];
-	serverLogger.info("Start: " + 0);
 	if (!device.ConnectionPolicy) {
 		//!
 		throw new Error("Connection Policy is not available for device: " + device.id);
@@ -714,8 +712,6 @@ export async function processPublishData(
 	if (!communicationPolicy) {
 		throw new Error("Communication Policy not found!");
 	}
-	dates.push(Date.now());
-	serverLogger.info("Fetch Communication Policy: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 
 	if (typeof msg === "string") {
 		if (!communicationPolicy.messageFormat) {
@@ -725,8 +721,6 @@ export async function processPublishData(
 	} else {
 		message = msg;
 	}
-	dates.push(Date.now());
-	serverLogger.info("Convert Message: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 	let communicationPolicyTemplate = communicationPolicy.messageStructure
 		.replace(paramRegex, (match) => `"${match}"`)
 		.replace(deviceRegex, (match) => `"${match}"`);
@@ -736,8 +730,6 @@ export async function processPublishData(
 	} else {
 		extractedCommunicationPolicyData = extractDataFromObjectTemplate(JSON.parse(communicationPolicyTemplate), message, deviceRegex, extractData);
 	}
-	dates.push(Date.now());
-	serverLogger.info("Extract Communication Policy Level Data: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 	let globalSession: Session | undefined | null = await srvcSessionReadFirst({
 		where: {
 			deviceId: device.id,
@@ -749,16 +741,10 @@ export async function processPublishData(
 			},
 		},
 	});
-	dates.push(Date.now());
-	serverLogger.info("Find Global Session: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 	if (extractedCommunicationPolicyData["transactionId"] && isMongoId(extractedCommunicationPolicyData["transactionId"][1])) {
 		commPolTransaction = await srvcTransactionReadById(extractedCommunicationPolicyData["transactionId"][1]);
-		dates.push(Date.now());
-		serverLogger.info("Find Transaction from @transactionId: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 		if (commPolTransaction?.actionId) {
 			action = await srvcActionReadById(commPolTransaction.actionId);
-			dates.push(Date.now());
-			serverLogger.info("Find Action from @transactionId: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 			if (action) {
 				session = await srvcSessionReadFirst({
 					where: {
@@ -767,14 +753,10 @@ export async function processPublishData(
 						isActive: true,
 					},
 				});
-				dates.push(Date.now());
-				serverLogger.info("Find Session from @transactionId: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 			}
 		}
 		if (commPolTransaction?.componentIds) {
 			components = await srvcComponentReadManyById(commPolTransaction?.componentIds);
-			dates.push(Date.now());
-			serverLogger.info("Find Components from @transactionId: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 		}
 	}
 
@@ -812,8 +794,6 @@ export async function processPublishData(
 			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 	}
-	dates.push(Date.now());
-	serverLogger.info("Find Topic Payload and MessagingPolicy: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 
 	//Sets the messaging policy, topic and payload.
 	if (topic && payload && modMessagingPolicy) {
@@ -827,15 +807,11 @@ export async function processPublishData(
 			paramRegex,
 			extractData
 		);
-		dates.push(Date.now());
-		serverLogger.info("Extract Messaging Policy Data from payload: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 		modMessagingPolicy.Parameters.filter((e) => e || e === false).forEach((parameter: Parameter) => {
 			if (extractedParameterData[parameter.name] && isValidParam(parameter, extractedParameterData[parameter.name][1])) {
 				dataToStoreInDevice[extractedParameterData[parameter.name][0]] = extractedParameterData[parameter.name][1];
 			}
 		});
-		dates.push(Date.now());
-		serverLogger.info("Validate data in parameters: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 		let item = await srvcItemReadById(device.itemId); //!
 		let itemConfig;
 		if (item && item.ItemConfiguration) {
@@ -865,38 +841,28 @@ export async function processPublishData(
 				timestamp: Date.now(),
 			},
 		};
-		dates.push(Date.now());
-		serverLogger.info("Extract Data From DB for data object: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 		let extractedSearchableData: Record<string, [any, any]> = extractDataFromObjectTemplate(
 			payloadTemplateObject,
 			payload,
 			deviceRegex,
 			extractData
 		);
-		dates.push(Date.now());
-		serverLogger.info("Extract Searchable Data from payload: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 		let processedData = await processSearchableData(extractedSearchableData, device);
 		uniqueKey = processedData.uniqueKey;
 		if (processedData.component && components.every((e) => e?.id !== processedData.component?.id)) {
 			components.push(processedData.component);
 		}
-		dates.push(Date.now());
-		serverLogger.info("Find Unique key and component from payload's searchable data: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 		// Processes the message being sent. Add the messageId to the message being sent change.
 		if (!uniqueKey && modMessagingPolicy.confPayloadFormat) {
 			let { searchedData, format } = fetchFromTemplate(modMessagingPolicy.confPayloadFormat, data, /\@{sessionId(?:\.\w+)*}/g);
 			uniqueKey = searchedData;
 			modMessagingPolicy.confPayloadFormat = format;
-			dates.push(Date.now());
-			serverLogger.info("Find Unique key from confirmationPayloadFormat: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 		}
 		if (!session && !action) {
 			let resp = await findActiveSessionsAndActions(modMessagingPolicy, device, uniqueKey, [], action); //!
 			action = resp.modAction;
 			session = resp.session;
 		}
-		dates.push(Date.now());
-		serverLogger.info("Find Session and Action: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 
 		if (!action) {
 			action = await srvcActionCreate({
@@ -913,8 +879,6 @@ export async function processPublishData(
 					},
 				},
 			});
-			dates.push(Date.now());
-			serverLogger.info("If no Action is found, create an action: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 		}
 		data.actionId = action.id;
 		data.action = { id: action.id, actionType: action.actionType, status: action.status };
@@ -932,8 +896,6 @@ export async function processPublishData(
 		if (!extractedCommunicationPolicyData["transactionId"]) {
 			extractedCommunicationPolicyData["transactionId"] = ["transactionId", transaction.id];
 		}
-		dates.push(Date.now());
-		serverLogger.info("Create Transaction: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 		confTransaction = await processPublishConfirmation(
 			modMessagingPolicy,
 			communicationPolicy,
@@ -946,8 +908,6 @@ export async function processPublishData(
 			globalSession,
 			deviceLogger
 		);
-		dates.push(Date.now());
-		serverLogger.info("Create Confirmation Transaction: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 		if (Object.keys(dataToStoreInDevice).length > 0) {
 			let deviceState: Record<string, any> = {
 				...(device.deviceState as Record<string, any>),
@@ -971,8 +931,6 @@ export async function processPublishData(
 				},
 			});
 		}
-		dates.push(Date.now());
-		serverLogger.info("Set Device State: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 	} else {
 		transaction = await createTransaction(
 			action?.id,
@@ -985,10 +943,7 @@ export async function processPublishData(
 			session,
 			globalSession
 		);
-		dates.push(Date.now());
-		serverLogger.info("Create Transaction: " + (dates[dates.length - 1] - dates[dates.length - 2]));
 	}
-	serverLogger.info("End: " + (Date.now() - dates[0]));
 	return { action, device, transaction, confTransaction, session, globalSession };
 }
 

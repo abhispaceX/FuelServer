@@ -143,8 +143,9 @@
 					<h2>1. Create Parameters</h2>
 					<p>
 						This API is used to create a Parameter. It takes the below mentioned API parameters as input and returns the newly created
-						parameter and its vendor in response :<br /><br />
-						<code class="higlighted break-word">POST /api/parameter/create/one → {ParameterAndVendorResult} </code>
+						parameter and its vendor in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">POST /api/:organizationId/parameter/create/one → {ParameterAndVendorResult} </code>
 					</p>
 					<br />
 					<table>
@@ -203,8 +204,9 @@
 					<h2>2. Create Many Parameters</h2>
 					<p>
 						This API is used to create multiple Parameters. It takes the below mentioned API parameters as input and returns the newly
-						created parameters and their vendor in response :<br /><br />
-						<code class="higlighted break-word">POST /api/parameter/create/many → {Array.ParameterAndVendorResult} </code>
+						created parameters and their vendor in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">POST /api/:organizationId/parameter/create/many → {Array.ParameterAndVendorResult} </code>
 					</p>
 					<br />
 
@@ -271,16 +273,18 @@
 					<p>
 						This API is used to read a Parameter. It takes the parameter Id as input in the url and returns the requested parameter in
 						response.<br />
-						<strong>:parameterId</strong> should be replaced with the Id of the Parameter :<br /><br />
-						<code class="higlighted break-word">GET /api/parameter/read/one/:parameterId → {Parameter} </code>
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:parameterId</strong> should be replaced with the Id of the Parameter.<br /><br />
+						<code class="higlighted break-word">GET /api/:organizationId/parameter/read/one/:parameterId → {Parameter} </code>
 					</p>
 					<br />
 				</div>
 				<div class="overflow-hidden content-section" id="read-many-Parameters">
 					<h2>4. Read Many Parameters</h2>
 					<p>
-						This API is used to read multiple Parameters. It takes below parameters as input and return it in response :<br /><br />
-						<code class="higlighted break-word">POST /api/parameter/read/many → {Array.Parameter} </code>
+						This API is used to read multiple Parameters. It takes below parameters as input and return it in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">POST /api/:organizationId/parameter/read/many → {Array.Parameter} </code>
 					</p>
 					<br />
 
@@ -331,8 +335,9 @@
 					<h2>5. Update Parameters</h2>
 					<p>
 						This API is used to update a Parameter and return the updated parameter in the response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
 						<strong>:parameterId</strong> should be replaced with the Id of the Parameter.<br /><br />
-						<code class="higlighted break-word">PATCH /api/parameter/update/one/:parameterId → {Parameter} </code>
+						<code class="higlighted break-word">PATCH /api/:organizationId/parameter/update/one/:parameterId → {Parameter} </code>
 					</p>
 					<br />
 
@@ -385,8 +390,9 @@
 				<div class="overflow-hidden content-section" id="update-many-Parameters">
 					<h2>6. Update Many Parameters</h2>
 					<p>
-						This API is used to update multiple Parameters and return the updated Parameters in response :<br /><br />
-						<code class="higlighted break-word">PATCH /api/parameter/update/many → {Array.&lt;Parameter&gt;} </code>
+						This API is used to update multiple Parameters and return the updated Parameters in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">PATCH /api/:organizationId/parameter/update/many → {Array.&lt;Parameter&gt;} </code>
 					</p>
 					<br />
 
@@ -452,16 +458,18 @@
 					<h2>7. Delete Parameters</h2>
 					<p>
 						This API is used to delete a Parameter and return the deleted Parameter in response.<br />
-						<strong>:parameterId</strong> should be replaced with the Id of the Parameter :<br /><br />
-						<code class="higlighted break-word">DELETE /api/parameter/delete/one/:parameterId → {Parameter} </code>
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:parameterId</strong> should be replaced with the Id of the Parameter.<br /><br />
+						<code class="higlighted break-word">DELETE /api/:organizationId/parameter/delete/one/:parameterId → {Parameter} </code>
 					</p>
 					<br />
 				</div>
 				<div class="overflow-hidden content-section" id="delete-many-Parameters">
 					<h2>8. Delete Many Parameters</h2>
 					<p>
-						This API is used to delete multiple Parameters and return the deleted Parameters in response :<br /><br />
-						<code class="higlighted break-word">DELETE /api/parameter/delete/many → {Array.&lt;Parameter&gt;} </code>
+						This API is used to delete multiple Parameters and return the deleted Parameters in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">DELETE /api/:organizationId/parameter/delete/many → {Array.&lt;Parameter&gt;} </code>
 					</p>
 					<br />
 
@@ -486,6 +494,34 @@
 					<h2>Errors</h2>
 					<p>These above APIs might run into errors sometime, here below are the different errors:</p>
 					<p><strong>Throw - Type:</strong> Error</p>
+				</div>
+				<div class="overflow-hidden content-section" id="errors">
+					<h2>Type Definition</h2>
+					<p><strong>ParameterAndVendorResult</strong></p>
+					<p><strong>Type:</strong> Object</p>
+
+					<table>
+						<thead>
+							<tr>
+								<th>Number</th>
+								<th>Type</th>
+								<th>Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>parameter</td>
+								<td>Parameter</td>
+								<td>The Parameter object.</td>
+							</tr>
+							<tr>
+								<td>vendor</td>
+								<td>Vendor</td>
+								<td>The Vendor object.</td>
+							</tr>
+						</tbody>
+					</table>
+
 					<table>
 						<thead>
 							<tr>
@@ -534,33 +570,6 @@
 								<td>8. Delete Many</td>
 								<td>Parameter</td>
 								<td>Express Response object includes Parameter for sending the server response.</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-				<div class="overflow-hidden content-section" id="errors">
-					<h2>Type Defination</h2>
-					<p><strong>ParameterAndVendorResult</strong></p>
-					<p><strong>Type:</strong> Object</p>
-
-					<table>
-						<thead>
-							<tr>
-								<th>Number</th>
-								<th>Type</th>
-								<th>Description</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>parameter</td>
-								<td>Parameter</td>
-								<td>The Parameter object.</td>
-							</tr>
-							<tr>
-								<td>vendor</td>
-								<td>Vendor</td>
-								<td>The Vendor object.</td>
 							</tr>
 						</tbody>
 					</table>

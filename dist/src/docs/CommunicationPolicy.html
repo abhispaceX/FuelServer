@@ -161,9 +161,10 @@
 					<h2>1. Create Communication Policy</h2>
 					<p>
 						This API is used to create a Communication Policy. It takes the below mentioned API parameters as input and returns the newly
-						created Communication Policy and its aws thing type in response.<br /><br />
+						created Communication Policy and its aws thing type in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
 						<code class="higlighted break-word"
-							>POST /api/communicationPolicy/create/one → {communicationPolicyAndBaseMessagingPoliciesResult}
+							>POST /api/:organizationId/communicationPolicy/create/one → {communicationPolicyAndBaseMessagingPoliciesResult}
 						</code>
 					</p>
 					<br />
@@ -234,10 +235,11 @@
 					<h2>2. Create Messaging Policy</h2>
 					<p>
 						This API is used to create a Messaging Policy. It takes the below mentioned API parameters as input and returns the newly
-						created Messaging Policy and its aws thing type in response.<br /><strong>:communicationPolicyId</strong> should be replaced
-						with the Id of the Communication Policy.<br /><br />
+						created Messaging Policy and its aws thing type in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:communicationPolicyId</strong> should be replaced with the Id of the Communication Policy.<br /><br />
 						<code class="higlighted break-word"
-							>POST /api/communicationPolicy/create/one/:communicationPolicyId/messagingPolicy → {MessagingPolicy}
+							>POST /api/:organizationId/communicationPolicy/create/one/:communicationPolicyId/messagingPolicy → {MessagingPolicy}
 						</code>
 					</p>
 					<br />
@@ -343,9 +345,10 @@
 					<h2>3. Create Many Communication Policies</h2>
 					<p>
 						This API is used to create multiple Communication Policies. It takes the below mentioned API parameters as input and returns
-						the newly created Communication Policies and their AWS thing types in the response :<br /><br />
+						the newly created Communication Policies and their AWS thing types in the response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
 						<code class="higlighted break-word"
-							>POST /api/communicationPolicy/create/many → {Array.&lt;communicationPolicyAndBaseMessagingPoliciesResult&gt;}
+							>POST /api/:organizationId/communicationPolicy/create/many → {Array.&lt;communicationPolicyAndBaseMessagingPoliciesResult&gt;}
 						</code>
 					</p>
 					<br />
@@ -422,10 +425,11 @@
 					<h2>4. Create Many Messaging Policies</h2>
 					<p>
 						This API is used to create multiple Messaging Policies. It takes the below mentioned API parameters as input and returns the
-						newly created Messaging Policies and their AWS thing types in the response :<br /><strong>:communicationPolicyId</strong>
-						should be replaced with the Id of the Communication Policy.<br /><br />
+						newly created Messaging Policies and their AWS thing types in the response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:communicationPolicyId</strong> should be replaced with the Id of the Communication Policy.<br /><br />
 						<code class="higlighted break-word"
-							>POST /api/communicationPolicy/create/many/:communicationPolicyId/messagingPolicy → {Array.&lt;MessagingPolicy&gt;}
+							>POST /api/:organizationId/communicationPolicy/create/many/:communicationPolicyId/messagingPolicy → {Array.&lt;MessagingPolicy&gt;}
 						</code>
 					</p>
 					<br />
@@ -536,10 +540,11 @@
 					<h2>5. Read Communication Policy</h2>
 					<p>
 						This API is used to read a Communication Policy. It takes the parameter Id as input in the url and returns the requested
-						Communication Policy in response.<br /><strong>:communicationPolicyId</strong> should be replaced with the Id of the
-						Communication Policy.<br /><br />
+						Communication Policy in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:communicationPolicyId</strong> should be replaced with the Id of the Communication Policy.<br /><br />
 						<code class="higlighted break-word"
-							>GET /api/communicationPolicy/read/one/:communicationPolicyId → {CommunicationPolicy}
+							>GET /api/:organizationId/communicationPolicy/read/one/:communicationPolicyId → {CommunicationPolicy}
 						</code>
 					</p>
 					<br />
@@ -549,12 +554,12 @@
 					<h2>6. Read Messaging Policy</h2>
 					<p>
 						This API is used to read a Messaging Policy. It takes the parameter Id as input in the url and returns the requested Messaging
-						Policy in response.<br /><strong>:communicationPolicyId</strong>should be replaced with the Id of the Communication Policy.<br /><strong
-							>:messagingPolicyId</strong
-						>
-						should be replaced with the Id of the Messaging Policy.<br /><br />
+						Policy in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:communicationPolicyId</strong> should be replaced with the Id of the Communication Policy.<br />
+						<strong>:messagingPolicyId</strong> should be replaced with the Id of the Messaging Policy.<br /><br />
 						<code class="higlighted break-word"
-							>GET /api/communicationPolicy/read/one/:communicationPolicyId/:messagingPolicyId → {MessagingPolicy}
+							>GET /api/:organizationId/communicationPolicy/read/one/:communicationPolicyId/:messagingPolicyId → {MessagingPolicy}
 						</code>
 					</p>
 					<br />
@@ -562,9 +567,9 @@
 				<div class="overflow-hidden content-section" id="read-many-CommunicationPolicies">
 					<h2>7. Read Many Communication Policies</h2>
 					<p>
-						This API is used to read multiple Communication Policies. It takes below parameters as input and return the Communication
-						Policies in response :<br /><br />
-						<code class="higlighted break-word">POST /api/communicationPolicy/read/many → {Array.&lt;CommunicationPolicy&gt;} </code>
+						This API is used to read multiple Communication Policies. It takes below parameters as input and return the CommunicationPolicies in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">POST /api/:organizationId/communicationPolicy/read/many → {Array.&lt;CommunicationPolicy&gt;} </code>
 					</p>
 					<br />
 
@@ -614,13 +619,11 @@
 				<div class="overflow-hidden content-section" id="update-CommunicationPolicy">
 					<h2>8. Update Communication Policy</h2>
 					<p>
-						This API is used to update a Communication Policy and return the updated Communication Policy in the response.<br /><strong
-							>:communicationPolicyId</strong
-						>
-						should be replaced with the Id of the Communication Policy.
-						<br /><br />
+						This API is used to update a Communication Policy and return the updated Communication Policy in the response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:communicationPolicyId</strong>should be replaced with the Id of the Communication Policy.<br /><br />
 						<code class="higlighted break-word"
-							>PATCH /api/communicationPolicy/update/one/:communicationPolicyId → {CommunicationPolicy}
+							>PATCH /api/:organizationId/communicationPolicy/update/one/:communicationPolicyId → {CommunicationPolicy}
 						</code>
 					</p>
 					<br />
@@ -690,14 +693,12 @@
 				<div class="overflow-hidden content-section" id="update-MessagingPolicy">
 					<h2>9. Update Messaging Policy</h2>
 					<p>
-						This API is used to update a Messaging Policy and return the updated Messaging Policy in the response.<br /><strong
-							>:communicationPolicyId</strong
-						>
-						should be replaced with the Id of the Communication Policy. :messagingPolicyId should be replaced with the Id of the Messaging
-						Policy.
-						<br /><br />
+						This API is used to update a Messaging Policy and return the updated Messaging Policy in the response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:communicationPolicyId</strong> should be replaced with the Id of the Communication Policy.<br />
+						<strong>:messagingPolicyId</strong> should be replaced with the Id of the Messaging Policy.<br /><br />
 						<code class="higlighted break-word"
-							>PATCH /api/communicationPolicy/update/one/:communicationPolicyId/:messagingPolicyId → {MessagingPolicy}
+							>PATCH /api/:organizationId/communicationPolicy/update/one/:communicationPolicyId/:messagingPolicyId → {MessagingPolicy}
 						</code>
 					</p>
 					<br />
@@ -801,8 +802,9 @@
 				<div class="overflow-hidden content-section" id="update-many-CommunicationPolicies">
 					<h2>10. Update Many Communication Policy</h2>
 					<p>
-						This API is used to update a Communication Policies and return the updated Communication Policies in the response.<br /><br />
-						<code class="higlighted break-word">PATCH /api/communicationPolicy/update/many → {Array.&lt;CommunicationPolicy&gt;} </code>
+						This API is used to update a Communication Policies and return the updated Communication Policies in the response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">PATCH /api/:organizationId/communicationPolicy/update/many → {Array.&lt;CommunicationPolicy&gt;} </code>
 					</p>
 					<br />
 
@@ -877,12 +879,11 @@
 				<div class="overflow-hidden content-section" id="update-many-MessagingPolicies">
 					<h2>11. Update Many Messaging Policies</h2>
 					<p>
-						This API is used to update a Messaging Policies and return the updated Messaging Policies in the response.<br /><strong
-							>:communicationPolicyId</strong
-						>
-						should be replaced with the Id of the Communication Policy. <br /><br />
+						This API is used to update a Messaging Policies and return the updated Messaging Policies in the response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:communicationPolicyId</strong> should be replaced with the Id of the Communication Policy.<br /><br />
 						<code class="higlighted break-word"
-							>PATCH /api/communicationPolicy/update/many/:communicationPolicyId/messagingPolicy → {Array.&lt;MessagingPolicy&gt;}
+							>PATCH /api/:organizationId/communicationPolicy/update/many/:communicationPolicyId/messagingPolicy → {Array.&lt;MessagingPolicy&gt;}
 						</code>
 					</p>
 					<br />
@@ -992,14 +993,11 @@
 				<div class="overflow-hidden content-section" id="delete-CommunicationPolicy">
 					<h2>12. Delete Communication Policy</h2>
 					<p>
-						This API is used to delete a Communication Policy and return the deleted Communication Policy in response.<br /><strong
-							>:communicationPolicyId</strong
-						>
-						should be replaced with the Id of the Communication Policy.
-
-						<br /><br />
+						This API is used to delete a Communication Policy and return the deleted Communication Policy in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:communicationPolicyId</strong> should be replaced with the Id of the Communication Policy.<br /><br />
 						<code class="higlighted break-word"
-							>DELETE /api/communicationPolicy/delete/one/:communicationPolicyId → {CommunicationPolicy}
+							>DELETE /api/:organizationId/communicationPolicy/delete/one/:communicationPolicyId → {CommunicationPolicy}
 						</code>
 					</p>
 					<br />
@@ -1008,13 +1006,12 @@
 				<div class="overflow-hidden content-section" id="delete-MessagingPolicy">
 					<h2>13. Delete Messaging Policy</h2>
 					<p>
-						This API is used to delete a Messaging Policy and return the deleted Messaging Policy in response.<br /><strong
-							>:communicationPolicyId</strong
-						>
-						should be replaced with the Id of the Communication Policy.<br /><strong>:messagingPolicyId</strong> should be replaced with
-						the Id of the Messaging Policy.<br /><br />
+						This API is used to delete a Messaging Policy and return the deleted Messaging Policy in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:communicationPolicyId</strong> should be replaced with the Id of the Communication Policy.<br />
+						<strong>:messagingPolicyId</strong> should be replaced with the Id of the Messaging Policy.<br /><br />
 						<code class="higlighted break-word"
-							>DELETE /api/communicationPolicy/delete/one/:communicationPolicyId/:messagingPolicyId → {MessagingPolicy}
+							>DELETE /api/:organizationId/communicationPolicy/delete/one/:communicationPolicyId/:messagingPolicyId → {MessagingPolicy}
 						</code>
 					</p>
 					<br />
@@ -1023,8 +1020,9 @@
 				<div class="overflow-hidden content-section" id="delete-many-CommunicationPolicies">
 					<h2>14. Delete Many Communication Policy</h2>
 					<p>
-						This API is used to delete multiple Communication Policies and return the deleted Communication Policies in response :<br /><br />
-						<code class="higlighted break-word">DELETE /api/communicationPolicy/delete/many → {Array.&lt;CommunicationPolicy&gt;} </code>
+						This API is used to delete multiple Communication Policies and return the deleted Communication Policies in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">DELETE /api/:organizationId/communicationPolicy/delete/many → {Array.&lt;CommunicationPolicy&gt;} </code>
 					</p>
 
 					<br />
@@ -1050,12 +1048,11 @@
 				<div class="overflow-hidden content-section" id="delete-many-MessagingPolicies">
 					<h2>15. Delete Many Messaging Policies</h2>
 					<p>
-						This API is used to delete multiple Messaging Policies and return the deleted Messaging Policies in response :<br /><strong
-							>:communicationPolicyId</strong
-						>
-						should be replaced with the Id of the Communication Policy.<br /><br />
+						This API is used to delete multiple Messaging Policies and return the deleted Messaging Policies in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:communicationPolicyId</strong> should be replaced with the Id of the Communication Policy.<br /><br />
 						<code class="higlighted break-word"
-							>DELETE /api/communicationPolicy/delete/many/:communicationPolicyId/messagingPolicy → {Array.&lt;MessagingPolicy&gt;}
+							>DELETE /api/:organizationId/communicationPolicy/delete/many/:communicationPolicyId/messagingPolicy → {Array.&lt;MessagingPolicy&gt;}
 						</code>
 					</p>
 
@@ -1082,6 +1079,35 @@
 					<h2>Errors</h2>
 					<p>These above APIs might run into errors sometime, here below are the different errors:</p>
 					<p><strong>Throw - Type:</strong> Error</p>
+				</div>
+
+				<div class="overflow-hidden content-section" id="errors">
+					<h2>Type Definition</h2>
+					<p><strong>communicationPolicyAndBaseMessagingPoliciesResult</strong></p>
+					<p><strong>Type:</strong> Object</p>
+
+					<table>
+						<thead>
+							<tr>
+								<th>Number</th>
+								<th>Type</th>
+								<th>Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>communicationPolicy</td>
+								<td>communicationPolicy</td>
+								<td>The Parameter object.</td>
+							</tr>
+							<tr>
+								<td>baseMessagingPolicies</td>
+								<td>baseMessagingPolicies</td>
+								<td>The Vendor object.</td>
+							</tr>
+						</tbody>
+					</table>
+
 					<table>
 						<thead>
 							<tr>
@@ -1170,34 +1196,6 @@
 								<td>15</td>
 								<td>Array.&lt;MessagingPolicy&gt;</td>
 								<td>Express Response array of objects includes Messaging Policy for sending the server response.</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-
-				<div class="overflow-hidden content-section" id="errors">
-					<h2>Type Defination</h2>
-					<p><strong>communicationPolicyAndBaseMessagingPoliciesResult</strong></p>
-					<p><strong>Type:</strong> Object</p>
-
-					<table>
-						<thead>
-							<tr>
-								<th>Number</th>
-								<th>Type</th>
-								<th>Description</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>communicationPolicy</td>
-								<td>communicationPolicy</td>
-								<td>The Parameter object.</td>
-							</tr>
-							<tr>
-								<td>baseMessagingPolicies</td>
-								<td>baseMessagingPolicies</td>
-								<td>The Vendor object.</td>
 							</tr>
 						</tbody>
 					</table>

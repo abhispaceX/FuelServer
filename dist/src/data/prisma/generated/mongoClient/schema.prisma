@@ -676,6 +676,7 @@ model Session {
   isActive        Boolean       @default(true)
   uniqueKey       Json?
   transactionIds  String[]      @db.ObjectId
+  sessionType     PolicyType    @default(EXECUTE)
   Transactions    Transaction[] @relation(fields: [transactionIds], references: [id])
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt

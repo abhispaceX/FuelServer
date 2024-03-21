@@ -155,7 +155,11 @@ export declare function handleCommunicationPolicyUpdate(communicationPolicy: Com
  */
 export declare function handleMessagingPolicyCreate(communicationPolicy: CommunicationPolicy & {
     Messages?: MessagingPolicy[];
-}, data: handleMessagingPolicyData, transaction?: MongoPrismaTransaction): Promise<import("../../data/services").srvcMessagingPolicyCreateType>;
+}, data: handleMessagingPolicyData & {
+    stopMessagingPolicy?: string;
+    updateMessagingPolicies?: string[];
+    syncTimeout?: number;
+}, transaction?: MongoPrismaTransaction): Promise<import("../../data/services").srvcMessagingPolicyCreateType>;
 /**
  * Handles the creation of a messaging policy for a communication policy with the provided data.
  *
@@ -171,7 +175,11 @@ export declare function handleMessagingPolicyCreate(communicationPolicy: Communi
  */
 export declare function handleMessagingPolicyCreateMany(communicationPolicy: CommunicationPolicy & {
     Messages?: MessagingPolicy[];
-}, data: handleMessagingPolicyData[]): Promise<PromiseSettledResult<{
+}, data: (handleMessagingPolicyData & {
+    stopMessagingPolicy?: string;
+    updateMessagingPolicies?: string[];
+    syncTimeout?: number;
+})[]): Promise<PromiseSettledResult<{
     id: string;
     parameterIds: string[];
     topic: string;
@@ -257,16 +265,13 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
  */
 export declare function handleMessagingPolicyUpdate(messagingPolicy: MessagingPolicy, communicationPolicy: CommunicationPolicy & {
     Messages?: MessagingPolicy[];
-}, data: handleMessagingPolicyData): Promise<import("../../data/services").srvcMessagingPolicyUpdateType>;
-export declare function handleSessionConfigCreate(data: handleSessionConfigData): Promise<{
-    id: string;
-    update: string[];
-    start: string;
-    stop: string;
-    timeout: number | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+}, data: handleMessagingPolicyData & {
+    stopMessagingPolicy?: string;
+    updateMessagingPolicies?: string[];
+    syncTimeout?: number;
+}): Promise<import("../../data/services").srvcMessagingPolicyUpdateType>;
+export declare function handleMessagingPolicyDelete(messagingPolicy: MessagingPolicy): Promise<import("../../data/services").srvcMessagingPolicyDeleteType>;
+export declare function handleSessionConfigCreate(data: handleSessionConfigData): Promise<import("../../data/services/srvc-sessionConfig").srvcSessionConfigCreateType>;
 export declare function handleSessionConfigDelete(sessionConfig: SessionConfig): Promise<{
     id: string;
     update: string[];

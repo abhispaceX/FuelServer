@@ -419,6 +419,7 @@ exports.Prisma.SessionScalarFieldEnum = {
   isActive: 'isActive',
   uniqueKey: 'uniqueKey',
   transactionIds: 'transactionIds',
+  sessionType: 'sessionType',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };

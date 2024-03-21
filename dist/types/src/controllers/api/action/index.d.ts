@@ -51,6 +51,10 @@ export type PayloadValidation = {
     parameters: Parameter[];
     status: boolean;
 };
+export declare const paramRegex: RegExp;
+export declare const deviceRegex: RegExp;
+export declare const paramWithQuotesRegex: RegExp;
+export declare const deviceWithQuotesRegex: RegExp;
 /**
  * Creates action and handles routing and processing according to its communication policy.
  *
@@ -190,6 +194,7 @@ export declare const processSubscribeData: (device: Device & {
         isActive: boolean;
         uniqueKey: Prisma.JsonValue;
         transactionIds: string[];
+        sessionType: $Enums.PolicyType;
         createdAt: Date;
         updatedAt: Date;
     } | null | undefined;
@@ -201,6 +206,7 @@ export declare const processSubscribeData: (device: Device & {
         isActive: boolean;
         uniqueKey: Prisma.JsonValue;
         transactionIds: string[];
+        sessionType: $Enums.PolicyType;
         createdAt: Date;
         updatedAt: Date;
     } & {
@@ -298,6 +304,9 @@ export declare const processSubscribeData: (device: Device & {
         }[];
     };
     transaction: any;
+    confMessagingStructure: string;
+    modifiedValues: Record<string, any>;
+    parameters: Record<string, any>;
 }>;
 export declare function processPublishData(msg: string | Record<string, any>, device: Device & {
     Components: Component[];
@@ -374,6 +383,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
         isActive: boolean;
         uniqueKey: Prisma.JsonValue;
         transactionIds: string[];
+        sessionType: $Enums.PolicyType;
         createdAt: Date;
         updatedAt: Date;
     } | null | undefined;
@@ -385,6 +395,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
         isActive: boolean;
         uniqueKey: Prisma.JsonValue;
         transactionIds: string[];
+        sessionType: $Enums.PolicyType;
         createdAt: Date;
         updatedAt: Date;
     } | null;
@@ -398,6 +409,7 @@ export declare const findActiveSessionsAndActions: (messagingPolicy: MessagingPo
         isActive: boolean;
         uniqueKey: Prisma.JsonValue;
         transactionIds: string[];
+        sessionType: $Enums.PolicyType;
         createdAt: Date;
         updatedAt: Date;
     } | null | undefined;
@@ -409,6 +421,7 @@ export declare const findActiveSessionsAndActions: (messagingPolicy: MessagingPo
         isActive: boolean;
         uniqueKey: Prisma.JsonValue;
         transactionIds: string[];
+        sessionType: $Enums.PolicyType;
         createdAt: Date;
         updatedAt: Date;
     } & {
@@ -460,9 +473,10 @@ export declare function extractNestedStrings(str: string): string[];
  *
  * @throws {Error} If there is an error during the base messaging policy generation.
  *
- */ export declare const fillPayloadTemplateValues: (inputString: string, deviceSource?: Record<string, any>, paramSource?: Record<string, any>) => {
+ */ export declare const fillPayloadTemplateValues: (inputString: string, deviceSource?: Record<string, any>, paramSource?: Record<string, any>, isOnlyPayload?: boolean | undefined) => {
     result: string;
     modifiedValues: Record<string, any>;
+    parameters: Record<string, any>;
 };
 /**
  * This function retrieves data from the second object whenever a value in the first object matches the specified regular expression. It invokes an extractor function to modify how the data is stored in the result.
@@ -499,3 +513,4 @@ export declare const processSearchableData: (extractedSearchableData: Record<str
     component: Component | null | undefined;
     uniqueKey: any;
 }>;
+export declare function processSpreadOfPayload(messageStructure: string, message: Record<string, any>, messageFormat?: string): Record<string, any>;

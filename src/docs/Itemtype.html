@@ -140,8 +140,9 @@
 					<h2>1. Create Itemtype</h2>
 					<p>
 						This API is used to create a ItemType. It takes the below mentioned API parameters as input and returns the newly created
-						ItemType and its aws thing type in response.<br /><br />
-						<code class="higlighted break-word">POST /api/itemType/create/one → {ItemTypeAndThingTypeResult} </code>
+						ItemType and its aws thing type in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">POST /api/:organizationId/itemType/create/one → {ItemTypeAndThingTypeResult} </code>
 					</p>
 					<br />
 
@@ -186,8 +187,9 @@
 					<h2>2. Create Many Item types</h2>
 					<p>
 						This API is used to create multiple ItemTypes. It takes the below mentioned API parameters as input and returns the newly
-						created ItemTypes and their AWS thing types in the response :<br /><br />
-						<code class="higlighted break-word">POST /api/itemType/create/many → {Array.&lt;ItemTypeAndThingTypeResult&gt;} </code>
+						created ItemTypes and their AWS thing types in the response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">POST /api/:organizationId/itemType/create/many → {Array.&lt;ItemTypeAndThingTypeResult&gt;} </code>
 					</p>
 					<br />
 
@@ -238,16 +240,19 @@
 					<h2>3. Read Item Type</h2>
 					<p>
 						This API is used to read a ItemType. It takes the parameter Id as input in the url and returns the requested ItemType in
-						response.<br /><strong>:itemTypeId</strong> should be replaced with the Id of the ItemType.<br /><br />
-						<code class="higlighted break-word">GET /api/itemType/read/one/:itemTypeId → {ItemType} </code>
+						response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:itemTypeId</strong> should be replaced with the Id of the ItemType.<br /><br />
+						<code class="higlighted break-word">GET /api/:organizationId/itemType/read/one/:itemTypeId → {ItemType} </code>
 					</p>
 					<br />
 				</div>
 				<div class="overflow-hidden content-section" id="read-many-ItemTypes">
 					<h2>4. Read Many Itemtypes</h2>
 					<p>
-						This API is used to read multiple ItemTypes. It takes below parameters as input and return the ItemTypes in response :<br /><br />
-						<code class="higlighted break-word">POST /api/itemType/read/many → {Array.&lt;ItemType&gt;} </code>
+						This API is used to read multiple ItemTypes. It takes below parameters as input and return the ItemTypes in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">POST /api/:organizationId/itemType/read/many → {Array.&lt;ItemType&gt;} </code>
 					</p>
 					<br />
 
@@ -297,10 +302,11 @@
 				<div class="overflow-hidden content-section" id="update-ItemType">
 					<h2>5. Update Item Type</h2>
 					<p>
-						This API is used to update a ItemType and return the updated ItemType in the response.<br /><strong>:itemTypeId</strong>
-						should be replaced with the Id of the ItemType.
+						This API is used to update a ItemType and return the updated ItemType in the response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:itemTypeId</strong> should be replaced with the Id of the ItemType.
 						<br /><br />
-						<code class="higlighted break-word">PATCH /api/itemType/update/one/:itemTypeId → {ItemType} </code>
+						<code class="higlighted break-word">PATCH /api/:organizationId/itemType/update/one/:itemTypeId → {ItemType} </code>
 					</p>
 					<br />
 
@@ -338,8 +344,9 @@
 				<div class="overflow-hidden content-section" id="update-many-ItemTypes">
 					<h2>6. Update Many Item Types</h2>
 					<p>
-						This API is used to update a ItemTypes and return the updated ItemTypes in the response.<br /><br />
-						<code class="higlighted break-word">PATCH /api/itemType/update/many → {Array.&lt;ItemType&gt;} </code>
+						This API is used to update a ItemTypes and return the updated ItemTypes in the response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">PATCH /api/:organizationId/itemType/update/many → {Array.&lt;ItemType&gt;} </code>
 					</p>
 					<br />
 
@@ -390,9 +397,9 @@
 					<h2>7. Delete ItemType</h2>
 					<p>
 						This API is used to delete a ItemType and return the deleted ItemType in response.<br /><strong>:itemTypeId</strong>
-						should be replaced with the Id of the ItemType.
-						<br /><br />
-						<code class="higlighted break-word">DELETE /api/itemType/delete/one/:itemTypeId → {ItemType} </code>
+						should be replaced with the Id of the ItemType.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">DELETE /api/:organizationId/itemType/delete/one/:itemTypeId → {ItemType} </code>
 					</p>
 					<br />
 				</div>
@@ -400,8 +407,9 @@
 				<div class="overflow-hidden content-section" id="delete-many-ItemTypes">
 					<h2>8. Delete Many Item Types</h2>
 					<p>
-						This API is used to delete multiple ItemTypes and return the deleted ItemTypes in response :<br /><br />
-						<code class="higlighted break-word">DELETE /api/itemType/delete/many → {ItemType} </code>
+						This API is used to delete multiple ItemTypes and return the deleted ItemTypes in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">DELETE /api/:organizationId/itemType/delete/many → {ItemType} </code>
 					</p>
 					<br />
 
@@ -426,6 +434,35 @@
 					<h2>Errors</h2>
 					<p>These above APIs might run into errors sometime, here below are the different errors:</p>
 					<p><strong>Throw - Type:</strong> Error</p>
+				</div>
+
+				<div class="overflow-hidden content-section" id="errors">
+					<h2>Type Definition</h2>
+					<p><strong>ItemTypeAndThingTypeResult</strong></p>
+					<p><strong>Type:</strong> Object</p>
+
+					<table>
+						<thead>
+							<tr>
+								<th>Number</th>
+								<th>Type</th>
+								<th>Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>ItemType</td>
+								<td>itemType</td>
+								<td>The Parameter object.</td>
+							</tr>
+							<tr>
+								<td>ThingType</td>
+								<td>ThingType</td>
+								<td>The Vendor object.</td>
+							</tr>
+						</tbody>
+					</table>
+
 					<table>
 						<thead>
 							<tr>
@@ -474,34 +511,6 @@
 								<td>8</td>
 								<td>ItemType</td>
 								<td>Express Response object includes ItemType for sending the server response.</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-
-				<div class="overflow-hidden content-section" id="errors">
-					<h2>Type Defination</h2>
-					<p><strong>ItemTypeAndThingTypeResult</strong></p>
-					<p><strong>Type:</strong> Object</p>
-
-					<table>
-						<thead>
-							<tr>
-								<th>Number</th>
-								<th>Type</th>
-								<th>Description</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>ItemType</td>
-								<td>itemType</td>
-								<td>The Parameter object.</td>
-							</tr>
-							<tr>
-								<td>ThingType</td>
-								<td>ThingType</td>
-								<td>The Vendor object.</td>
 							</tr>
 						</tbody>
 					</table>

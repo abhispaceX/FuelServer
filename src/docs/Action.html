@@ -140,8 +140,9 @@
 					<h2>1. Create Action</h2>
 					<p>
 						This API is used to create an Action. It takes the below mentioned API parameters as input and returns the newly created
-						Action in response :<br /><br />
-						<code class="higlighted break-word">POST /api/action/create/one → {CreateActionReturn} </code>
+						Action in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">POST /api/:organizationId/action/create/one → {CreateActionReturn} </code>
 					</p>
 					<br />
 
@@ -254,8 +255,9 @@
 					<h2>2. Create Many Actions</h2>
 					<p>
 						This API is used to create multiple Actions. It takes the below mentioned API parameters as input and returns the newly
-						created Actions and their vendor in response :<br /><br />
-						<code class="higlighted break-word">POST /api/action/create/many → {Array.&lt;CreateActionReturn&gt;} </code>
+						created Actions and their vendor in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">POST /api/:organizationId/action/create/many → {Array.&lt;CreateActionReturn&gt;} </code>
 					</p>
 					<br />
 
@@ -374,16 +376,19 @@
 					<h2>3. Read Action</h2>
 					<p>
 						This API is used to read an Action. It takes the Action Id as input in the url and returns the requested Action in
-						response.<br /><strong>:actionId</strong> should be replaced with the Id of the Device.<br /><br />
-						<code class="higlighted break-word">GET /api/device/read/one/:actionId → {Action} </code>
+						response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:actionId</strong> should be replaced with the Id of the Device.<br /><br />
+						<code class="higlighted break-word">GET /api/:organizationId/action/read/one/:actionId → {Action} </code>
 					</p>
 					<br />
 				</div>
 				<div class="overflow-hidden content-section" id="read-many-Actions">
 					<h2>4. Read Many Actions</h2>
 					<p>
-						This API is used to read multiple Actions. It takes below parameters as input and return the Action in response :<br /><br />
-						<code class="higlighted break-word">POST /api/action/read/many → {Array.&lt;Action&gt;} </code>
+						This API is used to read multiple Actions. It takes below parameters as input and return the Action in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">POST /api/:organizationId/action/read/many → {Array.&lt;Action&gt;} </code>
 					</p>
 					<br />
 
@@ -433,10 +438,10 @@
 				<div class="overflow-hidden content-section" id="update-Action">
 					<h2>5. Update Action</h2>
 					<p>
-						This API is used to update an Action and return the updated Action in the response.<br /><strong>:actionId</strong>
-						should be replaced with the Id of the Device.
-						<br /><br />
-						<code class="higlighted break-word">PATCH /api/action/update/one/:actionId → {Action} </code>
+						This API is used to update an Action and return the updated Action in the response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:actionId</strong> should be replaced with the Id of the Device.<br /><br />
+						<code class="higlighted break-word">PATCH /api/:organizationId/action/update/one/:actionId → {Action} </code>
 					</p>
 					<br />
 
@@ -486,8 +491,9 @@
 				<div class="overflow-hidden content-section" id="update-many-Actions">
 					<h2>6. Update Many Actions</h2>
 					<p>
-						This API is used to update multiple Actions and return the updated Actions in response :<br /><br />
-						<code class="higlighted break-word">PATCH /api/parameter/update/many → {Array.&lt;Action&gt;} </code>
+						This API is used to update multiple Actions and return the updated Actions in response<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">PATCH /api/:organizationId/action/update/many → {Array.&lt;Action&gt;} </code>
 					</p>
 					<br />
 
@@ -543,18 +549,19 @@
 				<div class="overflow-hidden content-section" id="delete-Action">
 					<h2>7. Delete Action</h2>
 					<p>
-						This API is used to delete an Action and return the deleted Action in response.<br /><strong>:actionId</strong>
-						should be replaced with the Id of the Action.
-						<br /><br />
-						<code class="higlighted break-word">DELETE /api/action/delete/one/:actionId → {Action} </code>
+						This API is used to delete an Action and return the deleted Action in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br />
+						<strong>:actionId</strong> should be replaced with the Id of the Action.<br /><br />
+						<code class="higlighted break-word">DELETE /api/:organizationId/action/delete/one/:actionId → {Action} </code>
 					</p>
 					<br />
 				</div>
 				<div class="overflow-hidden content-section" id="delete-many-Actions">
 					<h2>8. Delete Many Actions</h2>
 					<p>
-						This API is used to delete multiple Actions and return the deleted Actions in response :<br /><br />
-						<code class="higlighted break-word">DELETE /api/action/delete/many → {Array.&lt;Action&gt;} </code>
+						This API is used to delete multiple Actions and return the deleted Actions in response.<br />
+						<strong>:organizationId</strong> should be replaced with the Id of the Organization.<br /><br />
+						<code class="higlighted break-word">DELETE /api/:organizationId/action/delete/many → {Array.&lt;Action&gt;} </code>
 					</p>
 					<br />
 
@@ -579,6 +586,40 @@
 					<h2>Errors</h2>
 					<p>These above APIs might run into errors sometime, here below are the different errors:</p>
 					<p><strong>Throw - Type:</strong> Error</p>
+				</div>
+
+				<div class="overflow-hidden content-section" id="errors">
+					<h2>Type Definition</h2>
+					<p><strong>CreateActionReturn</strong></p>
+					<p><strong>Type:</strong> Array.&lt;Object&gt;</p>
+
+					<table>
+						<thead>
+							<tr>
+								<th>Number</th>
+								<th>Type</th>
+								<th>Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>transactions</td>
+								<td>Array.&lt;Transaction&gt;</td>
+								<td>The Device object.</td>
+							</tr>
+							<tr>
+								<td>actionSpec</td>
+								<td>ActionSpec</td>
+								<td>The actionSpec object.</td>
+							</tr>
+							<tr>
+								<td>publishResponse</td>
+								<td>PublishResponse</td>
+								<td>The publishResponse object.</td>
+							</tr>
+						</tbody>
+					</table>
+
 					<table>
 						<thead>
 							<tr>
@@ -627,39 +668,6 @@
 								<td>8</td>
 								<td>Array.&lt;Action&gt;</td>
 								<td>Express Response object includes Action for sending the server response.</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-
-				<div class="overflow-hidden content-section" id="errors">
-					<h2>Type Defination</h2>
-					<p><strong>CreateActionReturn</strong></p>
-					<p><strong>Type:</strong> Array.&lt;Object&gt;</p>
-
-					<table>
-						<thead>
-							<tr>
-								<th>Number</th>
-								<th>Type</th>
-								<th>Description</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>transactions</td>
-								<td>Array.&lt;Transaction&gt;</td>
-								<td>The Device object.</td>
-							</tr>
-							<tr>
-								<td>actionSpec</td>
-								<td>ActionSpec</td>
-								<td>The actionSpec object.</td>
-							</tr>
-							<tr>
-								<td>publishResponse</td>
-								<td>PublishResponse</td>
-								<td>The publishResponse object.</td>
 							</tr>
 						</tbody>
 					</table>

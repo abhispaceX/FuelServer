@@ -306,7 +306,7 @@ int ${parameter.name}Read(int pins[4]){
             return `
 //check whether your array of pins size and type of returning function are there according to your need.
 bool ${parameter.name}Read(int pins[1]) {
-    //write you on logic here to read the state of your device for specified pins
+    //write your own logic here to read the state of your device for specified pins
 }`
         }
     }
@@ -338,7 +338,7 @@ int ${parameter.name}Read(int pins[1]){
                 return `
 //check whether your array of pins size and type of returning function are there according to your need.
 ${paramType} ${parameter.name}Read(int pins[1]) {
-    //write you on logic here to read the state of your device for specified pins
+    //write your own logic here to read the state of your device for specified pins
 }`
         }
     }
@@ -509,6 +509,7 @@ export function deviceReadFunction(parameterName: string) {
 export function topicTemplate(topicName: string, condition: string, topic: string, confPayload: string|null) {
     return `
 void ${topicName}(JsonObject& state) {
+    StaticJsonDocument<256> payloadDoc; // use this payloadDoc object to structure your publish message
     StaticJsonDocument<256> doc;
     doc = state;
     StaticJsonDocument<1024> componentPinDoc;   // Document for storing pin configurations
@@ -518,8 +519,8 @@ void ${topicName}(JsonObject& state) {
     ${condition}
     
     //write your return logic according to the confirmation payload (${confPayload}) defined in messaging policy of topic (${topic})
-    JsonObject docObject = doc.as<JsonObject>();
-    publish(docObject);
+    JsonObject payloadDocObject = payloadDoc.as<JsonObject>();
+    publish(payloadDocObject);
 }`;
 }
 

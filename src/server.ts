@@ -30,6 +30,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import dotenv from "dotenv";
 import { extendResponseJSON } from "./middleware/communication/mw-response";
+import helmet from "helmet";
 import { initiateWebsocketServer } from "./controllers/event/ctrl-connection";
 import logRequestsAndResponse from "./middleware/logger/requestResponseLogger";
 import path from "path";
@@ -37,7 +38,7 @@ import rateLimit from "express-rate-limit";
 import readline from "readline";
 import { serverLogger } from "./middleware/logger/serverLogger";
 import setRoutes from "./routes/index";
-import url from "url";
+import toobusy from "toobusy-js";
 
 dotenv.config();
 declare global {
@@ -78,19 +79,17 @@ export function startServer(): Application {
 	 * Rate Limiter Configuration
 	 */
 	const limiter = rateLimit({
-		windowMs: 15 * 60 * 1000,
-		max: 1000,
+		windowMs: 1000,
+		limit: 20,
+		message: 'Rate Limit Reached: You can only make 1000 requests',
+		validate: {
+			xForwardedForHeader: false,
+			default: true,
+		}
 	});
 
 	// Initialize express application
 	const server = express();
-	server.use('/docs', express.static(path.join(__dirname, "./docs")));
-	// app.use(express.static('public'));
-	// server.get("/docs/*", function (req, res) {
-	// 	res.sendFile(path.join(__dirname, "./docs/index.html"));
-	// });
-
-	// Serve other static files from the "public" directory
 	/**
 	 * Middlewares
 	 */
@@ -104,6 +103,10 @@ export function startServer(): Application {
 	server.use(bodyParser.urlencoded({ extended: true }));
 	server.use(extendResponseJSON);
 	server.use(logRequestsAndResponse);
+	server.use(helmet());
+	server.use(helmet.noSniff());
+	server.use(helmet.xssFilter());
+	server.use(helmet.frameguard());
 	/**
 	 * CORS Configuration
 	 */
@@ -113,6 +116,16 @@ export function startServer(): Application {
 		res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
 		next();
 	});
+
+	server.use(function (req, res, next) {
+		if (toobusy()) {
+			res.status(503).send("Network Overload, please wait a few minutes since the server is experiencing a high volume of requests.");
+		} else {
+			next();
+		}
+	});
+
+	server.use("/docs", express.static(path.join(__dirname, "./docs")));
 
 	/**
 	 *  Configure AWS SDK using environment variables if production mode.
@@ -198,6 +211,7 @@ export function startServer(): Application {
 	});
 
 	process.on("uncaughtException", (err) => {
+		serverLogger.error(err);
 		process.exit();
 		// Cleanup logic can be placed here
 	});

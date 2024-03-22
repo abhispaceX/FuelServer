@@ -177,7 +177,7 @@ export declare function retrieveActionContextData(data: CreateActionRequest): Pr
     }[];
     deviceIds: string[];
 }>;
-export declare const createTransaction: (actionId: string | undefined, topic: string, payload: Record<string, any>, messagingPolicyId: string | undefined, componentIds: string[], deviceId: string, qos?: number | undefined, globalSession?: Session | null, session?: Session | null) => Promise<any>;
+export declare const createTransaction: (actionId: string | undefined, topic: string, payload: Record<string, any>, messagingPolicyId: string | undefined, componentIds: string[], deviceId: string, qos?: number | undefined, globalSession?: Session | null, session?: Session | null, isConfirmation?: boolean) => Promise<any>;
 export declare const processSubscribeData: (device: Device & {
     Components?: Component[];
     ConnectionPolicy?: ConnectionPolicy | null;

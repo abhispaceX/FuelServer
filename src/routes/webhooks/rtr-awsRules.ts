@@ -85,7 +85,7 @@ router.post("/publish/:deviceId/:messagingPolicyId", async (req, res, next) => {
 				});
 			}
 			else {
-				let resp = await processPublishData(req.body.state.reported, req.device!, req.messagingPolicy!); //!
+				let resp = await processPublishData(req.body, req.device!, req.messagingPolicy!); //!
 				res.status(200).json({
 					message: `Shadow Successfully Confirmed`,
 					data: resp,

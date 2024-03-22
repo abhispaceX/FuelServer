@@ -17,7 +17,7 @@ export function mainMqttFileTemplate() {
 
 void publish(JsonObject& state) {
     StaticJsonDocument<256> doc; 
-    doc = state;
+    doc["payload"] = state;
     JsonObject docObject = doc.as<JsonObject>();
     updateShadow(docObject, publishTopic);
 }
@@ -75,7 +75,6 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             JsonObject docObject = doc.as<JsonObject>();
             shadowDoc["payload"]["sync"] = sync(docObject);
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, shadowTopic);
             publish(shadowDocObject);
         }
 
@@ -93,13 +92,12 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             JsonObject docObject = doc.as<JsonObject>();
             shadowDoc["payload"]["otaInitialize"] = otaInitialize(docObject);
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, shadowTopic);
+            publish(shadowDocObject);
         }
 
         else if(strcmp(topic, topicDoc["lock"].as<const char*>()) == 0 && doc.containsKey("payload") && doc["payload"].containsKey("lock") && doc["payload"]["lock"].is<bool>()) {
             shadowDoc["payload"]["lock"] = lock(doc["payload"]["lock"].as<bool>());
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, shadowTopic);
             publish(shadowDocObject);
         }
 
@@ -379,9 +377,9 @@ const char* ota_hostname = thingId; // Set a unique name for your device
 char* secureKey;
 const String shadowTopic = "$aws/things/" + String(thingId) + "/shadow/update";
 
-const String otavalidateTopic = "mqtt/device/{{THING_ID}}/ota/validate";
-const String publishTopic = "mqtt/device/{{THING_ID}}/publish";
-const String publishbootTopic = "mqtt/device/{{THING_ID}}/publish/boot";
+const String otavalidateTopic = "$aws/things/" + String(thingId) + "/ota/validate";
+const String publishTopic = "$aws/things/" + String(thingId) + "/publish";
+const String publishbootTopic = "$aws/things/" + String(thingId) + "/publish/boot";
 
 // Root CA, Client Certificate, and Client Private Key
 const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};

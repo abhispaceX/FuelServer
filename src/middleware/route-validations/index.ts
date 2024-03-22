@@ -129,25 +129,35 @@ export const isMongoId = (value: string) => {
 
 export const isValidPayload = (string: string) => {
 	try {
-		let matches = extractNestedStrings(string);
+		if (string !== null) {
+			let matches = extractNestedStrings(string.trim());
 
-		for (let i = 0; i < matches.length; ++i) {
-			if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
-				let result = i + "";
-				for (let j = i + 1; j < matches.length; ++j) {
-					while (matches[j].includes(matches[i])) {
-						matches[j] = matches[j].replace(matches[i], result);
+			for (let i = 0; i < matches.length; ++i) {
+				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
+					let result = i + "";
+					for (let j = i + 1; j < matches.length; ++j) {
+						while (matches[j].includes(matches[i])) {
+							matches[j] = matches[j].replace(matches[i], result);
+						}
+					}
+					while (string.includes(matches[i])) {
+						string = string.replace(matches[i], result);
 					}
 				}
-				while (string.includes(matches[i])) {
-					string = string.replace(matches[i], result);
-				}
 			}
+			string = string.replace(/\.\.\./g, "");
+			JSON.parse(string);
 		}
-		string = string.replace(/\.\.\./g, "");
-		JSON.parse(string);
 		return true;
 	} catch (err) {
+		return false;
+	}
+};
+
+export const isValidPayloadType = (value: string) => {
+	if (value === null || typeof value === "string") {
+		return true;
+	} else {
 		return false;
 	}
 };

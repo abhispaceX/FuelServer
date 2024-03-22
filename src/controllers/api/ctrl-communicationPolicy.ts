@@ -361,36 +361,41 @@ export async function handleMessagingPolicyCreate(
 		let parameters: string[] = [];
 
 		if (data.payloadFormat) {
-			let messagingPolicyPayloadTemplate = JSON.parse(
-				data.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-			);
-			let communicationPolicyTemplate = communicationPolicy.messageStructure
-				.replace(paramRegex, (match) => `"${match}"`)
-				.replace(deviceRegex, (match) => `"${match}"`);
-			let extractedPayload: any = undefined;
-			if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-				extractedPayload = processSpreadOfPayload(
-					communicationPolicyTemplate,
-					messagingPolicyPayloadTemplate,
-					communicationPolicy.messageFormat || "JSON"
-				);
-			} else {
-				extractedPayload = extractDataFromObjectTemplate(
-					JSON.parse(communicationPolicyTemplate),
-					messagingPolicyPayloadTemplate,
-					deviceRegex,
-					extractData
-				);
-			}
-			for (let key in extractedPayload) {
-				if (!extractedPayload[key][1]) {
-					throw new Error("Invalid payload structure has been sent");
-				}
-			}
+			let payloadMessage = "";
 
-			let payloadMessage = JSON.stringify(extractedPayload["payload"][1])
-				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+			if (communicationPolicy.messageStructure !== "@{payload}") {
+				let messagingPolicyPayloadTemplate = JSON.parse(
+					data.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+				);
+				let communicationPolicyTemplate = communicationPolicy.messageStructure
+					.replace(paramRegex, (match) => `"${match}"`)
+					.replace(deviceRegex, (match) => `"${match}"`);
+				let extractedPayload: any = undefined;
+				if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+					extractedPayload = processSpreadOfPayload(
+						communicationPolicyTemplate,
+						messagingPolicyPayloadTemplate,
+						communicationPolicy.messageFormat || "JSON"
+					);
+				} else {
+					extractedPayload = extractDataFromObjectTemplate(
+						JSON.parse(communicationPolicyTemplate),
+						messagingPolicyPayloadTemplate,
+						deviceRegex,
+						extractData
+					);
+				}
+				for (let key in extractedPayload) {
+					if (!extractedPayload[key][1]) {
+						throw new Error("Invalid payload structure has been sent");
+					}
+				}
+				payloadMessage = JSON.stringify(extractedPayload["payload"][1])
+					.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+					.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+			} else {
+				payloadMessage = data.payloadFormat;
+			}
 
 			if (payloadMessage.match("@{transactionId}")) {
 				throw new Error(
@@ -406,36 +411,41 @@ export async function handleMessagingPolicyCreate(
 			}
 		}
 		if (data.confPayloadFormat) {
-			let messagingPolicyPayloadTemplate = JSON.parse(
-				data.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-			);
-			let communicationPolicyTemplate = communicationPolicy.confMessageStructure
-				.replace(paramRegex, (match) => `"${match}"`)
-				.replace(deviceRegex, (match) => `"${match}"`);
-			let extractedPayload: any = undefined;
-			if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-				extractedPayload = processSpreadOfPayload(
-					communicationPolicyTemplate,
-					messagingPolicyPayloadTemplate,
-					communicationPolicy.messageFormat || "JSON"
+			let payloadMessage = "";
+			if (communicationPolicy.confMessageStructure !== "@{payload}") {
+				let messagingPolicyPayloadTemplate = JSON.parse(
+					data.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 				);
-			} else {
-				extractedPayload = extractDataFromObjectTemplate(
-					JSON.parse(communicationPolicyTemplate),
-					messagingPolicyPayloadTemplate,
-					deviceRegex,
-					extractData
-				);
-			}
-			for (let key in extractedPayload) {
-				if (!extractedPayload[key][1]) {
-					throw new Error("Invalid payload structure has been sent");
+				let communicationPolicyTemplate = communicationPolicy.confMessageStructure
+					.replace(paramRegex, (match) => `"${match}"`)
+					.replace(deviceRegex, (match) => `"${match}"`);
+				let extractedPayload: any = undefined;
+				if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+					extractedPayload = processSpreadOfPayload(
+						communicationPolicyTemplate,
+						messagingPolicyPayloadTemplate,
+						communicationPolicy.messageFormat || "JSON"
+					);
+				} else {
+					extractedPayload = extractDataFromObjectTemplate(
+						JSON.parse(communicationPolicyTemplate),
+						messagingPolicyPayloadTemplate,
+						deviceRegex,
+						extractData
+					);
 				}
-			}
+				for (let key in extractedPayload) {
+					if (!extractedPayload[key][1]) {
+						throw new Error("Invalid payload structure has been sent");
+					}
+				}
 
-			let payloadMessage = JSON.stringify(extractedPayload["payload"][1])
-				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+				payloadMessage = JSON.stringify(extractedPayload["payload"][1])
+					.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+					.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+			} else {
+				payloadMessage = data.confPayloadFormat;
+			}
 			if (payloadMessage.match("@{transactionId}")) {
 				throw new Error(
 					"@{transactionId} cannot be used in messaging policy @{payload}. If you want to use it, then add it outside the @{payload} space."
@@ -569,36 +579,41 @@ export async function handleMessagingPolicyCreateMany(
 						let parameters: string[] = [];
 
 						if (e.payloadFormat) {
-							let messagingPolicyPayloadTemplate = JSON.parse(
-								e.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-							);
-							let communicationPolicyTemplate = communicationPolicy.messageStructure
-								.replace(paramRegex, (match) => `"${match}"`)
-								.replace(deviceRegex, (match) => `"${match}"`);
-							let extractedPayload: any = undefined;
-							if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-								extractedPayload = processSpreadOfPayload(
-									communicationPolicyTemplate,
-									messagingPolicyPayloadTemplate,
-									communicationPolicy.messageFormat || "JSON"
-								);
-							} else {
-								extractedPayload = extractDataFromObjectTemplate(
-									JSON.parse(communicationPolicyTemplate),
-									messagingPolicyPayloadTemplate,
-									deviceRegex,
-									extractData
-								);
-							}
-							for (let key in extractedPayload) {
-								if (!extractedPayload[key][1]) {
-									throw new Error("Invalid payload structure has been sent");
-								}
-							}
+							let payloadMessage = "";
 
-							let payloadMessage = JSON.stringify(extractedPayload["payload"][1])
-								.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-								.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+							if (communicationPolicy.messageStructure !== "@{payload}") {
+								let messagingPolicyPayloadTemplate = JSON.parse(
+									e.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+								);
+								let communicationPolicyTemplate = communicationPolicy.messageStructure
+									.replace(paramRegex, (match) => `"${match}"`)
+									.replace(deviceRegex, (match) => `"${match}"`);
+								let extractedPayload: any = undefined;
+								if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+									extractedPayload = processSpreadOfPayload(
+										communicationPolicyTemplate,
+										messagingPolicyPayloadTemplate,
+										communicationPolicy.messageFormat || "JSON"
+									);
+								} else {
+									extractedPayload = extractDataFromObjectTemplate(
+										JSON.parse(communicationPolicyTemplate),
+										messagingPolicyPayloadTemplate,
+										deviceRegex,
+										extractData
+									);
+								}
+								for (let key in extractedPayload) {
+									if (!extractedPayload[key][1]) {
+										throw new Error("Invalid payload structure has been sent");
+									}
+								}
+								payloadMessage = JSON.stringify(extractedPayload["payload"][1])
+									.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+									.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+							} else {
+								payloadMessage = e.payloadFormat;
+							}
 
 							if (payloadMessage.match("@{transactionId}")) {
 								throw new Error(
@@ -616,36 +631,41 @@ export async function handleMessagingPolicyCreateMany(
 							}
 						}
 						if (e.confPayloadFormat) {
-							let messagingPolicyPayloadTemplate = JSON.parse(
-								e.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-							);
-							let communicationPolicyTemplate = communicationPolicy.confMessageStructure
-								.replace(paramRegex, (match) => `"${match}"`)
-								.replace(deviceRegex, (match) => `"${match}"`);
-							let extractedPayload: any = undefined;
-							if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-								extractedPayload = processSpreadOfPayload(
-									communicationPolicyTemplate,
-									messagingPolicyPayloadTemplate,
-									communicationPolicy.messageFormat || "JSON"
+							let payloadMessage = "";
+							if (communicationPolicy.confMessageStructure !== "@{payload}") {
+								let messagingPolicyPayloadTemplate = JSON.parse(
+									e.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 								);
-							} else {
-								extractedPayload = extractDataFromObjectTemplate(
-									JSON.parse(communicationPolicyTemplate),
-									messagingPolicyPayloadTemplate,
-									deviceRegex,
-									extractData
-								);
-							}
-							for (let key in extractedPayload) {
-								if (!extractedPayload[key][1]) {
-									throw new Error("Invalid payload structure has been sent");
+								let communicationPolicyTemplate = communicationPolicy.confMessageStructure
+									.replace(paramRegex, (match) => `"${match}"`)
+									.replace(deviceRegex, (match) => `"${match}"`);
+								let extractedPayload: any = undefined;
+								if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+									extractedPayload = processSpreadOfPayload(
+										communicationPolicyTemplate,
+										messagingPolicyPayloadTemplate,
+										communicationPolicy.messageFormat || "JSON"
+									);
+								} else {
+									extractedPayload = extractDataFromObjectTemplate(
+										JSON.parse(communicationPolicyTemplate),
+										messagingPolicyPayloadTemplate,
+										deviceRegex,
+										extractData
+									);
 								}
-							}
+								for (let key in extractedPayload) {
+									if (!extractedPayload[key][1]) {
+										throw new Error("Invalid payload structure has been sent");
+									}
+								}
 
-							let payloadMessage = JSON.stringify(extractedPayload["payload"][1])
-								.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-								.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+								payloadMessage = JSON.stringify(extractedPayload["payload"][1])
+									.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+									.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+							} else {
+								payloadMessage = e.confPayloadFormat;
+							}
 							if (payloadMessage.match("@{transactionId}")) {
 								throw new Error(
 									"@{transactionId} cannot be used in messaging policy @{payload}. If you want to use it, then add it outside the @{payload} space."
@@ -782,9 +802,9 @@ export async function handleMessagingPolicyUpdate(
 			}).length > 0
 		)
 			throw new Error("Communication Policy already has this Messaging Policy Topic Registered");
-		let messagePolicyTypes = communicationPolicy.Messages?.filter(e => e.id !== messagingPolicy.id).map((e) => e.policyType);
+		let messagePolicyTypes = communicationPolicy.Messages?.filter((e) => e.id !== messagingPolicy.id).map((e) => e.policyType);
 		if (
-			(data.policyType === "SYNC" && (messagePolicyTypes?.includes("SYNC"))) ||
+			(data.policyType === "SYNC" && messagePolicyTypes?.includes("SYNC")) ||
 			(data.policyType === "BOOT" && messagePolicyTypes?.includes("BOOT"))
 		) {
 			throw new Error("Messaging Policy Type already exists in this Communication Policy.");
@@ -792,36 +812,41 @@ export async function handleMessagingPolicyUpdate(
 
 		let parameters: string[] = [];
 		if (data.payloadFormat) {
-			let messagingPolicyPayloadTemplate = JSON.parse(
-				data.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-			);
-			let communicationPolicyTemplate = communicationPolicy.messageStructure
-				.replace(paramRegex, (match) => `"${match}"`)
-				.replace(deviceRegex, (match) => `"${match}"`);
-			let extractedPayload: any = undefined;
-			if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-				extractedPayload = processSpreadOfPayload(
-					communicationPolicyTemplate,
-					messagingPolicyPayloadTemplate,
-					communicationPolicy.messageFormat || "JSON"
-				);
-			} else {
-				extractedPayload = extractDataFromObjectTemplate(
-					JSON.parse(communicationPolicyTemplate),
-					messagingPolicyPayloadTemplate,
-					deviceRegex,
-					extractData
-				);
-			}
-			for (let key in extractedPayload) {
-				if (!extractedPayload[key][1]) {
-					throw new Error("Invalid payload structure has been sent");
-				}
-			}
+			let payloadMessage = "";
 
-			let payloadMessage = JSON.stringify(extractedPayload["payload"][1])
-				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+			if (communicationPolicy.messageStructure !== "@{payload}") {
+				let messagingPolicyPayloadTemplate = JSON.parse(
+					data.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+				);
+				let communicationPolicyTemplate = communicationPolicy.messageStructure
+					.replace(paramRegex, (match) => `"${match}"`)
+					.replace(deviceRegex, (match) => `"${match}"`);
+				let extractedPayload: any = undefined;
+				if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+					extractedPayload = processSpreadOfPayload(
+						communicationPolicyTemplate,
+						messagingPolicyPayloadTemplate,
+						communicationPolicy.messageFormat || "JSON"
+					);
+				} else {
+					extractedPayload = extractDataFromObjectTemplate(
+						JSON.parse(communicationPolicyTemplate),
+						messagingPolicyPayloadTemplate,
+						deviceRegex,
+						extractData
+					);
+				}
+				for (let key in extractedPayload) {
+					if (!extractedPayload[key][1]) {
+						throw new Error("Invalid payload structure has been sent");
+					}
+				}
+				payloadMessage = JSON.stringify(extractedPayload["payload"][1])
+					.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+					.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+			} else {
+				payloadMessage = data.payloadFormat;
+			}
 
 			if (payloadMessage.match("@{transactionId}")) {
 				throw new Error(
@@ -837,36 +862,41 @@ export async function handleMessagingPolicyUpdate(
 			}
 		}
 		if (data.confPayloadFormat) {
-			let messagingPolicyPayloadTemplate = JSON.parse(
-				data.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-			);
-			let communicationPolicyTemplate = communicationPolicy.confMessageStructure
-				.replace(paramRegex, (match) => `"${match}"`)
-				.replace(deviceRegex, (match) => `"${match}"`);
-			let extractedPayload: any = undefined;
-			if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-				extractedPayload = processSpreadOfPayload(
-					communicationPolicyTemplate,
-					messagingPolicyPayloadTemplate,
-					communicationPolicy.messageFormat || "JSON"
+			let payloadMessage = "";
+			if (communicationPolicy.confMessageStructure !== "@{payload}") {
+				let messagingPolicyPayloadTemplate = JSON.parse(
+					data.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 				);
-			} else {
-				extractedPayload = extractDataFromObjectTemplate(
-					JSON.parse(communicationPolicyTemplate),
-					messagingPolicyPayloadTemplate,
-					deviceRegex,
-					extractData
-				);
-			}
-			for (let key in extractedPayload) {
-				if (!extractedPayload[key][1]) {
-					throw new Error("Invalid payload structure has been sent");
+				let communicationPolicyTemplate = communicationPolicy.confMessageStructure
+					.replace(paramRegex, (match) => `"${match}"`)
+					.replace(deviceRegex, (match) => `"${match}"`);
+				let extractedPayload: any = undefined;
+				if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+					extractedPayload = processSpreadOfPayload(
+						communicationPolicyTemplate,
+						messagingPolicyPayloadTemplate,
+						communicationPolicy.messageFormat || "JSON"
+					);
+				} else {
+					extractedPayload = extractDataFromObjectTemplate(
+						JSON.parse(communicationPolicyTemplate),
+						messagingPolicyPayloadTemplate,
+						deviceRegex,
+						extractData
+					);
 				}
-			}
+				for (let key in extractedPayload) {
+					if (!extractedPayload[key][1]) {
+						throw new Error("Invalid payload structure has been sent");
+					}
+				}
 
-			let payloadMessage = JSON.stringify(extractedPayload["payload"][1])
-				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+				payloadMessage = JSON.stringify(extractedPayload["payload"][1])
+					.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+					.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+			} else {
+				payloadMessage = data.confPayloadFormat;
+			}
 			if (payloadMessage.match("@{transactionId}")) {
 				throw new Error(
 					"@{transactionId} cannot be used in messaging policy @{payload}. If you want to use it, then add it outside the @{payload} space."
@@ -1122,8 +1152,14 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							communicationPolicyId: communicationPolicy.id,
 							QOS: 3,
 							retain: true,
-							payloadFormat: protocol==="http"?'{"payload": {"componentIds": @{componentIds}, "deviceId": @{deviceId}, "publicKey": @{publicKey}}}':'[{"transactionId": @{transactionId}}, {"payload": {"componentIds": @{componentIds}, "deviceId": @{deviceId}, "publicKey": @{publicKey}}}]',
-							confPayloadFormat: protocol==="http"?'{"payload": {"sync": ${status}}}':'[{"transactionId": @{transactionId}}, {"payload": {"sync": ${status}}}]',
+							payloadFormat:
+								protocol === "http"
+									? '{"payload": {"componentIds": @{componentIds}, "deviceId": @{deviceId}, "publicKey": @{publicKey}}}'
+									: '[{"transactionId": @{transactionId}}, {"payload": {"componentIds": @{componentIds}, "deviceId": @{deviceId}, "publicKey": @{publicKey}}}]',
+							confPayloadFormat:
+								protocol === "http"
+									? '{"payload": {"sync": ${status}}}'
+									: '[{"transactionId": @{transactionId}}, {"payload": {"sync": ${status}}}]',
 						},
 					},
 					transaction
@@ -1141,8 +1177,14 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							communicationPolicyId: communicationPolicy.id,
 							QOS: 3,
 							retain: true,
-							payloadFormat: protocol==="http"?'{"payload": {"lock": ${status}}}':'[{"transactionId": @{transactionId}}, {"payload": {"lock": ${status}}}]',
-							confPayloadFormat: protocol==="http"?'{"payload": {"lock": ${status}}}':'[{"transactionId": @{transactionId}}, {"payload": {"lock": ${status}}}]',
+							payloadFormat:
+								protocol === "http"
+									? '{"payload": {"lock": ${status}}}'
+									: '[{"transactionId": @{transactionId}}, {"payload": {"lock": ${status}}}]',
+							confPayloadFormat:
+								protocol === "http"
+									? '{"payload": {"lock": ${status}}}'
+									: '[{"transactionId": @{transactionId}}, {"payload": {"lock": ${status}}}]',
 						},
 					},
 					transaction
@@ -1161,7 +1203,10 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							parameterIds: [],
 							QOS: 3,
 							retain: true,
-							payloadFormat: protocol==="http"?'{"payload": {"actionId": @{actionId}}}':'[{"transactionId": @{transactionId}}, {"payload": {"actionId": @{actionId}}}]',
+							payloadFormat:
+								protocol === "http"
+									? '{"payload": {"actionId": @{actionId}}}'
+									: '[{"transactionId": @{transactionId}}, {"payload": {"actionId": @{actionId}}}]',
 							confPayloadFormat: "",
 						},
 					},
@@ -1180,7 +1225,10 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							communicationPolicyId: communicationPolicy.id,
 							QOS: 3,
 							retain: true,
-							payloadFormat: protocol==="http"?'{"payload": {"otaRequestActionId": ${otaRequestActionId}, "secret": ${secret}}}':'[{"transactionId": @{transactionId}}, {"payload": {"otaRequestActionId": ${otaRequestActionId}, "secret": ${secret}}}]',
+							payloadFormat:
+								protocol === "http"
+									? '{"payload": {"otaRequestActionId": ${otaRequestActionId}, "secret": ${secret}}}'
+									: '[{"transactionId": @{transactionId}}, {"payload": {"otaRequestActionId": ${otaRequestActionId}, "secret": ${secret}}}]',
 							confPayloadFormat: "",
 						},
 					},
@@ -1200,7 +1248,10 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							parameterIds: [],
 							QOS: 3,
 							retain: true,
-							payloadFormat: protocol==="http"?'{"payload": {"url": @{url}}}':'[{"transactionId": @{transactionId}}, {"payload": {"url": @{url}}}]',
+							payloadFormat:
+								protocol === "http"
+									? '{"payload": {"url": @{url}}}'
+									: '[{"transactionId": @{transactionId}}, {"payload": {"url": @{url}}}]',
 							confPayloadFormat: "",
 						},
 					},
@@ -1228,7 +1279,10 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							parameterIds: parameterId?.id ? [parameterId?.id] : [],
 							QOS: 1,
 							retain: true,
-							payloadFormat: protocol==="http"?'{"payload": {"data": ${data}}}':'[{"transactionId": @{transactionId}}, {"payload": {"data": ${data}}}]',
+							payloadFormat:
+								protocol === "http"
+									? '{"payload": {"data": ${data}}}'
+									: '[{"transactionId": @{transactionId}}, {"payload": {"data": ${data}}}]',
 							confPayloadFormat: "",
 						},
 					},
@@ -1247,7 +1301,10 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							communicationPolicyId: communicationPolicy.id,
 							QOS: 1,
 							retain: true,
-							payloadFormat: protocol==="http"?'{"payload": {"boot": ${status}, "data": ${data}}}':'[{"transactionId": @{transactionId}}, {"payload": {"boot": ${status}, "data": ${data}}}]',
+							payloadFormat:
+								protocol === "http"
+									? '{"payload": {"boot": ${status}, "data": ${data}}}'
+									: '[{"transactionId": @{transactionId}}, {"payload": {"boot": ${status}, "data": ${data}}}]',
 							confPayloadFormat: "",
 						},
 					},

@@ -38,6 +38,7 @@ import {
 	srvcMessagingPolicyReadFirstType,
 	srvcTransactionCreate,
 	srvcTransactionReadById,
+	srvcTransactionUpdate,
 } from "../../../data/services";
 import {
 	srvcSessionCreate,
@@ -462,7 +463,8 @@ export const createTransaction = async (
 	deviceId: string,
 	qos?: number | undefined,
 	globalSession?: Session | null,
-	session?: Session | null
+	session?: Session | null,
+	isConfirmation?: boolean
 ): Promise<any> => {
 	try {
 		let sessionIds: Prisma.SessionWhereUniqueInput[] = [];
@@ -494,6 +496,7 @@ export const createTransaction = async (
 				Sessions: {
 					connect: sessionIds,
 				},
+				isConfirmation: isConfirmation || false,
 			},
 		});
 		return transaction;
@@ -659,18 +662,37 @@ export const processSubscribeData = async (
 			data,
 			actionSpec.payload
 		);
-		message = payloadTemplate.result
+		message = payloadTemplate.result;
 		modifiedValues = {
 			...modifiedValues,
-			...payloadTemplate.modifiedValues
-		}
+			...payloadTemplate.modifiedValues,
+		};
 		parameters = {
 			...parameters,
-			...payloadTemplate.parameters
-		}
+			...payloadTemplate.parameters,
+		};
 	}
 
-	return { message, session, globalSession, components: searchedComponents, communicationPolicy, transaction, confMessagingStructure, modifiedValues: modifiedValues, parameters };
+	srvcTransactionUpdate({
+		data: {
+			payload: message,
+		},
+		where: {
+			id: transaction.id,
+		},
+	});
+
+	return {
+		message,
+		session,
+		globalSession,
+		components: searchedComponents,
+		communicationPolicy,
+		transaction,
+		confMessagingStructure,
+		modifiedValues: modifiedValues,
+		parameters,
+	};
 };
 
 export async function processPublishData(
@@ -773,7 +795,7 @@ export async function processPublishData(
 	}
 	if (modMessagingPolicy?.payloadFormat) {
 		let messagingPolicyPayloadTemplate = JSON.parse(
-			modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+			modMessagingPolicy.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 		);
 		let extractedPayload: any = undefined;
 		if (communicationPolicyTemplate.includes('..."@{payload}"')) {
@@ -884,8 +906,8 @@ export async function processPublishData(
 		data.action = { id: action.id, actionType: action.actionType, status: action.status };
 		transaction = await createTransaction(
 			action.id,
-			modMessagingPolicy.topic,
-			payload,
+			modMessagingPolicy.topic.replace("@{deviceId}", device.id),
+			message,
 			modMessagingPolicy.id,
 			components.filter((e) => e).map((e) => e!.id),
 			device.id,
@@ -935,7 +957,7 @@ export async function processPublishData(
 		transaction = await createTransaction(
 			action?.id,
 			topic,
-			payload,
+			message,
 			modMessagingPolicy?.id,
 			components.filter((e) => e).map((e) => e!.id),
 			device.id,
@@ -953,7 +975,7 @@ async function handleStartSession(
 	device: Device,
 	sessionConfig: SessionConfig,
 	uniqueKey: any,
-	messagingPolicy: MessagingPolicy,
+	messagingPolicy: MessagingPolicy
 ) {
 	let session: Session | null | undefined = null;
 	if (!action) {
@@ -1238,7 +1260,7 @@ export const fillPayloadTemplateValues = (
 	isOnlyPayload?: boolean | undefined
 ): { result: string; modifiedValues: Record<string, any>; parameters: Record<string, any> } => {
 	let modifiedValues: Record<string, any> = {};
-	let parameters: Record<string, any> = {}
+	let parameters: Record<string, any> = {};
 
 	function replacer(match: string, p1: string): string {
 		let requestedValue: any = "";
@@ -1291,7 +1313,7 @@ export const fillPayloadTemplateValues = (
 			modifiedValues[p1] = `${requestedValue}`;
 			requestedValue = `"${requestedValue}"`;
 		}
-		if(!modifiedValues[p1]) {
+		if (!modifiedValues[p1]) {
 			modifiedValues[p1] = requestedValue;
 		}
 		return requestedValue;
@@ -1314,7 +1336,7 @@ export const fillPayloadTemplateValues = (
 			while (inputString.includes(matches[i])) {
 				inputString = inputString.replace(matches[i], result);
 			}
-			if(type==="parameter"){
+			if (type === "parameter") {
 				parameters[matches[i].slice(2, -1)] = result;
 			}
 		}
@@ -1356,7 +1378,7 @@ export const fillPayloadTemplateValues = (
 
 	let result = bracketMatchingAlgorithm(inputString);
 
-	return { result: result, modifiedValues,  parameters};
+	return { result: result, modifiedValues, parameters };
 };
 
 /**
@@ -1550,6 +1572,18 @@ async function processPublishConfirmation(
 				}
 			});
 		}
+		confTransaction = await createTransaction(
+			action.id,
+			messagingPolicy.topic,
+			payloadMessage ? JSON.parse(payloadMessage) : {},
+			messagingPolicy.id,
+			components.filter((e) => e).map((e) => e!.id),
+			device.id,
+			messagingPolicy.QOS || 1,
+			session,
+			globalSession,
+			true
+		);
 	} else if (communicationPolicy.defaultConfMessage) {
 		// Default message if no payload is there to send.
 		payloadMessage = fillPayloadTemplateValues(communicationPolicy.defaultConfMessage, data).result;
@@ -1564,18 +1598,19 @@ async function processPublishConfirmation(
 				}
 			});
 		}
+		confTransaction = await createTransaction(
+			action.id,
+			messagingPolicy.topic,
+			payloadMessage ? JSON.parse(payloadMessage) : {},
+			messagingPolicy.id,
+			components.filter((e) => e).map((e) => e!.id),
+			device.id,
+			messagingPolicy.QOS || 1,
+			session,
+			globalSession,
+			true
+		);
 	}
-	confTransaction = await createTransaction(
-		action.id,
-		messagingPolicy.topic,
-		payloadMessage ? JSON.parse(payloadMessage) : {},
-		messagingPolicy.id,
-		components.filter((e) => e).map((e) => e!.id),
-		device.id,
-		messagingPolicy.QOS || 1,
-		session,
-		globalSession
-	);
 	return confTransaction;
 }
 

@@ -915,7 +915,7 @@ export async function handleMessagingPolicyUpdate(
 			}
 		}
 
-		if (data.sessionConfigId !== messagingPolicy.sessionConfigId) {
+		if (data.sessionConfigId && data.sessionConfigId !== messagingPolicy.sessionConfigId) {
 			if (messagingPolicy.sessionConfigId) {
 				let sessionConfig = await srvcSessionConfigReadById(messagingPolicy.sessionConfigId);
 				if (sessionConfig) {

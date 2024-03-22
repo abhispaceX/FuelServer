@@ -33,7 +33,6 @@ export const handleWEBSOCKETAction = async (
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
-			let parsedMessage = JSON.parse(message);
 			const publishResponse = await sendWEBSOCKETMessage(wsClient.ws, message, device);
 			return { transaction, publishResponse, actionSpec };
 		} else {
@@ -41,6 +40,7 @@ export const handleWEBSOCKETAction = async (
 			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
+		serverLogger.error(err);
 		throw err;
 	}
 };

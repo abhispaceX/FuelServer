@@ -106,23 +106,6 @@ export async function spawnWebsocketClient(
 				const websocketClient = { id: device.id, doc: device, ws: ws, url: req.url, ip: ip, wsUI: null, isAlive: true };
 				pushWebsocketClient(websocketClient);
 				let uiMsg = "WEBSOCKET Socket Server Connected to " + req.url;
-				sendUISocketMessage(wsUI, uiMsg);
-				serverLogger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
-				logger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
-				let freshDevice = await srvcDeviceReadById(device.id);
-				let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
-					freshDevice!.ConnectionPolicy!.communicationPolicyId
-				))!;
-
-				let syncMessage = communicationPolicy.Messages.find((e) => e.policyType === "SYNC");
-
-				if (syncMessage) {
-					handleActionRouting({
-						action: [{ payload: {}, topic: syncMessage.topic.replace("@{deviceId}", device.id) }],
-						isAutomated: true,
-						isUserGenerated: false,
-					});
-				}
 				ws.on("pong", () => {
 					if (!ws.isAlive) {
 						ws.isAlive = true;
@@ -234,6 +217,23 @@ export async function spawnWebsocketClient(
 						serverLogger.error(err);
 					}
 				});
+				sendUISocketMessage(wsUI, uiMsg);
+				serverLogger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
+				logger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
+				let freshDevice = await srvcDeviceReadById(device.id);
+				let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
+					freshDevice!.ConnectionPolicy!.communicationPolicyId
+				))!;
+
+				let syncMessage = communicationPolicy.Messages.find((e) => e.policyType === "SYNC");
+
+				if (syncMessage) {
+					handleActionRouting({
+						action: [{ payload: {}, topic: syncMessage.topic.replace("@{deviceId}", device.id) }],
+						isAutomated: true,
+						isUserGenerated: false,
+					});
+				}
 			}
 		} catch (err) {
 			serverLogger.error(err);

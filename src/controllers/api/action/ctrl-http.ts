@@ -88,6 +88,7 @@ export const handleHTTPAction = async (
 			};
 			// Sending HTTP request
 			if (isPayloadValid.messagingPolicy.commandType === "POST") {
+				serverLogger.info(`HTTP POST Request sent to ${device.id} to the URL: ${actionSpec.topicName}, with the payload: ${message}.`)
 				response = await axios.post(actionSpec.topicName, parsedMessage, {
 					headers: { ...defaultHeaders },
 					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)
@@ -97,6 +98,7 @@ export const handleHTTPAction = async (
 					},
 				});
 			} else if (isPayloadValid.messagingPolicy.commandType === "GET") {
+				serverLogger.info(`HTTP GET Request sent to ${device.id} to the URL: ${actionSpec.topicName}.`)
 				response = await axios.get(actionSpec.topicName, {
 					headers: defaultHeaders,
 					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)
@@ -110,6 +112,7 @@ export const handleHTTPAction = async (
 			}
 			if (response) {
 				//Processing the response
+				serverLogger.info(`HTTP Response recievd to ${device.id} from the URL: ${actionSpec.topicName}, with the data: ${response.data}.`)
 				let regex = /\$\{([^}]+)\}/g;
 				let newTemplateObject = isPayloadValid.messagingPolicy.confPayloadFormat
 					? JSON.parse(isPayloadValid.messagingPolicy.confPayloadFormat.replace(regex, (match, group) => `"${match}"`))
@@ -125,7 +128,8 @@ export const handleHTTPAction = async (
 					device.id,
 					actionSpec.options?.qos || 1,
 					session,
-					globalSession
+					globalSession,
+					true
 				);
 				transactions.push(confTransaction);
 

@@ -292,14 +292,15 @@ router.patch(
 		try {
 			let actions = await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
-					let action = await srvcActionUpdate({
-						where: { id: req.action?.id },
+					let action = await srvcActionReadById(e.id);
+					await srvcActionUpdate({
+						where: { id: action?.id },
 						data: {
-							status: req.body.status,
-							isAutomated: req.body.isAutomated,
-							isUserGenerated: req.body.isUserGenerated,
-							isValid: req.body.isValid,
-							metadata: { ...(req.action?.metadata as Record<string, any>), ...req.body.metadata },
+							status: e.status,
+							isAutomated: e.isAutomated,
+							isUserGenerated: e.isUserGenerated,
+							isValid: e.isValid,
+							metadata: { ...(action?.metadata as Record<string, any>), ...e.metadata },
 						},
 					});
 				})

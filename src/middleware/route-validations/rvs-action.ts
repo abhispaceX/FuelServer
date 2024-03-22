@@ -146,17 +146,6 @@ export const validateActionsUpdateMany = () => {
 	let actionFields = mongo.action.fields;
 	let validFields = Object.keys(actionFields);
 	return [
-		body("where")
-			.isObject()
-			.notEmpty()
-			.withMessage("Where needs to be an object and cannot be empty")
-			.custom((object) => {
-				if (Object.keys(object).length === 0) {
-					return false;
-				}
-				return objectFieldCheck(object, validFields);
-			})
-			.withMessage("Invalid Fields in Where clause, please review schema."),
 		body("data").isArray().notEmpty().withMessage("Data Array must not be Empty"),
 		body("data.*.id")
 			.isString()

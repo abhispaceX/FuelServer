@@ -1,5 +1,5 @@
 import { body, param } from "express-validator";
-import { isCommunicationPolicyValid, isItemTypeValid, isMongoId, isParameterValid, isValidPayload, objectFieldCheck } from ".";
+import { isCommunicationPolicyValid, isItemTypeValid, isMongoId, isParameterValid, isValidPayload, isValidPayloadType, objectFieldCheck } from ".";
 
 import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { mongo } from "../../data/prisma";
@@ -260,9 +260,7 @@ export const validateMessagingPolicyCreate = () => {
 			.withMessage("Payload format is Invalid!"),
 		body("confPayloadFormat")
 			.optional()
-			.isString()
-			.trim()
-			.withMessage("Payload format is sent Empty!")
+			.custom(isValidPayloadType)
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
 		body("stopMessagingPolicy").optional().isString().custom(isMongoId).trim().notEmpty().withMessage("stopMessagingPolicy needs to be a string"),
@@ -320,10 +318,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.withMessage("Payload format is Invalid!"),
 		body("data.*.confPayloadFormat")
 			.optional()
-			.isString()
-			.trim()
-			.notEmpty()
-			.withMessage("Payload format is sent Empty!")
+			.custom(isValidPayloadType)
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
 		body("data.*.stopMessagingPolicy")
@@ -414,10 +409,7 @@ export const validateMessagingPolicyUpdate = () => {
 			.withMessage("Payload format is Invalid!"),
 		body("confPayloadFormat")
 			.optional()
-			.isString()
-			.trim()
-			.notEmpty()
-			.withMessage("Payload format is sent Empty!")
+			.custom(isValidPayloadType)
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
 		body("commandType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
@@ -485,10 +477,7 @@ export const validateMessagingPoliciesUpdateMany = () => {
 			.withMessage("Payload format is Invalid!"),
 		body("data.*.confPayloadFormat")
 			.optional()
-			.isString()
-			.trim()
-			.notEmpty()
-			.withMessage("Payload format is sent Empty!")
+			.custom(isValidPayloadType)
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
 		body("data.*.commandType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum

@@ -761,7 +761,7 @@ export async function processPublishData(
 			},
 		},
 	});
-	if (extractedCommunicationPolicyData["transactionId"] && isMongoId(extractedCommunicationPolicyData["transactionId"][1])) {
+	if (extractedCommunicationPolicyData["transactionId"][1] && isMongoId(extractedCommunicationPolicyData["transactionId"][1])) {
 		commPolTransaction = await srvcTransactionReadById(extractedCommunicationPolicyData["transactionId"][1]);
 		if (commPolTransaction?.actionId) {
 			action = await srvcActionReadById(commPolTransaction.actionId);
@@ -810,7 +810,7 @@ export async function processPublishData(
 				extractData
 			);
 		}
-		modMessagingPolicy.payloadFormat = JSON.stringify(extractedPayload["payload"][1])
+		modMessagingPolicy.payloadFormat = JSON.stringify((extractedPayload["payload"][1]?extractedPayload["payload"][1]:{}))
 			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 	}
@@ -847,7 +847,7 @@ export async function processPublishData(
 			deviceId: device.id,
 			componentIds: device.Components?.map((e) => e.id),
 			components: device.Components,
-			topic: extractedCommunicationPolicyData["topic"][1],
+			topic: (extractedCommunicationPolicyData["topic"] && extractedCommunicationPolicyData["topic"][1])? extractedCommunicationPolicyData["topic"][1] : topic,
 			component: {},
 			modifiedComponents: [],
 			topics: communicationPolicy?.Messages.map((e) => e.topic),

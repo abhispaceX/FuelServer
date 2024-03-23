@@ -35,4 +35,4 @@ COPY --from=builder /fuelserver/node_modules ./node_modules
 # USER fususer
 
 # Start the application
-CMD ["node", "dist/index.js"]
+CMD ["node", "--max_old_space_size=1500", "dist/index.js"]

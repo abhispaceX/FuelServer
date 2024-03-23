@@ -20,7 +20,7 @@ function mainMqttFileTemplate() {
 
 void publish(JsonObject& state) {
     StaticJsonDocument<256> doc; 
-    doc = state;
+    doc["payload"] = state;
     JsonObject docObject = doc.as<JsonObject>();
     updateShadow(docObject, publishTopic);
 }
@@ -78,7 +78,6 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             JsonObject docObject = doc.as<JsonObject>();
             shadowDoc["payload"]["sync"] = sync(docObject);
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, shadowTopic);
             publish(shadowDocObject);
         }
 
@@ -96,13 +95,12 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             JsonObject docObject = doc.as<JsonObject>();
             shadowDoc["payload"]["otaInitialize"] = otaInitialize(docObject);
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, shadowTopic);
+            publish(shadowDocObject);
         }
 
         else if(strcmp(topic, topicDoc["lock"].as<const char*>()) == 0 && doc.containsKey("payload") && doc["payload"].containsKey("lock") && doc["payload"]["lock"].is<bool>()) {
             shadowDoc["payload"]["lock"] = lock(doc["payload"]["lock"].as<bool>());
             JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, shadowTopic);
             publish(shadowDocObject);
         }
 
@@ -382,9 +380,9 @@ const char* ota_hostname = thingId; // Set a unique name for your device
 char* secureKey;
 const String shadowTopic = "$aws/things/" + String(thingId) + "/shadow/update";
 
-const String otavalidateTopic = "mqtt/device/{{THING_ID}}/ota/validate";
-const String publishTopic = "mqtt/device/{{THING_ID}}/publish";
-const String publishbootTopic = "mqtt/device/{{THING_ID}}/publish/boot";
+const String otavalidateTopic = "$aws/things/" + String(thingId) + "/ota/validate";
+const String publishTopic = "$aws/things/" + String(thingId) + "/publish";
+const String publishbootTopic = "$aws/things/" + String(thingId) + "/publish/boot";
 
 // Root CA, Client Certificate, and Client Private Key
 const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};
@@ -1238,4 +1236,4 @@ if (xbee.getResponse().isAvailable()) {
 }`;
 }
 exports.mainZigbeeGatewayFileTemplate = mainZigbeeGatewayFileTemplate;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiY3RybC1pb3QtZmlsZVRlbXBsYXRlLmpzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vLi4vLi4vc3JjL2NvbnRyb2xsZXJzL21xdHQvY3RybC1pb3QtZmlsZVRlbXBsYXRlLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7OztBQUFBLFNBQWdCLG9CQUFvQjtJQUNuQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7RUFnSk4sQ0FBQztBQUNILENBQUM7QUFsSkQsb0RBa0pDO0FBRUQsU0FBZ0IscUJBQXFCO0lBQ3BDLE9BQU87Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0NBMk1QLENBQUM7QUFDRixDQUFDO0FBN01ELHNEQTZNQztBQUVELFNBQWdCLHNCQUFzQjtJQUNyQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7K0VBaUN1RSxDQUFDO0FBQ2hGLENBQUM7QUFuQ0Qsd0RBbUNDO0FBRUQsU0FBZ0IseUJBQXlCO0lBQ3hDLE9BQU87Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7RUF3TE4sQ0FBQztBQUNILENBQUM7QUExTEQsOERBMExDO0FBRUQsU0FBZ0IsMEJBQTBCO0lBQ3pDLE9BQU87Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0NBNktQLENBQUM7QUFDRixDQUFDO0FBL0tELGdFQStLQztBQUVELFNBQWdCLDJCQUEyQjtJQUMxQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7K0VBb0N1RSxDQUFDO0FBQ2hGLENBQUM7QUF0Q0Qsa0VBc0NDO0FBRUQsU0FBZ0Isb0JBQW9CO0lBQ25DLE9BQU87Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7RUFvSk4sQ0FBQztBQUNILENBQUM7QUF0SkQsb0RBc0pDO0FBRUQsU0FBZ0IscUJBQXFCO0lBQ3BDLE9BQU87Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0NBNktQLENBQUM7QUFDRixDQUFDO0FBL0tELHNEQStLQztBQUVELFNBQWdCLHNCQUFzQjtJQUNyQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OytFQWtDdUUsQ0FBQztBQUNoRixDQUFDO0FBcENELHdEQW9DQztBQUVELFNBQWdCLDZCQUE2QjtJQUN6QyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7RUFxRVQsQ0FBQTtBQUNGLENBQUM7QUF2RUQsc0VBdUVDIn0=
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiY3RybC1pb3QtZmlsZVRlbXBsYXRlLmpzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vLi4vLi4vc3JjL2NvbnRyb2xsZXJzL21xdHQvY3RybC1pb3QtZmlsZVRlbXBsYXRlLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7OztBQUFBLFNBQWdCLG9CQUFvQjtJQUNuQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0VBOElOLENBQUM7QUFDSCxDQUFDO0FBaEpELG9EQWdKQztBQUVELFNBQWdCLHFCQUFxQjtJQUNwQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OztDQTJNUCxDQUFDO0FBQ0YsQ0FBQztBQTdNRCxzREE2TUM7QUFFRCxTQUFnQixzQkFBc0I7SUFDckMsT0FBTzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OytFQWlDdUUsQ0FBQztBQUNoRixDQUFDO0FBbkNELHdEQW1DQztBQUVELFNBQWdCLHlCQUF5QjtJQUN4QyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0VBd0xOLENBQUM7QUFDSCxDQUFDO0FBMUxELDhEQTBMQztBQUVELFNBQWdCLDBCQUEwQjtJQUN6QyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OztDQTZLUCxDQUFDO0FBQ0YsQ0FBQztBQS9LRCxnRUErS0M7QUFFRCxTQUFnQiwyQkFBMkI7SUFDMUMsT0FBTzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OytFQW9DdUUsQ0FBQztBQUNoRixDQUFDO0FBdENELGtFQXNDQztBQUVELFNBQWdCLG9CQUFvQjtJQUNuQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0VBb0pOLENBQUM7QUFDSCxDQUFDO0FBdEpELG9EQXNKQztBQUVELFNBQWdCLHFCQUFxQjtJQUNwQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OztDQTZLUCxDQUFDO0FBQ0YsQ0FBQztBQS9LRCxzREErS0M7QUFFRCxTQUFnQixzQkFBc0I7SUFDckMsT0FBTzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OzsrRUFrQ3VFLENBQUM7QUFDaEYsQ0FBQztBQXBDRCx3REFvQ0M7QUFFRCxTQUFnQiw2QkFBNkI7SUFDekMsT0FBTzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0VBcUVULENBQUE7QUFDRixDQUFDO0FBdkVELHNFQXVFQyJ9

@@ -517,7 +517,7 @@ export const processSubscribeData = async (
 ) => {
 	if (!messagingPolicy) throw new Error("Invalid Messaging Policy, Could not process Payload appropriately.");
 	const modMessagingPolicy = messagingPolicy;
-	let confMessagingStructure = "";
+	let confMessagingStructure = modMessagingPolicy.confPayloadFormat || "";
 	let item = await srvcItemReadById(device.itemId);
 	let itemConfig;
 	if (item && item.ItemConfiguration) {
@@ -577,15 +577,13 @@ export const processSubscribeData = async (
 		);
 	}
 
-	let confMessage = JSON.stringify(extractedPayload["payload"][1])
+	modMessagingPolicy.payloadFormat = communicationPolicy.messageStructure === "@{payload}"? modMessagingPolicy.payloadFormat!:JSON.stringify(extractedPayload["payload"][1])
 		.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 		.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 
-	modMessagingPolicy.payloadFormat = confMessage;
-
-	if (modMessagingPolicy.confPayloadFormat) {
+	if (modMessagingPolicy.confPayloadFormat && communicationPolicy.confMessageStructure !== "@{payload}") {
 		let messagingPolicyConfPayloadTemplate = JSON.parse(
-			modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+			modMessagingPolicy.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 		);
 		let communicationPolicyTemplate = communicationPolicy.confMessageStructure
 			.replace(paramRegex, (match) => `"${match}"`)
@@ -606,14 +604,14 @@ export const processSubscribeData = async (
 			);
 		}
 
-		let confPayloadMessage = JSON.stringify(extractedPayload["payload"][1])
+		let confPayloadMessage = JSON.stringify(extractedConfPayload["payload"][1])
 			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 
 		confMessagingStructure = fillPayloadTemplateValues(confPayloadMessage, data, actionSpec.payload).result; // Filling the payload data.
 	}
 
-	let { result, modifiedValues, parameters } = fillPayloadTemplateValues(confMessage, data, actionSpec.payload); // Filling the payload data.
+	let { result, modifiedValues, parameters } = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat, data, actionSpec.payload); // Filling the payload data.
 	let searchedComponents: any[] = [...new Set(data.modifiedComponents)];
 	let uniqueKey = modifiedValues.sessionId || null;
 	// Processes the message being sent. Add the messageId to the message being sent change.
@@ -763,7 +761,7 @@ export async function processPublishData(
 			},
 		},
 	});
-	if (extractedCommunicationPolicyData["transactionId"][1] && isMongoId(extractedCommunicationPolicyData["transactionId"][1])) {
+	if (extractedCommunicationPolicyData["transactionId"] && isMongoId(extractedCommunicationPolicyData["transactionId"][1])) {
 		commPolTransaction = await srvcTransactionReadById(extractedCommunicationPolicyData["transactionId"][1]);
 		if (commPolTransaction?.actionId) {
 			action = await srvcActionReadById(commPolTransaction.actionId);
@@ -812,7 +810,7 @@ export async function processPublishData(
 				extractData
 			);
 		}
-		modMessagingPolicy.payloadFormat = JSON.stringify((extractedPayload["payload"][1]?extractedPayload["payload"][1]:{}))
+		modMessagingPolicy.payloadFormat = JSON.stringify(extractedPayload["payload"][1])
 			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 	}
@@ -849,7 +847,7 @@ export async function processPublishData(
 			deviceId: device.id,
 			componentIds: device.Components?.map((e) => e.id),
 			components: device.Components,
-			topic: (extractedCommunicationPolicyData["topic"] && extractedCommunicationPolicyData["topic"][1])? extractedCommunicationPolicyData["topic"][1] : topic,
+			topic: extractedCommunicationPolicyData["topic"][1],
 			component: {},
 			modifiedComponents: [],
 			topics: communicationPolicy?.Messages.map((e) => e.topic),

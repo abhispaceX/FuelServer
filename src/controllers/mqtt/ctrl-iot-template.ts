@@ -388,9 +388,9 @@ export function otaRequestTemplate () {
         doc = paramDoc;
         StaticJsonDocument<256> shadowDoc;
 
-        String actionId = doc["actionId"].as<String>();
+        String transactionId = doc["transactionId"].as<String>();
 
-        String hashInput = actionId + String(thingId);
+        String hashInput = transactionId + String(thingId);
 
         SHA256 sha256;
 
@@ -410,8 +410,8 @@ export function otaRequestTemplate () {
         }
     
         // Populate shadow document
-        shadowDoc["otaRequestActionId"] = actionId;
-        shadowDoc["secret"] = secureKey;
+        shadowDoc["otaRequestTransactionId"] = transactionId;
+        shadowDoc["secret"] = hashedString;
     
         // Return the shadow document
         String otaRequestString;

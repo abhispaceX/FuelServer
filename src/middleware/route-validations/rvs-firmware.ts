@@ -26,3 +26,15 @@ export const validateDownloadRecent = () => {
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
 	];
 };
+
+export const validateUpload = () => {
+	return [
+		param("deviceId")
+			.isString()
+			.notEmpty()
+			.withMessage("DeviceId must be a non-empty string")
+			.custom(isDeviceValid)
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
+		body("filePath").isString().notEmpty().withMessage("Filepath must be a non-empty string"),
+	];
+};

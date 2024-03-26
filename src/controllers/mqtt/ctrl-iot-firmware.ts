@@ -518,3 +518,63 @@ export async function uploadFirmwareToS3(firmwares: { fileName: string; code: an
 		}
 	}
 }
+
+export async function uploadBinFirmwareToS3(filePath: string, deviceId: string): Promise<any> {
+	try {
+		const s3 = new S3({ region: "ap-south-1" });
+		const bucketName = "fus-device-firmware";
+		let now = Date.now();
+		let filePathVariables: string[] = filePath.split("/");
+		let fileName = filePathVariables[filePathVariables.length-1]
+		if(fileName==="") {
+			fileName = filePathVariables[filePathVariables.length-2]
+		}
+		const firmwareKey = `${deviceId}/${now}/${fileName}`;
+		// Convert the firmware code string to a Buffer
+		// fs.createReadStream(filePath);
+		const firmwareBuffer = fs.createReadStream(filePath);
+		// Write the firmware code to a binary (bin) file
+		const params = {
+			Bucket: bucketName,
+			Key: firmwareKey,
+			Body: firmwareBuffer,
+			ContentType: "application/octet-stream", // Adjust the content type based on your firmware code
+		};
+		const uploadResult = await s3.upload(params).promise();
+		const s3ObjectUrl = `https://${bucketName}.s3.amazonaws.com/${firmwareKey}`;
+		return { fileName: fileName, url: s3ObjectUrl };
+	}
+	catch (err) {
+		throw {
+			httpCode: 500,
+			contextCode: 1305,
+			error: new Error(`Failed to upload Firmware: ${err}`),
+			message: `Failed to upload Firmware: ${err}`,
+		}
+	}
+}
+
+export const getRecentBinFirmwareUrl = async (deviceId: string) => {
+	try {
+		// Ensure that s3Bucket and s3Folder are provided in the request
+		// Configure AWS SDK
+		const s3 = new S3({ region: "ap-south-1" });
+
+		const bucket = "fus-device-firmware";
+		// List objects in the S3 folder
+		const s3Objects = await s3.listObjectsV2({ Bucket: bucket, Prefix: deviceId }).promise();
+		if (!s3Objects.Contents || s3Objects.Contents.length === 0) {
+			throw new Error("No folders found with the specified prefix.");
+		}
+		let key = s3Objects.Contents[s3Objects.Contents.length-1].Key;
+		if(!key) throw new Error("Firmware key not available.");
+		return `https://${bucket}.s3.amazonaws.com/${key}`;
+	} catch (err) {
+		throw {
+			httpCode: 500,
+			contextCode: 1306,
+			error: new Error(`Failed to download Firmware: ${err}`),
+			message: `Failed to download Firmware: ${err}`,
+		}
+	}
+};

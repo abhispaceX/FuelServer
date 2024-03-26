@@ -5,7 +5,7 @@
 import * as controller from "../../controllers/mqtt/ctrl-iot-firmware";
 
 import express, { NextFunction, Request, Response } from "express";
-import { validateDownloadRecent, validateGenerate } from "../../middleware/route-validations/rvs-firmware";
+import { validateDownloadRecent, validateGenerate, validateUpload } from "../../middleware/route-validations/rvs-firmware";
 
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
@@ -55,6 +55,19 @@ router.get("/download/recent/:deviceId", [authMiddleware, sanitizeAndValidate(va
 			throw new Error("Invalid Device Id");
 		}
 		let filepath = await controller.downloadRecentFirmware(req.device?.id, res);
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ data: null, error: err });
+	}
+});
+
+router.post("/upload/:deviceId", [authMiddleware, sanitizeAndValidate(validateUpload())], async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		if (!req.device) {
+			throw new Error("Invalid Device Id");
+		}
+		let filepath = await controller.uploadBinFirmwareToS3(req.body.filePath, req.params.deviceId);
+		res.status(200).json({ data: {url: filepath?.url, message: "Use URL to OTA update firmware"}});
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ data: null, error: err });

@@ -451,6 +451,16 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 			await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: device.id, thingGroupName: device.itemId }));
 			await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: device.id, thingGroupName: device.projectId }));
 			await deleteIoTRule(`https_shadow_update_${device.id}`);
+			let communicationPolicy = await srvcCommunicationPolicyReadById(device.Item.communicationPolicyId);
+			if (communicationPolicy?.Messages && communicationPolicy?.Messages.length > 0) {
+				await Promise.all(
+					communicationPolicy?.Messages.map(async (e: MessagingPolicy) => {
+						if (e.commandType === "PUBLISH" && e.topic) {
+							await deleteIoTRule(`https_publish_${device.id}_${e.id}`);
+						}
+					})
+				);
+			}
 			const listRulesCommand = new ListTopicRuleDestinationsCommand({});
 			const listRulesResponse = await iotClient.send(listRulesCommand);
 			if (listRulesResponse.destinationSummaries) {

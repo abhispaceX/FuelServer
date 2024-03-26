@@ -374,7 +374,6 @@ const String devicePinString = "{{{DEVICE_PIN_STRING}}}";
 const String componentPinString = "{{{COMPONENT_PIN_STRING}}}";
 std::vector<std::string> subscribeTopics;
 const char* ota_hostname = thingId; // Set a unique name for your device
-char* secureKey;
 const String shadowTopic = "$aws/things/" + String(thingId) + "/shadow/update";
 
 const String otavalidateTopic = "$aws/things/" + String(thingId) + "/ota/validate";

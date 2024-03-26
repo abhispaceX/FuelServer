@@ -58,6 +58,7 @@ import { logger } from "wavefuel-utils";
 import { mongo } from "../../../data/prisma";
 import path from "path";
 import { srvcSessionConfigReadFirst } from "../../../data/services/srvc-sessionConfig";
+import { getRecentBinFirmwareUrl } from "../../mqtt/ctrl-iot-firmware";
 
 export type CreateActionRequest = {
 	action: {
@@ -516,6 +517,10 @@ export const processSubscribeData = async (
 	messagingPolicy: srvcMessagingPolicyReadFirstType
 ) => {
 	if (!messagingPolicy) throw new Error("Invalid Messaging Policy, Could not process Payload appropriately.");
+	let url: string = ""
+	if (messagingPolicy.topic.includes("ota/initialize")){
+		url = await getRecentBinFirmwareUrl(device.id);
+	}
 	const modMessagingPolicy = messagingPolicy;
 	let confMessagingStructure = modMessagingPolicy.confPayloadFormat || "";
 	let item = await srvcItemReadById(device.itemId);
@@ -553,6 +558,7 @@ export const processSubscribeData = async (
 			timestamp: Date.now(),
 		},
 		publicKey: "___PUBLIC_KEY___",
+		url: url
 	};
 
 	let messagingPolicyPayloadTemplate = JSON.parse(

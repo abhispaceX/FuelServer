@@ -149,9 +149,8 @@ export async function confirmHTTPRule(data: { arn: string; confirmationToken: st
 	}
 }
 
-export async function validateOta(body: { state: any }, thingId: string) {
+export async function validateOta(body: any, thingId: string) {
 	try {
-		handleShadowUpdate(body, thingId);
 		const s3 = new S3({ region: "ap-south-1" });
 		const bucketName = "fus-device-firmware";
 		const s3Objects = await s3.listObjectsV2({ Bucket: bucketName, Prefix: thingId }).promise();
@@ -165,9 +164,9 @@ export async function validateOta(body: { state: any }, thingId: string) {
 			return prevTime > currentTime ? prev : current;
 		});
 		let hash = createHash("sha256")
-			.update(body.state.reported.actionId + thingId)
+			.update(body?.payload?.otaRequestTransactionId + thingId)
 			.digest("hex");
-		if (hash === body?.state?.reported?.payload?.secret) {
+		if (hash === body?.payload?.secret) {
 			let actionPayload = {
 				action: [
 					{

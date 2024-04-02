@@ -1,15 +1,41 @@
 import * as fs from "fs"; // Use promises interface
 
-import { bootTemplate, componentReadFunction, conditionTemplate, deviceReadFunction, lockTemplate, otaInitializeTemplate, otaRequestTemplate, readTemplate, syncTemplate, topicConditionTemplate, topicTemplate, writeTemplate, parameterType } from './ctrl-iot-template';
-import { configHttpFileTemplate, configMqttFileTemplate, configWebSocketFileTemplate, mainHttpFileTemplate, mainMqttFileTemplate, mainWebSocketFileTemplate, mainZigbeeGatewayFileTemplate, utilsHttpFileTemplate, utilsMqttFileTemplate, utilsWebSocketFileTemplate } from "./ctrl-iot-fileTemplate";
+import {
+	bootTemplate,
+	componentReadFunction,
+	conditionTemplate,
+	deviceReadFunction,
+	lockTemplate,
+	otaInitializeTemplate,
+	otaRequestTemplate,
+	parameterType,
+	readTemplate,
+	syncTemplate,
+	topicConditionTemplate,
+	topicTemplate,
+	writeTemplate,
+} from "./ctrl-iot-template";
+import {
+	configHttpFileTemplate,
+	configMqttFileTemplate,
+	configWebSocketFileTemplate,
+	mainHttpFileTemplate,
+	mainMqttFileTemplate,
+	mainWebSocketFileTemplate,
+	mainZigbeeGatewayFileTemplate,
+	utilsHttpFileTemplate,
+	utilsMqttFileTemplate,
+	utilsWebSocketFileTemplate,
+} from "./ctrl-iot-fileTemplate";
 import { mongo, postgres } from "../../data/prisma";
 
+import { Device } from "../../data/prisma/generated/mongoClient";
 import Handlebars from "handlebars";
 import { S3 } from "aws-sdk";
 import { Stream } from "stream";
-import { listThingGroupsForThing } from "./ctrl-iot-thing";
-import { Device } from "../../data/prisma/generated/mongoClient";
 import { fillPayloadTemplateValues } from "../api/action";
+import { listThingGroupsForThing } from "./ctrl-iot-thing";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 var archiver = require("archiver");
 
@@ -38,144 +64,134 @@ type handleCompiledTemplate = {
 	thingGroupName: string;
 	thingTypeName: string;
 	thingId: string;
-}
+};
 
 const bracketMatchingAlgorithm = (str: string) => {
-    let stringList: string[] = []
-	let isArray = false
-    if(str.startsWith("[")) {
-		isArray = true
-        str = str.slice(1,-1);
-        let startIndex = 0;
-        let endIndex = 0;
-        let curly = 0;
-        let square = 0
-        let curlyReset = false;
-        while (endIndex < str.length) {
-            if (str[endIndex] === "{") {
-                if(curly===0) {
-                    startIndex = endIndex
-                }
-                curly++;
-                curlyReset = true
-            } else if (str[endIndex] === "[") {
-                square++;
-            } else if (str[endIndex] === "}") {
-                curly--;
-            } else if (str[endIndex] === "]") {
-                square--;
-            }
-            if(curly === 0 && curlyReset) {
-                let slicedString = str.slice(startIndex, endIndex + 1);
-                stringList.push(slicedString);
-                curlyReset = false;
-            }
-            endIndex++;
-        }
-    }
-    else {
-        stringList.push(str);
-    }
-	return {stringList, isArray};
+	let stringList: string[] = [];
+	let isArray = false;
+	if (str.startsWith("[")) {
+		isArray = true;
+		str = str.slice(1, -1);
+		let startIndex = 0;
+		let endIndex = 0;
+		let curly = 0;
+		let square = 0;
+		let curlyReset = false;
+		while (endIndex < str.length) {
+			if (str[endIndex] === "{") {
+				if (curly === 0) {
+					startIndex = endIndex;
+				}
+				curly++;
+				curlyReset = true;
+			} else if (str[endIndex] === "[") {
+				square++;
+			} else if (str[endIndex] === "}") {
+				curly--;
+			} else if (str[endIndex] === "]") {
+				square--;
+			}
+			if (curly === 0 && curlyReset) {
+				let slicedString = str.slice(startIndex, endIndex + 1);
+				stringList.push(slicedString);
+				curlyReset = false;
+			}
+			endIndex++;
+		}
+	} else {
+		stringList.push(str);
+	}
+	return { stringList, isArray };
 };
 
 const componentTypeReturn = (input: string) => {
-    if(/^@{[^?]+\.id\?([^}]+)}$/.test(input) || /^@{components\[\d+\]\.id}$/.test(input)) {
-        return "ID";
-    }
-    else if(/^@{[^?]+\.pins\?([^}]+)}$/.test(input) || /^@{components\[\d+\]\.pin}$/.test(input)) {
-        return "PIN";
-    }
-    else if(/^@{[^?]+\.componentNumber\?([^}]+)}$/.test(input) || /^@{components\[\d+\]\.componentNumber}$/.test(input)) {
-        return "NUMBER";
-    }
-    return null;
-}
+	if (/^@{[^?]+\.id\?([^}]+)}$/.test(input) || /^@{components\[\d+\]\.id}$/.test(input)) {
+		return "ID";
+	} else if (/^@{[^?]+\.pins\?([^}]+)}$/.test(input) || /^@{components\[\d+\]\.pin}$/.test(input)) {
+		return "PIN";
+	} else if (/^@{[^?]+\.componentNumber\?([^}]+)}$/.test(input) || /^@{components\[\d+\]\.componentNumber}$/.test(input)) {
+		return "NUMBER";
+	}
+	return null;
+};
 
 const getComponentState = (l: string[], device: any) => {
-    let componentType = componentTypeReturn(l[1]);
-    let componentName: string = "";
-    let componentValue: string = "";
-    if(componentType) {
-        componentName = l[0];
-        if(l[1].includes("$")) {
-            componentValue = "Variable";
-        }
-        else {
+	let componentType = componentTypeReturn(l[1]);
+	let componentName: string = "";
+	let componentValue: string = "";
+	if (componentType) {
+		componentName = l[0];
+		if (l[1].includes("$")) {
+			componentValue = "Variable";
+		} else {
 			device.components = device.Components;
-			device.itemConfig = device.Item.ItemConfiguration
-            let result = fillPayloadTemplateValues(`{${l[1]}}`, device);
+			device.itemConfig = device.Item.ItemConfiguration;
+			let result = fillPayloadTemplateValues(`{${l[1]}}`, device);
 			componentValue = result.result;
-        } 
-    }
-    return {componentType, componentName, componentValue}
-}
+		}
+	}
+	return { componentType, componentName, componentValue };
+};
 
 const getParameterState = (l: string[], messagingPolicy: any) => {
-	let parameterActualName = l[1].slice(2,-1);
+	let parameterActualName = l[1].slice(2, -1);
 	let parameterType = "";
 	messagingPolicy.Parameters.map((parameter: any) => {
-		if(parameter.name === parameterActualName) {
-			parameterType = parameter.type
+		if (parameter.name === parameterActualName) {
+			parameterType = parameter.type;
 		}
 	});
-    let parameterName: string = l[0];
-	if(parameterType==="") {
+	let parameterName: string = l[0];
+	if (parameterType === "") {
 		parameterActualName = "";
 	}
-    return {parameterType, parameterName, parameterActualName}
-}
+	return { parameterType, parameterName, parameterActualName };
+};
 
 function parsePayload(payload: string, device: any, messagingPolicy: any) {
 	let payloadformat = bracketMatchingAlgorithm(payload);
-	let jsonPayload = payloadformat.stringList[1].split('"payload": ')
-	let {stringList, isArray} = bracketMatchingAlgorithm(jsonPayload[1].slice(0,-1));
-	let inputTypes: any = []
-	for(let i of stringList) {
-		let d: any = {}
+	let jsonPayload = payloadformat.stringList[1].split('"payload": ');
+	let { stringList, isArray } = bracketMatchingAlgorithm(jsonPayload[1].slice(0, -1));
+	let inputTypes: any = [];
+	for (let i of stringList) {
+		let d: any = {};
 		let list2 = i.split(",");
-		for(let j=0; j<list2.length; j++) {
-			if(j===0) {
-				list2[j] = list2[j].trim() + '}';
-			}
-			else if(j==list2.length-1) {
-				list2[j] = '{' + list2[j].trim();
-			}
-			else {
-				list2[j] = '{' + list2[j].trim() + '}';
+		for (let j = 0; j < list2.length; j++) {
+			if (j === 0) {
+				list2[j] = list2[j].trim() + "}";
+			} else if (j == list2.length - 1) {
+				list2[j] = "{" + list2[j].trim();
+			} else {
+				list2[j] = "{" + list2[j].trim() + "}";
 			}
 		}
-		for(let j of list2) {
-			let list3 = j.split(":")
-			for(let k=0; k<list3.length; k++) {
-				if(k===0) {
-					list3[k] = list3[k].slice(2,-1).trim();
-				}
-				else if(k==list3.length-1) {
-					list3[k] = list3[k].slice(0,-1).trim();
-				}
-				else {
+		for (let j of list2) {
+			let list3 = j.split(":");
+			for (let k = 0; k < list3.length; k++) {
+				if (k === 0) {
+					list3[k] = list3[k].slice(2, -1).trim();
+				} else if (k == list3.length - 1) {
+					list3[k] = list3[k].slice(0, -1).trim();
+				} else {
 					list3[k] = list3[k].trim();
 				}
 			}
-			if(list3[1].startsWith("@")){
+			if (list3[1].startsWith("@")) {
 				let { componentType, componentName, componentValue } = getComponentState(list3, device);
 				d["componentType"] = componentType;
 				d["componentName"] = componentName;
 				d["componentValue"] = componentValue;
-			}
-			else if(list3[1].startsWith("$")) {
+			} else if (list3[1].startsWith("$")) {
 				let { parameterType, parameterName, parameterActualName } = getParameterState(list3, messagingPolicy);
 				d["parameterType"] = parameterType;
 				d["parameterName"] = parameterName;
 				d["parameterActualName"] = parameterActualName;
 			}
 		}
-		inputTypes.push(d)
+		inputTypes.push(d);
 	}
-	return {inputTypes, isArray};
+	return { inputTypes, isArray };
 }
-
 
 /**
  * Generates an Arduino IoT sketch code based on the provided request data.
@@ -219,24 +235,24 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 					Components: true,
 				},
 			});
-			if(device) {
+			if (device) {
 				let mainTemplate = mainMqttFileTemplate();
 				let configTemplate = configMqttFileTemplate();
 				let utilsTemplate = utilsMqttFileTemplate();
 
-				if(device?.ConnectionPolicy?.communicationType === "WEBSOCKET") {
+				if (device?.ConnectionPolicy?.communicationType === "WEBSOCKET") {
 					mainTemplate = mainWebSocketFileTemplate();
 					configTemplate = configWebSocketFileTemplate();
 					utilsTemplate = utilsWebSocketFileTemplate();
 				}
 
-				if(device?.ConnectionPolicy?.communicationType === "HTTP") {
+				if (device?.ConnectionPolicy?.communicationType === "HTTP") {
 					mainTemplate = mainHttpFileTemplate();
 					configTemplate = configHttpFileTemplate();
 					utilsTemplate = utilsHttpFileTemplate();
 				}
 
-				if(device?.ConnectionPolicy?.communicationType === "ZIGBEE") {
+				if (device?.ConnectionPolicy?.communicationType === "ZIGBEE") {
 					mainTemplate = mainZigbeeGatewayFileTemplate();
 					configTemplate = ``;
 					utilsTemplate = ``;
@@ -256,31 +272,46 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 					},
 				});
 
-				let topics: Record<string,string> = {};
+				let topics: Record<string, string> = {};
 				let verifyTopics = ``;
 				let topicFunctions = ``;
 				messagingPolicies.map((messagingPolicy) => {
 					let splitTopic = messagingPolicy.topic.split("/");
 					let topicName: string = splitTopic.slice(3).join("");
-					if(messagingPolicy.topic.includes("@{deviceId}") && messagingPolicy.commandType!=="PUBLISH") {
-						topicName = topicName===""?"device":topicName;
-						if(device?.id) {
+					if (messagingPolicy.topic.includes("@{deviceId}") && messagingPolicy.commandType !== "PUBLISH") {
+						topicName = topicName === "" ? "device" : topicName;
+						if (device?.id) {
 							topics[topicName] = messagingPolicy.topic.replace("@{deviceId}", device.id);
 						}
 					}
-					if(topicName !== "sync" && topicName !== "otarequest" && topicName !== "otainitialize" && topicName !== "lock" && topicName !== "otavalidate" && topicName !== "publish" && topicName !== "publishboot") {
-						let condition = ''
-						verifyTopics += messagingPolicy.commandType!=="PUBLISH"?topicConditionTemplate(topicName):``;
+					if (
+						topicName !== "sync" &&
+						topicName !== "otarequest" &&
+						topicName !== "otainitialize" &&
+						topicName !== "lock" &&
+						topicName !== "otavalidate" &&
+						topicName !== "publish" &&
+						topicName !== "publishboot"
+					) {
+						let condition = "";
+						verifyTopics += messagingPolicy.commandType !== "PUBLISH" ? topicConditionTemplate(topicName) : ``;
 						//process payload and send object of input types(deviceId, componentId, componentNumber, pin) in below format. {compId: @{components[1].componentId},}
 						//{deviceId: {deviceidName: ,deviceidValue: ,params:[{param1Name: , param1Type: }]}, componentId: {componentIdName: ,componentIdValue: ,params:[{param1Name: , param1Type: }, {param2Name: , param2Type: }]}, componentNumber: {componentNumberName: compNumber,componentNumberValue: 1,params:[{param1Name: , param1Type: }, {param2Name: , param2Type: }]}, pin: {pinName: , pinVaue: ,params:[{param1Name: , param1Type: },{param2Name: , param2Type: }]}}
-						if(messagingPolicy.payloadFormat) {
-							let {inputTypes, isArray} = parsePayload(messagingPolicy.payloadFormat, device, messagingPolicy)
-							let index = -1
-							for(let inputType of inputTypes) {
-								if(isArray) {
-									index += 1
+						if (messagingPolicy.payloadFormat) {
+							let { inputTypes, isArray } = parsePayload(messagingPolicy.payloadFormat, device, messagingPolicy);
+							let index = -1;
+							for (let inputType of inputTypes) {
+								if (isArray) {
+									index += 1;
 								}
-								condition += conditionTemplate(inputType["parameterName"], inputType["parameterActualName"], inputType["parameterType"], inputType["componentType"], inputType["componentName"], index)
+								condition += conditionTemplate(
+									inputType["parameterName"],
+									inputType["parameterActualName"],
+									inputType["parameterType"],
+									inputType["componentType"],
+									inputType["componentName"],
+									index
+								);
 							}
 						}
 						topicFunctions += topicTemplate(topicName, condition, messagingPolicy.topic, messagingPolicy.confPayloadFormat);
@@ -291,34 +322,35 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 					// 	topics[topicName] = messagingPolicy.topic.replace("@{groupName}", device.id);
 					// }
 				});
-				
-				let componentIdPin: Record<string,any> = {};
-				let componentNumberPin: Record<number,any> = {};
-				let devicePin: Record<string,string[]> = {};
-				let pins: string[] = []
+
+				let componentIdPin: Record<string, any> = {};
+				let componentNumberPin: Record<number, any> = {};
+				let devicePin: Record<string, string[]> = {};
+				let pins: string[] = [];
 				let writeFunctions = ``;
 				let readFunctions = ``;
-				let parameters: string[] = []
+				let parameters: string[] = [];
 				let readDeviceState = ``;
 				let readComponentState = ``;
-				if(device?.Item.ItemConfiguration?.ItemConfigParameters) {
+				if (device?.Item.ItemConfiguration?.ItemConfigParameters) {
 					device?.Item.ItemConfiguration?.ItemConfigParameters.map((itemConfigParameter) => {
-						if(itemConfigParameter.type === "COMPONENT" && itemConfigParameter.componentNumber && device?.Components) {
+						if (itemConfigParameter.type === "COMPONENT" && itemConfigParameter.componentNumber && device?.Components) {
 							componentNumberPin[`${itemConfigParameter.componentNumber}`] = {};
-							componentNumberPin[`${itemConfigParameter.componentNumber}`][itemConfigParameter.Parameter.name] = itemConfigParameter.pins;
+							componentNumberPin[`${itemConfigParameter.componentNumber}`][itemConfigParameter.Parameter.name] =
+								itemConfigParameter.pins;
 							device.Components.map((component) => {
-								if(component.componentNumber === itemConfigParameter.componentNumber) {
+								if (component.componentNumber === itemConfigParameter.componentNumber) {
 									componentIdPin[component.id] = {};
 									componentIdPin[component.id][itemConfigParameter.Parameter.name] = itemConfigParameter.pins;
 								}
 							});
-							if(readComponentState === ``) {
+							if (readComponentState === ``) {
 								readComponentState = `
 	StaticJsonDocument<1024> componentPinDoc;   // Document for storing pin configurations
-    deserializeJson(componentPinDoc, componentPinString);`
+    deserializeJson(componentPinDoc, componentPinString);`;
 							}
 							readComponentState += `
-		pinJsonArray = componentPinDoc[components[${itemConfigParameter.componentNumber-1}]]["${itemConfigParameter.Parameter.name}"].as<JsonArray>();
+		pinJsonArray = componentPinDoc[components[${itemConfigParameter.componentNumber - 1}]]["${itemConfigParameter.Parameter.name}"].as<JsonArray>();
         if (!pinJsonArray.isNull() && pinJsonArray.size() > 0) {
             const int arraySize = pinJsonArray.size();
             int pins[arraySize];
@@ -328,36 +360,37 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
             }
     
             // Populate the stateDoc with the read state
-            stateDoc[components[${itemConfigParameter.componentNumber-1}]]["${itemConfigParameter.Parameter.name}"] = ${itemConfigParameter.Parameter.name}Read(pins);
-        }`
-						}
-						else if(itemConfigParameter.type === "DEVICE") {
+            stateDoc[components[${itemConfigParameter.componentNumber - 1}]]["${itemConfigParameter.Parameter.name}"] = ${
+								itemConfigParameter.Parameter.name
+							}Read(pins);
+        }`;
+						} else if (itemConfigParameter.type === "DEVICE") {
 							devicePin[itemConfigParameter.Parameter.name] = itemConfigParameter.pins;
-							if(readDeviceState === ``) {
+							if (readDeviceState === ``) {
 								readDeviceState = `
 	StaticJsonDocument<1024> deviceStateDoc;   // Document for storing pin configurations
-	deserializeJson(deviceStateDoc, devicePinString);`
+	deserializeJson(deviceStateDoc, devicePinString);`;
 							}
 							readDeviceState += `
-	deviceStateDoc["${itemConfigParameter.Parameter.name}"] = ${itemConfigParameter.Parameter.name}Read(${itemConfigParameter.pins})`//${itemConfigParameter.pins} this needs to be c++ array
+	deviceStateDoc["${itemConfigParameter.Parameter.name}"] = ${itemConfigParameter.Parameter.name}Read(${itemConfigParameter.pins})`; //${itemConfigParameter.pins} this needs to be c++ array
 						}
 						itemConfigParameter.pins.map((pin) => {
-							if(!pins.includes(pin)) {
+							if (!pins.includes(pin)) {
 								pins.push(pin);
 							}
 						});
-						if(!parameters.includes(itemConfigParameter.Parameter.name)) {
+						if (!parameters.includes(itemConfigParameter.Parameter.name)) {
 							let returnWriteFunction = writeTemplate(itemConfigParameter.Parameter);
-							writeFunctions += returnWriteFunction != undefined ? returnWriteFunction : ""
+							writeFunctions += returnWriteFunction != undefined ? returnWriteFunction : "";
 							let returnReadFunction = readTemplate(itemConfigParameter.Parameter);
 							readFunctions += returnReadFunction != undefined ? returnReadFunction : "";
 							parameters.push(itemConfigParameter?.Parameter?.name);
 						}
 					});
 				}
-				let componentIds: string[]= [];
+				let componentIds: string[] = [];
 				device.Components.map((component) => {
-					componentIds.push(component.id)
+					componentIds.push(component.id);
 				});
 				generatedConfigCode = configCompiledTemplate({
 					THING_PRIVATE_KEY: device?.ConnectionPolicy?.Certificate?.privateKey,
@@ -384,7 +417,7 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 					RKEY: 'R"KEY(',
 					KEY: ')KEY"',
 				});
-	
+
 				generatedMainCode = mainCompiledTemplate({
 					OTA_REQUEST_FUNCTION: otaRequestTemplate(),
 					OTA_INITIALIZE_FUNCTION: otaInitializeTemplate(),
@@ -402,7 +435,7 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 					SERVER_IP: data.serverIp || "your_server_ip",
 					SERVER_PORT: data.serverPort || "your_server_port",
 				});
-	
+
 				generateUtilsCode = utilsCompiledTemplate({});
 				const configFileName = "./firmwareCode/config.h";
 				const mainFileName = "./firmwareCode/main.ino";
@@ -422,11 +455,11 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 			contextCode: 1307,
 			error: new Error(`Failed to generate Firmware: ${error}`),
 			message: `Failed to generate Firmware: ${error}`,
-		}
+		};
 	}
 };
 
-export const downloadRecentFirmware = async (deviceId: string, res: any) => {
+export const downloadRecentFirmwareCode = async (deviceId: string, res: any) => {
 	try {
 		// Ensure that s3Bucket and s3Folder are provided in the request
 		// Configure AWS SDK
@@ -449,10 +482,10 @@ export const downloadRecentFirmware = async (deviceId: string, res: any) => {
 		let recentFiles: any = [];
 		s3Objects.Contents.forEach((e: any) => {
 			recentFiles.push(e);
-			if(recentFiles.length>3) {
-				recentFiles = recentFiles.slice(1,4)
+			if (recentFiles.length > 3) {
+				recentFiles = recentFiles.slice(1, 4);
 			}
-		})
+		});
 		// Download and add each file to the zip stream
 		// let folders = s3Objects.Contents?.map((e, i) => {return {key: e.Key, lastModified: e.LastModified?.getTime()}})
 		// let mostRecentFolder =
@@ -461,18 +494,59 @@ export const downloadRecentFirmware = async (deviceId: string, res: any) => {
 				const fileStream = s3.getObject({ Bucket: bucket, Key: recentFile.Key }).createReadStream();
 				archive.append(fileStream, { name: recentFile.Key });
 			}
-		})
+		});
 		// Finalize the zip file
 		archive.finalize();
 	} catch (err) {
-		//throw res.status(400).json({ error: err, data: null });
-		//!MANI
 		throw {
 			httpCode: 500,
 			contextCode: 1306,
 			error: new Error(`Failed to download Firmware: ${err}`),
 			message: `Failed to download Firmware: ${err}`,
+		};
+	}
+};
+
+export const downloadRecentBinFirmware = async (deviceId: string, res: any) => {
+	try {
+		// Ensure that s3Bucket and s3Folder are provided in the request
+		// Configure AWS SDK
+		const s3 = new S3({ region: "ap-south-1" });
+		const bucket = "fus-device-firmware";
+		// List objects in the S3 folder
+		const s3Objects = await s3.listObjectsV2({ Bucket: bucket, Prefix: deviceId }).promise();
+		if (!s3Objects.Contents || s3Objects.Contents.length === 0) {
+			throw new Error("No folders found with the specified prefix.");
 		}
+		let key = s3Objects.Contents[s3Objects.Contents.length - 1].Key;
+		if (!key) throw new Error("Firmware key not available.");
+		// Find the most recent folder
+		const fileStream = s3.getObject({ Bucket: bucket, Key: key }).createReadStream();
+
+		// Set content type for the response
+		res.setHeader("Content-Type", "application/octet-stream");
+		// Set content disposition to attachment to force download
+		res.setHeader("Content-Disposition", `attachment; filename="${key}"`);
+
+		// Pipe the S3 stream to the response object (client)
+		fileStream.pipe(res);
+
+		// Handle any errors
+		fileStream.on("error", (err) => {
+			throw err;
+		});
+
+		// Handle stream end
+		fileStream.on("end", () => {
+			serverLogger.info(`Firmware Bin Download Success: ${key}`);
+		});
+	} catch (err) {
+		throw {
+			httpCode: 500,
+			contextCode: 1306,
+			error: new Error(`Failed to download Firmware: ${err}`),
+			message: `Failed to download Firmware: ${err}`,
+		};
 	}
 };
 
@@ -487,7 +561,7 @@ export async function uploadFirmwareToS3(firmwares: { fileName: string; code: an
 				let firmwareBuffer;
 				let bucketName;
 				//to upload firmare files (config.h, utils.h, main.ino)
-				if(firmware.code) {
+				if (firmware.code) {
 					firmwareBuffer = Buffer.from(firmware.code, "utf-8");
 					bucketName = "acs-iotdata";
 				}
@@ -508,14 +582,13 @@ export async function uploadFirmwareToS3(firmwares: { fileName: string; code: an
 				return { fileName: firmware.fileName, url: s3ObjectUrl };
 			})
 		);
-	}
-	catch (err) {
+	} catch (err) {
 		throw {
 			httpCode: 500,
 			contextCode: 1305,
 			error: new Error(`Failed to upload Firmware: ${err}`),
 			message: `Failed to upload Firmware: ${err}`,
-		}
+		};
 	}
 }
 
@@ -525,9 +598,9 @@ export async function uploadBinFirmwareToS3(filePath: string, deviceId: string):
 		const bucketName = "fus-device-firmware";
 		let now = Date.now();
 		let filePathVariables: string[] = filePath.split("/");
-		let fileName = filePathVariables[filePathVariables.length-1]
-		if(fileName==="") {
-			fileName = filePathVariables[filePathVariables.length-2]
+		let fileName = filePathVariables[filePathVariables.length - 1];
+		if (fileName === "") {
+			fileName = filePathVariables[filePathVariables.length - 2];
 		}
 		const firmwareKey = `${deviceId}/${now}/${fileName}`;
 		// Convert the firmware code string to a Buffer
@@ -543,14 +616,13 @@ export async function uploadBinFirmwareToS3(filePath: string, deviceId: string):
 		const uploadResult = await s3.upload(params).promise();
 		const s3ObjectUrl = `https://${bucketName}.s3.amazonaws.com/${firmwareKey}`;
 		return { fileName: fileName, url: s3ObjectUrl };
-	}
-	catch (err) {
+	} catch (err) {
 		throw {
 			httpCode: 500,
 			contextCode: 1305,
 			error: new Error(`Failed to upload Firmware: ${err}`),
 			message: `Failed to upload Firmware: ${err}`,
-		}
+		};
 	}
 }
 
@@ -566,8 +638,8 @@ export const getRecentBinFirmwareUrl = async (deviceId: string) => {
 		if (!s3Objects.Contents || s3Objects.Contents.length === 0) {
 			throw new Error("No folders found with the specified prefix.");
 		}
-		let key = s3Objects.Contents[s3Objects.Contents.length-1].Key;
-		if(!key) throw new Error("Firmware key not available.");
+		let key = s3Objects.Contents[s3Objects.Contents.length - 1].Key;
+		if (!key) throw new Error("Firmware key not available.");
 		return `https://${bucket}.s3.amazonaws.com/${key}`;
 	} catch (err) {
 		throw {
@@ -575,6 +647,6 @@ export const getRecentBinFirmwareUrl = async (deviceId: string) => {
 			contextCode: 1306,
 			error: new Error(`Failed to download Firmware: ${err}`),
 			message: `Failed to download Firmware: ${err}`,
-		}
+		};
 	}
 };

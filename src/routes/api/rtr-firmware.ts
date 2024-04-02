@@ -12,11 +12,11 @@ import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcDeviceReadById } from "../../data/services";
 
-const router = express.Router({mergeParams: true});
+const router = express.Router({ mergeParams: true });
 
 /**
  * This is a router which is used to generate a firmware / firmware template that will let device to work with Fuel Server middleware.
- * 
+ *
  * :deviceId should be replaced with the Id of the Device.
  *
  * @function
@@ -27,19 +27,23 @@ const router = express.Router({mergeParams: true});
  *
  * @throws {Error} If there is an error while handling the action routing.
  */
-router.post("/generate/one/:deviceId", [authMiddleware, sanitizeAndValidate(validateGenerate())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		let filepath = await controller.generateArduinoFirmware(req.body, req.params.deviceId);
-		res.status(200).json({ data: "Successfully generated main.ino File." });
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ data: null, error: err });
+router.post(
+	"/generate/one/:deviceId",
+	[authMiddleware, sanitizeAndValidate(validateGenerate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let filepath = await controller.generateArduinoFirmware(req.body, req.params.deviceId);
+			res.status(200).json({ data: "Successfully generated main.ino File." });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ data: null, error: err });
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to download a firmware / firmware template that will let device to work with Fuel Server middleware.
- * 
+ *
  * :deviceId should be replaced with the Id of the Device.
  *
  * @function
@@ -49,17 +53,37 @@ router.post("/generate/one/:deviceId", [authMiddleware, sanitizeAndValidate(vali
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.get("/download/recent/:deviceId", [authMiddleware, sanitizeAndValidate(validateDownloadRecent())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		if (!req.device) {
-			throw new Error("Invalid Device Id");
+router.get(
+	"/download/recent/:deviceId",
+	[authMiddleware, sanitizeAndValidate(validateDownloadRecent())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.device) {
+				throw new Error("Invalid Device Id");
+			}
+			await controller.downloadRecentFirmwareCode(req.device?.id, res);
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ data: null, error: err });
 		}
-		let filepath = await controller.downloadRecentFirmware(req.device?.id, res);
-	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ data: null, error: err });
 	}
-});
+);
+
+router.get(
+	"/download/bin/recent/:deviceId",
+	[authMiddleware, sanitizeAndValidate(validateDownloadRecent())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.device) {
+				throw new Error("Invalid Device Id");
+			}
+			await controller.downloadRecentBinFirmware(req.device?.id, res);
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ data: null, error: err });
+		}
+	}
+);
 
 router.post("/upload/:deviceId", [authMiddleware, sanitizeAndValidate(validateUpload())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -67,7 +91,7 @@ router.post("/upload/:deviceId", [authMiddleware, sanitizeAndValidate(validateUp
 			throw new Error("Invalid Device Id");
 		}
 		let filepath = await controller.uploadBinFirmwareToS3(req.body.filePath, req.params.deviceId);
-		res.status(200).json({ data: {url: filepath?.url, message: "Use URL to OTA update firmware"}});
+		res.status(200).json({ data: { url: filepath?.url, message: "Use URL to OTA update firmware" } });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ data: null, error: err });

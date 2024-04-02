@@ -37,6 +37,7 @@ import { Stream } from "stream";
 import { fillPayloadTemplateValues } from "../api/action";
 import { listThingGroupsForThing } from "./ctrl-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { srvcDeviceReadFirst } from "../../data/services";
 
 var archiver = require("archiver");
 
@@ -632,21 +633,26 @@ export async function uploadBinFirmwareToS3(filePath: string, deviceId: string):
 	}
 }
 
-export const getRecentBinFirmwareUrl = async (deviceId: string) => {
+export const getFirmwareAuthToken = async (deviceId: string) => {
 	try {
 		// Ensure that s3Bucket and s3Folder are provided in the request
 		// Configure AWS SDK
-		const s3 = new S3({ region: "ap-south-1" });
-
-		const bucket = "fus-device-firmware";
-		// List objects in the S3 folder
-		const s3Objects = await s3.listObjectsV2({ Bucket: bucket, Prefix: deviceId }).promise();
-		if (!s3Objects.Contents || s3Objects.Contents.length === 0) {
-			throw new Error("No folders found with the specified prefix.");
-		}
-		let key = s3Objects.Contents[s3Objects.Contents.length - 1].Key;
-		if (!key) throw new Error("Firmware key not available.");
-		return `https://${bucket}.s3.amazonaws.com/${key}`;
+		let device: any = await srvcDeviceReadFirst({
+			where: {id: deviceId},
+			include: {
+				ConnectionPolicy: {
+					include: {
+						Certificate: {
+							select: {
+								accessToken: true,
+							}
+						},
+					}
+				}
+			}
+		});
+		if(!device.ConnectionPolicy.Certificate.accessToken) throw new Error('Invalid Access Token, Device does not have an Access Token Available.')
+		return device?.ConnectionPolicy?.Certificate?.accessToken;
 	} catch (err) {
 		throw {
 			httpCode: 500,

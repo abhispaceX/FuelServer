@@ -67,7 +67,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 			async (transaction) => {
 				let item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
 				if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
-					throw "Invalid Item Id, No Item Found. A Device Must be Associated with a Item.";
+					throw new Error("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.");
 				if (data.locationId) {
 					let location = await srvcLocationReadById(data.locationId);
 					if (!location) {
@@ -207,7 +207,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 
 						let item: srvcItemReadByIdType = await srvcItemReadById(e.itemId);
 						if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
-							throw "Invalid Item Id, No Item Found. A Device Must be Associated with a Item.";
+							throw new Error("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.");
 						if (e.locationId) {
 							let location = await srvcLocationReadById(e.locationId);
 							if (!location) {
@@ -529,7 +529,7 @@ export async function handleDeviceUpdate(params: {
 			});
 		}
 		if (params.data.provisionState) {
-			if(params.data.provisionState !== "COMPLETED"){
+			if (params.data.provisionState !== "COMPLETED") {
 				await deProvisionDevice(params.device);
 			} else {
 				await provisionDevice(params.device);

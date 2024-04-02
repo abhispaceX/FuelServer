@@ -54,7 +54,7 @@ router.post(
  */
 
 router.get(
-	"/download/recent/:deviceId",
+	"/download/recent/code/:deviceId",
 	[authMiddleware, sanitizeAndValidate(validateDownloadRecent())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -70,7 +70,7 @@ router.get(
 );
 
 router.get(
-	"/download/bin/recent/:deviceId",
+	"/download/recent/bin/:deviceId",
 	[authMiddleware, sanitizeAndValidate(validateDownloadRecent())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
@@ -85,7 +85,7 @@ router.get(
 	}
 );
 
-router.post("/upload/:deviceId", [authMiddleware, sanitizeAndValidate(validateUpload())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/upload/bin/:deviceId", [authMiddleware, sanitizeAndValidate(validateUpload())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.device) {
 			throw new Error("Invalid Device Id");

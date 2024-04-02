@@ -1,6 +1,8 @@
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../data/prisma/generated/postgresClient";
 import { AccessPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item } from "../../data/prisma/generated/mongoClient";
 import express, { NextFunction, Request, Response } from "express";
+import jwt, { JwtPayload } from "jsonwebtoken";
+import { mongo, postgres } from "../../data/prisma";
 import {
 	srvcAccountReadById,
 	srvcAccountReadByIdType,
@@ -9,14 +11,13 @@ import {
 	srvcProjectReadManyById,
 } from "../../data/services";
 
-import { postgres } from "../../data/prisma";
 import { serverLogger } from "../logger/serverLogger";
 
 // Throw an error if AUTH_SECRET environment variable is not set
-// if (!process.env.AUTH_SECRET) {
-// 	throw new Error("AUTH_SECRET environment variable is not set");
-// }
-// const SECRET_KEY = process.env.AUTH_SECRET;
+if (!process.env.AUTH_SECRET) {
+	throw new Error("AUTH_SECRET environment variable is not set");
+}
+const SECRET_KEY = process.env.AUTH_SECRET;
 
 // Define types for the payload in the JWT token
 
@@ -44,74 +45,94 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 		let authorization = req.headers["authorization"]?.split(" ");
 		if (authorization && authorization[0] === "Bearer") {
 			accessToken = authorization[1];
-		} else {
-			throw new Error(
-				"Access denied. Token Header not Structured appropriately. Ensure your header is in this format eg: `Bearer {accessToken}`"
-			);
-		}
-		if (!accessToken) {
-			throw new Error("Access denied. No Access Token provided.");
-		}
-		if (!req.organization) throw new Error("Invalid API Call, no Organization Id found");
-		let parsedPath = parseRequestRoute(req.url);
-		let accessContext: any = await postgres.applicationAccessContext.findFirst({
-			where: { accessToken: accessToken },
-			include: {
-				Account: { include: { Organization: true, Role: true, Projects: true } },
-				FUS: true,
-			},
-		});
-		if (!accessContext?.Account?.Organization || req.organization?.id !== accessContext?.Account?.Organization.id) {
-			throw {
-				status: 403,
-				error: new Error("Access Denied, Organization Id is not associated with this AccessToken. Please provide appropriate values"),
-				data: null,
-			};
-		}
-		if (accessContext && accessContext.FUS && accessContext.FUS.routes && accessContext.FUS.methods) {
-			if (!(accessContext.FUS.methods as string[]).includes(req.method)) {
+			if (!accessToken) {
+				throw new Error("Access denied. No Access Token provided.");
+			}
+			if (!req.organization) throw new Error("Invalid API Call, no Organization Id found");
+			let parsedPath = parseRequestRoute(req.url);
+			let accessContext: any = await postgres.applicationAccessContext.findFirst({
+				where: { accessToken: accessToken },
+				include: {
+					Account: { include: { Organization: true, Role: true, Projects: true } },
+					FUS: true,
+				},
+			});
+			if (!accessContext?.Account?.Organization || req.organization?.id !== accessContext?.Account?.Organization.id) {
 				throw {
 					status: 403,
-					error: new Error("Access denied for this method."),
+					error: new Error("Access Denied, Organization Id is not associated with this AccessToken. Please provide appropriate values"),
 					data: null,
 				};
 			}
-			const currentParams = req.params;
-			const routes = accessContext.FUS?.routes as Record<string, any>;
-			let isValidRoute = routes[parsedPath];
-			if (isValidRoute) {
-				let requestParameterKeys = Object.keys(currentParams);
-				requestParameterKeys.forEach((e: any, i: number) => {
-					if (accessContext && accessContext.FUS && accessContext.FUS.routes) {
-						let accessContextParam = isValidRoute.params[e];
-						let providedParam = currentParams[e];
-						if (accessContextParam) {
-							if (
-								!(
-									isValidRoute.params["base"] === "*" ||
-									accessContextParam?.includes(providedParam) ||
-									accessContextParam?.includes("*")
-								)
-							) {
-								throw { status: 403, error: new Error("Access denied for this route."), data: null };
+			if (accessContext && accessContext.FUS && accessContext.FUS.routes && accessContext.FUS.methods) {
+				if (!(accessContext.FUS.methods as string[]).includes(req.method)) {
+					throw {
+						status: 403,
+						error: new Error("Access denied for this method."),
+						data: null,
+					};
+				}
+				const currentParams = req.params;
+				const routes = accessContext.FUS?.routes as Record<string, any>;
+				let isValidRoute = routes[parsedPath];
+				if (isValidRoute) {
+					let requestParameterKeys = Object.keys(currentParams);
+					requestParameterKeys.forEach((e: any, i: number) => {
+						if (accessContext && accessContext.FUS && accessContext.FUS.routes) {
+							let accessContextParam = isValidRoute.params[e];
+							let providedParam = currentParams[e];
+							if (accessContextParam) {
+								if (
+									!(
+										isValidRoute.params["base"] === "*" ||
+										accessContextParam?.includes(providedParam) ||
+										accessContextParam?.includes("*")
+									)
+								) {
+									throw { status: 403, error: new Error("Access denied for this route."), data: null };
+								}
 							}
 						}
-					}
-				});
-				req.auth = accessContext;
-				if (accessContext.Account) req.account = await srvcAccountReadById(accessContext.Account.id);
-				next();
+					});
+					req.auth = accessContext;
+					if (accessContext.Account) req.account = await srvcAccountReadById(accessContext.Account.id);
+					next();
+				} else {
+					throw { status: 403, error: new Error("Access denied for this route."), data: null };
+				}
 			} else {
-				throw { status: 403, error: new Error("Access denied for this route."), data: null };
+				throw {
+					stats: 401,
+					error: new Error(
+						"Your Account Access Context is structured improperly, you do not have the right provisions to call this method/route."
+					),
+					data: null,
+				};
 			}
-		} else {
-			throw {
-				stats: 401,
-				error: new Error(
-					"Your Account Access Context is structured improperly, you do not have the right provisions to call this method/route."
-				),
-				data: null,
-			};
+		} 
+		else if(authorization && authorization[0] === "Device") {
+			accessToken = authorization[1];
+			if (!accessToken) {
+				throw new Error("Access denied. No Access Token provided.");
+			}
+			if (!req.organization) throw new Error("Invalid API Call, no Organization Id found");
+			let parsedPath = parseRequestRoute(req.url);
+			if(parsedPath !== '/download/recent') {
+				throw new Error("Access denied for this route.")
+			}
+			let auth: any = jwt.verify(accessToken, process.env.AUTH_SECRET!);
+			const certificate: any = await mongo.certificate.findFirst({
+				where: { accessToken: accessToken },
+			});
+			if(certificate) {
+				req.auth = auth;
+				next();
+			}
+		}
+		else {
+			throw new Error(
+				"Access denied. Token Header not Structured appropriately. Ensure your header is in this format eg: `Bearer {accessToken}`"
+			);
 		}
 	} catch (error: any) {
 		if (error && error.status) {
@@ -150,8 +171,7 @@ export const isActionAllowedByAccount = async (
 				(accessContext.FUS.routes as Record<string, any>)["action"]?.params?.projectId.includes("*")
 			) {
 				accessContextProjectIds = organization.Projects.map((e) => e.id);
-			}
-			else {
+			} else {
 				accessContextProjectIds = accessContext.Account.Projects.map((e) => e.id);
 			}
 			devices.forEach((e) => {

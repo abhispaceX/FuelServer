@@ -51,6 +51,7 @@ import {
 	srvcSessionUpdateMany,
 } from "../../../data/services/srvc-mgSession";
 
+import { getFirmwareAuthToken } from "../../mqtt/ctrl-iot-firmware";
 import { handleHTTPAction } from "./ctrl-http";
 import { handleMQTTAction } from "./ctrl-mqtt";
 import { handleWEBSOCKETAction } from "./ctrl-websocket";
@@ -61,7 +62,6 @@ import { logger } from "wavefuel-utils";
 import { mongo } from "../../../data/prisma";
 import path from "path";
 import { srvcSessionConfigReadFirst } from "../../../data/services/srvc-sessionConfig";
-import { getRecentBinFirmwareUrl } from "../../mqtt/ctrl-iot-firmware";
 
 export type CreateActionRequest = {
 	action: {
@@ -523,7 +523,7 @@ export const processSubscribeData = async (
 	messagingPolicy: srvcMessagingPolicyReadFirstType
 ) => {
 	if (!messagingPolicy) throw new Error("Invalid Messaging Policy, Could not process Payload appropriately.");
-	let url: string = `${process.env.FUELSERVERURL}/api/${device.organizationId}/firmware/download/bin/recent/${device.id}`;
+	let otaUrl: string = `${process.env.FUELSERVERURL}/api/${device.organizationId}/firmware/download/bin/recent/${device.id}`;
 	const modMessagingPolicy = messagingPolicy;
 	let confMessagingStructure = modMessagingPolicy.confPayloadFormat || "";
 	let item = await srvcItemReadById(device.itemId);
@@ -561,7 +561,7 @@ export const processSubscribeData = async (
 			timestamp: Date.now(),
 		},
 		publicKey: ConnectionPolicy?.Certificate?.publicKey,
-		url: url,
+		url: otaUrl,
 	};
 
 	let messagingPolicyPayloadTemplate = JSON.parse(

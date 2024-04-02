@@ -1,9 +1,35 @@
 config:
-  target: 'http://localhost:3000'
+  target: "https://fus.iotiqinnovations.com"
   phases:
     - duration: 60
+      arrivalRate: 10
+    - duration: 120
       arrivalRate: 20
-  scenarios:
-    - flow:
-        - get:
-            url: '/api/resource'
+      rampTo: 40
+    - pause: 30
+    - duration: 60
+      arrivalCount: 300
+  defaults:
+    headers:
+      Content-Type: "application/json"
+      Authorization: "Bearer 3cf90227-8e43-4caf-a792-62f90e00fbbe"
+
+scenarios:
+  - name: "Read Parameter"
+    flow:
+      - get:
+          url: "/api/6feaf068-72a4-416a-bafa-5bd8c0563122/parameter/read/one/66050d0283cc8424c5f974be"
+          captureRawRequestResponse: true
+
+  - name: "Create Parameter"
+    flow:
+      - post:
+          url: "/api/6feaf068-72a4-416a-bafa-5bd8c0563122/parameter/create/one"
+          json:
+            name: "{{ randomParamName }}"
+            vendorId: "18391f55-3a47-4877-896b-e918d37b8005"
+            pinType: "DIGITAL"
+            pinCount: 1
+            type: "BOOLEAN"
+          captureRawRequestResponse: true
+      - think: 1

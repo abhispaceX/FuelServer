@@ -474,6 +474,18 @@ bool lock(bool status) {
 }`;
 }
 
+export function bluetoothTemplate () {
+    return `
+bool bluetooth(bool status) {
+    if(status) {
+        connectBle();
+    }
+    else {
+        disconnectBle();
+    }
+}`;
+}
+
 export function componentReadFunction(parameterName: string, index: number) {
     return `
         pinJsonArray = componentPinDoc[components[${index}]]["${parameterName}"].as<JsonArray>();

@@ -17,6 +17,7 @@ import {
 	srvcCommunicationPolicyReadById,
 	srvcCommunicationPolicyReadByIdType,
 	srvcConnectionPolicyReadById,
+	srvcConnectionPolicyReadByIdType,
 	srvcDeviceReadById,
 	srvcDeviceUpdate,
 	srvcDeviceUpdateMany,
@@ -76,8 +77,8 @@ export async function spawnWebsocketClient(
 	popWebsocketClient: Function,
 	logger: any
 ) {
-	const connectionPolicy: ConnectionPolicy & { Certificate: Certificate } = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
-	if (!(connectionPolicy.Certificate.certificatePEM && process.env.CACERT && connectionPolicy.Certificate.privateKey)) throw new Error("");
+	const connectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
+	if (!(connectionPolicy?.Certificate?.certificatePEM && process.env.CACERT && connectionPolicy?.Certificate?.privateKey)) throw new Error("");
 	const wss = new WebSocket.Server({
 		noServer: true,
 	});

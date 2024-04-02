@@ -37,7 +37,7 @@ function validateShadow(shadow: any) {
 export const handleShadowUpdate = async (body: { state: any }, thingId: string): Promise<void> => {
 	let shadow: any = await shadowController.getThingShadow(thingId);
 	let valid = validateShadow(shadow);
-	if (valid) {
+	if (valid && body["state"]["reported"]["transactionId"]) {
 		let transactionId = body["state"]["reported"]["transactionId"];
 		let componentIds = Object.keys(body["state"]["reported"]["payload"]);
 
@@ -89,7 +89,7 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 				isConfirmation: true,
 			},
 		});
-	} else {
+	} else if(body["state"]["reported"]["transactionId"]){
 		shadow["state"]["desired"]["shadowMismatchCount"] += 1;
 		if (shadow["state"]["desired"]["shadowMismatchCount"] <= 5) {
 			let desiredPayload = {
@@ -151,18 +151,6 @@ export async function confirmHTTPRule(data: { arn: string; confirmationToken: st
 
 export async function validateOta(body: any, thingId: string) {
 	try {
-		const s3 = new S3({ region: "ap-south-1" });
-		const bucketName = "fus-device-firmware";
-		const s3Objects = await s3.listObjectsV2({ Bucket: bucketName, Prefix: thingId }).promise();
-		if (!s3Objects.Contents || s3Objects.Contents.length === 0) {
-			throw new Error("No folders found with the specified prefix.");
-		}
-		// Find the most recent folder
-		const recentFile = s3Objects.Contents?.reduce((prev, current) => {
-			let prevTime = prev?.LastModified || 0;
-			let currentTime = current?.LastModified || 0;
-			return prevTime > currentTime ? prev : current;
-		});
 		let hash = createHash("sha256")
 			.update(body?.payload?.otaRequestTransactionId + thingId)
 			.digest("hex");
@@ -171,9 +159,7 @@ export async function validateOta(body: any, thingId: string) {
 				action: [
 					{
 						topic: `mqtt/device/${thingId}/ota/initialize`,
-						payload: {
-							url: `https://${bucketName}.s3.amazonaws.com/${recentFile.Key}`,
-						},
+						payload: {},
 					},
 				],
 				isUserGenerated: true,

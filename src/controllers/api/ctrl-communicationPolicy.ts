@@ -1195,6 +1195,31 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 				srvcMessagingPolicyCreate(
 					{
 						data: {
+							topic: `${protocol}/device/@{deviceId}/bluetooth`,
+							policyType: "EXECUTE",
+							commandType: "SUBSCRIBE",
+							messageType: "UPDATE",
+							communicationPolicyId: communicationPolicy.id,
+							QOS: 2,
+							retain: true,
+							payloadFormat:
+								protocol === "http"
+									? '{"payload": {"bluetooth": ${status}}}'
+									: '[{"transactionId": @{transactionId}}, {"payload": {"bluetooth": ${status}}}]',
+							confPayloadFormat:
+								protocol === "http"
+									? '{"payload": {"bluetooth": ${status}}}'
+									: '[{"transactionId": @{transactionId}}, {"payload": {"bluetooth": ${status}}}]',
+						},
+					},
+					transaction
+				)
+			);
+
+			promiseArray.push(
+				srvcMessagingPolicyCreate(
+					{
+						data: {
 							topic: `${protocol}/device/@{deviceId}/ota/request`,
 							policyType: "EXECUTE",
 							commandType: "SUBSCRIBE",

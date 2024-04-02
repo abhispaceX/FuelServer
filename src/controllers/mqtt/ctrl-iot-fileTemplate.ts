@@ -24,6 +24,8 @@ void publish(JsonObject& state) {
 
 {{{ LOCK_FUNCTION }}}
 
+{{{ BLUETOOTH_FUNCTION }}}
+
 {{{ TOPIC_FUNCTIONS }}}
 
 {{{ WRITE_FUNCTIONS }}}
@@ -101,6 +103,12 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
             publish(shadowDocObject);
         }
 
+        else if(strcmp(topic, topicDoc["bluetooth"].as<const char*>()) == 0 && doc.containsKey("payload") && doc["payload"].containsKey("bluetooth") && doc["payload"]["bluetooth"].is<bool>()) {
+            shadowDoc["payload"]["bluetooth"] = bluetooth(doc["payload"]["bluetooth"].as<bool>());
+            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
+            publish(shadowDocObject);
+        }
+
         else {
             bool lock = EEPROM.read(EEPROM_LOCK);
             shadowDoc["payload"]["lock"] = lock;
@@ -146,9 +154,9 @@ void loop() {
 
 export function utilsMqttFileTemplate() {
 	return `
+#include <Arduino.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
-#include <ArduinoJson.h>
 #include <ArduinoOTA.h>
 #include <pgmspace.h>
 #include <vector>
@@ -158,20 +166,25 @@ export function utilsMqttFileTemplate() {
 #include "WiFi.h"
 #include "HardwareSerial.h"
 #include "config.h"
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLEUtils.h>
+#include <BLE2902.h>
 
 WiFiClientSecure net;
 PubSubClient client(net);
 t_httpUpdate_return updateResult = HTTP_UPDATE_FAILED;
 
-void initialize() {
-    //need to mention in form/db
-    Serial.begin(115200);
 
-    for(int i=0; i<pinLength; i++){
-        pinMode(pins[i], OUTPUT);
-    }
+BLEServer* pServer;
+BLEService* pService;
+BLECharacteristic* pCharacteristic;
 
-    
+const char* serviceUUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+const char* charUUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+
+
+void connectWifi() {
     delay(10);
     WiFi.mode(WIFI_STA);
     // Connect to Wi-Fi
@@ -188,11 +201,24 @@ void initialize() {
     return;
     }
     Serial.println("Connected to Wi-Fi");
-    net.setCACert(rootCACertificate);
-    net.setCertificate(clientCertificate);
-    net.setPrivateKey(clientPrivateKey);
-    client.setServer(mqtt_server, 8883); // AWS IoT Core MQTT broker port is 8883
+}
 
+void disconnectMqtt() {
+    // Loop until we're reconnected
+    Serial.println("Disconnecting from AWS IOT");
+    int awsDisconnectAttempts = 0;
+    while (client.connected() && awsDisconnectAttempts < 20) {
+        Serial.print(".");
+        delay(100);
+        client.disconnect();
+        awsDisconnectAttempts++;
+    }
+    if (client.connected()) {
+        Serial.println("Failed to disconnect from AWS IoT.");
+    }
+}
+
+void connectMqtt() {
     // Loop until we're reconnected
     Serial.println("Connecting to AWS IOT");
     int awsConnectAttempts = 0;
@@ -203,8 +229,105 @@ void initialize() {
     }
     if (!client.connected()) {
         Serial.println("Failed to connect to AWS IoT. Check credentials and try again.");
+    }
+}
+
+void disconnectBle() {
+    // Stop advertising
+    BLEAdvertising* pAdvertising = pServer->getAdvertising();
+    pAdvertising->stop();
+
+    // Remove and stop services
+    pServer->removeService(pService);
+
+    // Release the server
+    delete pServer;
+
+    // Deinitialize BLE
+    BLEDevice::deinit(true);
+
+    Serial.println("BLE client disconnected...");
+}
+
+class MyServerCallbacks : public BLEServerCallbacks {
+    void onConnect(BLEServer* pServer) {
+        Serial.println("deviceConnected");
+    }
+
+    void onDisconnect(BLEServer* pServer) {
+        Serial.println("deviceDisconnected");
+        disconnectBle();
+    }
+};
+
+class MyCallbacks : public BLECharacteristicCallbacks {
+    // Serial.println("MyCallback");
+    void onWrite(BLECharacteristic* pCharacteristic) {
+        Serial.println("onWrite");
+        std::string value = pCharacteristic->getValue();
+
+        if (value.length() > 0) {
+            // Assuming the incoming data is in the format "SSID:PASSWORD"
+            Serial.print("Value: ");
+            const String V = value.c_str();
+            Serial.println(V);
+            int separatorIndex = value.find(':');
+
+            if (separatorIndex != -1) {
+                ssid = value.substr(0, separatorIndex).c_str();
+                password = value.substr(separatorIndex + 1).c_str();
+
+                // Update WiFi credentials
+                //WiFi.begin(newSSID.c_str(), newPassword.c_str());
+
+                // Provide feedback to BLE client
+                Serial.print("newSSID: ");
+                Serial.println(ssid);
+                Serial.print("newPassword: ");
+                Serial.println(password);
+                connectWifi();
+                pCharacteristic->setValue("Credentials updated successfully!");
+                pCharacteristic->notify();
+            }
+        }
+    }
+};
+
+
+void connectBle() {
+    BLEDevice::init("ESP32_BLE");
+    pServer = BLEDevice::createServer();
+    pServer->setCallbacks(new MyServerCallbacks());
+
+    pService = pServer->createService(serviceUUID);
+
+    pCharacteristic = pService->createCharacteristic(
+        charUUID,
+        BLECharacteristic::PROPERTY_NOTIFY | BLECharacteristic::PROPERTY_WRITE
+    );
+
+    pCharacteristic->setCallbacks(new MyCallbacks());
+
+    pService->start();
+
+    BLEAdvertising* pAdvertising = pServer->getAdvertising();
+    pAdvertising->start();
+
+    Serial.println("BLE client Initialized...");
+    Serial.println("BLE client is available for connection...");
+}
+
+void initializeMqtt() {
+    net.setCACert(rootCACertificate);
+    net.setCertificate(clientCertificate);
+    net.setPrivateKey(clientPrivateKey);
+    client.setServer(mqtt_server, 8883); // AWS IoT Core MQTT broker port is 8883 
+
+    connectMqtt();
+
+    if (!client.connected()) {
         return;
-    } 
+    }
 
     StaticJsonDocument<1024> topicDoc;
     deserializeJson(topicDoc, topicsString);
@@ -215,6 +338,23 @@ void initialize() {
     }
 
     Serial.println("AWS IoT Connected!");
+}
+
+void initialize() {
+    //need to mention in form/db
+
+    
+    Serial.begin(115200);
+    delay(1000);
+    Serial.println("partion: 3mb");
+
+    for(int i=0; i<pinLength; i++){
+        pinMode(pins[i], OUTPUT);
+    }
+
+    connectWifi();
+
+    initializeMqtt();
 
     // if (!SPIFFS.begin(true)) {
     //     Serial.println("Error mounting SPIFFS");
@@ -226,102 +366,103 @@ void updateShadow(JsonObject& state, String updateTopic) {
 
     // Check if the MQTT client is connected
     if (!client.connected()) {
-      Serial.println("MQTT client not connected. Cannot update shadow.");
-      return;
+        connectMqtt();
     }
-  
+    
     // Construct shadow update payload
     StaticJsonDocument<256> doc;
     if (strcmp(updateTopic.c_str(), shadowTopic.c_str()) == 0) {
-      doc["state"]["reported"] = state;
+        doc["state"]["reported"] = state;
     } else {
-      doc = state;
+        doc = state;
     }
-  
+    
     String payload;
     serializeJson(doc, payload);
-  
+    
     // Validate MQTT topic
     if (updateTopic.isEmpty()) {
-      Serial.println("Invalid MQTT update topic.");
-      return;
+        Serial.println("Invalid MQTT update topic.");
+        return;
     }
-  
+    
     client.publish(updateTopic.c_str(), payload.c_str());
     Serial.println(payload.c_str());
     Serial.println("Shadow Updated");
-  }
+    }
 
 void downloadFileFromS3(const char* s3Url, char* destinationPath) {
     HTTPClient http;
-  
+    
     // Specify the S3 URL
     http.begin(s3Url);
-  
+    
     // Send the GET request
     int httpResponseCode = http.GET();
-  
+    
     if (httpResponseCode == HTTP_CODE_OK) {
-      // Open a file for writing on the ESP32 file system
-      File file = SPIFFS.open(destinationPath, "w");
-  
-      // Check if the file was opened successfully
-      if (!file) {
+        // Open a file for writing on the ESP32 file system
+        File file = SPIFFS.open(destinationPath, "w");
+    
+        // Check if the file was opened successfully
+        if (!file) {
         Serial.println("Error opening file for writing");
         return;
-      }
-  
-      // Write the response data to the file
-      file.write((uint8_t*)http.getString().c_str(), http.getString().length());
-  
-      // Close the file
-      file.close();
-  
-      Serial.println("File downloaded successfully");
+        }
+    
+        // Write the response data to the file
+        file.write((uint8_t*)http.getString().c_str(), http.getString().length());
+    
+        // Close the file
+        file.close();
+    
+        Serial.println("File downloaded successfully");
     } else {
-      Serial.printf("HTTP request failed with error code: %d", httpResponseCode);
+        Serial.printf("HTTP request failed with error code: %d", httpResponseCode);
     }
-  
+    
     // End the HTTP connection
     http.end();
-  }
-  
-  void updateFirmware(char* firmwarePath) {
+    }
+    
+    void updateFirmware(char* firmwarePath) {
     // Check if firmwarePath is valid
     if (Update.begin()) {
-      // Open the firmware file
-      File firmwareFile = SPIFFS.open(firmwarePath, "r");
-  
-      // Check if the file was opened successfully
-      if (!firmwareFile) {
+        // Open the firmware file
+        File firmwareFile = SPIFFS.open(firmwarePath, "r");
+    
+        // Check if the file was opened successfully
+        if (!firmwareFile) {
         Serial.println("Error opening firmware file");
         Update.printError(Serial);
-      } else {
+        } else {
         // Perform the firmware update
         if (Update.end(true)) {
-          Serial.println("Firmware update successful");
+            Serial.println("Firmware update successful");
         } else {
-          Serial.println("Firmware update failed");
-          Update.printError(Serial);
+            Serial.println("Firmware update failed");
+            Update.printError(Serial);
         }
-  
+    
         // Close the firmware file
         firmwareFile.close();
-      }
-  
-      // End the firmware update process
-      Update.end();
+        }
+    
+        // End the firmware update process
+        Update.end();
     } else {
-      Serial.println("Firmware update could not be initiated");
-      Update.printError(Serial);
+        Serial.println("Firmware update could not be initiated");
+        Update.printError(Serial);
     }
-  }
+}
 
 void otaCallback(t_httpUpdate_return ret) {
     Serial.println("OTA CALLBACK START");
     switch (ret) {
         case HTTP_UPDATE_FAILED:
-            Serial.printf("HTTP update failed, error code: %d", ESPhttpUpdate.getLastError());
+            Serial.print("HTTP update failed, error code: ");
+            Serial.println(ESPhttpUpdate.getLastError());
+            Serial.println(ESPhttpUpdate.getLastErrorString());
             break;
         case HTTP_UPDATE_NO_UPDATES:
             Serial.println("No updates available");
@@ -336,7 +477,7 @@ void otaCallback(t_httpUpdate_return ret) {
 
 void otaSetup(String s3_url) {
     Serial.println("otaSetup");
-    Serial.println("Starting OTA update...");
+    Serial.println("Starting OTA update............");
 
     //Check if firmwareURL is valid
     if (String(s3_url).startsWith("http")) {
@@ -348,6 +489,7 @@ void otaSetup(String s3_url) {
         Serial.println("Invalid firmware URL");
     }
 }
+
 `;
 }
 
@@ -362,8 +504,8 @@ export function configMqttFileTemplate() {
 #define thingId  "{{THING_ID}}"
 #define SHA256_HASH_SIZE 32
 
-char* ssid = "{{WIFI_SSID}}";
-char* password = "{{WIFI_PASSWORD}}";
+String ssid = "{{{WIFI_SSID}}}";
+String password = "{{{WIFI_PASSWORD}}}";
 const char* mqtt_server = "{{AWS_ENDPOINT}}";
 const int componentLength = {{COMPONENT_COUNT}};
 const char* components[componentLength] = {{ OPEN_CURLY_BRACE }}{{#each COMPONENT_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};

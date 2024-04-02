@@ -1,6 +1,7 @@
 import * as fs from "fs"; // Use promises interface
 
 import {
+	bluetoothTemplate,
 	bootTemplate,
 	componentReadFunction,
 	conditionTemplate,
@@ -134,7 +135,7 @@ const getComponentState = (l: string[], device: any) => {
 };
 
 const getParameterState = (l: string[], messagingPolicy: any) => {
-	let parameterActualName = l[1].slice(2, -1);
+	let parameterActualName = l[1]?l[1].slice(2,-1):"";
 	let parameterType = "";
 	messagingPolicy.Parameters.map((parameter: any) => {
 		if (parameter.name === parameterActualName) {
@@ -150,8 +151,11 @@ const getParameterState = (l: string[], messagingPolicy: any) => {
 
 function parsePayload(payload: string, device: any, messagingPolicy: any) {
 	let payloadformat = bracketMatchingAlgorithm(payload);
-	let jsonPayload = payloadformat.stringList[1].split('"payload": ');
-	let { stringList, isArray } = bracketMatchingAlgorithm(jsonPayload[1].slice(0, -1));
+	let jsonPayload = payloadformat.stringList[0].split('"payload": ')
+	if(!jsonPayload[1]){
+		jsonPayload = payloadformat.stringList[1].split('"payload": ')
+	}
+	let {stringList, isArray} = bracketMatchingAlgorithm(jsonPayload[1]?jsonPayload[1].slice(0,-1):"");
 	let inputTypes: any = [];
 	for (let i of stringList) {
 		let d: any = {};
@@ -291,7 +295,8 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 						topicName !== "lock" &&
 						topicName !== "otavalidate" &&
 						topicName !== "publish" &&
-						topicName !== "publishboot"
+						topicName !== "publishboot" && 
+						topicName !== "bluetooth"
 					) {
 						let condition = "";
 						verifyTopics += messagingPolicy.commandType !== "PUBLISH" ? topicConditionTemplate(topicName) : ``;
@@ -424,6 +429,7 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 					SYNC_FUNCTION: syncTemplate(),
 					BOOT_FUNCTION: bootTemplate(),
 					LOCK_FUNCTION: lockTemplate(),
+					BLUETOOTH_FUNCTION: bluetoothTemplate(),
 					TOPIC_FUNCTIONS: topicFunctions,
 					WRITE_FUNCTIONS: writeFunctions,
 					READ_FUNCTIONS: readFunctions,

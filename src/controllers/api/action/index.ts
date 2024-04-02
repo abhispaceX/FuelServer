@@ -4,7 +4,6 @@ import {
 	Action,
 	CommunicationPolicy,
 	Component,
-	ConnectionPolicy,
 	Device,
 	InteractionLog,
 	Item,
@@ -28,6 +27,8 @@ import {
 	srvcComponentReadById,
 	srvcComponentReadByIdType,
 	srvcComponentReadManyById,
+	srvcConnectionPolicyReadById,
+	srvcConnectionPolicyReadByIdType,
 	srvcDeviceReadManyById,
 	srvcDeviceReadManyByIdType,
 	srvcDeviceUpdate,
@@ -59,6 +60,7 @@ import { mongo } from "../../../data/prisma";
 import path from "path";
 import { srvcSessionConfigReadFirst } from "../../../data/services/srvc-sessionConfig";
 import { getRecentBinFirmwareUrl } from "../../mqtt/ctrl-iot-firmware";
+import { ConnectionPolicy, Certificate } from '../../../data/prisma/generated/mongoClient/index';
 
 export type CreateActionRequest = {
 	action: {
@@ -517,10 +519,7 @@ export const processSubscribeData = async (
 	messagingPolicy: srvcMessagingPolicyReadFirstType
 ) => {
 	if (!messagingPolicy) throw new Error("Invalid Messaging Policy, Could not process Payload appropriately.");
-	let url: string = ""
-	if (messagingPolicy.topic.includes("ota/initialize")){
-		url = await getRecentBinFirmwareUrl(device.id);
-	}
+	let url: string = `${process.env.FUELSERVERURL}/api/${device.organizationId}/firmware/download/bin/recent/${device.id}`;
 	const modMessagingPolicy = messagingPolicy;
 	let confMessagingStructure = modMessagingPolicy.confPayloadFormat || "";
 	let item = await srvcItemReadById(device.itemId);
@@ -531,6 +530,7 @@ export const processSubscribeData = async (
 	let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
 		device!.ConnectionPolicy!.communicationPolicyId
 	))!;
+	let ConnectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id!);
 
 	const data: Record<string, any> = {
 		// Data to be used for replacing values in the payload template
@@ -557,7 +557,7 @@ export const processSubscribeData = async (
 			ISOtimestamp: new Date().toISOString(),
 			timestamp: Date.now(),
 		},
-		publicKey: "___PUBLIC_KEY___",
+		publicKey: ConnectionPolicy?.Certificate?.publicKey,
 		url: url
 	};
 

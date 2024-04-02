@@ -119,11 +119,21 @@ export const isDeviceValid = (val: string, request: Meta) => {
 	}
 };
 
-export const isPostgresId = (value: string) => {
+export const isPostgresId = (value: any) => {
+	if(typeof value === "object"){
+		value = JSON.stringify(value);
+	} else if(typeof value !== "string"){
+		value = "" + value;
+	}
 	return value.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/g);
 };
 
-export const isMongoId = (value: string) => {
+export const isMongoId = (value: any) => {
+	if(typeof value === "object"){
+		value = JSON.stringify(value);
+	} else if(typeof value !== "string"){
+		value = "" + value;
+	}
 	return value.match(/^[0-9a-fA-F]{24}$/g);
 };
 

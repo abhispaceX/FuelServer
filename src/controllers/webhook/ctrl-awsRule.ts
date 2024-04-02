@@ -13,10 +13,13 @@ import { updateRuleDestination } from "../mqtt/ctrl-iot-rule";
 
 function validateShadow(shadow: any) {
 	let flag = true;
-	if(shadow.state.desired.payload) {
+	if (shadow.state.desired.payload) {
 		Object.keys(shadow.state.desired.payload).map((key) => {
-			if ((Object.keys(shadow.state.reported.payload)).includes(key) && (JSON.stringify(shadow.state.reported.payload[key]) != JSON.stringify(shadow.state.desired.payload[key]))) {
-				flag=false;
+			if (
+				Object.keys(shadow.state.reported.payload).includes(key) &&
+				JSON.stringify(shadow.state.reported.payload[key]) != JSON.stringify(shadow.state.desired.payload[key])
+			) {
+				flag = false;
 			}
 		});
 	}
@@ -46,12 +49,12 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 				id: thingId,
 			},
 			data: {
-				deviceState: body["state"]["reported"]["payload"]
+				deviceState: body["state"]["reported"]["payload"],
 			},
 			include: {
 				Components: true,
-			}
-		})
+			},
+		});
 
 		let transaction = await mongo.transaction.findUnique({
 			where: {
@@ -65,17 +68,19 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 		});
 		let actionId = transaction?.actionId;
 
-		if(!actionId){
-			actionId = (await srvcActionCreate({
-				data: {
-					componentIds: componentIds?componentIds:[],
-					deviceIds: [thingId],
-					isValid: false,
-					isAutomated: true,
-					status: false,
-					isUserGenerated: false,
-				},
-			})).id
+		if (!actionId) {
+			actionId = (
+				await srvcActionCreate({
+					data: {
+						componentIds: componentIds ? componentIds : [],
+						deviceIds: [thingId],
+						isValid: false,
+						isAutomated: true,
+						status: false,
+						isUserGenerated: false,
+					},
+				})
+			).id;
 		}
 
 		let confTransaction = await mongo.transaction.create({
@@ -85,11 +90,11 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 				messagingPolicyId: transaction?.messagingPolicyId,
 				actionId: actionId,
 				deviceId: thingId,
-				componentIds: componentIds?componentIds:[],
+				componentIds: componentIds ? componentIds : [],
 				isConfirmation: true,
 			},
 		});
-	} else if(body["state"]["reported"]["transactionId"]){
+	} else if (body["state"]["reported"]["transactionId"]) {
 		shadow["state"]["desired"]["shadowMismatchCount"] += 1;
 		if (shadow["state"]["desired"]["shadowMismatchCount"] <= 5) {
 			let desiredPayload = {
@@ -99,9 +104,12 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 			};
 			let transactionId = shadow["state"]["desired"]["transactionId"];
 			let transaction = await srvcTransactionReadById(transactionId);
-			if(transaction){
+			if (transaction) {
 				await shadowController.updateThingShadow(thingId, desiredPayload);
-				shadowController.publishMessage(transaction?.topic || "", {transactionId: transaction.id, payload: transaction?.payload as Record<string, any> ||{} });
+				shadowController.publishMessage(transaction?.topic || "", {
+					transactionId: transaction.id,
+					payload: (transaction?.payload as Record<string, any>) || {},
+				});
 			}
 		} else {
 			let transactionId = shadow["state"]["desired"]["transactionId"];
@@ -165,7 +173,9 @@ export async function validateOta(body: any, thingId: string) {
 				isUserGenerated: true,
 				isAutomated: false,
 			};
-			handleActionRouting(actionPayload);
+			handleActionRouting(actionPayload).catch((err) => {
+				serverLogger.error(err);
+			});
 		} else {
 			throw new Error("Secret keys doesnot match");
 		}

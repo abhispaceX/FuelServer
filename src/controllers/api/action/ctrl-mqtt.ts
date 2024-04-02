@@ -1,11 +1,11 @@
-import { Action, Component, ConnectionPolicy, Device } from "../../../data/prisma/generated/mongoClient";
+import { Action, Component, ConnectionPolicy, Device, Item } from "../../../data/prisma/generated/mongoClient";
 import { ActionSpec, PayloadValidation, isValidMessage, processSubscribeData } from ".";
 import { getThingShadow, publishMessage, updateThingShadow } from "../../mqtt/ctrl-iot-shadow";
 
 import { serverLogger } from "../../../middleware/logger/serverLogger";
 
 export const handleMQTTAction = async (
-	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
+	device: Device & { Components?: Component[]; ConnectionPolicy?: ConnectionPolicy | null; Item: Item },
 	actionSpec: ActionSpec,
 	action: Action
 ) => {
@@ -22,10 +22,11 @@ export const handleMQTTAction = async (
 				isPayloadValid.messagingPolicy
 			);
             let parsedMessage = JSON.parse(message);
-			const modPayload = { transactionId: transaction.id, actionType: actionSpec.actionType, payload: parsedMessage[1].payload};
+			//! Make sure the transaction should be present always. Else the code will throw an error.
+			const modPayload = { transactionId: transaction!.id, actionType: actionSpec.actionType, payload: parsedMessage[1].payload};
 			const desiredModPayload: Record<string, any> = {}
 			Object.keys(modifiedValues).map((key) => {
-				if(transaction.componentIds.includes(modifiedValues[key])){
+				if(transaction!.componentIds.includes(modifiedValues[key])){
 					desiredModPayload[modifiedValues[key]] = parameters
 				}
 			})

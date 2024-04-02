@@ -4,6 +4,7 @@ import {
 	Action,
 	CommunicationPolicy,
 	Component,
+	ConnectionPolicy,
 	Device,
 	InteractionLog,
 	Item,
@@ -38,6 +39,7 @@ import {
 	srvcMessagingPolicyReadFirst,
 	srvcMessagingPolicyReadFirstType,
 	srvcTransactionCreate,
+	srvcTransactionCreateType,
 	srvcTransactionReadById,
 	srvcTransactionUpdate,
 } from "../../../data/services";
@@ -60,7 +62,6 @@ import { mongo } from "../../../data/prisma";
 import path from "path";
 import { srvcSessionConfigReadFirst } from "../../../data/services/srvc-sessionConfig";
 import { getRecentBinFirmwareUrl } from "../../mqtt/ctrl-iot-firmware";
-import { ConnectionPolicy, Certificate } from '../../../data/prisma/generated/mongoClient/index';
 
 export type CreateActionRequest = {
 	action: {
@@ -170,24 +171,24 @@ export async function handleActionRouting(
 				});
 				const publishResponses = devices.map(async (device) => {
 					if (device) {
-						const communicationType = device?.ConnectionPolicy?.communicationType;
-						const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device!.id));
+						const communicationType = device.ConnectionPolicy?.communicationType;
+						const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device.id));
 						if (actionSpecs.length > 0) {
 							const protocolHandler = actionSpecs.map(async (e, i) => {
 								let publishResponse;
 								if (communicationType === "MQTT" && e) {
-									publishResponse = await handleMQTTAction(device!, e, action);
+									publishResponse = await handleMQTTAction(device, e, action);
 								}
 								if (communicationType === "WEBSOCKET" && e) {
-									publishResponse = await handleWEBSOCKETAction(device!, e, action);
+									publishResponse = await handleWEBSOCKETAction(device, e, action);
 								}
 								if (communicationType === "HTTP" && e) {
-									publishResponse = await handleHTTPAction(device!, e, action);
+									publishResponse = await handleHTTPAction(device, e, action);
 								}
 								const updatedAction = await srvcActionUpdate({ where: { id: action.id }, data: { isValid: true } });
 								if (device.ConnectionPolicy?.connectionString) {
 									const deviceLogger = getDeviceLogger(device.ConnectionPolicy?.connectionString);
-									deviceLogger.info("Message Sent to " + device.id + " with the following Payload: " + e.payload);
+									deviceLogger.info("Message Sent to " + device.id + " with the following Payload: " + (e?.payload? JSON.stringify(e.payload):e?.payload));
 								}
 								return publishResponse;
 							});
@@ -255,7 +256,7 @@ export async function handleMultipleActionRouting(
  */
 
 export async function isValidMessage(
-	device: Device & { Components?: Component[] } & { ConnectionPolicy?: ConnectionPolicy | null },
+	device: Device & { Components?: Component[]; ConnectionPolicy?: ConnectionPolicy | null; Item: Item },
 	message: { topic: string; payload: Record<string, any> }
 ): Promise<PayloadValidation> {
 	try {
@@ -270,37 +271,39 @@ export async function isValidMessage(
 		});
 		if (messagingPolicy && messagingPolicy?.Parameters) {
 			const parameters = messagingPolicy?.Parameters;
-			const parameterNames: string[] = Object.keys(message.payload);
-			for (const parameter of parameters || []) {
-				if (
-					parameterNames.includes(parameter.name) &&
-					!(
-						(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
-						(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
-						(parameter.type === "FLOAT" && typeof message.payload[parameter.name] === "number") ||
-						(parameter.type === "INTEGER" &&
-							typeof message.payload[parameter.name] === "number" &&
-							message.payload[parameter.name] % 1 === 0) ||
-						(parameter.type === "JSON" && typeof message.payload[parameter.name] === "object") ||
-						(parameter.type === "ENUM" &&
-							(parameter.value as Record<string, any[]>)[parameter.type]?.includes(message.payload[parameter.name])) ||
-						(parameter.type === "FLOAT_RANGE" &&
-							typeof message.payload[parameter.name] === "number" &&
-							(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= message.payload[parameter.name] &&
-							(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= message.payload[parameter.name]) ||
-						(parameter.type === "INTEGER_RANGE" &&
-							typeof message.payload[parameter.name] === "number" &&
-							message.payload[parameter.name] % 1 === 0 &&
-							(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= message.payload[parameter.name] &&
-							(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= message.payload[parameter.name]) ||
-						(parameter.type === "ARRAY" && Array.isArray(message.payload[parameter.name]))
-					)
-				) {
-					throw new Error(
-						`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${
-							parameter.type
-						}.\nParameter Value: ${JSON.stringify(parameter.value, null, 2)}.`
-					);
+			if (device.Item.isSecure) {
+				const parameterNames: string[] = Object.keys(message.payload);
+				for (const parameter of parameters || []) {
+					if (
+						parameterNames.includes(parameter.name) &&
+						!(
+							(parameter.type === "STRING" && typeof message.payload[parameter.name] === "string") ||
+							(parameter.type === "BOOLEAN" && typeof message.payload[parameter.name] === "boolean") ||
+							(parameter.type === "FLOAT" && typeof message.payload[parameter.name] === "number") ||
+							(parameter.type === "INTEGER" &&
+								typeof message.payload[parameter.name] === "number" &&
+								message.payload[parameter.name] % 1 === 0) ||
+							(parameter.type === "JSON" && typeof message.payload[parameter.name] === "object") ||
+							(parameter.type === "ENUM" &&
+								(parameter.value as Record<string, any[]>)[parameter.type]?.includes(message.payload[parameter.name])) ||
+							(parameter.type === "FLOAT_RANGE" &&
+								typeof message.payload[parameter.name] === "number" &&
+								(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= message.payload[parameter.name] &&
+								(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= message.payload[parameter.name]) ||
+							(parameter.type === "INTEGER_RANGE" &&
+								typeof message.payload[parameter.name] === "number" &&
+								message.payload[parameter.name] % 1 === 0 &&
+								(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= message.payload[parameter.name] &&
+								(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= message.payload[parameter.name]) ||
+							(parameter.type === "ARRAY" && Array.isArray(message.payload[parameter.name]))
+						)
+					) {
+						throw new Error(
+							`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${
+								parameter.type
+							}.\nParameter Value: ${JSON.stringify(parameter.value, null, 2)}.`
+						);
+					}
 				}
 			}
 			return { messagingPolicy: messagingPolicy, payload: message.payload, parameters: parameters, status: true };
@@ -513,6 +516,7 @@ export const processSubscribeData = async (
 		Components?: Component[];
 		ConnectionPolicy?: ConnectionPolicy | null;
 		CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicy[] };
+		Item: Item;
 	},
 	action: Action,
 	actionSpec: ActionSpec,
@@ -531,7 +535,6 @@ export const processSubscribeData = async (
 		device!.ConnectionPolicy!.communicationPolicyId
 	))!;
 	let ConnectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id!);
-
 	const data: Record<string, any> = {
 		// Data to be used for replacing values in the payload template
 		device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
@@ -558,7 +561,7 @@ export const processSubscribeData = async (
 			timestamp: Date.now(),
 		},
 		publicKey: ConnectionPolicy?.Certificate?.publicKey,
-		url: url
+		url: url,
 	};
 
 	let messagingPolicyPayloadTemplate = JSON.parse(
@@ -583,9 +586,12 @@ export const processSubscribeData = async (
 		);
 	}
 
-	modMessagingPolicy.payloadFormat = communicationPolicy.messageStructure === "@{payload}"? modMessagingPolicy.payloadFormat!:JSON.stringify(extractedPayload["payload"][1])
-		.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-		.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+	modMessagingPolicy.payloadFormat =
+		communicationPolicy.messageStructure === "@{payload}"
+			? modMessagingPolicy.payloadFormat!
+			: JSON.stringify(extractedPayload["payload"][1])
+					.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+					.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 
 	if (modMessagingPolicy.confPayloadFormat && communicationPolicy.confMessageStructure !== "@{payload}") {
 		let messagingPolicyConfPayloadTemplate = JSON.parse(
@@ -614,10 +620,14 @@ export const processSubscribeData = async (
 			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 
-		confMessagingStructure = fillPayloadTemplateValues(confPayloadMessage, data, actionSpec.payload).result; // Filling the payload data.
+		confMessagingStructure = fillPayloadTemplateValues(confPayloadMessage, data, actionSpec.payload, {
+			isSecureMessage: device.Item.isSecure,
+		}).result; // Filling the payload data.
 	}
 
-	let { result, modifiedValues, parameters } = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat, data, actionSpec.payload); // Filling the payload data.
+	let { result, modifiedValues, parameters } = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat, data, actionSpec.payload, {
+		isSecureMessage: device.Item.isSecure,
+	}); // Filling the payload data.
 	let searchedComponents: any[] = [...new Set(data.modifiedComponents)];
 	let uniqueKey = modifiedValues.sessionId || null;
 	// Processes the message being sent. Add the messageId to the message being sent change.
@@ -641,19 +651,22 @@ export const processSubscribeData = async (
 		throw new Error("Invalid Message Structure! Change message structure of this device's communication policy.");
 	}
 
-	const transaction = await createTransaction(
-		action.id,
-		actionSpec.topic,
-		data.payload,
-		modMessagingPolicy.id,
-		searchedComponents.map((e) => e.id),
-		device.id,
-		actionSpec.options?.qos || 1,
-		session,
-		globalSession
-	);
+	let transaction: srvcTransactionCreateType | undefined;
+	if (messagingPolicy.retain) {
+		transaction = await createTransaction(
+			action.id,
+			actionSpec.topic.replace("@{deviceId}", device.id),
+			data.payload,
+			modMessagingPolicy.id,
+			searchedComponents.map((e) => e.id),
+			device.id,
+			actionSpec.options?.qos || 1,
+			session,
+			globalSession
+		);
+	}
 
-	data.transactionId = transaction.id;
+	data.transactionId = transaction?.id || Date.now();
 	let message = "";
 	if (communicationPolicy.messageStructure === "@{payload}") {
 		message = JSON.stringify(data.payload);
@@ -664,7 +677,8 @@ export const processSubscribeData = async (
 				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
 			data,
-			actionSpec.payload
+			actionSpec.payload,
+			{ isSecureMessage: device.Item.isSecure }
 		);
 		message = payloadTemplate.result;
 		modifiedValues = {
@@ -677,14 +691,18 @@ export const processSubscribeData = async (
 		};
 	}
 
-	srvcTransactionUpdate({
-		data: {
-			payload: message,
-		},
-		where: {
-			id: transaction.id,
-		},
-	});
+	if (messagingPolicy.retain && transaction?.id) {
+		srvcTransactionUpdate({
+			data: {
+				payload: JSON.parse(message),
+			},
+			where: {
+				id: transaction.id,
+			},
+		}).catch(err => {
+			serverLogger.error(err);
+		});
+	}
 
 	return {
 		message,
@@ -710,267 +728,287 @@ export async function processPublishData(
 	},
 	messagingPolicy?: MessagingPolicy & { CommunicationPolicy: CommunicationPolicy; Parameters: Parameter[]; Transactions: Transaction[] }
 ) {
-	const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy!.connectionString); //! Make sure connection policy is not null for whatever device is sent
-	const deviceLogger = logger.initiateLogger(deviceRoot, true);
-	deviceLogger.info("Message Received to Server by " + device.id + ": " + msg);
-	let message: Record<string, any>, topic: string, payload: Record<string, any>;
-	let modMessagingPolicy:
-		| (MessagingPolicy & { CommunicationPolicy: CommunicationPolicy; Parameters: Parameter[]; Transactions: Transaction[] })
-		| null
-		| undefined;
-	let action;
-	let dataToStoreInDevice: Record<string, any> = {};
-	let extractedCommunicationPolicyData: Record<string, [any, any]> = {};
-	let commPolTransaction: Transaction | null;
-	let components: (Component | null | undefined)[] = [];
-	let transaction: Transaction;
-	let confTransaction: Transaction | undefined;
-	let session: Session | undefined | null = undefined;
-	let uniqueKey;
+	try {
+		const deviceRoot = path.join(__dirname, "../../../logs/" + device.ConnectionPolicy!.connectionString); //! Make sure connection policy is not null for whatever device is sent
+		const deviceLogger = logger.initiateLogger(deviceRoot, true);
+		deviceLogger.info("Message Received to Server by " + device.id + ": " + msg);
+		let message: Record<string, any>,
+			topic: string = "",
+			payload: Record<string, any> = {};
+		let modMessagingPolicy:
+			| (MessagingPolicy & { CommunicationPolicy: CommunicationPolicy; Parameters: Parameter[]; Transactions: Transaction[] })
+			| null
+			| undefined;
+		let action;
+		let dataToStoreInDevice: Record<string, any> = {};
+		let extractedCommunicationPolicyData: Record<string, [any, any]> = {};
+		let commPolTransaction: Transaction | null;
+		let components: (Component | null | undefined)[] = [];
+		let transaction: Transaction | undefined;
+		let confTransaction: Transaction | undefined;
+		let session: Session | undefined | null = undefined;
+		let uniqueKey;
 
-	if (!device.ConnectionPolicy) {
-		//!
-		throw new Error("Connection Policy is not available for device: " + device.id);
-	}
-	let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
-		device!.ConnectionPolicy!.communicationPolicyId
-	))!;
-	if (!communicationPolicy) {
-		throw new Error("Communication Policy not found!");
-	}
-
-	if (typeof msg === "string") {
-		if (!communicationPolicy.messageFormat) {
-			throw new Error("No communication policy message format found!");
+		if (!device.ConnectionPolicy) {
+			//!
+			throw new Error("Connection Policy is not available for device: " + device.id);
 		}
-		message = convertMessage(msg, communicationPolicy.messageFormat);
-	} else {
-		message = msg;
-	}
-	let communicationPolicyTemplate = communicationPolicy.messageStructure
-		.replace(paramRegex, (match) => `"${match}"`)
-		.replace(deviceRegex, (match) => `"${match}"`);
+		let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
+			device!.ConnectionPolicy!.communicationPolicyId
+		))!;
+		if (!communicationPolicy) {
+			throw new Error("Communication Policy not found!");
+		}
 
-	if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-		extractedCommunicationPolicyData = processSpreadOfPayload(communicationPolicyTemplate, message, communicationPolicy.messageFormat || "JSON");
-	} else {
-		extractedCommunicationPolicyData = extractDataFromObjectTemplate(JSON.parse(communicationPolicyTemplate), message, deviceRegex, extractData);
-	}
-	let globalSession: Session | undefined | null = await srvcSessionReadFirst({
-		where: {
-			deviceId: device.id,
-			isActive: true,
-			uniqueKey: {
-				equals: {
-					value: null,
-				},
-			},
-		},
-	});
-	if (extractedCommunicationPolicyData["transactionId"][1] && isMongoId(extractedCommunicationPolicyData["transactionId"][1])) {
-		commPolTransaction = await srvcTransactionReadById(extractedCommunicationPolicyData["transactionId"][1]);
-		if (commPolTransaction?.actionId) {
-			action = await srvcActionReadById(commPolTransaction.actionId);
-			if (action) {
-				session = await srvcSessionReadFirst({
-					where: {
-						activeActionId: action.id,
-						deviceId: device.id,
-						isActive: true,
-					},
-				});
+		if (typeof msg === "string") {
+			if (!communicationPolicy.messageFormat) {
+				throw new Error("No communication policy message format found!");
 			}
+			message = convertMessage(msg, communicationPolicy.messageFormat);
+		} else {
+			message = msg;
 		}
-		if (commPolTransaction?.componentIds) {
-			components = await srvcComponentReadManyById(commPolTransaction?.componentIds);
-		}
-	}
+		let communicationPolicyTemplate = communicationPolicy.messageStructure
+			.replace(paramRegex, (match) => `"${match}"`)
+			.replace(deviceRegex, (match) => `"${match}"`);
 
-	if (!messagingPolicy) {
-		//!
-		topic = device.ConnectionPolicy!.connectionType.toLowerCase() + "/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
-		payload = extractedCommunicationPolicyData["payload"][1];
-		let retrievedMessagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
-		modMessagingPolicy = retrievedMessagingPolicy ? await srvcMessagingPolicyReadById(retrievedMessagingPolicy.id) : null;
-	} else {
-		modMessagingPolicy = messagingPolicy!;
-		topic = messagingPolicy.topic;
-		payload = message;
-	}
-	if (modMessagingPolicy?.payloadFormat) {
-		let messagingPolicyPayloadTemplate = JSON.parse(
-			modMessagingPolicy.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-		);
-		let extractedPayload: any = undefined;
 		if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-			extractedPayload = processSpreadOfPayload(
+			extractedCommunicationPolicyData = processSpreadOfPayload(
 				communicationPolicyTemplate,
-				messagingPolicyPayloadTemplate,
+				message,
 				communicationPolicy.messageFormat || "JSON"
 			);
 		} else {
-			extractedPayload = extractDataFromObjectTemplate(
+			extractedCommunicationPolicyData = extractDataFromObjectTemplate(
 				JSON.parse(communicationPolicyTemplate),
-				messagingPolicyPayloadTemplate,
+				message,
 				deviceRegex,
 				extractData
 			);
 		}
-		modMessagingPolicy.payloadFormat = JSON.stringify((extractedPayload["payload"][1]?extractedPayload["payload"][1]:{}))
-			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
-	}
-
-	//Sets the messaging policy, topic and payload.
-	if (topic && payload && modMessagingPolicy) {
-		let payloadTemplateObject = JSON.parse(
-			modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-		);
-		// Extract data from the payload object sent in messaging policy
-		let extractedParameterData: Record<string, [any, any]> = extractDataFromObjectTemplate(
-			payloadTemplateObject,
-			payload,
-			paramRegex,
-			extractData
-		);
-		modMessagingPolicy.Parameters.filter((e) => e || e === false).forEach((parameter: Parameter) => {
-			if (extractedParameterData[parameter.name] && isValidParam(parameter, extractedParameterData[parameter.name][1])) {
-				dataToStoreInDevice[extractedParameterData[parameter.name][0]] = extractedParameterData[parameter.name][1];
-			}
-		});
-		let item = await srvcItemReadById(device.itemId); //!
-		let itemConfig;
-		if (item && item.ItemConfiguration) {
-			itemConfig = await srvcItemConfigurationReadById(item.ItemConfiguration.id);
-		}
-		const data: Record<string, any> = {
-			// Data to be used for replacing values in the payload template
-			device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
-			item: item,
-			itemConfig: itemConfig,
-			itemConfigParameters: itemConfig?.ItemConfigParameters || [],
-			itemId: device.itemId,
-			deviceId: device.id,
-			componentIds: device.Components?.map((e) => e.id),
-			components: device.Components,
-			topic: (extractedCommunicationPolicyData["topic"] && extractedCommunicationPolicyData["topic"][1])? extractedCommunicationPolicyData["topic"][1] : topic,
-			component: {},
-			modifiedComponents: [],
-			topics: communicationPolicy?.Messages.map((e) => e.topic),
-			state: device.deviceState,
-			sessionId: {
-				ISOtimestamp: new Date().toISOString(),
-				timestamp: Date.now(),
-			},
-			generator: {
-				ISOtimestamp: new Date().toISOString(),
-				timestamp: Date.now(),
-			},
-		};
-		let extractedSearchableData: Record<string, [any, any]> = extractDataFromObjectTemplate(
-			payloadTemplateObject,
-			payload,
-			deviceRegex,
-			extractData
-		);
-		let processedData = await processSearchableData(extractedSearchableData, device);
-		uniqueKey = processedData.uniqueKey;
-		if (processedData.component && components.every((e) => e?.id !== processedData.component?.id)) {
-			components.push(processedData.component);
-		}
-		// Processes the message being sent. Add the messageId to the message being sent change.
-		if (!uniqueKey && modMessagingPolicy.confPayloadFormat) {
-			let { searchedData, format } = fetchFromTemplate(modMessagingPolicy.confPayloadFormat, data, /\@{sessionId(?:\.\w+)*}/g);
-			uniqueKey = searchedData;
-			modMessagingPolicy.confPayloadFormat = format;
-		}
-		if (!session && !action) {
-			let resp = await findActiveSessionsAndActions(modMessagingPolicy, device, uniqueKey, [], action); //!
-			action = resp.modAction;
-			session = resp.session;
-		}
-
-		if (!action) {
-			action = await srvcActionCreate({
-				data: {
-					componentIds: components.filter((e) => e).map((e) => e!.id),
-					deviceIds: [device.id],
-					isValid: false,
-					isAutomated: true,
-					status: false,
-					isUserGenerated: false,
-					metadata: {
-						components: components.filter((e) => e) as Array<Component>,
-						devices: [device],
+		let globalSession: Session | undefined | null = await srvcSessionReadFirst({
+			where: {
+				deviceId: device.id,
+				isActive: true,
+				uniqueKey: {
+					equals: {
+						value: null,
 					},
 				},
+			},
+		});
+		if (extractedCommunicationPolicyData["transactionId"][1] && isMongoId(extractedCommunicationPolicyData["transactionId"][1])) {
+			commPolTransaction = await srvcTransactionReadById(extractedCommunicationPolicyData["transactionId"][1]);
+			if (commPolTransaction?.actionId) {
+				action = await srvcActionReadById(commPolTransaction.actionId);
+				if (action) {
+					session = await srvcSessionReadFirst({
+						where: {
+							activeActionId: action.id,
+							deviceId: device.id,
+							isActive: true,
+						},
+					});
+				}
+			}
+			if (commPolTransaction?.componentIds) {
+				components = await srvcComponentReadManyById(commPolTransaction?.componentIds);
+			}
+		}
+
+		if (!messagingPolicy && typeof extractedCommunicationPolicyData["topic"][1] === "string") {
+			topic = device.ConnectionPolicy!.connectionType.toLowerCase() + "/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
+			payload = extractedCommunicationPolicyData["payload"][1];
+			let retrievedMessagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
+			modMessagingPolicy = retrievedMessagingPolicy ? await srvcMessagingPolicyReadById(retrievedMessagingPolicy.id) : null;
+		} else if (messagingPolicy) {
+			modMessagingPolicy = messagingPolicy!;
+			topic = messagingPolicy.topic;
+			payload = message;
+		}
+		if (modMessagingPolicy?.payloadFormat) {
+			let messagingPolicyPayloadTemplate = JSON.parse(
+				modMessagingPolicy.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+			);
+			let extractedPayload: any = undefined;
+			if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+				extractedPayload = processSpreadOfPayload(
+					communicationPolicyTemplate,
+					messagingPolicyPayloadTemplate,
+					communicationPolicy.messageFormat || "JSON"
+				);
+			} else {
+				extractedPayload = extractDataFromObjectTemplate(
+					JSON.parse(communicationPolicyTemplate),
+					messagingPolicyPayloadTemplate,
+					deviceRegex,
+					extractData
+				);
+			}
+			modMessagingPolicy.payloadFormat = JSON.stringify(extractedPayload["payload"][1] ? extractedPayload["payload"][1] : {})
+				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+		}
+
+		//Sets the messaging policy, topic and payload.
+		if (topic && payload && modMessagingPolicy) {
+			let payloadTemplateObject = JSON.parse(
+				modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+			);
+			// Extract data from the payload object sent in messaging policy
+			let extractedParameterData: Record<string, [any, any]> = extractDataFromObjectTemplate(
+				payloadTemplateObject,
+				payload,
+				paramRegex,
+				extractData
+			);
+			modMessagingPolicy.Parameters.filter((e) => e || e === false).forEach((parameter: Parameter) => {
+				if (extractedParameterData[parameter.name] && isValidParam(parameter, extractedParameterData[parameter.name][1])) {
+					dataToStoreInDevice[extractedParameterData[parameter.name][0]] = extractedParameterData[parameter.name][1];
+				}
 			});
-		}
-		data.actionId = action.id;
-		data.action = { id: action.id, actionType: action.actionType, status: action.status };
-		transaction = await createTransaction(
-			action.id,
-			modMessagingPolicy.topic.replace("@{deviceId}", device.id),
-			message,
-			modMessagingPolicy.id,
-			components.filter((e) => e).map((e) => e!.id),
-			device.id,
-			modMessagingPolicy.QOS || 1,
-			session,
-			globalSession
-		);
-		if (!extractedCommunicationPolicyData["transactionId"]) {
-			extractedCommunicationPolicyData["transactionId"] = ["transactionId", transaction.id];
-		}
-		confTransaction = await processPublishConfirmation(
-			modMessagingPolicy,
-			communicationPolicy,
-			data,
-			extractedCommunicationPolicyData,
-			action,
-			device,
-			components,
-			session,
-			globalSession,
-			deviceLogger
-		);
-		if (Object.keys(dataToStoreInDevice).length > 0) {
-			let deviceState: Record<string, any> = {
-				...(device.deviceState as Record<string, any>),
-				...dataToStoreInDevice,
+			let item = await srvcItemReadById(device.itemId); //!
+			let itemConfig: any;
+			if (item && item.ItemConfiguration) {
+				itemConfig = await srvcItemConfigurationReadById(item.ItemConfiguration.id);
+			}
+			const data: Record<string, any> = {
+				// Data to be used for replacing values in the payload template
+				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
+				item: item,
+				itemConfig: itemConfig,
+				itemConfigParameters: itemConfig?.ItemConfigParameters || [],
+				itemId: device.itemId,
+				deviceId: device.id,
+				componentIds: device.Components?.map((e) => e.id),
+				components: device.Components,
+				topic:
+					extractedCommunicationPolicyData["topic"] && extractedCommunicationPolicyData["topic"][1]
+						? extractedCommunicationPolicyData["topic"][1]
+						: topic,
+				component: {},
+				modifiedComponents: [],
+				topics: communicationPolicy?.Messages.map((e) => e.topic),
+				state: device.deviceState,
+				sessionId: {
+					ISOtimestamp: new Date().toISOString(),
+					timestamp: Date.now(),
+				},
+				generator: {
+					ISOtimestamp: new Date().toISOString(),
+					timestamp: Date.now(),
+				},
 			};
-			device.deviceState = deviceState;
-			components
-				.filter((e) => e)
-				.forEach((e) => {
-					deviceState[e!.id] = {
-						...deviceState[e!.id],
-						...dataToStoreInDevice,
-					};
+			let extractedSearchableData: Record<string, [any, any]> = extractDataFromObjectTemplate(
+				payloadTemplateObject,
+				payload,
+				deviceRegex,
+				extractData
+			);
+			let processedData = await processSearchableData(extractedSearchableData, device);
+			uniqueKey = processedData.uniqueKey;
+			if (processedData.component && components.every((e) => e?.id !== processedData.component?.id)) {
+				components.push(processedData.component);
+			}
+			// Processes the message being sent. Add the messageId to the message being sent change.
+			if (!uniqueKey && modMessagingPolicy.confPayloadFormat) {
+				let { searchedData, format } = fetchFromTemplate(modMessagingPolicy.confPayloadFormat, data, /\@{sessionId(?:\.\w+)*}/g);
+				uniqueKey = searchedData;
+				modMessagingPolicy.confPayloadFormat = format;
+			}
+			if (!session && !action) {
+				let resp = await findActiveSessionsAndActions(modMessagingPolicy, device, uniqueKey, [], action); //!
+				action = resp.modAction;
+				session = resp.session;
+			}
+
+			if (!action) {
+				action = await srvcActionCreate({
+					data: {
+						componentIds: components.filter((e) => e).map((e) => e!.id),
+						deviceIds: [device.id],
+						isValid: false,
+						isAutomated: true,
+						status: false,
+						isUserGenerated: false,
+						metadata: {
+							components: components.filter((e) => e) as Array<Component>,
+							devices: [device],
+						},
+					},
 				});
-			srvcDeviceUpdate({
-				where: {
-					id: device.id,
-				},
-				data: {
-					deviceState: deviceState,
-				},
-			});
+			}
+			data.actionId = action.id;
+			data.action = { id: action.id, actionType: action.actionType, status: action.status };
+			if (modMessagingPolicy.retain) {
+				transaction = await createTransaction(
+					action.id,
+					modMessagingPolicy.topic.replace("@{deviceId}", device.id),
+					message,
+					modMessagingPolicy.id,
+					components.filter((e) => e).map((e) => e!.id),
+					device.id,
+					modMessagingPolicy.QOS || 1,
+					session,
+					globalSession
+				);
+			}
+			if (!extractedCommunicationPolicyData["transactionId"]) {
+				extractedCommunicationPolicyData["transactionId"] = ["transactionId", transaction?.id || Date.now()];
+			}
+			confTransaction = await processPublishConfirmation(
+				modMessagingPolicy,
+				communicationPolicy,
+				data,
+				extractedCommunicationPolicyData,
+				action,
+				device,
+				components,
+				session,
+				globalSession,
+				deviceLogger
+			);
+			if (Object.keys(dataToStoreInDevice).length > 0) {
+				let deviceState: Record<string, any> = {
+					...(device.deviceState as Record<string, any>),
+					...dataToStoreInDevice,
+				};
+				device.deviceState = deviceState;
+				components
+					.filter((e) => e)
+					.forEach((e) => {
+						deviceState[e!.id] = {
+							...deviceState[e!.id],
+							...dataToStoreInDevice,
+						};
+					});
+				srvcDeviceUpdate({
+					where: {
+						id: device.id,
+					},
+					data: {
+						deviceState: deviceState,
+					},
+				});
+			}
+		} else {
+			transaction = await createTransaction(
+				action?.id,
+				topic ? topic.replace("@{deviceId}", device.id) : "",
+				message,
+				modMessagingPolicy?.id,
+				components.filter((e) => e).map((e) => e!.id),
+				device.id,
+				modMessagingPolicy?.QOS || 1,
+				session,
+				globalSession
+			);
 		}
-	} else {
-		transaction = await createTransaction(
-			action?.id,
-			topic,
-			message,
-			modMessagingPolicy?.id,
-			components.filter((e) => e).map((e) => e!.id),
-			device.id,
-			modMessagingPolicy?.QOS || 1,
-			session,
-			globalSession
-		);
+		return { action, device, transaction, confTransaction, session, globalSession };
+	} catch (err) {
+		serverLogger.error(err);
+		throw err;
 	}
-	return { action, device, transaction, confTransaction, session, globalSession };
 }
 
 async function handleStartSession(
@@ -1261,7 +1299,10 @@ export const fillPayloadTemplateValues = (
 	inputString: string,
 	deviceSource: Record<string, any> = {},
 	paramSource: Record<string, any> = {},
-	isOnlyPayload?: boolean | undefined
+	options: {
+		isOnlyPayload?: boolean | undefined;
+		isSecureMessage?: boolean | null;
+	} = {}
 ): { result: string; modifiedValues: Record<string, any>; parameters: Record<string, any> } => {
 	let modifiedValues: Record<string, any> = {};
 	let parameters: Record<string, any> = {};
@@ -1272,7 +1313,7 @@ export const fillPayloadTemplateValues = (
 		p1 = handleQueryValue(p1, source);
 		let values: string[] = p1.split(".");
 		let arrayValues: string[] = [];
-		values.forEach((e: string, i: number) => {
+		for (let i = 0; i < values.length; ++i) {
 			arrayValues = [];
 			values[i] = values[i].replace(/\[(.*?)\]/g, (match, p1) => {
 				arrayValues.push(p1);
@@ -1284,6 +1325,9 @@ export const fillPayloadTemplateValues = (
 				requestedValue = requestedValue[values[i]];
 			}
 			if (!requestedValue && requestedValue !== 0 && requestedValue !== false) {
+				if (!options.isSecureMessage) {
+					return "null";
+				}
 				throw new Error(
 					`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"} sent as ${match}. Check if the ${match} is valid in ${
 						match[0] === "$" ? "Payload sent" : "data accessible."
@@ -1295,6 +1339,9 @@ export const fillPayloadTemplateValues = (
 					if (requestedValue[key] || requestedValue[key] === 0 || requestedValue[key] === false) {
 						requestedValue = requestedValue[key];
 					} else {
+						if (!options.isSecureMessage) {
+							return "null";
+						}
 						throw new Error(
 							`Didn't find any value for ${
 								match[0] === "$" ? "Parameter" : "Data"
@@ -1310,10 +1357,10 @@ export const fillPayloadTemplateValues = (
 					source.modifiedComponents.push(requestedValue);
 				}
 			}
-		});
+		}
 		if (typeof requestedValue === "object") {
 			requestedValue = JSON.stringify(requestedValue);
-		} else if (typeof requestedValue === "string" && !isOnlyPayload) {
+		} else if (typeof requestedValue === "string" && !options.isOnlyPayload) {
 			modifiedValues[p1] = `${requestedValue}`;
 			requestedValue = `"${requestedValue}"`;
 		}
@@ -1324,13 +1371,12 @@ export const fillPayloadTemplateValues = (
 	}
 
 	let matches = extractNestedStrings(inputString);
-	if (isOnlyPayload) {
+	if (options.isOnlyPayload) {
 		matches = ["@{payload}"];
 	}
 
 	for (let i = 0; i < matches.length; ++i) {
 		if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
-			let type = matches[i].startsWith("$") ? "parameter" : "notParameter";
 			let result = replacer(matches[i], matches[i].slice(2, -1));
 			for (let j = i + 1; j < matches.length; ++j) {
 				while (matches[j].includes(matches[i])) {
@@ -1340,7 +1386,7 @@ export const fillPayloadTemplateValues = (
 			while (inputString.includes(matches[i])) {
 				inputString = inputString.replace(matches[i], result);
 			}
-			if (type === "parameter") {
+			if (matches[i].startsWith("$")) {
 				parameters[matches[i].slice(2, -1)] = result;
 			}
 		}
@@ -1515,7 +1561,7 @@ async function processPublishConfirmation(
 	globalSession: Session | null | undefined,
 	deviceLogger: any
 ) {
-	let confTransaction;
+	let confTransaction: Transaction | undefined;
 	let payloadMessage: string = "";
 	if (messagingPolicy.confPayloadFormat) {
 		if (communicationPolicy.confMessageStructure && communicationPolicy.confMessageStructure !== "@{payload}") {
@@ -1545,7 +1591,7 @@ async function processPublishConfirmation(
 				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 
-			payloadMessage = fillPayloadTemplateValues(confMessage, data).result;
+			payloadMessage = fillPayloadTemplateValues(confMessage, data, {}, { isSecureMessage: device.Item.isSecure }).result;
 
 			if (communicationPolicy.messageFormat === "JSON" || communicationPolicy.messageFormat === "ARRAY") {
 				messagingPolicyPayloadTemplate[extractedPayload["payload"][0]] = JSON.parse(payloadMessage);
@@ -1559,14 +1605,16 @@ async function processPublishConfirmation(
 				JSON.stringify(messagingPolicyPayloadTemplate)
 					.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 					.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
-				communicationPolicyData
+				communicationPolicyData,
+				{},
+				{ isSecureMessage: device.Item.isSecure }
 			).result;
 		} else {
 			//! Should process the @ variables.
 			payloadMessage = messagingPolicy.confPayloadFormat;
 		}
 
-		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET") {
+		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET" && global.wssDict[device.ConnectionPolicy!.connectionString]) {
 			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {
 				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
 					//! This should work with present logic later change it depending on new websocket logic.
@@ -1576,23 +1624,30 @@ async function processPublishConfirmation(
 				}
 			});
 		}
-		confTransaction = await createTransaction(
-			action.id,
-			messagingPolicy.topic,
-			payloadMessage ? JSON.parse(payloadMessage) : {},
-			messagingPolicy.id,
-			components.filter((e) => e).map((e) => e!.id),
-			device.id,
-			messagingPolicy.QOS || 1,
-			session,
-			globalSession,
-			true
-		);
+		if (messagingPolicy.retain) {
+			confTransaction = await createTransaction(
+				action.id,
+				messagingPolicy.topic.replace("@{deviceId}", device.id),
+				payloadMessage ? JSON.parse(payloadMessage) : {},
+				messagingPolicy.id,
+				components.filter((e) => e).map((e) => e!.id),
+				device.id,
+				messagingPolicy.QOS || 1,
+				session,
+				globalSession,
+				true
+			);
+		}
 	} else if (communicationPolicy.defaultConfMessage) {
 		// Default message if no payload is there to send.
-		payloadMessage = fillPayloadTemplateValues(communicationPolicy.defaultConfMessage, data).result;
+		payloadMessage = fillPayloadTemplateValues(
+			communicationPolicy.defaultConfMessage,
+			data,
+			{},
+			{ isSecureMessage: device.Item.isSecure }
+		).result;
 
-		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET") {
+		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET" && global.wssDict[device.ConnectionPolicy!.connectionString]) {
 			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {
 				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
 					//! This should work with present logic later change it depending on new websocket logic.
@@ -1602,18 +1657,20 @@ async function processPublishConfirmation(
 				}
 			});
 		}
-		confTransaction = await createTransaction(
-			action.id,
-			messagingPolicy.topic,
-			payloadMessage ? JSON.parse(payloadMessage) : {},
-			messagingPolicy.id,
-			components.filter((e) => e).map((e) => e!.id),
-			device.id,
-			messagingPolicy.QOS || 1,
-			session,
-			globalSession,
-			true
-		);
+		if (messagingPolicy.retain) {
+			confTransaction = await createTransaction(
+				action.id,
+				messagingPolicy.topic.replace("@{deviceId}", device.id),
+				payloadMessage ? JSON.parse(payloadMessage) : {},
+				messagingPolicy.id,
+				components.filter((e) => e).map((e) => e!.id),
+				device.id,
+				messagingPolicy.QOS || 1,
+				session,
+				globalSession,
+				true
+			);
+		}
 	}
 	return confTransaction;
 }

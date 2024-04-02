@@ -78,10 +78,13 @@ export async function spawnWebsocketClient(
 	logger: any
 ) {
 	const connectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
-	if (!(connectionPolicy?.Certificate?.certificatePEM && process.env.CACERT && connectionPolicy?.Certificate?.privateKey)) throw new Error("");
+	if (!(connectionPolicy?.Certificate?.certificatePEM && process.env.CACERT && connectionPolicy?.Certificate.privateKey)) throw new Error("");
 	const wss = new WebSocket.Server({
 		noServer: true,
 	});
+	let disconnectTimeout: Record<string, any> = {
+		value: null,
+	};
 	wss.on("connection", async (ws: WebSocket & { isAlive: Boolean; deviceName: string }, req: IncomingMessage) => {
 		try {
 			const socket: tls.TLSSocket = req.socket as tls.TLSSocket;
@@ -92,6 +95,15 @@ export async function spawnWebsocketClient(
 				serverLogger.info("WEBSOCKET Server Connected to Logger Socket: " + req.url);
 				logger.info("WEBSOCKET Server Connected to Logger Socket: " + req.url);
 				ws.on("close", () => {
+					if (wss.clients.size === 0) {
+						clearTimeout(disconnectTimeout.value);
+						disconnectTimeout.value = setTimeout(() => {
+							if (wss && wss.clients.size === 0) {
+								wss.close();
+								global.wssDict[device.ConnectionPolicy.connectionString] = undefined;
+							}
+						}, 60 * 1000);
+					}
 					serverLogger.info("Logger Socket " + req.url + " closed");
 					logger.info("Logger Socket " + req.url + " closed");
 				});
@@ -99,6 +111,7 @@ export async function spawnWebsocketClient(
 					serverLogger.error("Logger Socket Error: " + error);
 					logger.error("Logger Socket Error: " + error);
 				});
+				clearTimeout(disconnectTimeout.value);
 			} else if (ws.protocol === "FUS") {
 				let wsUI: any, doc: any;
 				wss.clients.forEach((e: any) => {
@@ -132,6 +145,15 @@ export async function spawnWebsocketClient(
 					}
 				});
 				ws.on("close", () => {
+					if (wss.clients.size === 0) {
+						clearTimeout(disconnectTimeout.value);
+						disconnectTimeout.value = setTimeout(() => {
+							if (wss && wss.clients.size === 0) {
+								wss.close();
+								global.wssDict[device.ConnectionPolicy.connectionString] = undefined;
+							}
+						}, 60 * 1000);
+					}
 					wss.clients.forEach((e: any) => {
 						if (e.protocol === "logger") wsUI = e;
 						else {
@@ -233,8 +255,11 @@ export async function spawnWebsocketClient(
 						action: [{ payload: {}, topic: syncMessage.topic.replace("@{deviceId}", device.id) }],
 						isAutomated: true,
 						isUserGenerated: false,
+					}).catch((err) => {
+						serverLogger.error(err);
 					});
 				}
+				clearTimeout(disconnectTimeout.value);
 			}
 		} catch (err) {
 			serverLogger.error(err);
@@ -255,10 +280,12 @@ export async function spawnWebsocketClient(
 	}, 300000);
 	wss.on("close", function close() {
 		clearInterval(interval);
+		serverLogger.info("Socket server is being terminated for device with ID: " + device.id);
 		wss.clients.forEach((socket: any) => {
 			serverLogger.info("Socket Closing:" + socket.name); //w.station + ' Connection Closed Securely with the following payload: ' + JSON.stringify(pendingReq));
 			socket.close();
 		});
+		clearTimeout(disconnectTimeout.value);
 	});
 	return wss;
 }

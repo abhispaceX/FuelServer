@@ -4,6 +4,7 @@ import {
 	Component,
 	ConnectionPolicy,
 	Device,
+	Item,
 	MessagingPolicy,
 	Prisma,
 	Session,
@@ -18,11 +19,7 @@ import {
 	isValidParam,
 	processSubscribeData,
 } from ".";
-import {
-	srvcDeviceUpdate,
-	srvcTransactionCreateType,
-	srvcVendorReadById,
-} from "../../../data/services";
+import { srvcDeviceUpdate, srvcTransactionCreateType, srvcVendorReadById } from "../../../data/services";
 
 import axios from "axios";
 import { handleVendorOAuth } from "../../event/ctrl-vendorAuth";
@@ -49,6 +46,7 @@ export const handleHTTPAction = async (
 		Components?: Component[];
 		ConnectionPolicy?: ConnectionPolicy | null;
 		CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicy[] };
+		Item: Item;
 	},
 	actionSpec: ActionSpec,
 	action: Action
@@ -67,7 +65,9 @@ export const handleHTTPAction = async (
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
-			transactions.push(transaction);
+			if (transaction) {
+				transactions.push(transaction);
+			}
 			let parsedMessage = JSON.parse(message);
 			let response: Record<string, any> | null = null;
 
@@ -88,7 +88,7 @@ export const handleHTTPAction = async (
 			};
 			// Sending HTTP request
 			if (isPayloadValid.messagingPolicy.commandType === "POST") {
-				serverLogger.info(`HTTP POST Request sent to ${device.id} to the URL: ${actionSpec.topicName}, with the payload: ${message}.`)
+				serverLogger.info(`HTTP POST Request sent to ${device.id} to the URL: ${actionSpec.topicName}, with the payload: ${message}.`);
 				response = await axios.post(actionSpec.topicName, parsedMessage, {
 					headers: { ...defaultHeaders },
 					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)
@@ -98,7 +98,7 @@ export const handleHTTPAction = async (
 					},
 				});
 			} else if (isPayloadValid.messagingPolicy.commandType === "GET") {
-				serverLogger.info(`HTTP GET Request sent to ${device.id} to the URL: ${actionSpec.topicName}.`)
+				serverLogger.info(`HTTP GET Request sent to ${device.id} to the URL: ${actionSpec.topicName}.`);
 				response = await axios.get(actionSpec.topicName, {
 					headers: defaultHeaders,
 					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)
@@ -112,33 +112,41 @@ export const handleHTTPAction = async (
 			}
 			if (response) {
 				//Processing the response
-				serverLogger.info(`HTTP Response recievd to ${device.id} from the URL: ${actionSpec.topicName}, with the data: ${response.data}.`)
+				serverLogger.info(`HTTP Response recievd to ${device.id} from the URL: ${actionSpec.topicName}, with the data: ${response.data}.`);
 				let regex = /\$\{([^}]+)\}/g;
 				let newTemplateObject = isPayloadValid.messagingPolicy.confPayloadFormat
 					? JSON.parse(isPayloadValid.messagingPolicy.confPayloadFormat.replace(regex, (match, group) => `"${match}"`))
 					: {};
 				let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, response.data, regex, extractData);
 
-				const confTransaction = await createTransaction(
-					action.id,
-					actionSpec.topic,
-					response.data,
-					isPayloadValid.messagingPolicy.id,
-					components.map((e) => e.id),
-					device.id,
-					actionSpec.options?.qos || 1,
-					session,
-					globalSession,
-					true
-				);
-				transactions.push(confTransaction);
+				let confTransaction;
+				if (isPayloadValid.messagingPolicy.retain) {
+					confTransaction = await createTransaction(
+						action.id,
+						actionSpec.topic.replace("@{deviceId}", device.id),
+						response.data,
+						isPayloadValid.messagingPolicy.id,
+						components.map((e) => e.id),
+						device.id,
+						actionSpec.options?.qos || 1,
+						session,
+						globalSession,
+						true
+					);
+					transactions.push(confTransaction);
+				}
 
 				if (Object.keys(extractedData).length) {
 					if (!device.deviceState) {
 						device.deviceState = {};
 					}
 					isPayloadValid.parameters.forEach((parameter) => {
-						if (device.deviceState && extractedData[parameter.name] && isValidParam(parameter, extractedData[parameter.name][1])) {
+						if (
+							device.deviceState &&
+							extractedData[parameter.name] &&
+							device.Item.isSecure &&
+							isValidParam(parameter, extractedData[parameter.name][1])
+						) {
 							(device.deviceState as Record<string, any>)[extractedData[parameter.name][0]] = extractedData[parameter.name][1];
 						}
 					});

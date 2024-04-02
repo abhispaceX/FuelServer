@@ -109,7 +109,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 				let componentCount = item.ItemConfiguration?.componentCount ? item.ItemConfiguration?.componentCount : 1;
 				for (let i = 0; i < componentCount; i++) {
 					componentCreateData.push({
-						componentNumber: i+1,
+						componentNumber: i + 1,
 						deviceId: device.id,
 					});
 				}
@@ -350,18 +350,6 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 			throw new Error("Something went wrong when creating the Device, Invalid Certificate Generation.");
 		await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "IN_PROGRESS" } });
 		if (!item || !item.ItemType) throw new Error("Invalid ItemType. Something went wrong when creating this Item.");
-		const deviceLogger = getDeviceLogger(device.ConnectionPolicy.connectionString);
-		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
-			let name: string = device.ConnectionPolicy?.connectionString;
-			let wss: WebSocketServer = await spawnWebsocketClient(
-				device.ConnectionPolicy?.connectionString,
-				device as Device & { ConnectionPolicy: ConnectionPolicy },
-				pushWebsocketClient,
-				popWebsocketClient,
-				deviceLogger
-			);
-			global.wssDict[name] = wss;
-		}
 		if (device.ConnectionPolicy.connectionType === "MQTT") {
 			let thing = await createThing({
 				thingName: device.id,
@@ -440,11 +428,13 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 		if (!device || !device.ConnectionPolicy) throw new Error("Invalid Device.");
 		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
 			let name: string = device.ConnectionPolicy?.connectionString;
-			let wss: WebSocketServer = global.wssDict[name];
-			wss.close(() => {
-				serverLogger.info(`WebSocket Server for ${name} successfully De-Provisioned.`);
-			});
-			global.wssDict[name] = undefined;
+			if (global.wssDict[name]) {
+				let wss: WebSocketServer = global.wssDict[name];
+				wss.close(() => {
+					serverLogger.info(`WebSocket Server for ${name} successfully De-Provisioned.`);
+				});
+				global.wssDict[name] = undefined;
+			}
 		}
 		if (device.ConnectionPolicy.connectionType === "MQTT") {
 			const iotClient = new IoTClient({ region: "ap-south-1" });
@@ -539,7 +529,11 @@ export async function handleDeviceUpdate(params: {
 			});
 		}
 		if (params.data.provisionState) {
-			await deProvisionDevice(params.device);
+			if(params.data.provisionState !== "COMPLETED"){
+				await deProvisionDevice(params.device);
+			} else {
+				await provisionDevice(params.device);
+			}
 		}
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: params.device.id }, data: { ...params.data } });
 		return updatedDevice;

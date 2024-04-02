@@ -4,6 +4,7 @@ import {
 	Component,
 	ConnectionPolicy,
 	Device,
+	Item,
 	MessagingPolicy,
 } from "../../../data/prisma/generated/mongoClient";
 import { ActionSpec, PayloadValidation, isValidMessage, processSubscribeData } from ".";
@@ -13,6 +14,7 @@ import { serverLogger } from "../../../middleware/logger/serverLogger";
 
 export const handleWEBSOCKETAction = async (
 	device: Device & {
+		Item: Item,
 		Components?: Component[];
 		ConnectionPolicy?: ConnectionPolicy | null;
 		CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicy[] };

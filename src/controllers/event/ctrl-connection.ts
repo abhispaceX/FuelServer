@@ -75,90 +75,93 @@ export function initiateWebsocketServer(server: Application) {
 			let pathname: string = request.url.replace(/\/$/, "");
 			serverLogger.info(pathname + " is trying to connect to the server.");
 			//wsrateLimit(socket) //!Needs to be Reviewed before Production
-			if (accessToken) {
-				try {
-					let decoded: string | decodedWSToken = jwt.verify(accessToken, process.env.AUTH_SECRET!);
-					if (typeof decoded === "string") throw new Error("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
-					if (
-						!(
-							decoded.deviceId &&
-							decoded.certificateARN &&
-							decoded.certificateId &&
-							decoded.certificatePEM &&
-							decoded.connectionString &&
-							decoded.deviceId &&
-							decoded.connectionPolicyId &&
-							decoded.privateKey &&
-							decoded.publicKey
-						)
-					) {
-						throw new Error("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
-					} else if (decoded.connectionString !== request.url.replace(/\/$/, "")) {
-						throw new Error("Unauthorized connection, Invalid Authorization Token. Connection String is not associated with this token.");
-					} else {
-						let certificate: Certificate = await srvcCertificateReadFirstorThrow({ where: { certificateId: decoded.certificateId } });
+			const deviceId = pathname
+				.replace(/^\/+|\/+$/g, "")
+				.split("/")
+				.pop();
+			if (!isMongoId(deviceId)) {
+				throw new Error("Invalid DeviceID sent in the URL!");
+			}
+			const device = await srvcDeviceReadById(deviceId!);
+
+			if (device?.Item?.isSecure) {
+				if (accessToken) {
+					try {
+						let decoded: string | decodedWSToken = jwt.verify(accessToken, process.env.AUTH_SECRET!);
+						if (typeof decoded === "string") throw new Error("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
 						if (
 							!(
-								certificate &&
-								certificate.accessToken === accessToken &&
-								decoded.privateKey === certificate.privateKey &&
-								decoded.certificatePEM === certificate.certificatePEM &&
-								decoded.publicKey === certificate.publicKey
+								decoded.deviceId &&
+								decoded.certificateARN &&
+								decoded.certificateId &&
+								decoded.certificatePEM &&
+								decoded.connectionString &&
+								decoded.deviceId &&
+								decoded.connectionPolicyId &&
+								decoded.privateKey &&
+								decoded.publicKey
 							)
 						) {
-							throw new Error("Unauthorized Connection, Invalid Authorization Token.");
-						} else if (global.wssDict[pathname] && global.wssDict[pathname].clients.size > 2) {
-							throw new Error(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
+							throw new Error("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
+						} else if (decoded.connectionString !== request.url.replace(/\/$/, "")) {
+							throw new Error(
+								"Unauthorized connection, Invalid Authorization Token. Connection String is not associated with this token."
+							);
 						} else {
-							if (!global.wssDict[pathname]) {
-								const deviceId = pathname
-									.replace(/^\/+|\/+$/g, "")
-									.split("/")
-									.pop();
-								if (!isMongoId(deviceId)) {
-									throw new Error("Invalid DeviceID sent in the URL!");
-								}
-								const device = await srvcDeviceReadById(deviceId!);
-								if (device) {
-									if (device.provisionState !== "COMPLETED") {
-										throw new Error(
-											"Unprovisioned device is trying to connect to the server. First provision the device and then try connecting again."
-										);
-									}
-									const deviceLogger = getDeviceLogger(device.ConnectionPolicy!.connectionString);
-									let wss: WebSocketServer = await spawnWebsocketClient(
-										device.ConnectionPolicy!.connectionString,
-										device as Device & { ConnectionPolicy: ConnectionPolicy },
-										pushWebsocketClient,
-										popWebsocketClient,
-										deviceLogger
-									);
-									global.wssDict[pathname] = wss;
-								} else {
-									throw new Error("Unauthorized Connection, Device is not recognized in the server.");
-								}
+							let certificate: Certificate = await srvcCertificateReadFirstorThrow({ where: { certificateId: decoded.certificateId } });
+							if (
+								!(
+									certificate &&
+									certificate.accessToken === accessToken &&
+									decoded.privateKey === certificate.privateKey &&
+									decoded.certificatePEM === certificate.certificatePEM &&
+									decoded.publicKey === certificate.publicKey
+								)
+							) {
+								throw new Error("Unauthorized Connection, Invalid Authorization Token.");
+							} else if (global.wssDict[pathname] && global.wssDict[pathname].clients.size > 2) {
+								throw new Error(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
 							}
-							global.wssDict[pathname].handleUpgrade(request, socket, head, async function done(ws: WebSocket) {
-								try {
-									global.wssDict[pathname].emit("connection", ws, request);
-								} catch (err) {
-									let msg = err ? err : "Something went wrong when connecting to Server. Try reconnecting...";
-									if (typeof msg === "string") {
-										ws.send(msg);
-									}
-									ws.close();
-									serverLogger.error(err);
-								}
-							});
 						}
+					} catch (err: any) {
+						serverLogger.error(err);
 					}
-				} catch (err: any) {
+				} else {
+					socket.destroy();
+					serverLogger.error(pathname + " connection is not valid or unauthorized, socket connection destroyed.");
+				}
+			}
+			if (!global.wssDict[pathname]) {
+				if (!device) {
+					throw new Error("Unauthorized Connection, Device is not recognized in the server.");
+				}
+				if (device.provisionState !== "COMPLETED") {
+					throw new Error(
+						"Unprovisioned device is trying to connect to the server. First provision the device and then try connecting again."
+					);
+				}
+				const deviceLogger = getDeviceLogger(device.ConnectionPolicy!.connectionString);
+				let wss: WebSocketServer = await spawnWebsocketClient(
+					device.ConnectionPolicy!.connectionString,
+					device as Device & { ConnectionPolicy: ConnectionPolicy },
+					pushWebsocketClient,
+					popWebsocketClient,
+					deviceLogger
+				);
+				global.wssDict[pathname] = wss;
+			}
+			global.wssDict[pathname].handleUpgrade(request, socket, head, async function done(ws: WebSocket) {
+				try {
+					global.wssDict[pathname].emit("connection", ws, request);
+				} catch (err) {
+					let msg = err ? err : "Something went wrong when connecting to Server. Try reconnecting...";
+					if (typeof msg === "string") {
+						ws.send(msg);
+					}
+					ws.close();
 					serverLogger.error(err);
 				}
-			} else {
-				socket.destroy();
-				serverLogger.info(pathname + " connection is not valid or unauthorized, socket connection destroyed.");
-			}
+			});
 		} catch (err) {
 			serverLogger.error(err);
 		}

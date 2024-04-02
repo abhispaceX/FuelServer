@@ -1,6 +1,6 @@
 import { $Enums, AccessPolicy, Action, CommunicationPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item, MessagingPolicy, Parameter, Prisma, Session, Transaction } from "../../../data/prisma/generated/mongoClient";
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../../data/prisma/generated/postgresClient";
-import { srvcComponentReadByIdType, srvcDeviceReadManyByIdType, srvcMessagingPolicyReadFirstType } from "../../../data/services";
+import { srvcComponentReadByIdType, srvcDeviceReadManyByIdType, srvcMessagingPolicyReadFirstType, srvcTransactionCreateType } from "../../../data/services";
 export type CreateActionRequest = {
     action: {
         topic: string;
@@ -105,8 +105,8 @@ export declare function handleMultipleActionRouting(actions: CreateActionRequest
  */
 export declare function isValidMessage(device: Device & {
     Components?: Component[];
-} & {
     ConnectionPolicy?: ConnectionPolicy | null;
+    Item: Item;
 }, message: {
     topic: string;
     payload: Record<string, any>;
@@ -184,6 +184,7 @@ export declare const processSubscribeData: (device: Device & {
     CommunicationPolicy?: CommunicationPolicy & {
         Messages: MessagingPolicy[];
     };
+    Item: Item;
 }, action: Action, actionSpec: ActionSpec, messagingPolicy: srvcMessagingPolicyReadFirstType) => Promise<{
     message: string;
     session: {
@@ -303,7 +304,7 @@ export declare const processSubscribeData: (device: Device & {
             updatedAt: Date;
         }[];
     };
-    transaction: any;
+    transaction: srvcTransactionCreateType | undefined;
     confMessagingStructure: string;
     modifiedValues: Record<string, any>;
     parameters: Record<string, any>;
@@ -358,7 +359,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
         metadata: Prisma.JsonValue;
         createdAt: Date;
         updatedAt: Date;
-    };
+    } | undefined;
     confTransaction: {
         id: string;
         topic: string | null;
@@ -473,7 +474,10 @@ export declare function extractNestedStrings(str: string): string[];
  *
  * @throws {Error} If there is an error during the base messaging policy generation.
  *
- */ export declare const fillPayloadTemplateValues: (inputString: string, deviceSource?: Record<string, any>, paramSource?: Record<string, any>, isOnlyPayload?: boolean | undefined) => {
+ */ export declare const fillPayloadTemplateValues: (inputString: string, deviceSource?: Record<string, any>, paramSource?: Record<string, any>, options?: {
+    isOnlyPayload?: boolean | undefined;
+    isSecureMessage?: boolean | null;
+}) => {
     result: string;
     modifiedValues: Record<string, any>;
     parameters: Record<string, any>;

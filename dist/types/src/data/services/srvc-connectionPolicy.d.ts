@@ -1,5 +1,59 @@
 import { MongoPrismaTransaction } from "./index";
-import { Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { Certificate, CommunicationPolicy, ConnectionPolicy, Device, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+export type srvcConnectionPolicyCreateType = ConnectionPolicy & {
+    Certificate: Certificate | null;
+} & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    Device: Device;
+};
+export type srvcConnectionPolicyCreateManyType = srvcConnectionPolicyCreateType[];
+export type srvcConnectionPolicyUpdateType = ConnectionPolicy & {
+    Certificate: Certificate | null;
+} & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    Device: Device;
+};
+export type srvcConnectionPolicyUpdateManyType = srvcConnectionPolicyUpdateType[];
+export type srvcConnectionPolicyDeleteType = ConnectionPolicy & {
+    Certificate: Certificate | null;
+} & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    Device: Device;
+};
+export type srvcConnectionPolicyDeleteManyType = srvcConnectionPolicyDeleteType[];
+export type srvcConnectionPolicyReadByIdType = (ConnectionPolicy & {
+    Certificate: Certificate | null;
+} & {
+    CommunicationPolicy: CommunicationPolicy;
+} & {
+    Device: Device;
+}) | null;
+export type srvcConnectionPolicyReadManyByIdType = srvcConnectionPolicyReadByIdType[];
+export type srvcConnectionPolicyReadType = (ConnectionPolicy & {
+    Certificate?: Certificate | null;
+} & {
+    CommunicationPolicy?: CommunicationPolicy;
+} & {
+    Device?: Device;
+}) | null;
+export type srvcConnectionPolicyReadManyType = (ConnectionPolicy & {
+    Certificate?: Certificate | null;
+} & {
+    CommunicationPolicy?: CommunicationPolicy;
+} & {
+    Device?: Device;
+})[];
+export type srvcConnectionPolicyReadFirstorThrowType = ConnectionPolicy & {
+    Certificate?: Certificate | null;
+} & {
+    CommunicationPolicy?: CommunicationPolicy;
+} & {
+    Device?: Device;
+};
+export type srvcConnectionPolicyReadFirstType = srvcConnectionPolicyReadFirstorThrowType | null;
 export declare function srvcConnectionPolicyCacheByObject(connectionPolicies: any): void;
 /**
  * Creates an connectionPolicy and an associated account in a database.
@@ -8,64 +62,7 @@ export declare function srvcConnectionPolicyCacheByObject(connectionPolicies: an
  * @returns {Promise<Object>} - A Promise that resolves to the created connectionPolicy.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcConnectionPolicyCreate(query: mongoPrisma.ConnectionPolicyCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    Device: {
-        id: string;
-        deviceName: string;
-        itemId: string;
-        organizationId: string;
-        projectId: string;
-        deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
-        metadata: mongoPrisma.JsonValue;
-        deviceState: mongoPrisma.JsonValue;
-        serialNumber: string;
-        locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
-        isDeleted: boolean;
-        actionIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Certificate: {
-        id: string;
-        certificateId: string | null;
-        certificateARN: string | null;
-        certificatePEM: string | null;
-        privateKey: string | null;
-        publicKey: string | null;
-        connectionPolicyId: string;
-        accessToken: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    CommunicationPolicy: {
-        id: string;
-        name: string;
-        itemTypeId: string;
-        organizationId: string;
-        vendorId: string;
-        version: number | null;
-        messageFormat: import("../prisma/generated/mongoClient").$Enums.MessageFormat | null;
-        messageStructure: string;
-        confMessageStructure: string;
-        defaultConfMessage: string | null;
-        protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-        isFirmwareControlled: boolean | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    connectionString: string;
-    communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-    shadowName: string | null;
-    communicationPolicyId: string;
-    apiKey: string | null;
-    deviceId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcConnectionPolicyCreate(query: mongoPrisma.ConnectionPolicyCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcConnectionPolicyCreateType>;
 /**
  * Creates an connectionPolicy and an associated account in a database.
  *
@@ -73,64 +70,7 @@ export declare function srvcConnectionPolicyCreate(query: mongoPrisma.Connection
  * @returns {Promise<Object>} - A Promise that resolves to the created connectionPolicy.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcConnectionPolicyCreateMany(query: mongoPrisma.ConnectionPolicyCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
-    Device: {
-        id: string;
-        deviceName: string;
-        itemId: string;
-        organizationId: string;
-        projectId: string;
-        deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
-        metadata: mongoPrisma.JsonValue;
-        deviceState: mongoPrisma.JsonValue;
-        serialNumber: string;
-        locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
-        isDeleted: boolean;
-        actionIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Certificate: {
-        id: string;
-        certificateId: string | null;
-        certificateARN: string | null;
-        certificatePEM: string | null;
-        privateKey: string | null;
-        publicKey: string | null;
-        connectionPolicyId: string;
-        accessToken: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    CommunicationPolicy: {
-        id: string;
-        name: string;
-        itemTypeId: string;
-        organizationId: string;
-        vendorId: string;
-        version: number | null;
-        messageFormat: import("../prisma/generated/mongoClient").$Enums.MessageFormat | null;
-        messageStructure: string;
-        confMessageStructure: string;
-        defaultConfMessage: string | null;
-        protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-        isFirmwareControlled: boolean | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    connectionString: string;
-    communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-    shadowName: string | null;
-    communicationPolicyId: string;
-    apiKey: string | null;
-    deviceId: string;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcConnectionPolicyCreateMany(query: mongoPrisma.ConnectionPolicyCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcConnectionPolicyCreateManyType>;
 /**
  * Deletes an connectionPolicy, its associated accounts, vendors, and projects from the database.
  *
@@ -138,64 +78,7 @@ export declare function srvcConnectionPolicyCreateMany(query: mongoPrisma.Connec
  * @returns {Promise<Object>} - A Promise that resolves to the deleted connectionPolicy if successful.
  * @throws {Error} - If the connectionPolicy or associated entities are not found or the operation is not valid.
  */
-export declare function srvcConnectionPolicyDelete(query: mongoPrisma.ConnectionPolicyDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    Device: {
-        id: string;
-        deviceName: string;
-        itemId: string;
-        organizationId: string;
-        projectId: string;
-        deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
-        metadata: mongoPrisma.JsonValue;
-        deviceState: mongoPrisma.JsonValue;
-        serialNumber: string;
-        locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
-        isDeleted: boolean;
-        actionIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Certificate: {
-        id: string;
-        certificateId: string | null;
-        certificateARN: string | null;
-        certificatePEM: string | null;
-        privateKey: string | null;
-        publicKey: string | null;
-        connectionPolicyId: string;
-        accessToken: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    CommunicationPolicy: {
-        id: string;
-        name: string;
-        itemTypeId: string;
-        organizationId: string;
-        vendorId: string;
-        version: number | null;
-        messageFormat: import("../prisma/generated/mongoClient").$Enums.MessageFormat | null;
-        messageStructure: string;
-        confMessageStructure: string;
-        defaultConfMessage: string | null;
-        protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-        isFirmwareControlled: boolean | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    connectionString: string;
-    communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-    shadowName: string | null;
-    communicationPolicyId: string;
-    apiKey: string | null;
-    deviceId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcConnectionPolicyDelete(query: mongoPrisma.ConnectionPolicyDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcConnectionPolicyDeleteType>;
 /**
  * Deletes an connectionPolicy, its associated accounts, vendors, and projects from the database.
  *
@@ -203,64 +86,7 @@ export declare function srvcConnectionPolicyDelete(query: mongoPrisma.Connection
  * @returns {Promise<Object>} - A Promise that resolves to the deleted connectionPolicy if successful.
  * @throws {Error} - If the connectionPolicy or associated entities are not found or the operation is not valid.
  */
-export declare function srvcConnectionPolicyDeleteMany(query: mongoPrisma.ConnectionPolicyDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
-    Device: {
-        id: string;
-        deviceName: string;
-        itemId: string;
-        organizationId: string;
-        projectId: string;
-        deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
-        metadata: mongoPrisma.JsonValue;
-        deviceState: mongoPrisma.JsonValue;
-        serialNumber: string;
-        locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
-        isDeleted: boolean;
-        actionIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Certificate: {
-        id: string;
-        certificateId: string | null;
-        certificateARN: string | null;
-        certificatePEM: string | null;
-        privateKey: string | null;
-        publicKey: string | null;
-        connectionPolicyId: string;
-        accessToken: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    CommunicationPolicy: {
-        id: string;
-        name: string;
-        itemTypeId: string;
-        organizationId: string;
-        vendorId: string;
-        version: number | null;
-        messageFormat: import("../prisma/generated/mongoClient").$Enums.MessageFormat | null;
-        messageStructure: string;
-        confMessageStructure: string;
-        defaultConfMessage: string | null;
-        protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-        isFirmwareControlled: boolean | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    connectionString: string;
-    communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-    shadowName: string | null;
-    communicationPolicyId: string;
-    apiKey: string | null;
-    deviceId: string;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcConnectionPolicyDeleteMany(query: mongoPrisma.ConnectionPolicyDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcConnectionPolicyDeleteManyType>;
 /**
  * Finds and retrieves an connectionPolicy from a database based on specified criteria.
  *
@@ -268,18 +94,7 @@ export declare function srvcConnectionPolicyDeleteMany(query: mongoPrisma.Connec
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of connectionPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcConnectionPolicyRead(query: mongoPrisma.ConnectionPolicyFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    connectionString: string;
-    communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-    shadowName: string | null;
-    communicationPolicyId: string;
-    apiKey: string | null;
-    deviceId: string;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcConnectionPolicyRead(query: mongoPrisma.ConnectionPolicyFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcConnectionPolicyReadType>;
 /**
  * Finds and retrieves an connectionPolicy from a database based on its ID.
  *
@@ -287,7 +102,7 @@ export declare function srvcConnectionPolicyRead(query: mongoPrisma.ConnectionPo
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of connectionPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcConnectionPolicyReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<any>;
+export declare function srvcConnectionPolicyReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<srvcConnectionPolicyReadByIdType>;
 /**
  * Finds and retrieves connectionPolicys from a database based on its ID.
  *
@@ -295,7 +110,7 @@ export declare function srvcConnectionPolicyReadById(id: string, mongoTx?: Mongo
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of connectionPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcConnectionPolicyReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<any>;
+export declare function srvcConnectionPolicyReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<srvcConnectionPolicyReadManyByIdType>;
 /**
  * Finds and retrieves first connectionPolicy from a database based on specified criteria.
  *
@@ -303,18 +118,7 @@ export declare function srvcConnectionPolicyReadManyById(ids: string[], mongoTx?
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of connectionPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcConnectionPolicyReadFirst(query: mongoPrisma.ConnectionPolicyFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    connectionString: string;
-    communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-    shadowName: string | null;
-    communicationPolicyId: string;
-    apiKey: string | null;
-    deviceId: string;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcConnectionPolicyReadFirst(query: mongoPrisma.ConnectionPolicyFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcConnectionPolicyReadFirstType>;
 /**
  * Finds and retrieves first connectionPolicy from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -322,18 +126,7 @@ export declare function srvcConnectionPolicyReadFirst(query: mongoPrisma.Connect
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of connectionPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcConnectionPolicyReadFirstorThrow(query: mongoPrisma.ConnectionPolicyFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    connectionString: string;
-    communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-    shadowName: string | null;
-    communicationPolicyId: string;
-    apiKey: string | null;
-    deviceId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcConnectionPolicyReadFirstorThrow(query: mongoPrisma.ConnectionPolicyFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcConnectionPolicyReadFirstorThrowType>;
 /**
  * Finds and retrieves connectionPolicys from a database based on specified criteria.
  *
@@ -341,18 +134,7 @@ export declare function srvcConnectionPolicyReadFirstorThrow(query: mongoPrisma.
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of connectionPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcConnectionPolicyReadMany(query: mongoPrisma.ConnectionPolicyFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    connectionString: string;
-    communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-    shadowName: string | null;
-    communicationPolicyId: string;
-    apiKey: string | null;
-    deviceId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcConnectionPolicyReadMany(query: mongoPrisma.ConnectionPolicyFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcConnectionPolicyReadManyType>;
 /**
  * Updates a connectionPolicy in a database based on the provided data.
  *
@@ -360,64 +142,7 @@ export declare function srvcConnectionPolicyReadMany(query: mongoPrisma.Connecti
  * @returns {Promise<Object>} - A Promise that resolves to the updated connectionPolicy if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcConnectionPolicyUpdate(query: mongoPrisma.ConnectionPolicyUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    Device: {
-        id: string;
-        deviceName: string;
-        itemId: string;
-        organizationId: string;
-        projectId: string;
-        deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
-        metadata: mongoPrisma.JsonValue;
-        deviceState: mongoPrisma.JsonValue;
-        serialNumber: string;
-        locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
-        isDeleted: boolean;
-        actionIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Certificate: {
-        id: string;
-        certificateId: string | null;
-        certificateARN: string | null;
-        certificatePEM: string | null;
-        privateKey: string | null;
-        publicKey: string | null;
-        connectionPolicyId: string;
-        accessToken: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    CommunicationPolicy: {
-        id: string;
-        name: string;
-        itemTypeId: string;
-        organizationId: string;
-        vendorId: string;
-        version: number | null;
-        messageFormat: import("../prisma/generated/mongoClient").$Enums.MessageFormat | null;
-        messageStructure: string;
-        confMessageStructure: string;
-        defaultConfMessage: string | null;
-        protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-        isFirmwareControlled: boolean | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    connectionString: string;
-    communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-    shadowName: string | null;
-    communicationPolicyId: string;
-    apiKey: string | null;
-    deviceId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcConnectionPolicyUpdate(query: mongoPrisma.ConnectionPolicyUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcConnectionPolicyUpdateType>;
 /**
  * Updates connectionPolicys in a database based on the provided data.
  *
@@ -425,61 +150,4 @@ export declare function srvcConnectionPolicyUpdate(query: mongoPrisma.Connection
  * @returns {Promise<Object>} - A Promise that resolves to the updated connectionPolicy if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcConnectionPolicyUpdateMany(query: mongoPrisma.ConnectionPolicyUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
-    Device: {
-        id: string;
-        deviceName: string;
-        itemId: string;
-        organizationId: string;
-        projectId: string;
-        deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
-        metadata: mongoPrisma.JsonValue;
-        deviceState: mongoPrisma.JsonValue;
-        serialNumber: string;
-        locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
-        isDeleted: boolean;
-        actionIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Certificate: {
-        id: string;
-        certificateId: string | null;
-        certificateARN: string | null;
-        certificatePEM: string | null;
-        privateKey: string | null;
-        publicKey: string | null;
-        connectionPolicyId: string;
-        accessToken: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    CommunicationPolicy: {
-        id: string;
-        name: string;
-        itemTypeId: string;
-        organizationId: string;
-        vendorId: string;
-        version: number | null;
-        messageFormat: import("../prisma/generated/mongoClient").$Enums.MessageFormat | null;
-        messageStructure: string;
-        confMessageStructure: string;
-        defaultConfMessage: string | null;
-        protocol: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-        isFirmwareControlled: boolean | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    connectionString: string;
-    communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-    connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-    shadowName: string | null;
-    communicationPolicyId: string;
-    apiKey: string | null;
-    deviceId: string;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcConnectionPolicyUpdateMany(query: mongoPrisma.ConnectionPolicyUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcConnectionPolicyUpdateManyType>;

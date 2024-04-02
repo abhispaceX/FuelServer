@@ -1,4 +1,4 @@
-import { Action, CommunicationPolicy, Component, ConnectionPolicy, Device, MessagingPolicy } from "../../../data/prisma/generated/mongoClient";
+import { Action, CommunicationPolicy, Component, ConnectionPolicy, Device, Item, MessagingPolicy } from "../../../data/prisma/generated/mongoClient";
 import { ActionSpec } from ".";
 import { srvcTransactionCreateType } from "../../../data/services";
 /**
@@ -22,6 +22,7 @@ export declare const handleHTTPAction: (device: Device & {
     CommunicationPolicy?: CommunicationPolicy & {
         Messages: MessagingPolicy[];
     };
+    Item: Item;
 }, actionSpec: ActionSpec, action: Action) => Promise<{
     transactions: srvcTransactionCreateType[];
     publishResponse: {

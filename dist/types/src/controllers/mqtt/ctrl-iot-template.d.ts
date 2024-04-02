@@ -8,6 +8,7 @@ export declare function otaRequestTemplate(): string;
 export declare function otaInitializeTemplate(): string;
 export declare function bootTemplate(): string;
 export declare function lockTemplate(): string;
+export declare function bluetoothTemplate(): string;
 export declare function componentReadFunction(parameterName: string, index: number): string;
 export declare function deviceReadFunction(parameterName: string): string;
 export declare function topicTemplate(topicName: string, condition: string, topic: string, confPayload: string | null): string;

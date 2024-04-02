@@ -17,9 +17,12 @@ type handleGenerateArduinoFirmware = {
  *   Example: `Error: Unable to generate Arduino code.`
  */
 export declare const generateArduinoFirmware: (data: handleGenerateArduinoFirmware, deviceId: string) => Promise<void>;
-export declare const downloadRecentFirmware: (deviceId: string, res: any) => Promise<void>;
+export declare const downloadRecentFirmwareCode: (deviceId: string, res: any) => Promise<void>;
+export declare const downloadRecentBinFirmware: (deviceId: string, res: any) => Promise<void>;
 export declare function uploadFirmwareToS3(firmwares: {
     fileName: string;
     code: any;
 }[], deviceId: string): Promise<any>;
+export declare function uploadBinFirmwareToS3(filePath: string, deviceId: string): Promise<any>;
+export declare const getFirmwareAuthToken: (deviceId: string) => Promise<any>;
 export {};

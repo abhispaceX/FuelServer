@@ -27,6 +27,4 @@ export declare function confirmHTTPRule(data: {
     arn: string;
     confirmationToken: string;
 }): Promise<import("@aws-sdk/client-iot").ConfirmTopicRuleDestinationCommandOutput>;
-export declare function validateOta(body: {
-    state: any;
-}, thingId: string): Promise<void>;
+export declare function validateOta(body: any, thingId: string): Promise<void>;

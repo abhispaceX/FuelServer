@@ -441,11 +441,7 @@ export function otaInitializeTemplate () {
             // Initialize OTA update
             otaSetup(s3_url);
             
-            // char* firmwareFilename = "/firmware.bin";
-            // downloadFileFromS3(s3_url.c_str(), firmwareFilename);
-            // updateFirmware(firmwareFilename);
-
-              // Return success indicator
+            // Return success indicator
             return true;
         } else {
             Serial.println("Invalid OTA URL: " + s3_url);

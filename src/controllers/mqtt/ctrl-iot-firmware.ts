@@ -494,22 +494,12 @@ export const downloadRecentFirmwareCode = async (deviceId: string, res: any) => 
 			}
 		});
 		// Download and add each file to the zip stream
-		// let folders = s3Objects.Contents?.map((e, i) => {return {key: e.Key, lastModified: e.LastModified?.getTime()}})
-		// let mostRecentFolder =
 		recentFiles.map(async (recentFile: any) => {
 			if (recentFile && recentFile.Key) {
 				const fileStream = s3.getObject({ Bucket: bucket, Key: recentFile.Key }).createReadStream();
-				const fileMetaData = await s3.headObject({ Bucket: bucket, Key: recentFile.Key }).promise();
-				// Set content type for the response
-				res.setHeader("Content-Type", "application/octet-stream");
-				// Set content disposition to attachment to force download
-				res.setHeader("Content-Disposition", `attachment; filename="${recentFile.Key}"`);
-				res.setHeader("Content-Length", fileMetaData.ContentLength);
-				res.setHeader("Content-Type", fileMetaData.ContentType);
 				archive.append(fileStream, { name: recentFile.Key });
 			}
 		});
-		// Finalize the zip file
 		archive.finalize();
 	} catch (err) {
 		throw {

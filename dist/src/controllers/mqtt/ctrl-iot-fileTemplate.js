@@ -160,7 +160,6 @@ function utilsMqttFileTemplate() {
 #include <Arduino.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
-#include <ArduinoOTA.h>
 #include <pgmspace.h>
 #include <vector>
 #include <HTTPClient.h>
@@ -173,6 +172,11 @@ function utilsMqttFileTemplate() {
 #include <BLEServer.h>
 #include <BLEUtils.h>
 #include <BLE2902.h>
+
+class MyUpdater : public ESP32HTTPUpdate {
+    public:
+      using ESP32HTTPUpdate::handleUpdate; // Make the protected member public in the subclass
+};
 
 WiFiClientSecure net;
 PubSubClient client(net);
@@ -349,7 +353,6 @@ void initialize() {
     
     Serial.begin(115200);
     delay(1000);
-    Serial.println("partion: 3mb");
 
     for(int i=0; i<pinLength; i++){
         pinMode(pins[i], OUTPUT);
@@ -394,71 +397,6 @@ void updateShadow(JsonObject& state, String updateTopic) {
     Serial.println("Shadow Updated");
     }
 
-void downloadFileFromS3(const char* s3Url, char* destinationPath) {
-    HTTPClient http;
-    
-    // Specify the S3 URL
-    http.begin(s3Url);
-    
-    // Send the GET request
-    int httpResponseCode = http.GET();
-    
-    if (httpResponseCode == HTTP_CODE_OK) {
-        // Open a file for writing on the ESP32 file system
-        File file = SPIFFS.open(destinationPath, "w");
-    
-        // Check if the file was opened successfully
-        if (!file) {
-        Serial.println("Error opening file for writing");
-        return;
-        }
-    
-        // Write the response data to the file
-        file.write((uint8_t*)http.getString().c_str(), http.getString().length());
-    
-        // Close the file
-        file.close();
-    
-        Serial.println("File downloaded successfully");
-    } else {
-        Serial.printf("HTTP request failed with error code: %d", httpResponseCode);
-    }
-    
-    // End the HTTP connection
-    http.end();
-    }
-    
-    void updateFirmware(char* firmwarePath) {
-    // Check if firmwarePath is valid
-    if (Update.begin()) {
-        // Open the firmware file
-        File firmwareFile = SPIFFS.open(firmwarePath, "r");
-    
-        // Check if the file was opened successfully
-        if (!firmwareFile) {
-        Serial.println("Error opening firmware file");
-        Update.printError(Serial);
-        } else {
-        // Perform the firmware update
-        if (Update.end(true)) {
-            Serial.println("Firmware update successful");
-        } else {
-            Serial.println("Firmware update failed");
-            Update.printError(Serial);
-        }
-    
-        // Close the firmware file
-        firmwareFile.close();
-        }
-    
-        // End the firmware update process
-        Update.end();
-    } else {
-        Serial.println("Firmware update could not be initiated");
-        Update.printError(Serial);
-    }
-}
-
 void otaCallback(t_httpUpdate_return ret) {
     Serial.println("OTA CALLBACK START");
     switch (ret) {
@@ -485,14 +423,17 @@ void otaSetup(String s3_url) {
     //Check if firmwareURL is valid
     if (String(s3_url).startsWith("http")) {
         Serial.println("IF CONDITION IS TRUE");
+        HTTPClient http;
+        http.begin(s3_url);
+        http.addHeader(F("Authorization"), "Bearer 3cf90227-8e43-4caf-a792-62f90e00fbbe");
         // Update firmware
-        t_httpUpdate_return ret = ESPhttpUpdate.update(s3_url);
+        MyUpdater updater;
+        t_httpUpdate_return ret = updater.handleUpdate(http,"",false);
         otaCallback(ret);
     } else {
         Serial.println("Invalid firmware URL");
     }
 }
-
 `;
 }
 exports.utilsMqttFileTemplate = utilsMqttFileTemplate;
@@ -1377,4 +1318,4 @@ if (xbee.getResponse().isAvailable()) {
 }`;
 }
 exports.mainZigbeeGatewayFileTemplate = mainZigbeeGatewayFileTemplate;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiY3RybC1pb3QtZmlsZVRlbXBsYXRlLmpzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vLi4vLi4vc3JjL2NvbnRyb2xsZXJzL21xdHQvY3RybC1pb3QtZmlsZVRlbXBsYXRlLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7OztBQUFBLFNBQWdCLG9CQUFvQjtJQUNuQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7RUFzSk4sQ0FBQztBQUNILENBQUM7QUF4SkQsb0RBd0pDO0FBRUQsU0FBZ0IscUJBQXFCO0lBQ3BDLE9BQU87Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Q0FpVlAsQ0FBQztBQUNGLENBQUM7QUFuVkQsc0RBbVZDO0FBRUQsU0FBZ0Isc0JBQXNCO0lBQ3JDLE9BQU87Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OytFQWdDdUUsQ0FBQztBQUNoRixDQUFDO0FBbENELHdEQWtDQztBQUVELFNBQWdCLHlCQUF5QjtJQUN4QyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0VBd0xOLENBQUM7QUFDSCxDQUFDO0FBMUxELDhEQTBMQztBQUVELFNBQWdCLDBCQUEwQjtJQUN6QyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OztDQTZLUCxDQUFDO0FBQ0YsQ0FBQztBQS9LRCxnRUErS0M7QUFFRCxTQUFnQiwyQkFBMkI7SUFDMUMsT0FBTzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OytFQW9DdUUsQ0FBQztBQUNoRixDQUFDO0FBdENELGtFQXNDQztBQUVELFNBQWdCLG9CQUFvQjtJQUNuQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0VBb0pOLENBQUM7QUFDSCxDQUFDO0FBdEpELG9EQXNKQztBQUVELFNBQWdCLHFCQUFxQjtJQUNwQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OztDQTZLUCxDQUFDO0FBQ0YsQ0FBQztBQS9LRCxzREErS0M7QUFFRCxTQUFnQixzQkFBc0I7SUFDckMsT0FBTzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OzsrRUFrQ3VFLENBQUM7QUFDaEYsQ0FBQztBQXBDRCx3REFvQ0M7QUFFRCxTQUFnQiw2QkFBNkI7SUFDekMsT0FBTzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0VBcUVULENBQUE7QUFDRixDQUFDO0FBdkVELHNFQXVFQyJ9
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiY3RybC1pb3QtZmlsZVRlbXBsYXRlLmpzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vLi4vLi4vc3JjL2NvbnRyb2xsZXJzL21xdHQvY3RybC1pb3QtZmlsZVRlbXBsYXRlLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7OztBQUFBLFNBQWdCLG9CQUFvQjtJQUNuQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7RUFzSk4sQ0FBQztBQUNILENBQUM7QUF4SkQsb0RBd0pDO0FBRUQsU0FBZ0IscUJBQXFCO0lBQ3BDLE9BQU87Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0NBc1JQLENBQUM7QUFDRixDQUFDO0FBeFJELHNEQXdSQztBQUVELFNBQWdCLHNCQUFzQjtJQUNyQyxPQUFPOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OzsrRUFnQ3VFLENBQUM7QUFDaEYsQ0FBQztBQWxDRCx3REFrQ0M7QUFFRCxTQUFnQix5QkFBeUI7SUFDeEMsT0FBTzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OztFQXdMTixDQUFDO0FBQ0gsQ0FBQztBQTFMRCw4REEwTEM7QUFFRCxTQUFnQiwwQkFBMEI7SUFDekMsT0FBTzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Q0E2S1AsQ0FBQztBQUNGLENBQUM7QUEvS0QsZ0VBK0tDO0FBRUQsU0FBZ0IsMkJBQTJCO0lBQzFDLE9BQU87Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OzsrRUFvQ3VFLENBQUM7QUFDaEYsQ0FBQztBQXRDRCxrRUFzQ0M7QUFFRCxTQUFnQixvQkFBb0I7SUFDbkMsT0FBTzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OztFQW9KTixDQUFDO0FBQ0gsQ0FBQztBQXRKRCxvREFzSkM7QUFFRCxTQUFnQixxQkFBcUI7SUFDcEMsT0FBTzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Q0E2S1AsQ0FBQztBQUNGLENBQUM7QUEvS0Qsc0RBK0tDO0FBRUQsU0FBZ0Isc0JBQXNCO0lBQ3JDLE9BQU87Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7K0VBa0N1RSxDQUFDO0FBQ2hGLENBQUM7QUFwQ0Qsd0RBb0NDO0FBRUQsU0FBZ0IsNkJBQTZCO0lBQ3pDLE9BQU87Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7OztFQXFFVCxDQUFBO0FBQ0YsQ0FBQztBQXZFRCxzRUF1RUMifQ==

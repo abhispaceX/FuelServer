@@ -374,7 +374,7 @@ exports.createTransaction = createTransaction;
 const processSubscribeData = async (device, action, actionSpec, messagingPolicy) => {
     if (!messagingPolicy)
         throw new Error("Invalid Messaging Policy, Could not process Payload appropriately.");
-    let otaUrl = `${process.env.FUELSERVERURL}/api/${device.organizationId}/firmware/download/bin/recent/${device.id}`;
+    let otaUrl = `${process.env.FUELSERVERURL}/api/${device.organizationId}/firmware/download/recent/bin/${device.id}`;
     const modMessagingPolicy = messagingPolicy;
     let confMessagingStructure = modMessagingPolicy.confPayloadFormat || "";
     let item = await (0, services_1.srvcItemReadById)(device.itemId);

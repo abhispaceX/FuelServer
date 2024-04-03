@@ -136,7 +136,7 @@ const getComponentState = (l: string[], device: any) => {
 };
 
 const getParameterState = (l: string[], messagingPolicy: any) => {
-	let parameterActualName = l[1]?l[1].slice(2,-1):"";
+	let parameterActualName = l[1] ? l[1].slice(2, -1) : "";
 	let parameterType = "";
 	messagingPolicy.Parameters.map((parameter: any) => {
 		if (parameter.name === parameterActualName) {
@@ -152,11 +152,11 @@ const getParameterState = (l: string[], messagingPolicy: any) => {
 
 function parsePayload(payload: string, device: any, messagingPolicy: any) {
 	let payloadformat = bracketMatchingAlgorithm(payload);
-	let jsonPayload = payloadformat.stringList[0].split('"payload": ')
-	if(!jsonPayload[1]){
-		jsonPayload = payloadformat.stringList[1].split('"payload": ')
+	let jsonPayload = payloadformat.stringList[0].split('"payload": ');
+	if (!jsonPayload[1]) {
+		jsonPayload = payloadformat.stringList[1].split('"payload": ');
 	}
-	let {stringList, isArray} = bracketMatchingAlgorithm(jsonPayload[1]?jsonPayload[1].slice(0,-1):"");
+	let { stringList, isArray } = bracketMatchingAlgorithm(jsonPayload[1] ? jsonPayload[1].slice(0, -1) : "");
 	let inputTypes: any = [];
 	for (let i of stringList) {
 		let d: any = {};
@@ -296,7 +296,7 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 						topicName !== "lock" &&
 						topicName !== "otavalidate" &&
 						topicName !== "publish" &&
-						topicName !== "publishboot" && 
+						topicName !== "publishboot" &&
 						topicName !== "bluetooth"
 					) {
 						let condition = "";
@@ -496,9 +496,16 @@ export const downloadRecentFirmwareCode = async (deviceId: string, res: any) => 
 		// Download and add each file to the zip stream
 		// let folders = s3Objects.Contents?.map((e, i) => {return {key: e.Key, lastModified: e.LastModified?.getTime()}})
 		// let mostRecentFolder =
-		recentFiles.map((recentFile: any) => {
+		recentFiles.map(async (recentFile: any) => {
 			if (recentFile && recentFile.Key) {
 				const fileStream = s3.getObject({ Bucket: bucket, Key: recentFile.Key }).createReadStream();
+				const fileMetaData = await s3.headObject({ Bucket: bucket, Key: recentFile.Key }).promise();
+				// Set content type for the response
+				res.setHeader("Content-Type", "application/octet-stream");
+				// Set content disposition to attachment to force download
+				res.setHeader("Content-Disposition", `attachment; filename="${recentFile.Key}"`);
+				res.setHeader("Content-Length", fileMetaData.ContentLength);
+				res.setHeader("Content-Type", fileMetaData.ContentType);
 				archive.append(fileStream, { name: recentFile.Key });
 			}
 		});
@@ -529,11 +536,13 @@ export const downloadRecentBinFirmware = async (deviceId: string, res: any) => {
 		if (!key) throw new Error("Firmware key not available.");
 		// Find the most recent folder
 		const fileStream = s3.getObject({ Bucket: bucket, Key: key }).createReadStream();
-
+		const fileMetaData = await s3.headObject({ Bucket: bucket, Key: key }).promise();
 		// Set content type for the response
 		res.setHeader("Content-Type", "application/octet-stream");
 		// Set content disposition to attachment to force download
 		res.setHeader("Content-Disposition", `attachment; filename="${key}"`);
+		res.setHeader("Content-Length", fileMetaData.ContentLength);
+		res.setHeader("Content-Type", fileMetaData.ContentType);
 
 		// Pipe the S3 stream to the response object (client)
 		fileStream.pipe(res);
@@ -638,20 +647,21 @@ export const getFirmwareAuthToken = async (deviceId: string) => {
 		// Ensure that s3Bucket and s3Folder are provided in the request
 		// Configure AWS SDK
 		let device: any = await srvcDeviceReadFirst({
-			where: {id: deviceId},
+			where: { id: deviceId },
 			include: {
 				ConnectionPolicy: {
 					include: {
 						Certificate: {
 							select: {
 								accessToken: true,
-							}
+							},
 						},
-					}
-				}
-			}
+					},
+				},
+			},
 		});
-		if(!device.ConnectionPolicy.Certificate.accessToken) throw new Error('Invalid Access Token, Device does not have an Access Token Available.')
+		if (!device.ConnectionPolicy.Certificate.accessToken)
+			throw new Error("Invalid Access Token, Device does not have an Access Token Available.");
 		return device?.ConnectionPolicy?.Certificate?.accessToken;
 	} catch (err) {
 		throw {

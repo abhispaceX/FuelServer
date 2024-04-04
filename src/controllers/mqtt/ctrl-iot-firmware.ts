@@ -1,16 +1,22 @@
 import * as fs from "fs"; // Use promises interface
 
 import {
+	bluetoothConditionTemplate,
 	bluetoothTemplate,
+	bluetoothUtilsFunctionsTemplate,
 	bootTemplate,
 	componentReadFunction,
 	conditionTemplate,
 	deviceReadFunction,
 	lockTemplate,
-	otaInitializeTemplate,
-	otaRequestTemplate,
+	otaInitializeConditionTemplate,
+	otaInitializeFunctionTemplate,
+	otaRequestConditionTemplate,
+	otaRequestFunctionTemplate,
+	otaUtilsFunctionsTemplate,
 	parameterType,
 	readTemplate,
+	syncConditionTemplate,
 	syncTemplate,
 	topicConditionTemplate,
 	topicTemplate,
@@ -280,6 +286,18 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 				let topics: Record<string, string> = {};
 				let verifyTopics = ``;
 				let topicFunctions = ``;
+				let otaRequestFunction = "";
+				let otaInitializeFunction = "";
+				let syncFunction = "";
+				let bootFunction = "";
+				let bluetoothFunction = "";
+				let otaRequestCondition = "";
+				let otaInitializeCondition = "";
+				let otaUtilsFunctions = "";
+				let bluetoothCondition = "";
+				let bluetoothUtilsFunctions = "";
+				let syncCondition = "";
+				let bootFunctionCall = "";
 				messagingPolicies.map((messagingPolicy) => {
 					let splitTopic = messagingPolicy.topic.split("/");
 					let topicName: string = splitTopic.slice(3).join("");
@@ -289,16 +307,27 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 							topics[topicName] = messagingPolicy.topic.replace("@{deviceId}", device.id);
 						}
 					}
-					if (
-						topicName !== "sync" &&
-						topicName !== "otarequest" &&
-						topicName !== "otainitialize" &&
-						topicName !== "lock" &&
-						topicName !== "otavalidate" &&
-						topicName !== "publish" &&
-						topicName !== "publishboot" &&
-						topicName !== "bluetooth"
-					) {
+					if(messagingPolicy.policyType === "SYNC") {
+						syncFunction = syncTemplate();
+						syncCondition = syncConditionTemplate();
+					}
+					else if(messagingPolicy.policyType === "OTA") {
+						otaRequestFunction = otaRequestFunctionTemplate();
+						otaInitializeFunction = otaInitializeFunctionTemplate();
+						otaRequestCondition = otaRequestConditionTemplate();
+						otaInitializeCondition = otaInitializeConditionTemplate();
+						otaUtilsFunctions = otaUtilsFunctionsTemplate();
+					}
+					else if(messagingPolicy.policyType === "BOOT") {
+						bootFunction = bootTemplate();
+						bootFunctionCall = `publishBoot();`;
+					}
+					else if(messagingPolicy.policyType === "BLUETOOTH") {
+						bluetoothFunction = bluetoothTemplate();
+						bluetoothCondition = bluetoothConditionTemplate();
+						bluetoothUtilsFunctions = bluetoothUtilsFunctionsTemplate();
+					}
+					else if (topicName !== "publish") {
 						let condition = "";
 						verifyTopics += messagingPolicy.commandType !== "PUBLISH" ? topicConditionTemplate(topicName) : ``;
 						//process payload and send object of input types(deviceId, componentId, componentNumber, pin) in below format. {compId: @{components[1].componentId},}
@@ -425,12 +454,16 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 				});
 
 				generatedMainCode = mainCompiledTemplate({
-					OTA_REQUEST_FUNCTION: otaRequestTemplate(),
-					OTA_INITIALIZE_FUNCTION: otaInitializeTemplate(),
-					SYNC_FUNCTION: syncTemplate(),
-					BOOT_FUNCTION: bootTemplate(),
-					LOCK_FUNCTION: lockTemplate(),
-					BLUETOOTH_FUNCTION: bluetoothTemplate(),
+					OTA_REQUEST_FUNCTION: otaRequestFunction,
+					OTA_INITIALIZE_FUNCTION: otaInitializeFunction,
+					OTA_REQUEST_CONDITION: otaRequestCondition,
+					OTA_INITIALIZE_CONDITION: otaInitializeCondition,
+					SYNC_FUNCTION: syncFunction,
+					SYNC_CONDITION: syncCondition,
+					BOOT_FUNCTION: bootFunction,
+					BOOT_FUNCTION_CALL: bootFunctionCall,
+					BLUETOOTH_FUNCTION: bluetoothFunction,
+					BLUETOOTH_CONDITION: bluetoothCondition,
 					TOPIC_FUNCTIONS: topicFunctions,
 					WRITE_FUNCTIONS: writeFunctions,
 					READ_FUNCTIONS: readFunctions,
@@ -443,7 +476,10 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 					SERVER_PORT: data.serverPort || "your_server_port",
 				});
 
-				generateUtilsCode = utilsCompiledTemplate({});
+				generateUtilsCode = utilsCompiledTemplate({
+					OTA_FUNCTIONS: otaUtilsFunctions,
+					BLUETOOTH_FUNCTIONS: bluetoothUtilsFunctions,
+				});
 				const configFileName = "./firmwareCode/config.h";
 				const mainFileName = "./firmwareCode/main.ino";
 				const utilsFileName = "./firmwareCode/utils.h";

@@ -1170,33 +1170,8 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 				srvcMessagingPolicyCreate(
 					{
 						data: {
-							topic: `${protocol}/device/@{deviceId}/lock`,
-							policyType: "EXECUTE",
-							commandType: "SUBSCRIBE",
-							messageType: "LOCK_UNLOCK",
-							communicationPolicyId: communicationPolicy.id,
-							QOS: 3,
-							retain: true,
-							payloadFormat:
-								protocol === "http"
-									? '{"payload": {"lock": ${status}}}'
-									: '[{"transactionId": @{transactionId}}, {"payload": {"lock": ${status}}}]',
-							confPayloadFormat:
-								protocol === "http"
-									? '{"payload": {"lock": ${status}}}'
-									: '[{"transactionId": @{transactionId}}, {"payload": {"lock": ${status}}}]',
-						},
-					},
-					transaction
-				)
-			);
-
-			promiseArray.push(
-				srvcMessagingPolicyCreate(
-					{
-						data: {
 							topic: `${protocol}/device/@{deviceId}/bluetooth`,
-							policyType: "EXECUTE",
+							policyType: "BLUETOOTH",
 							commandType: "SUBSCRIBE",
 							messageType: "UPDATE",
 							communicationPolicyId: communicationPolicy.id,
@@ -1221,7 +1196,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 					{
 						data: {
 							topic: `${protocol}/device/@{deviceId}/ota/request`,
-							policyType: "EXECUTE",
+							policyType: "OTA",
 							commandType: "SUBSCRIBE",
 							messageType: "UPDATE",
 							communicationPolicyId: communicationPolicy.id,
@@ -1244,7 +1219,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 					{
 						data: {
 							topic: `${protocol}/device/@{deviceId}/ota/validate`,
-							policyType: "EXECUTE",
+							policyType: "OTA",
 							commandType: "PUBLISH",
 							messageType: "UPDATE",
 							communicationPolicyId: communicationPolicy.id,
@@ -1266,7 +1241,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 					{
 						data: {
 							topic: `${protocol}/device/@{deviceId}/ota/initialize`,
-							policyType: "EXECUTE",
+							policyType: "OTA",
 							commandType: "SUBSCRIBE",
 							messageType: "UPDATE",
 							communicationPolicyId: communicationPolicy.id,

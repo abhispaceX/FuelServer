@@ -560,7 +560,7 @@ export const processSubscribeData = async (
 			ISOtimestamp: new Date().toISOString(),
 			timestamp: Date.now(),
 		},
-		publicKey: ConnectionPolicy?.Certificate?.publicKey,
+		publicKey: ConnectionPolicy?.Certificate?.publicKey?.replace(/\n/g, '\\n'),
 		url: otaUrl,
 	};
 

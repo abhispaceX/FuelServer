@@ -1,11 +1,8 @@
 export function mainMqttFileTemplate() {
 	return `
 #include "utils.h"
-#include <EEPROM.h>
 #include <Hash.h>
 #include <sha256.h>
-
-#define EEPROM_LOCK 0
 
 {{{ OTA_REQUEST_FUNCTION }}}
 
@@ -72,47 +69,19 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
         shadowDoc["payload"]["sync"] = nullptr;
         shadowDoc["payload"]["ota"] = nullptr;
         shadowDoc["payload"]["boot"] = nullptr;
+        bool preDefinedTopic = false;
 
-        if(topic == topicDoc["sync"]) {
-            JsonObject docObject = doc.as<JsonObject>();
-            shadowDoc["payload"]["sync"] = sync(docObject);
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            publish(shadowDocObject);
-        }
+        {{{ SYNC_CONDITION }}}
 
-        else if(strcmp(topic, topicDoc["otarequest"].as<const char*>()) == 0) {
-            JsonObject docObject = doc.as<JsonObject>();
-            String otaRequestString = otaRequest(docObject);
-            StaticJsonDocument<256> otaRequestDoc;
-            deserializeJson(otaRequestDoc, otaRequestString);
-            shadowDoc["payload"] = otaRequestDoc;
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, otavalidateTopic);
-        }
+        {{{ OTA_REQUEST_CONDITION }}}
         
-        else if(strcmp(topic, topicDoc["otainitialize"].as<const char*>()) == 0) {
-            JsonObject docObject = doc.as<JsonObject>();
-            shadowDoc["payload"]["otaInitialize"] = otaInitialize(docObject);
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            publish(shadowDocObject);
-        }
+        {{{ OTA_INITIALIZE_CONDITION }}}
 
-        else if(strcmp(topic, topicDoc["lock"].as<const char*>()) == 0 && doc.containsKey("payload") && doc["payload"].containsKey("lock") && doc["payload"]["lock"].is<bool>()) {
-            shadowDoc["payload"]["lock"] = lock(doc["payload"]["lock"].as<bool>());
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            publish(shadowDocObject);
-        }
+        {{{ LOCK_CONDITION }}}
 
-        else if(strcmp(topic, topicDoc["bluetooth"].as<const char*>()) == 0 && doc.containsKey("payload") && doc["payload"].containsKey("bluetooth") && doc["payload"]["bluetooth"].is<bool>()) {
-            shadowDoc["payload"]["bluetooth"] = bluetooth(doc["payload"]["bluetooth"].as<bool>());
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            publish(shadowDocObject);
-        }
+        {{{ BLUETOOTH_CONDITION }}}
 
-        else {
-            bool lock = EEPROM.read(EEPROM_LOCK);
-            shadowDoc["payload"]["lock"] = lock;
-            if (!lock) {
+        if(preDefinedTopic==false) {
                 if (doc.containsKey("payload")) {
                     {{{ TOPICS }}}
                 }
@@ -122,12 +91,6 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
                 shadowDoc["payload"] = readStateDoc;
                 JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
                 updateShadow(shadowDocObject, shadowTopic);
-            }
-            else {
-                doc["payload"]["lock"] = lock;
-                JsonObject docObject = doc.as<JsonObject>();
-                updateShadow(docObject, shadowTopic);
-            }
         }
     }
     else {
@@ -139,7 +102,7 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
 void setup() {
     initialize();   // Initialize the device
 
-    publishBoot();
+    {{{ BOOT_FUNCTION_CALL }}}
 
     client.setCallback(messageHandler); // Set the callback function for incoming MQTT messages
     client.setBufferSize(4096);
@@ -170,22 +133,8 @@ export function utilsMqttFileTemplate() {
 #include <BLEUtils.h>
 #include <BLE2902.h>
 
-class MyUpdater : public ESP32HTTPUpdate {
-    public:
-      using ESP32HTTPUpdate::handleUpdate; // Make the protected member public in the subclass
-};
-
 WiFiClientSecure net;
 PubSubClient client(net);
-t_httpUpdate_return updateResult = HTTP_UPDATE_FAILED;
-
-
-BLEServer* pServer;
-BLEService* pService;
-BLECharacteristic* pCharacteristic;
-
-const char* serviceUUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
-const char* charUUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
 
 
 void connectWifi() {
@@ -236,90 +185,8 @@ void connectMqtt() {
     }
 }
 
-void disconnectBle() {
-    // Stop advertising
-    BLEAdvertising* pAdvertising = pServer->getAdvertising();
-    pAdvertising->stop();
 
-    // Remove and stop services
-    pServer->removeService(pService);
-
-    // Release the server
-    delete pServer;
-
-    // Deinitialize BLE
-    BLEDevice::deinit(true);
-
-    Serial.println("BLE client disconnected...");
-}
-
-class MyServerCallbacks : public BLEServerCallbacks {
-    void onConnect(BLEServer* pServer) {
-        Serial.println("deviceConnected");
-    }
-
-    void onDisconnect(BLEServer* pServer) {
-        Serial.println("deviceDisconnected");
-        disconnectBle();
-    }
-};
-
-class MyCallbacks : public BLECharacteristicCallbacks {
-    // Serial.println("MyCallback");
-    void onWrite(BLECharacteristic* pCharacteristic) {
-        Serial.println("onWrite");
-        std::string value = pCharacteristic->getValue();
-
-        if (value.length() > 0) {
-            // Assuming the incoming data is in the format "SSID:PASSWORD"
-            Serial.print("Value: ");
-            const String V = value.c_str();
-            Serial.println(V);
-            int separatorIndex = value.find(':');
-
-            if (separatorIndex != -1) {
-                ssid = value.substr(0, separatorIndex).c_str();
-                password = value.substr(separatorIndex + 1).c_str();
-
-                // Update WiFi credentials
-                //WiFi.begin(newSSID.c_str(), newPassword.c_str());
-
-                // Provide feedback to BLE client
-                Serial.print("newSSID: ");
-                Serial.println(ssid);
-                Serial.print("newPassword: ");
-                Serial.println(password);
-                connectWifi();
-                pCharacteristic->setValue("Credentials updated successfully!");
-                pCharacteristic->notify();
-            }
-        }
-    }
-};
-
-
-void connectBle() {
-    BLEDevice::init("ESP32_BLE");
-    pServer = BLEDevice::createServer();
-    pServer->setCallbacks(new MyServerCallbacks());
-
-    pService = pServer->createService(serviceUUID);
-
-    pCharacteristic = pService->createCharacteristic(
-        charUUID,
-        BLECharacteristic::PROPERTY_NOTIFY | BLECharacteristic::PROPERTY_WRITE
-    );
-
-    pCharacteristic->setCallbacks(new MyCallbacks());
-
-    pService->start();
-
-    BLEAdvertising* pAdvertising = pServer->getAdvertising();
-    pAdvertising->start();
-
-    Serial.println("BLE client Initialized...");
-    Serial.println("BLE client is available for connection...");
-}
+{{{ BLUETOOTH_FUNCTIONS }}}
 
 void initializeMqtt() {
     net.setCACert(rootCACertificate);
@@ -359,10 +226,6 @@ void initialize() {
 
     initializeMqtt();
 
-    // if (!SPIFFS.begin(true)) {
-    //     Serial.println("Error mounting SPIFFS");
-    //   }
-
 }
 
 void updateShadow(JsonObject& state, String updateTopic) {
@@ -394,43 +257,7 @@ void updateShadow(JsonObject& state, String updateTopic) {
     Serial.println("Shadow Updated");
     }
 
-void otaCallback(t_httpUpdate_return ret) {
-    Serial.println("OTA CALLBACK START");
-    switch (ret) {
-        case HTTP_UPDATE_FAILED:
-            Serial.print("HTTP update failed, error code: ");
-            Serial.println(ESPhttpUpdate.getLastError());
-            Serial.println(ESPhttpUpdate.getLastErrorString());
-            break;
-        case HTTP_UPDATE_NO_UPDATES:
-            Serial.println("No updates available");
-            break;
-        case HTTP_UPDATE_OK:
-            Serial.println("OTA update successful");
-            // Additional actions for successful update, if any
-            ESP.restart();  // Restart the ESP32 to apply the update
-            break;
-    }
-}   
-
-void otaSetup(String s3_url) {
-    Serial.println("otaSetup");
-    Serial.println("Starting OTA update............");
-
-    //Check if firmwareURL is valid
-    if (String(s3_url).startsWith("http")) {
-        Serial.println("IF CONDITION IS TRUE");
-        HTTPClient http;
-        http.begin(s3_url);
-        http.addHeader(F("Authorization"), "Bearer 3cf90227-8e43-4caf-a792-62f90e00fbbe");
-        // Update firmware
-        MyUpdater updater;
-        t_httpUpdate_return ret = updater.handleUpdate(http,"",false);
-        otaCallback(ret);
-    } else {
-        Serial.println("Invalid firmware URL");
-    }
-}
+    {{{ OTA_FUNCTIONS }}}
 `;
 }
 
@@ -473,11 +300,8 @@ const char* clientPublicKey = {{raw RKEY}}{{raw THING_PUBLIC_KEY}}{{raw KEY}};`;
 export function mainWebSocketFileTemplate() {
 	return `
 #include "utils.h"
-#include <EEPROM.h>
 #include <Hash.h>
 #include <sha256.h>
-
-#define EEPROM_LOCK 0
 
 {{{ OTA_REQUEST_FUNCTION }}}
 
@@ -489,12 +313,14 @@ export function mainWebSocketFileTemplate() {
 
 void publish(JsonObject& state) {
     StaticJsonDocument<256> doc; 
-    doc = state;
+    doc["payload"] = state;
     JsonObject docObject = doc.as<JsonObject>();
     updateShadow(docObject, publishTopic);
 }
 
 {{{ LOCK_FUNCTION }}}
+
+{{{ BLUETOOTH_FUNCTION }}}
 
 {{{ TOPIC_FUNCTIONS }}}
 
@@ -542,41 +368,19 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
         shadowDoc["payload"]["sync"] = nullptr;
         shadowDoc["payload"]["ota"] = nullptr;
         shadowDoc["payload"]["boot"] = nullptr;
+        bool preDefinedTopic = false;
 
-        if(topic == topicDoc["sync"]) {
-            JsonObject docObject = doc.as<JsonObject>();
-            shadowDoc["payload"]["sync"] = sync(docObject);
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, shadowTopic);
-        }
+        {{{ SYNC_CONDITION }}}
 
-        else if(strcmp(topic, topicDoc["otarequest"].as<const char*>()) == 0) {
-            JsonObject docObject = doc.as<JsonObject>();
-            String otaRequestString = otaRequest(docObject);
-            StaticJsonDocument<256> otaRequestDoc;
-            deserializeJson(otaRequestDoc, otaRequestString);
-            shadowDoc["payload"] = otaRequestDoc;
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, otavalidateTopic);
-        }
+        {{{ OTA_REQUEST_CONDITION }}}
         
-        else if(strcmp(topic, topicDoc["otainitialize"].as<const char*>()) == 0) {
-            JsonObject docObject = doc.as<JsonObject>();
-            shadowDoc["payload"]["otaInitialize"] = otaInitialize(docObject);
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, shadowTopic);
-        }
+        {{{ OTA_INITIALIZE_CONDITION }}}
 
-        else if(strcmp(topic, topicDoc["lock"].as<const char*>()) == 0 && doc.containsKey("payload") && doc["payload"].containsKey("lock") && doc["payload"]["lock"].is<bool>()) {
-            shadowDoc["payload"]["lock"] = lock(doc["payload"]["lock"].as<bool>());
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, shadowTopic);
-        }
+        {{{ LOCK_CONDITION }}}
 
-        else {
-            bool lock = EEPROM.read(EEPROM_LOCK);
-            shadowDoc["payload"]["lock"] = lock;
-            if (!lock) {
+        {{{ BLUETOOTH_CONDITION }}}
+
+        if(preDefinedTopic==false) {
                 if (doc.containsKey("payload")) {
                     {{{ TOPICS }}}
                 }
@@ -586,12 +390,6 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
                 shadowDoc["payload"] = readStateDoc;
                 JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
                 updateShadow(shadowDocObject, shadowTopic);
-            }
-            else {
-                doc["payload"]["lock"] = lock;
-                JsonObject docObject = doc.as<JsonObject>();
-                updateShadow(docObject, shadowTopic);
-            }
         }
     }
     else {
@@ -673,10 +471,14 @@ export function utilsWebSocketFileTemplate() {
     #include "HardwareSerial.h"
     #include "config.h"
     #include <ArduinoWebsockets.h>
+    #include <BLEDevice.h>
+    #include <BLEServer.h>
+    #include <BLEUtils.h>
+    #include <BLE2902.h>
     
     websockets::WebsocketsClient client;
     
-    void connectToWiFi() {
+    void connectWifi() {
         Serial.print("Connecting to WiFi");
         WiFi.begin(ssid, password);
         while (WiFi.status() != WL_CONNECTED) {
@@ -693,10 +495,12 @@ export function utilsWebSocketFileTemplate() {
         
         Serial.println("Connected to WebSocket");
     }
+
+    {{{ BLUETOOTH_FUNCTIONS }}}
     
     void initialize() {
         Serial.begin(115200);
-        connectToWiFi();
+        connectWifi();
         connectToWebSocket();
     }
     
@@ -736,102 +540,7 @@ void updateShadow(JsonObject& state, String updateTopic) {
     client.send(data.c_str());
 }
 
-void downloadFileFromS3(const char* s3Url, char* destinationPath) {
-    HTTPClient http;
-
-    // Specify the S3 URL
-    http.begin(s3Url);
-
-    // Send the GET request
-    int httpResponseCode = http.GET();
-
-    if (httpResponseCode == HTTP_CODE_OK) {
-        // Open a file for writing on the ESP32 file system
-        File file = SPIFFS.open(destinationPath, "w");
-    
-        // Check if the file was opened successfully
-        if (!file) {
-            Serial.println("Error opening file for writing");
-            return;
-        }
-    
-        // Write the response data to the file
-        file.write((uint8_t*)http.getString().c_str(), http.getString().length());
-    
-        // Close the file
-        file.close();
-    
-        Serial.println("File downloaded successfully");
-    } else {
-        Serial.printf("HTTP request failed with error code: %d", httpResponseCode);
-    }
-
-    // End the HTTP connection
-    http.end();
-}
-
-void updateFirmware(char* firmwarePath) {
-    // Check if firmwarePath is valid
-    if (Update.begin()) {
-        // Open the firmware file
-        File firmwareFile = SPIFFS.open(firmwarePath, "r");
-    
-        // Check if the file was opened successfully
-        if (!firmwareFile) {
-            Serial.println("Error opening firmware file");
-            Update.printError(Serial);
-        } else {
-            // Perform the firmware update
-            if (Update.end(true)) {
-                Serial.println("Firmware update successful");
-            } else {
-                Serial.println("Firmware update failed");
-                Update.printError(Serial);
-            }
-    
-            // Close the firmware file
-            firmwareFile.close();
-        }
-    
-        // End the firmware update process
-        Update.end();
-    } else {
-        Serial.println("Firmware update could not be initiated");
-        Update.printError(Serial);
-    }
-}
-
-void otaCallback(t_httpUpdate_return ret) {
-    Serial.println("OTA CALLBACK START");
-    switch (ret) {
-        case HTTP_UPDATE_FAILED:
-            Serial.printf("HTTP update failed, error code: %d", ESPhttpUpdate.getLastError());
-            break;
-        case HTTP_UPDATE_NO_UPDATES:
-            Serial.println("No updates available");
-            break;
-        case HTTP_UPDATE_OK:
-            Serial.println("OTA update successful");
-            // Additional actions for successful update, if any
-            ESP.restart();  // Restart the ESP32 to apply the update
-            break;
-    }
-}   
-
-void otaSetup(String s3_url) {
-    Serial.println("otaSetup");
-    Serial.println("Starting OTA update...");
-
-    //Check if firmwareURL is valid
-    if (String(s3_url).startsWith("http")) {
-        Serial.println("IF CONDITION IS TRUE");
-        // Update firmware
-        t_httpUpdate_return ret = ESPhttpUpdate.update(s3_url);
-        otaCallback(ret);
-    } else {
-        Serial.println("Invalid firmware URL");
-    }
-}
+{{{ OTA_FUNCTIONS }}}
 `;
 }
 
@@ -846,8 +555,8 @@ export function configWebSocketFileTemplate() {
 #define thingId  "{{THING_ID}}"
 #define SHA256_HASH_SIZE 32
 
-char* ssid = "{{WIFI_SSID}}";
-char* password = "{{WIFI_PASSWORD}}";
+String ssid = "{{WIFI_SSID}}";
+String password = "{{WIFI_PASSWORD}}";
 const char* mqtt_server = "{{AWS_ENDPOINT}}";
 const int componentLength = {{COMPONENT_COUNT}};
 const char* components[componentLength] = {{ OPEN_CURLY_BRACE }}{{#each COMPONENT_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
@@ -878,11 +587,8 @@ const char* clientPublicKey = {{raw RKEY}}{{raw THING_PUBLIC_KEY}}{{raw KEY}};`;
 export function mainHttpFileTemplate() {
 	return `
 #include "utils.h"
-#include <EEPROM.h>
 #include <Hash.h>
 #include <sha256.h>
-
-#define EEPROM_LOCK 0
 
 {{{ OTA_REQUEST_FUNCTION }}}
 
@@ -894,12 +600,14 @@ export function mainHttpFileTemplate() {
 
 void publish(JsonObject& state) {
     StaticJsonDocument<256> doc; 
-    doc = state;
+    doc["payload"] = state;
     JsonObject docObject = doc.as<JsonObject>();
     updateShadow(docObject, publishTopic);
 }
 
 {{{ LOCK_FUNCTION }}}
+
+{{{ BLUETOOTH_FUNCTION }}}
 
 {{{ TOPIC_FUNCTIONS }}}
 
@@ -942,56 +650,28 @@ void messageHandler(String payload) {
     shadowDoc["payload"]["sync"] = nullptr;
     shadowDoc["payload"]["ota"] = nullptr;
     shadowDoc["payload"]["boot"] = nullptr;
+    bool preDefinedTopic = false;
 
-    if(topic == topicDoc["sync"]) {
-        JsonObject docObject = doc.as<JsonObject>();
-        shadowDoc["payload"]["sync"] = sync(docObject);
-        JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-        updateShadow(shadowDocObject, shadowTopic);
-    }
+    {{{ SYNC_CONDITION }}}
 
-    else if(strcmp(topic, topicDoc["otarequest"].as<const char*>()) == 0) {
-        JsonObject docObject = doc.as<JsonObject>();
-        String otaRequestString = otaRequest(docObject);
-        StaticJsonDocument<256> otaRequestDoc;
-        deserializeJson(otaRequestDoc, otaRequestString);
-        shadowDoc["payload"] = otaRequestDoc;
-        JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-        updateShadow(shadowDocObject, otavalidateTopic);
-    }
+    {{{ OTA_REQUEST_CONDITION }}}
     
-    else if(strcmp(topic, topicDoc["otainitialize"].as<const char*>()) == 0) {
-        JsonObject docObject = doc.as<JsonObject>();
-        shadowDoc["payload"]["otaInitialize"] = otaInitialize(docObject);
+    {{{ OTA_INITIALIZE_CONDITION }}}
+
+    {{{ LOCK_CONDITION }}}
+
+    {{{ BLUETOOTH_CONDITION }}}
+
+    if(preDefinedTopic==false) {
+        if (doc.containsKey("payload")) {
+            {{{ TOPICS }}}
+        }
+        String readStateString = readState();
+        StaticJsonDocument<256> readStateDoc;
+        deserializeJson(readStateDoc, readStateString);
+        shadowDoc["payload"] = readStateDoc;
         JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
         updateShadow(shadowDocObject, shadowTopic);
-    }
-
-    else if(strcmp(topic, topicDoc["lock"].as<const char*>()) == 0 && doc.containsKey("payload") && doc["payload"].containsKey("lock") && doc["payload"]["lock"].is<bool>()) {
-        shadowDoc["payload"]["lock"] = lock(doc["payload"]["lock"].as<bool>());
-        JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-        updateShadow(shadowDocObject, shadowTopic);
-    }
-
-    else {
-        bool lock = EEPROM.read(EEPROM_LOCK);
-        shadowDoc["payload"]["lock"] = lock;
-        if (!lock) {
-            if (doc.containsKey("payload")) {
-                {{{ TOPICS }}}
-            }
-            String readStateString = readState();
-            StaticJsonDocument<256> readStateDoc;
-            deserializeJson(readStateDoc, readStateString);
-            shadowDoc["payload"] = readStateDoc;
-            JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
-            updateShadow(shadowDocObject, shadowTopic);
-        }
-        else {
-            doc["payload"]["lock"] = lock;
-            JsonObject docObject = doc.as<JsonObject>();
-            updateShadow(docObject, shadowTopic);
-        }
     }
 }
 
@@ -1043,20 +723,14 @@ export function utilsHttpFileTemplate() {
 #include "HardwareSerial.h"
 #include "config.h"
 #include <ArduinoWebsockets.h>
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLEUtils.h>
+#include <BLE2902.h>
 
 WiFiClientSecure net;
-t_httpUpdate_return updateResult = HTTP_UPDATE_FAILED;
 
-void initialize() {
-    //need to mention in form/db
-    Serial.begin(115200);
-
-    for(int i=0; i<pinLength; i++){
-        pinMode(pins[i], OUTPUT);
-    }
-
-    
-    delay(10);
+void connectWifi() {
     WiFi.mode(WIFI_STA);
     // Connect to Wi-Fi
     WiFi.begin(ssid, password);
@@ -1074,13 +748,22 @@ void initialize() {
     Serial.println("Connected to Wi-Fi");
 }
 
-void updateShadow(JsonObject& state, String updateTopic) {
+{{{ BLUETOOTH_FUNCTIONS }}}
 
-    // Check if the MQTT client is connected
-    // if (!client.connected()) {
-    //   Serial.println("MQTT client not connected. Cannot update shadow.");
-    //   return;
-    // }
+void initialize() {
+    //need to mention in form/db
+    Serial.begin(115200);
+
+    for(int i=0; i<pinLength; i++){
+        pinMode(pins[i], OUTPUT);
+    }
+
+    
+    delay(10);
+    connectWifi();
+}
+
+void updateShadow(JsonObject& state, String updateTopic) {
   
     // Construct shadow update payload
     StaticJsonDocument<256> doc;
@@ -1099,107 +782,11 @@ void updateShadow(JsonObject& state, String updateTopic) {
       return;
     }
   
-    // client.publish(updateTopic.c_str(), payload.c_str());
     Serial.println(payload.c_str());
     Serial.println("Shadow Updated");
   }
 
-void downloadFileFromS3(const char* s3Url, char* destinationPath) {
-    HTTPClient http;
-  
-    // Specify the S3 URL
-    http.begin(s3Url);
-  
-    // Send the GET request
-    int httpResponseCode = http.GET();
-  
-    if (httpResponseCode == HTTP_CODE_OK) {
-      // Open a file for writing on the ESP32 file system
-      File file = SPIFFS.open(destinationPath, "w");
-  
-      // Check if the file was opened successfully
-      if (!file) {
-        Serial.println("Error opening file for writing");
-        return;
-      }
-  
-      // Write the response data to the file
-      file.write((uint8_t*)http.getString().c_str(), http.getString().length());
-  
-      // Close the file
-      file.close();
-  
-      Serial.println("File downloaded successfully");
-    } else {
-      Serial.printf("HTTP request failed with error code: %d", httpResponseCode);
-    }
-  
-    // End the HTTP connection
-    http.end();
-  }
-  
-  void updateFirmware(char* firmwarePath) {
-    // Check if firmwarePath is valid
-    if (Update.begin()) {
-      // Open the firmware file
-      File firmwareFile = SPIFFS.open(firmwarePath, "r");
-  
-      // Check if the file was opened successfully
-      if (!firmwareFile) {
-        Serial.println("Error opening firmware file");
-        Update.printError(Serial);
-      } else {
-        // Perform the firmware update
-        if (Update.end(true)) {
-          Serial.println("Firmware update successful");
-        } else {
-          Serial.println("Firmware update failed");
-          Update.printError(Serial);
-        }
-  
-        // Close the firmware file
-        firmwareFile.close();
-      }
-  
-      // End the firmware update process
-      Update.end();
-    } else {
-      Serial.println("Firmware update could not be initiated");
-      Update.printError(Serial);
-    }
-  }
-
-void otaCallback(t_httpUpdate_return ret) {
-    Serial.println("OTA CALLBACK START");
-    switch (ret) {
-        case HTTP_UPDATE_FAILED:
-            Serial.printf("HTTP update failed, error code: %d", ESPhttpUpdate.getLastError());
-            break;
-        case HTTP_UPDATE_NO_UPDATES:
-            Serial.println("No updates available");
-            break;
-        case HTTP_UPDATE_OK:
-            Serial.println("OTA update successful");
-            // Additional actions for successful update, if any
-            ESP.restart();  // Restart the ESP32 to apply the update
-            break;
-    }
-}   
-
-void otaSetup(String s3_url) {
-    Serial.println("otaSetup");
-    Serial.println("Starting OTA update...");
-
-    //Check if firmwareURL is valid
-    if (String(s3_url).startsWith("http")) {
-        Serial.println("IF CONDITION IS TRUE");
-        // Update firmware
-        t_httpUpdate_return ret = ESPhttpUpdate.update(s3_url);
-        otaCallback(ret);
-    } else {
-        Serial.println("Invalid firmware URL");
-    }
-}
+  {{{ OTA_FUNCTIONS }}}
 
 `;
 }
@@ -1215,8 +802,8 @@ export function configHttpFileTemplate() {
 #define thingId  "{{THING_ID}}"
 #define SHA256_HASH_SIZE 32
 
-char* ssid = "{{WIFI_SSID}}";
-char* password = "{{WIFI_PASSWORD}}";
+String ssid = "{{WIFI_SSID}}";
+String password = "{{WIFI_PASSWORD}}";
 const char* mqtt_server = "{{AWS_ENDPOINT}}";
 const int componentLength = {{COMPONENT_COUNT}};
 const char* components[componentLength] = {{ OPEN_CURLY_BRACE }}{{#each COMPONENT_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
@@ -1228,7 +815,7 @@ const String componentPinString = "{{{COMPONENT_PIN_STRING}}}";
 std::vector<std::string> subscribeTopics;
 const char* ota_hostname = thingId; // Set a unique name for your device
 char* secureKey;
-char* serverUrl = "{{SERVER_URL}}"
+char* serverUrl = "{{SERVER_URL}}";
 
 const String shadowTopic = "$aws/things/" + String(thingId) + "/shadow/update";
 const String otavalidateTopic = "websocket/device/{{THING_ID}}/ota/validate";

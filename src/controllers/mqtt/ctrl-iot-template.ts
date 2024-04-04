@@ -381,7 +381,18 @@ bool sync(JsonObject& paramDoc) {
 }`;
 }
 
-export function otaRequestTemplate () {
+export function syncConditionTemplate () {
+    return `
+    if(topic == topicDoc["sync"]) {
+        preDefinedTopic = true;
+        JsonObject docObject = doc.as<JsonObject>();
+        shadowDoc["payload"]["sync"] = sync(docObject);
+        JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
+        publish(shadowDocObject);
+    }`;
+}
+
+export function otaRequestFunctionTemplate () {
     return `
     String otaRequest(JsonObject& paramDoc) {
         StaticJsonDocument<256> doc;    // Document for incoming MQTT message
@@ -420,7 +431,21 @@ export function otaRequestTemplate () {
     }`
 }
 
-export function otaInitializeTemplate () {
+export function otaRequestConditionTemplate () {
+    return `
+    if(strcmp(topic, topicDoc["otarequest"].as<const char*>()) == 0) {
+        preDefinedTopic = true;
+        JsonObject docObject = doc.as<JsonObject>();
+        String otaRequestString = otaRequest(docObject);
+        StaticJsonDocument<256> otaRequestDoc;
+        deserializeJson(otaRequestDoc, otaRequestString);
+        shadowDoc["payload"] = otaRequestDoc;
+        JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
+        updateShadow(shadowDocObject, otavalidateTopic);
+    }`
+}
+
+export function otaInitializeFunctionTemplate () {
     return `
     bool otaInitialize(JsonObject& paramDoc){
         //Serial.println("OtaInitialize");
@@ -446,6 +471,65 @@ export function otaInitializeTemplate () {
         } else {
             Serial.println("Invalid OTA URL: " + s3_url);
             return false;
+        }
+    }`
+}
+
+export function otaInitializeConditionTemplate () {
+    return `
+    if(strcmp(topic, topicDoc["otainitialize"].as<const char*>()) == 0) {
+        preDefinedTopic = true;
+        JsonObject docObject = doc.as<JsonObject>();
+        shadowDoc["payload"]["otaInitialize"] = otaInitialize(docObject);
+        JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
+        publish(shadowDocObject);
+    }`
+}
+
+export function otaUtilsFunctionsTemplate() {
+    return `
+    class MyUpdater : public ESP32HTTPUpdate {
+        public:
+          using ESP32HTTPUpdate::handleUpdate; // Make the protected member public in the subclass
+    };
+    
+    t_httpUpdate_return updateResult = HTTP_UPDATE_FAILED;
+
+    void otaCallback(t_httpUpdate_return ret) {
+        Serial.println("OTA CALLBACK START");
+        switch (ret) {
+            case HTTP_UPDATE_FAILED:
+                Serial.print("HTTP update failed, error code: ");
+                Serial.println(ESPhttpUpdate.getLastError());
+                Serial.println(ESPhttpUpdate.getLastErrorString());
+                break;
+            case HTTP_UPDATE_NO_UPDATES:
+                Serial.println("No updates available");
+                break;
+            case HTTP_UPDATE_OK:
+                Serial.println("OTA update successful");
+                // Additional actions for successful update, if any
+                ESP.restart();  // Restart the ESP32 to apply the update
+                break;
+        }
+    }   
+    
+    void otaSetup(String s3_url) {
+        Serial.println("otaSetup");
+        Serial.println("Starting OTA update............");
+    
+        //Check if firmwareURL is valid
+        if (String(s3_url).startsWith("http")) {
+            Serial.println("IF CONDITION IS TRUE");
+            HTTPClient http;
+            http.begin(s3_url);
+            http.addHeader(F("Authorization"), "Bearer 3cf90227-8e43-4caf-a792-62f90e00fbbe");
+            // Update firmware
+            MyUpdater updater;
+            t_httpUpdate_return ret = updater.handleUpdate(http,"",false);
+            otaCallback(ret);
+        } else {
+            Serial.println("Invalid firmware URL");
         }
     }`
 }
@@ -479,6 +563,112 @@ bool bluetooth(bool status) {
     else {
         disconnectBle();
     }
+    return status;
+}`;
+}
+
+export function bluetoothConditionTemplate () {
+    return `
+    if(strcmp(topic, topicDoc["bluetooth"].as<const char*>()) == 0 && doc.containsKey("payload") && doc["payload"].containsKey("bluetooth") && doc["payload"]["bluetooth"].is<bool>()) {
+        preDefinedTopic = true;
+        shadowDoc["payload"]["bluetooth"] = bluetooth(doc["payload"]["bluetooth"].as<bool>());
+        JsonObject shadowDocObject = shadowDoc.as<JsonObject>();
+        publish(shadowDocObject);
+    }`;
+}
+
+export function bluetoothUtilsFunctionsTemplate () {
+    return `
+BLEServer* pServer;
+BLEService* pService;
+BLECharacteristic* pCharacteristic;
+
+const char* serviceUUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+const char* charUUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+
+void disconnectBle() {
+    // Stop advertising
+    BLEAdvertising* pAdvertising = pServer->getAdvertising();
+    pAdvertising->stop();
+
+    // Remove and stop services
+    pServer->removeService(pService);
+
+    // Release the server
+    delete pServer;
+
+    // Deinitialize BLE
+    BLEDevice::deinit(true);
+
+    Serial.println("BLE client disconnected...");
+}
+
+class MyServerCallbacks : public BLEServerCallbacks {
+    void onConnect(BLEServer* pServer) {
+        Serial.println("deviceConnected");
+    }
+
+    void onDisconnect(BLEServer* pServer) {
+        Serial.println("deviceDisconnected");
+        disconnectBle();
+    }
+};
+
+class MyCallbacks : public BLECharacteristicCallbacks {
+    // Serial.println("MyCallback");
+    void onWrite(BLECharacteristic* pCharacteristic) {
+        Serial.println("onWrite");
+        std::string value = pCharacteristic->getValue();
+
+        if (value.length() > 0) {
+            // Assuming the incoming data is in the format "SSID:PASSWORD"
+            Serial.print("Value: ");
+            const String V = value.c_str();
+            Serial.println(V);
+            int separatorIndex = value.find(':');
+
+            if (separatorIndex != -1) {
+                ssid = value.substr(0, separatorIndex).c_str();
+                password = value.substr(separatorIndex + 1).c_str();
+
+                // Update WiFi credentials
+                //WiFi.begin(newSSID.c_str(), newPassword.c_str());
+
+                // Provide feedback to BLE client
+                Serial.print("newSSID: ");
+                Serial.println(ssid);
+                Serial.print("newPassword: ");
+                Serial.println(password);
+                connectWifi();
+                pCharacteristic->setValue("Credentials updated successfully!");
+                pCharacteristic->notify();
+            }
+        }
+    }
+};
+
+
+void connectBle() {
+    BLEDevice::init("ESP32_BLE");
+    pServer = BLEDevice::createServer();
+    pServer->setCallbacks(new MyServerCallbacks());
+
+    pService = pServer->createService(serviceUUID);
+
+    pCharacteristic = pService->createCharacteristic(
+        charUUID,
+        BLECharacteristic::PROPERTY_NOTIFY | BLECharacteristic::PROPERTY_WRITE
+    );
+
+    pCharacteristic->setCallbacks(new MyCallbacks());
+
+    pService->start();
+
+    BLEAdvertising* pAdvertising = pServer->getAdvertising();
+    pAdvertising->start();
+
+    Serial.println("BLE client Initialized...");
+    Serial.println("BLE client is available for connection...");
 }`;
 }
 

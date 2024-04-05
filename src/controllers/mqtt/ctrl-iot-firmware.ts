@@ -432,6 +432,7 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 					THING_PUBLIC_KEY: device?.ConnectionPolicy?.Certificate?.publicKey,
 					THING_ROOT_CA_CERT: caCertificate,
 					THING_CERTIFICATE_PEM: device?.ConnectionPolicy?.Certificate?.certificatePEM,
+					ACCESS_TOKEN: device?.ConnectionPolicy?.Certificate?.accessToken,
 					AWS_ENDPOINT: "a23rx5u5pkz1pd-ats.iot.ap-south-1.amazonaws.com",
 					WIFI_PASSWORD: data.wifiPassword || "Demo_Password",
 					WIFI_SSID: data.ssid || "Demo_Wifi_SSID",

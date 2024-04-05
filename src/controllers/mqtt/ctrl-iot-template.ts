@@ -523,7 +523,7 @@ export function otaUtilsFunctionsTemplate() {
             Serial.println("IF CONDITION IS TRUE");
             HTTPClient http;
             http.begin(s3_url);
-            http.addHeader(F("Authorization"), "Bearer 3cf90227-8e43-4caf-a792-62f90e00fbbe");
+            http.addHeader(F("Authorization"), "Device "+accessToken);
             // Update firmware
             MyUpdater updater;
             t_httpUpdate_return ret = updater.handleUpdate(http,"",false);

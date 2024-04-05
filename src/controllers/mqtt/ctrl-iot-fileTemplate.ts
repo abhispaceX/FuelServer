@@ -290,6 +290,8 @@ const String otavalidateTopic = "$aws/things/" + String(thingId) + "/ota/validat
 const String publishTopic = "$aws/things/" + String(thingId) + "/publish";
 const String publishbootTopic = "$aws/things/" + String(thingId) + "/publish/boot";
 
+String accessToken = "{{{ ACCESS_TOKEN }}}";
+
 // Root CA, Client Certificate, and Client Private Key
 const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};
 const char* clientCertificate = {{raw RKEY}}{{raw THING_CERTIFICATE_PEM}}{{raw KEY}};
@@ -577,6 +579,8 @@ const String otavalidateTopic = "websocket/device/{{THING_ID}}/ota/validate";
 const String publishTopic = "websocket/device/{{THING_ID}}/publish";
 const String publishbootTopic = "websocket/device/{{THING_ID}}/publish/boot";
 
+String accessToken = "{{{ ACCESS_TOKEN }}}";
+
 // Root CA, Client Certificate, and Client Private Key
 const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};
 const char* clientCertificate = {{raw RKEY}}{{raw THING_CERTIFICATE_PEM}}{{raw KEY}};
@@ -821,6 +825,8 @@ const String shadowTopic = "$aws/things/" + String(thingId) + "/shadow/update";
 const String otavalidateTopic = "websocket/device/{{THING_ID}}/ota/validate";
 const String publishTopic = "websocket/device/{{THING_ID}}/publish";
 const String publishbootTopic = "websocket/device/{{THING_ID}}/publish/boot";
+
+String accessToken = "{{{ ACCESS_TOKEN }}}";
 
 // Root CA, Client Certificate, and Client Private Key
 const char* rootCACertificate = {{raw REOF}}{{raw THING_ROOT_CA_CERT}}{{raw EOF}};

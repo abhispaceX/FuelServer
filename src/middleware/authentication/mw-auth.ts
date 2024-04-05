@@ -115,8 +115,11 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 			if (!accessToken) {
 				throw new Error("Access denied. No Access Token provided.");
 			}
+			serverLogger.info('Middleware, Device Auth AccessToken: ' + accessToken)
+
 			if (!req.organization) throw new Error("Invalid API Call, no Organization Id found");
 			let parsedPath = parseRequestRoute(req.url);
+			serverLogger.info('Middleware, Device Auth Parsed Path: ' + parsedPath)
 			if(parsedPath !== '/download/recent') {
 				throw new Error("Access denied for this route.")
 			}
@@ -124,17 +127,20 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 			const certificate: any = await mongo.certificate.findFirst({
 				where: { accessToken: accessToken },
 			});
+			serverLogger.info('Middleware, Device Auth Certificate: ' + certificate);
 			if(certificate) {
 				req.auth = auth;
 				next();
 			}
 		}
 		else {
+			serverLogger.error("Access denied. Token Header not Structured appropriately. Ensure your header is in this format eg: `Bearer {accessToken}`")
 			throw new Error(
 				"Access denied. Token Header not Structured appropriately. Ensure your header is in this format eg: `Bearer {accessToken}`"
 			);
 		}
 	} catch (error: any) {
+		serverLogger.error(error)
 		if (error && error.status) {
 			res.status(error.status).json({ ...error });
 		} else {

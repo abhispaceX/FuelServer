@@ -16,12 +16,12 @@ exports.Prisma = Prisma
 exports.$Enums = {}
 
 /**
- * Prisma Client JS version: 5.5.2
- * Query Engine version: e95e739751f42d8ca026f6b910f5a2dc5adeaeee
+ * Prisma Client JS version: 5.6.0
+ * Query Engine version: aebc046ce8b88ebbcb45efe31cbe7d06fd6abc0a
  */
 Prisma.prismaVersion = {
-  client: "5.5.2",
-  engine: "e95e739751f42d8ca026f6b910f5a2dc5adeaeee"
+  client: "5.6.0",
+  engine: "aebc046ce8b88ebbcb45efe31cbe7d06fd6abc0a"
 }
 
 Prisma.PrismaClientKnownRequestError = () => {
@@ -571,7 +571,9 @@ exports.PolicyType = exports.$Enums.PolicyType = {
   BOOT: 'BOOT',
   SYNC: 'SYNC',
   QUERY: 'QUERY',
-  EXECUTE: 'EXECUTE'
+  EXECUTE: 'EXECUTE',
+  BLUETOOTH: 'BLUETOOTH',
+  OTA: 'OTA'
 };
 
 exports.NotificationType = exports.$Enums.NotificationType = {

@@ -211,6 +211,8 @@ enum PolicyType {
   SYNC
   QUERY
   EXECUTE
+  BLUETOOTH
+  OTA
 }
 
 enum AccessCategory {

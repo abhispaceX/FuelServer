@@ -112,25 +112,28 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 		} 
 		else if(authorization && authorization[0] === "Device") {
 			accessToken = authorization[1];
+			serverLogger.info(`Device: ${req.params.deviceId} Initiated a Server API Call.`);
+			if (!req.params.deviceId) {
+				throw new Error("Access denied. No Device Id provided.");
+			}
 			if (!accessToken) {
 				throw new Error("Access denied. No Access Token provided.");
 			}
-			serverLogger.info('Middleware, Device Auth AccessToken: ' + accessToken)
-
 			if (!req.organization) throw new Error("Invalid API Call, no Organization Id found");
 			let parsedPath = parseRequestRoute(req.url);
-			serverLogger.info('Middleware, Device Auth Parsed Path: ' + parsedPath)
-			if(parsedPath !== '/download/recent') {
-				throw new Error("Access denied for this route.")
+			if(parsedPath !== 'download/recent') {
+				throw new Error("Access denied for this route.");
 			}
 			let auth: any = jwt.verify(accessToken, process.env.AUTH_SECRET!);
 			const certificate: any = await mongo.certificate.findFirst({
 				where: { accessToken: accessToken },
 			});
-			serverLogger.info('Middleware, Device Auth Certificate: ' + certificate);
-			if(certificate) {
+			if(certificate && (auth.certificateId === certificate.certificateId) && (auth.deviceId === req.params.deviceId)) {
 				req.auth = auth;
 				next();
+			}
+			else {
+				throw new Error('Invalid Auth Token, Access Denied.')
 			}
 		}
 		else {

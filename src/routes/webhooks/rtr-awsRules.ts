@@ -32,7 +32,7 @@ router.post("/shadow/:deviceId/reported", async (req, res, next) => {
 	}
 });
 
-router.post("/shadow/:deviceId/", async (req, res, next) => {
+router.post("/shadow/:deviceId", async (req, res, next) => {
 	try {
 		if (req.body.confirmationToken) {
 			let resp = await confirmHTTPRule(req.body);
@@ -49,7 +49,7 @@ router.post("/shadow/:deviceId/", async (req, res, next) => {
 	}
 });
 
-router.post("/publish/:deviceId/", async (req, res, next) => {
+router.post("/publish/:deviceId", async (req, res, next) => {
 	try {
 		if (req.body.confirmationToken) {
 			let resp = await confirmHTTPRule(req.body);

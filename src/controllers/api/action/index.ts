@@ -67,6 +67,7 @@ export type CreateActionRequest = {
 	action: {
 		topic: string;
 		payload: Record<string, any>;
+		forwardPayload?: Boolean; 
 		options?: {
 			qos?: number;
 			retain?: boolean;
@@ -142,7 +143,6 @@ export async function handleActionRouting(
 ) {
 	try {
 		if (data.action && data.action.length > 0 && (data.isUserGenerated || data.isAutomated)) {
-			//! Add req.auth in if condition after testing.
 			const { connectionPolicies, devices, actionContext, deviceIds } = await retrieveActionContextData(data);
 			if (auth) {
 				let isAllowed = await isActionAllowedByAccount(devices, auth);
@@ -188,7 +188,12 @@ export async function handleActionRouting(
 								const updatedAction = await srvcActionUpdate({ where: { id: action.id }, data: { isValid: true } });
 								if (device.ConnectionPolicy?.connectionString) {
 									const deviceLogger = getDeviceLogger(device.ConnectionPolicy?.connectionString);
-									deviceLogger.info("Message Sent to " + device.id + " with the following Payload: " + (e?.payload? JSON.stringify(e.payload):e?.payload));
+									deviceLogger.info(
+										"Message Sent to " +
+											device.id +
+											" with the following Payload: " +
+											(e?.payload ? JSON.stringify(e.payload) : e?.payload)
+									);
 								}
 								return publishResponse;
 							});
@@ -534,7 +539,7 @@ export const processSubscribeData = async (
 	let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
 		device!.ConnectionPolicy!.communicationPolicyId
 	))!;
-	let ConnectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id!);
+	let connectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id!);
 	const data: Record<string, any> = {
 		// Data to be used for replacing values in the payload template
 		device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
@@ -547,6 +552,11 @@ export const processSubscribeData = async (
 		actionId: action.id,
 		actionType: action.actionType,
 		deviceId: device.id,
+		connectionString: connectionPolicy?.connectionString,
+		apiKey: connectionPolicy?.apiKey,
+		accessToken: connectionPolicy?.Certificate?.accessToken,
+		connectionType: connectionPolicy?.connectionType,
+		publicKey: connectionPolicy?.Certificate?.publicKey?.replace(/\n/g, "\\n"),
 		componentIds: device.Components?.map((e) => e.id),
 		components: device.Components,
 		component: {},
@@ -561,7 +571,6 @@ export const processSubscribeData = async (
 			ISOtimestamp: new Date().toISOString(),
 			timestamp: Date.now(),
 		},
-		publicKey: ConnectionPolicy?.Certificate?.publicKey?.replace(/\n/g, '\\n'),
 		url: otaUrl,
 	};
 
@@ -700,7 +709,7 @@ export const processSubscribeData = async (
 			where: {
 				id: transaction.id,
 			},
-		}).catch(err => {
+		}).catch((err) => {
 			serverLogger.error(err);
 		});
 	}
@@ -1708,7 +1717,7 @@ function convertMessage(msg: string, messageFormat: string) {
 	} else if (messageFormat === "ARRAY") {
 		return JSON.parse(msg);
 	} else {
-		throw new Error("Invalid Message Structure! Change message structure of this device's communiaction policy.");
+		throw new Error("Invalid Message Structure! Change message structure of this device's Communication Policy.");
 	}
 }
 

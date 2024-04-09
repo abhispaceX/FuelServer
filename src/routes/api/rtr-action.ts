@@ -66,7 +66,7 @@ const router = express.Router({ mergeParams: true });
  */
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+		if (!req.organization) throw new Error("Could not find Organization. Invalid Create operation");
 		if (req.account?.id && !req.body.accountId) {
 			req.body.accountId = req.account?.id;
 		}

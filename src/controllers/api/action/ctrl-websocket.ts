@@ -1,20 +1,14 @@
-import {
-	Action,
-	CommunicationPolicy,
-	Component,
-	ConnectionPolicy,
-	Device,
-	Item,
-	MessagingPolicy,
-} from "../../../data/prisma/generated/mongoClient";
+import { Action, CommunicationPolicy, Component, ConnectionPolicy, Device, Item, MessagingPolicy } from "../../../data/prisma/generated/mongoClient";
 import { ActionSpec, PayloadValidation, isValidMessage, processSubscribeData } from ".";
 import { findWebsocketClient, sendWEBSOCKETMessage } from "../../websockets";
 
 import { serverLogger } from "../../../middleware/logger/serverLogger";
+import { sendAndAwaitForResponseFromAllProcesses, sendAndAwaitForResponseFromSingleProcess } from "../../../server";
+import { handleCacheData } from "../../../data/caching/mw-cache";
 
 export const handleWEBSOCKETAction = async (
 	device: Device & {
-		Item: Item,
+		Item: Item;
 		Components?: Component[];
 		ConnectionPolicy?: ConnectionPolicy | null;
 		CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicy[] };
@@ -28,15 +22,43 @@ export const handleWEBSOCKETAction = async (
 			payload: actionSpec.payload,
 		});
 		if (isPayloadValid.status) {
-			const wsClient = findWebsocketClient(device);
 			const { message, globalSession, session, components, transaction } = await processSubscribeData(
 				device,
 				action,
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
-			const publishResponse = await sendWEBSOCKETMessage(wsClient.ws, message, device);
-			return { transaction, publishResponse, actionSpec };
+			const wsClient = findWebsocketClient(device);
+			let publishResponse: any;
+			if (!wsClient) {
+				let deviceConnection = await handleCacheData("Read", [
+					{
+						key: device.ConnectionPolicy!.connectionString,
+					},
+				]);
+				if (!(deviceConnection && deviceConnection[0]?.processID)) {
+					return {
+						transaction,
+						publishResponse: { payload: "No Device was found connected to the WebSocket.", status: false },
+						actionSpec,
+					};
+				}
+				publishResponse = await sendAndAwaitForResponseFromSingleProcess(
+					{
+						message,
+						device,
+					},
+					deviceConnection[0].processID
+				);
+				if (publishResponse.message.status === "success") {
+					return { transaction, publishResponse: { payload: publishResponse.message.response, status: true }, actionSpec };
+				} else {
+					return { transaction, publishResponse: { payload: "Failed", status: false }, actionSpec };
+				}
+			} else {
+				publishResponse = await sendWEBSOCKETMessage(wsClient.ws, message, device);
+				return { transaction, publishResponse, actionSpec };
+			}
 		} else {
 			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);

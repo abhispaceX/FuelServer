@@ -1,6 +1,6 @@
 import { Application, Request } from "express";
 import { Certificate, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
-import { WebSocket, WebSocketServer, Server as WsServer } from "ws";
+import { WebSocket, WebSocketServer } from "ws";
 import { getDeviceLogger, serverLogger } from "../../middleware/logger/serverLogger";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
@@ -180,9 +180,9 @@ export function initiateWebsocketServer(server: Application) {
 export async function generateDeviceConnections(device: Device & { ConnectionPolicy: ConnectionPolicy }) {
 	if (device.ConnectionPolicy?.connectionString) {
 		let name: string = device.ConnectionPolicy?.connectionString;
-		const deviceLogger = getDeviceLogger(name);
-		serverLogger.info(`Available ${device.ConnectionPolicy.communicationType} Connection: ${name}`);
-		deviceLogger.info(`${device.ConnectionPolicy.communicationType} Connection: ${name} Initialized...`);
+		// const deviceLogger = getDeviceLogger(name);
+		// serverLogger.info(`Available ${device.ConnectionPolicy.communicationType} Connection: ${name}`);
+		// deviceLogger.info(`${device.ConnectionPolicy.communicationType} Connection: ${name} Initialized...`);
 		return device.id;
 	} else {
 		serverLogger.error(device.deviceName + " has no appropriate Connection String, cannot create a Sync Event.");

@@ -39,6 +39,8 @@ import readline from "readline";
 import { serverLogger } from "./middleware/logger/serverLogger";
 import setRoutes from "./routes/index";
 import toobusy from "toobusy-js";
+import cluster from "cluster";
+import { v4 as uuidv4 } from "uuid";
 
 dotenv.config();
 declare global {
@@ -68,6 +70,94 @@ declare global {
 	}
 }
 
+export function generateMessageId(workerId: any) {
+	const timestamp = Date.now(); // Current timestamp in milliseconds
+	const uuid = uuidv4(); // Generate a UUID
+	return `${workerId}-${timestamp}-${uuid}`;
+}
+
+export async function sendAndAwaitForResponseFromAllProcesses(message: any) {
+	serverLogger.error(`The cluster is ${cluster.isPrimary ? "Primary" : "Worker"}.`);
+	if (cluster.isWorker) {
+		// Wait for responses from all workers
+		const responsePromises = new Promise((resolve, reject) => {
+			let timeout: Record<string, any> = {
+				value: undefined,
+			};
+			let msgId: Record<string, any> = {
+				value: generateMessageId(cluster.worker!.id),
+			};
+			const messageHandler = (response: any) => {
+				if (response.topic === "response" && response.id === msgId.value) {
+					clearTimeout(timeout.value);
+					process!.off("message", messageHandler);
+					resolve(response);
+				}
+			};
+			timeout.value = setTimeout(() => {
+				process!.off("message", messageHandler);
+				reject({
+					reason: "No response was received!",
+				});
+			}, 65000);
+			process!.on("message", messageHandler);
+			cluster.worker!.send({
+				senderPID: process.pid,
+				topic: "websocket",
+				type: "request",
+				payload: message,
+				id: msgId.value,
+			});
+			serverLogger.error(`Message sent to the process ${process.pid}. Message is ${message}`);
+		});
+
+		return await responsePromises;
+	} else {
+		throw new Error("Is not a primary cluster!");
+	}
+}
+
+export async function sendAndAwaitForResponseFromSingleProcess(message: any, receiverPID: any) {
+	if (cluster.isWorker) {
+		// Wait for responses from all workers
+		const responsePromises = new Promise((resolve, reject) => {
+			let timeout: Record<string, any> = {
+				value: undefined,
+			};
+			let msgId: Record<string, any> = {
+				value: generateMessageId(cluster.worker!.id),
+			};
+			const messageHandler = (response: any) => {
+				if (response.topic === "response" && response.id === msgId.value) {
+					clearTimeout(timeout.value);
+					process!.off("message", messageHandler);
+					resolve(response);
+				}
+			};
+			timeout.value = setTimeout(() => {
+				process!.off("message", messageHandler);
+				reject({
+					reason: "No response was received!",
+				});
+			}, 65000);
+			process!.on("message", messageHandler);
+			cluster.worker!.send({
+				senderPID: process.pid,
+				receiverPID: receiverPID,
+				topic: "websocket",
+				type: "request",
+				payload: message,
+				id: msgId.value,
+			});
+			serverLogger.error(`Message sent to the process ${process.pid}. Message is ${message}`);
+		});
+
+		return await responsePromises;
+	} else {
+		throw new Error("Is not a primary cluster!");
+	}
+}
+
 /**
  * Start the server
  * @return {Application} Express application instance
@@ -81,11 +171,11 @@ export function startServer(): Application {
 	const limiter = rateLimit({
 		windowMs: 1000,
 		limit: 20,
-		message: 'Rate Limit Reached: You can only make 1000 requests',
+		message: "Rate Limit Reached: You can only make 1000 requests",
 		validate: {
 			xForwardedForHeader: false,
 			default: true,
-		}
+		},
 	});
 
 	// Initialize express application

@@ -31,6 +31,7 @@ import path from "path";
 import { sendUISocketMessage } from "./ctrl-socketCommunication";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import tls from "tls";
+import { handleCacheData } from "../../data/caching/mw-cache";
 
 global.wssDict = {};
 global.webSocketClients = []; // for cleanup only
@@ -102,7 +103,7 @@ export async function spawnWebsocketClient(
 								wss.close();
 								global.wssDict[device.ConnectionPolicy.connectionString] = undefined;
 							}
-						}, 60 * 1000);
+						}, 20 * 60 * 1000);
 					}
 					serverLogger.info("Logger Socket " + req.url + " closed");
 					logger.info("Logger Socket " + req.url + " closed");
@@ -143,6 +144,15 @@ export async function spawnWebsocketClient(
 					} else {
 						serverLogger.info("Websocket: " + req.url + " responded with a pong.");
 					}
+					handleCacheData("Write", [
+						{
+							key: device.ConnectionPolicy.connectionString,
+							data: {
+								processID: process.pid,
+								clusterID: process.ppid,
+							},
+						},
+					]);
 				});
 				ws.on("close", () => {
 					if (wss.clients.size === 0) {
@@ -152,7 +162,7 @@ export async function spawnWebsocketClient(
 								wss.close();
 								global.wssDict[device.ConnectionPolicy.connectionString] = undefined;
 							}
-						}, 60 * 1000);
+						}, 20 * 60 * 1000);
 					}
 					wss.clients.forEach((e: any) => {
 						if (e.protocol === "logger") wsUI = e;
@@ -236,6 +246,15 @@ export async function spawnWebsocketClient(
 								ws.close();
 							}
 						}
+						handleCacheData("Write", [
+							{
+								key: device.ConnectionPolicy.connectionString,
+								data: {
+									processID: process.pid,
+									clusterID: process.ppid,
+								},
+							},
+						]);
 					} catch (err) {
 						serverLogger.error(err);
 					}
@@ -260,6 +279,15 @@ export async function spawnWebsocketClient(
 					});
 				}
 				clearTimeout(disconnectTimeout.value);
+				handleCacheData("Write", [
+					{
+						key: device.ConnectionPolicy.connectionString,
+						data: {
+							processID: process.pid,
+							clusterID: process.ppid,
+						},
+					},
+				]);
 			}
 		} catch (err) {
 			serverLogger.error(err);
@@ -295,7 +323,8 @@ export async function sendWEBSOCKETMessage(ws: any, payload: any, station: Devic
 		try {
 			ws.send(payload, (err: any) => {
 				if (err) {
-					throw err;
+					serverLogger.error("Websocket Error: " + err);
+					reject(err);
 				} else {
 					if (wsUI) sendUISocketMessage(wsUI, "Request sent to " + station.id + " with the following payload: " + payload);
 					serverLogger.info("Request sent to " + station.id + " with the following payload: " + payload);

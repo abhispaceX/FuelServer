@@ -545,6 +545,7 @@ export const processSubscribeData = async (
 		itemConfigParameters: itemConfig?.ItemConfigParameters || [],
 		itemId: device.itemId,
 		actionId: action.id,
+		actionType: action.actionType,
 		deviceId: device.id,
 		componentIds: device.Components?.map((e) => e.id),
 		components: device.Components,

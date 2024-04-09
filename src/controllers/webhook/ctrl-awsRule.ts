@@ -40,91 +40,82 @@ function validateShadow(shadow: any) {
 export const handleShadowUpdate = async (body: { state: any }, thingId: string): Promise<void> => {
 	let shadow: any = await shadowController.getThingShadow(thingId);
 	let valid = validateShadow(shadow);
-	if (valid && body["state"]["reported"]["transactionId"]) {
-		let transactionId = body["state"]["reported"]["transactionId"];
-		let componentIds = Object.keys(body["state"]["reported"]["payload"]);
-
-		let device = await srvcDeviceUpdate({
-			where: {
-				id: thingId,
-			},
-			data: {
-				deviceState: body["state"]["reported"]["payload"],
-			},
-			include: {
-				Components: true,
-			},
-		});
-
-		let transaction = await mongo.transaction.findUnique({
-			where: {
-				id: transactionId,
-			},
-			select: {
-				topic: true,
-				messagingPolicyId: true,
-				actionId: true,
-			},
-		});
-		let actionId = transaction?.actionId;
-
-		if (!actionId) {
-			actionId = (
-				await srvcActionCreate({
-					data: {
-						componentIds: componentIds ? componentIds : [],
-						deviceIds: [thingId],
-						isValid: false,
-						isAutomated: true,
-						status: false,
-						isUserGenerated: false,
-					},
-				})
-			).id;
-		}
-
-		let confTransaction = await mongo.transaction.create({
-			data: {
-				topic: transaction?.topic, //! Add topic while testing with device.
-				payload: body,
-				messagingPolicyId: transaction?.messagingPolicyId,
-				actionId: actionId,
-				deviceId: thingId,
-				componentIds: componentIds ? componentIds : [],
-				isConfirmation: true,
-			},
-		});
-	} else if (body["state"]["reported"]["transactionId"]) {
-		shadow["state"]["desired"]["shadowMismatchCount"] += 1;
-		if (shadow["state"]["desired"]["shadowMismatchCount"] <= 5) {
-			let desiredPayload = {
-				state: {
-					desired: shadow["state"]["desired"],
+	if(body["state"]["reported"] && body["state"]["reported"]["transactionId"]) {
+		let transaction = await srvcTransactionReadById(body["state"]["reported"]["transactionId"]);
+		if (transaction && valid) {
+			let componentIds = Object.keys(body["state"]["reported"]["payload"]);
+	
+			await srvcDeviceUpdate({
+				where: {
+					id: thingId,
 				},
-			};
-			let transactionId = shadow["state"]["desired"]["transactionId"];
-			let transaction = await srvcTransactionReadById(transactionId);
-			if (transaction) {
-				await shadowController.updateThingShadow(thingId, desiredPayload);
-				shadowController.publishMessage(transaction?.topic || "", {
-					transactionId: transaction.id,
-					payload: (transaction?.payload as Record<string, any>) || {},
-				});
+				data: {
+					deviceState: body["state"]["reported"]["payload"],
+				},
+				include: {
+					Components: true,
+				},
+			});
+			let actionId = transaction?.actionId;
+	
+			if (!actionId) {
+				actionId = (
+					await srvcActionCreate({
+						data: {
+							componentIds: componentIds ? componentIds : [],
+							deviceIds: [thingId],
+							isValid: false,
+							isAutomated: true,
+							status: false,
+							isUserGenerated: false,
+						},
+					})
+				).id;
 			}
-		} else {
-			let transactionId = shadow["state"]["desired"]["transactionId"];
-			let transaction = await srvcTransactionReadById(transactionId);
-			if (transaction?.actionId) {
-				await mongo.action.update({
-					where: {
-						id: transaction?.actionId,
+	
+			await mongo.transaction.create({
+				data: {
+					topic: transaction?.topic, //! Add topic while testing with device.
+					payload: body,
+					messagingPolicyId: transaction?.messagingPolicyId,
+					actionId: actionId,
+					deviceId: thingId,
+					componentIds: componentIds ? componentIds : [],
+					isConfirmation: true,
+				},
+			});
+		} else if(transaction) {
+			shadow["state"]["desired"]["shadowMismatchCount"] += 1;
+			if (shadow["state"]["desired"]["shadowMismatchCount"] <= 5) {
+				let desiredPayload = {
+					state: {
+						desired: shadow["state"]["desired"],
 					},
-					data: {
-						isValid: false,
-					},
-				});
+				};
+				let transactionId = shadow["state"]["desired"]["transactionId"];
+				let transaction = await srvcTransactionReadById(transactionId);
+				if (transaction) {
+					await shadowController.updateThingShadow(thingId, desiredPayload);
+					shadowController.publishMessage(transaction?.topic || "", {
+						transactionId: transaction.id,
+						payload: (transaction?.payload as Record<string, any>) || {},
+					});
+				}
+			} else {
+				let transactionId = shadow["state"]["desired"]["transactionId"];
+				let transaction = await srvcTransactionReadById(transactionId);
+				if (transaction?.actionId) {
+					await mongo.action.update({
+						where: {
+							id: transaction?.actionId,
+						},
+						data: {
+							isValid: false,
+						},
+					});
+				}
+				serverLogger.error("Error in performing Action");
 			}
-			serverLogger.error("Error in performing Action");
 		}
 	}
 };

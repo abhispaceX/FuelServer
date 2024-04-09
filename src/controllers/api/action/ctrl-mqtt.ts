@@ -22,23 +22,25 @@ export const handleMQTTAction = async (
 				isPayloadValid.messagingPolicy
 			);
             let parsedMessage = JSON.parse(message);
-			//! Make sure the transaction should be present always. Else the code will throw an error.
-			const modPayload = { transactionId: transaction!.id, actionType: actionSpec.actionType, payload: parsedMessage[1].payload};
+			//! Make sure the transaction should be present always. Else the device state wont get updated.
+			const modPayload = parsedMessage
 			const desiredModPayload: Record<string, any> = {}
-			Object.keys(modifiedValues).map((key) => {
-				if(transaction!.componentIds.includes(modifiedValues[key])){
-					desiredModPayload[modifiedValues[key]] = parameters
-				}
-			})
-			const desiredPayload: any = {
-				state: {
-					desired: {
-						payload: desiredModPayload,
-						shadowMismatchCount: 0 
+			if(transaction){
+				Object.keys(modifiedValues).map((key) => {
+					if(transaction?.componentIds && transaction?.componentIds?.includes(modifiedValues[key])){
+						desiredModPayload[modifiedValues[key]] = parameters
+					}
+				})
+				const desiredPayload: any = {
+					state: {
+						desired: {
+							payload: desiredModPayload,
+							shadowMismatchCount: 0 
+						},
 					},
-				},
-			};
-			updateThingShadow(device.id, desiredPayload);
+				};
+				updateThingShadow(device.id, desiredPayload);
+			}
 			const publishResponse = await publishMessage(actionSpec.topic, modPayload, actionSpec.options);
 			return { transaction, publishResponse: { status: true, payload: actionSpec.payload, ...publishResponse }, actionSpec };
 		} else {

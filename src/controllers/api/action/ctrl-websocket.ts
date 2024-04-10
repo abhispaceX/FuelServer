@@ -22,12 +22,15 @@ export const handleWEBSOCKETAction = async (
 			payload: actionSpec.payload,
 		});
 		if (isPayloadValid.status) {
-			const { message, globalSession, session, components, transaction } = await processSubscribeData(
+			const { message, globalSession, session, components, transaction, confMessage } = await processSubscribeData(
 				device,
 				action,
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
+			if (actionSpec.isForwardPayload) {
+				return { transaction, confMessage, actionSpec };
+			}
 			const wsClient = findWebsocketClient(device);
 			let publishResponse: any;
 			if (!wsClient) {

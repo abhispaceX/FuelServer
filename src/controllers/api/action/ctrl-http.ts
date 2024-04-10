@@ -59,12 +59,15 @@ export const handleHTTPAction = async (
 		});
 		let transactions: srvcTransactionCreateType[] = [];
 		if (isPayloadValid.status) {
-			const { message, globalSession, session, components, communicationPolicy, transaction } = await processSubscribeData(
+			const { message, globalSession, session, components, communicationPolicy, transaction, confMessage } = await processSubscribeData(
 				device,
 				action,
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
+			if (actionSpec.isForwardPayload) {
+				return { transaction, confMessage, actionSpec };
+			}
 			if (transaction) {
 				transactions.push(transaction);
 			}

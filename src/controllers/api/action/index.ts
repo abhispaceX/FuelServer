@@ -67,7 +67,7 @@ export type CreateActionRequest = {
 	action: {
 		topic: string;
 		payload: Record<string, any>;
-		forwardPayload?: Boolean; 
+		forwardPayload?: Boolean;
 		options?: {
 			qos?: number;
 			retain?: boolean;
@@ -97,6 +97,7 @@ export type ActionSpec = {
 	deviceIds: string[];
 	action?: string;
 	actionType?: $Enums.MessageType;
+	isForwardPayload?: boolean;
 	options?: {
 		qos?: number;
 		retain?: boolean;
@@ -533,6 +534,7 @@ export const processSubscribeData = async (
 	let confMessagingStructure = modMessagingPolicy.confPayloadFormat || "";
 	let item = await srvcItemReadById(device.itemId);
 	let itemConfig;
+	let searchedComponents: any[] = [];
 	if (item && item.ItemConfiguration) {
 		itemConfig = await srvcItemConfigurationReadById(item.ItemConfiguration.id);
 	}
@@ -573,35 +575,118 @@ export const processSubscribeData = async (
 		},
 		url: otaUrl,
 	};
-
-	let messagingPolicyPayloadTemplate = JSON.parse(
-		modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-	);
-	let communicationPolicyTemplate = communicationPolicy.messageStructure
-		.replace(paramRegex, (match) => `"${match}"`)
-		.replace(deviceRegex, (match) => `"${match}"`);
-	let extractedPayload: any = undefined;
-	if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-		extractedPayload = processSpreadOfPayload(
-			communicationPolicyTemplate,
-			messagingPolicyPayloadTemplate,
-			communicationPolicy.messageFormat || "JSON"
+	let message = "";
+	let globalSession: any, session: any;
+	let transaction: srvcTransactionCreateType | undefined;
+	let modifiedPayloadValues: Record<string, any> = {};
+	let payloadParameters: Record<string, any> = {};
+	if (modMessagingPolicy.payloadFormat) {
+		let messagingPolicyPayloadTemplate = JSON.parse(
+			modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 		);
-	} else {
-		extractedPayload = extractDataFromObjectTemplate(
-			JSON.parse(communicationPolicyTemplate),
-			messagingPolicyPayloadTemplate,
-			deviceRegex,
-			extractData
-		);
-	}
+		let communicationPolicyTemplate = communicationPolicy.messageStructure
+			.replace(paramRegex, (match) => `"${match}"`)
+			.replace(deviceRegex, (match) => `"${match}"`);
+		let extractedPayload: any = undefined;
+		if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+			extractedPayload = processSpreadOfPayload(
+				communicationPolicyTemplate,
+				messagingPolicyPayloadTemplate,
+				communicationPolicy.messageFormat || "JSON"
+			);
+		} else {
+			extractedPayload = extractDataFromObjectTemplate(
+				JSON.parse(communicationPolicyTemplate),
+				messagingPolicyPayloadTemplate,
+				deviceRegex,
+				extractData
+			);
+		}
 
-	modMessagingPolicy.payloadFormat =
-		communicationPolicy.messageStructure === "@{payload}"
-			? modMessagingPolicy.payloadFormat!
-			: JSON.stringify(extractedPayload["payload"][1])
+		modMessagingPolicy.payloadFormat =
+			communicationPolicy.messageStructure === "@{payload}"
+				? modMessagingPolicy.payloadFormat!
+				: JSON.stringify(extractedPayload["payload"][1])
+						.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+						.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+
+		let { result, modifiedValues, parameters } = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat, data, actionSpec.payload, {
+			isSecureMessage: device.Item.isSecure,
+		}); // Filling the payload data.
+		searchedComponents = [...new Set(data.modifiedComponents)];
+		let uniqueKey = modifiedValues.sessionId || null;
+		// Processes the message being sent. Add the messageId to the message being sent change.
+		if (uniqueKey || uniqueKey === 0) {
+			data["sessionId"] = uniqueKey;
+		}
+		({ globalSession: globalSession, session } = await findActiveSessionsAndActions(
+			modMessagingPolicy,
+			device,
+			uniqueKey,
+			searchedComponents,
+			action
+		));
+		data.topic = actionSpec.topicName;
+
+		if (communicationPolicy.messageFormat === "JSON") {
+			data.payload = JSON.parse(result);
+		} else if (communicationPolicy.messageFormat === "ARRAY") {
+			data.payload = JSON.parse(result);
+		} else {
+			throw new Error("Invalid Message Structure! Change message structure of this device's communication policy.");
+		}
+		if (messagingPolicy.retain) {
+			transaction = await createTransaction(
+				action.id,
+				actionSpec.topic.replace("@{deviceId}", device.id),
+				data.payload,
+				modMessagingPolicy.id,
+				searchedComponents.map((e) => e.id),
+				device.id,
+				actionSpec.options?.qos || 1,
+				session,
+				globalSession
+			);
+		}
+
+		data.transactionId = transaction?.id || Date.now();
+		if (communicationPolicy.messageStructure === "@{payload}") {
+			message = JSON.stringify(data.payload);
+		} else {
+			messagingPolicyPayloadTemplate[extractedPayload["payload"][0]] = data.payload;
+			let payloadTemplate = fillPayloadTemplateValues(
+				JSON.stringify(messagingPolicyPayloadTemplate)
 					.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-					.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+					.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
+				data,
+				actionSpec.payload,
+				{ isSecureMessage: device.Item.isSecure }
+			);
+			message = payloadTemplate.result;
+			modifiedValues = {
+				...modifiedValues,
+				...payloadTemplate.modifiedValues,
+			};
+			modifiedPayloadValues = modifiedValues;
+			payloadParameters = {
+				...parameters,
+				...payloadTemplate.parameters,
+			};
+		}
+
+		if (messagingPolicy.retain && transaction?.id) {
+			srvcTransactionUpdate({
+				data: {
+					payload: JSON.parse(message),
+				},
+				where: {
+					id: transaction.id,
+				},
+			}).catch((err) => {
+				serverLogger.error(err);
+			});
+		}
+	}
 
 	if (modMessagingPolicy.confPayloadFormat && communicationPolicy.confMessageStructure !== "@{payload}") {
 		let messagingPolicyConfPayloadTemplate = JSON.parse(
@@ -626,92 +711,53 @@ export const processSubscribeData = async (
 			);
 		}
 
-		let confPayloadMessage = JSON.stringify(extractedConfPayload["payload"][1])
-			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+		modMessagingPolicy.confPayloadFormat =
+			communicationPolicy.confMessageStructure === "@{payload}"
+				? modMessagingPolicy.confPayloadFormat
+				: JSON.stringify(extractedConfPayload["payload"][1])
+						.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+						.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 
-		confMessagingStructure = fillPayloadTemplateValues(confPayloadMessage, data, actionSpec.payload, {
+		let { result, modifiedValues } = fillPayloadTemplateValues(modMessagingPolicy.confPayloadFormat, data, actionSpec.payload, {
 			isSecureMessage: device.Item.isSecure,
-		}).result; // Filling the payload data.
-	}
+		}); // Filling the payload data.
+		let searchedConfComponents: any = [...new Set(data.modifiedComponents)];
+		if (!globalSession && !session) {
+			let uniqueKey = modifiedValues.sessionId || null;
+			// Processes the message being sent. Add the messageId to the message being sent change.
+			if (uniqueKey || uniqueKey === 0) {
+				data["sessionId"] = uniqueKey;
+			}
+			({ globalSession: globalSession, session } = await findActiveSessionsAndActions(
+				modMessagingPolicy,
+				device,
+				uniqueKey,
+				searchedConfComponents,
+				action
+			));
+		}
 
-	let { result, modifiedValues, parameters } = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat, data, actionSpec.payload, {
-		isSecureMessage: device.Item.isSecure,
-	}); // Filling the payload data.
-	let searchedComponents: any[] = [...new Set(data.modifiedComponents)];
-	let uniqueKey = modifiedValues.sessionId || null;
-	// Processes the message being sent. Add the messageId to the message being sent change.
-	if (uniqueKey || uniqueKey === 0) {
-		data["sessionId"] = uniqueKey;
-	}
-	const { globalSession, session, sessionConfig, modAction } = await findActiveSessionsAndActions(
-		modMessagingPolicy,
-		device,
-		uniqueKey,
-		searchedComponents,
-		action
-	);
-	data.topic = actionSpec.topicName;
-
-	if (communicationPolicy.messageFormat === "JSON") {
-		data.payload = JSON.parse(result);
-	} else if (communicationPolicy.messageFormat === "ARRAY") {
-		data.payload = JSON.parse(result);
-	} else {
-		throw new Error("Invalid Message Structure! Change message structure of this device's communication policy.");
-	}
-
-	let transaction: srvcTransactionCreateType | undefined;
-	if (messagingPolicy.retain) {
-		transaction = await createTransaction(
-			action.id,
-			actionSpec.topic.replace("@{deviceId}", device.id),
-			data.payload,
-			modMessagingPolicy.id,
-			searchedComponents.map((e) => e.id),
-			device.id,
-			actionSpec.options?.qos || 1,
-			session,
-			globalSession
-		);
-	}
-
-	data.transactionId = transaction?.id || Date.now();
-	let message = "";
-	if (communicationPolicy.messageStructure === "@{payload}") {
-		message = JSON.stringify(data.payload);
-	} else {
-		messagingPolicyPayloadTemplate[extractedPayload["payload"][0]] = data.payload;
-		let payloadTemplate = fillPayloadTemplateValues(
-			JSON.stringify(messagingPolicyPayloadTemplate)
-				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
-			data,
-			actionSpec.payload,
-			{ isSecureMessage: device.Item.isSecure }
-		);
-		message = payloadTemplate.result;
-		modifiedValues = {
-			...modifiedValues,
-			...payloadTemplate.modifiedValues,
-		};
-		parameters = {
-			...parameters,
-			...payloadTemplate.parameters,
-		};
-	}
-
-	if (messagingPolicy.retain && transaction?.id) {
-		srvcTransactionUpdate({
-			data: {
-				payload: JSON.parse(message),
-			},
-			where: {
-				id: transaction.id,
-			},
-		}).catch((err) => {
-			serverLogger.error(err);
-		});
+		if (communicationPolicy.messageFormat === "JSON") {
+			data.payload = JSON.parse(result);
+		} else if (communicationPolicy.messageFormat === "ARRAY") {
+			data.payload = JSON.parse(result);
+		} else {
+			throw new Error("Invalid Message Structure! Change message structure of this device's communication policy.");
+		}
+		if (communicationPolicy.confMessageStructure === "@{payload}") {
+			confMessagingStructure = JSON.stringify(data.payload);
+		} else {
+			messagingPolicyConfPayloadTemplate[extractedConfPayload["payload"][0]] = data.payload;
+			let payloadTemplate = fillPayloadTemplateValues(
+				JSON.stringify(messagingPolicyConfPayloadTemplate)
+					.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+					.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
+				data,
+				actionSpec.payload,
+				{ isSecureMessage: device.Item.isSecure }
+			);
+			confMessagingStructure = payloadTemplate.result;
+		}
 	}
 
 	return {
@@ -721,9 +767,9 @@ export const processSubscribeData = async (
 		components: searchedComponents,
 		communicationPolicy,
 		transaction,
-		confMessagingStructure,
-		modifiedValues: modifiedValues,
-		parameters,
+		confMessage: confMessagingStructure,
+		modifiedValues: modifiedPayloadValues,
+		parameters: payloadParameters,
 	};
 };
 

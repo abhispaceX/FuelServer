@@ -9,7 +9,7 @@ import { findWebsocketClient, sendWEBSOCKETMessage } from "./src/controllers/web
 const port = process.env.PORT || 3001;
 const numCPUs = 10;
 
-if (cluster.isPrimary) {
+if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 	serverLogger.info(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`);
 	cluster.schedulingPolicy = cluster.SCHED_RR;
 	// Fork workers

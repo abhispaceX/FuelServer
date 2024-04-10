@@ -15,27 +15,30 @@ export const handleMQTTAction = async (
 			payload: actionSpec.payload,
 		});
 		if (isPayloadValid.status) {
-            const { message, globalSession, session, components, transaction, modifiedValues, parameters } = await processSubscribeData(
+			const { message, globalSession, session, components, transaction, modifiedValues, parameters, confMessage } = await processSubscribeData(
 				device,
 				action,
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
-            let parsedMessage = JSON.parse(message);
+			if (actionSpec.isForwardPayload) {
+				return { transaction, confMessage, actionSpec };
+			}
+			let parsedMessage = JSON.parse(message);
 			//! Make sure the transaction should be present always. Else the device state wont get updated.
-			const modPayload = parsedMessage
-			const desiredModPayload: Record<string, any> = {}
-			if(transaction){
+			const modPayload = parsedMessage;
+			const desiredModPayload: Record<string, any> = {};
+			if (transaction) {
 				Object.keys(modifiedValues).map((key) => {
-					if(transaction?.componentIds && transaction?.componentIds?.includes(modifiedValues[key])){
-						desiredModPayload[modifiedValues[key]] = parameters
+					if (transaction?.componentIds && transaction?.componentIds?.includes(modifiedValues[key])) {
+						desiredModPayload[modifiedValues[key]] = parameters;
 					}
-				})
+				});
 				const desiredPayload: any = {
 					state: {
 						desired: {
 							payload: desiredModPayload,
-							shadowMismatchCount: 0 
+							shadowMismatchCount: 0,
 						},
 					},
 				};

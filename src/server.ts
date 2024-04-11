@@ -41,6 +41,7 @@ import setRoutes from "./routes/index";
 import toobusy from "toobusy-js";
 import cluster from "cluster";
 import { v4 as uuidv4 } from "uuid";
+import { srvcGatewayReadByIdType } from "./data/services/srvc-gateway";
 
 dotenv.config();
 declare global {
@@ -56,6 +57,7 @@ declare global {
 			device?: srvcDeviceReadByIdType;
 			item?: srvcItemReadByIdType;
 			itemType?: srvcItemTypeReadByIdType;
+			gateway?: srvcGatewayReadByIdType;
 			parameter?: srvcParameterReadByIdType;
 			project?: srvcProjectReadByIdType;
 			auth?: ApplicationAccessContext & {

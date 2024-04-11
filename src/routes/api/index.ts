@@ -13,6 +13,7 @@ import itemRouter from "./rtr-item";
 import itemTypeRouter from "./rtr-itemType";
 import parameterRouter from "./rtr-parameter";
 import protectedRouter from "./protected";
+import gatewayRouter from "./rtr-gateway";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
@@ -25,16 +26,17 @@ router.use("/:organizationId/itemType", itemTypeRouter);
 router.use("/:organizationId/item", itemRouter);
 router.use("/:organizationId/communicationPolicy", communicationPolicyRouter);
 router.use("/:organizationId/device", deviceRouter);
+router.use("/:organizationId/gateway", gatewayRouter);
 
-router.param('organizationId', async (req, res, next) => {
+router.param("organizationId", async (req, res, next) => {
 	try {
 		let org: srvcOrganizationReadByIdType = await srvcOrganizationReadById(req.params.organizationId);
 		if (!org) throw new Error("Could not find Organization. Check your url parameters.");
 		else {
-            let vendors: string[] = org.Vendors.map(e => e.id);
-            let accounts: string[] = org.Accounts.map(e => e.id);
-            let projects: string[] = org.Projects.map(e => e.id);
-			req.organization = {...org, VendorIds: vendors, AccountIds: accounts, ProjectIds: projects};
+			let vendors: string[] = org.Vendors.map((e) => e.id);
+			let accounts: string[] = org.Accounts.map((e) => e.id);
+			let projects: string[] = org.Projects.map((e) => e.id);
+			req.organization = { ...org, VendorIds: vendors, AccountIds: accounts, ProjectIds: projects };
 			next();
 		}
 	} catch (err) {

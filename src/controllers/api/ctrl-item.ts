@@ -40,6 +40,7 @@ import { createThingGroup, deleteThingGroup } from "../mqtt/ctrl-iot-thing";
 
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { srvcGatewayReadById, srvcGatewayUpdate } from "../../data/services/srvc-gateway";
 
 export async function handleItemCreate(
 	data: {
@@ -53,8 +54,11 @@ export async function handleItemCreate(
 		tags?: { key: string; value: string }[];
 		componentCount?: number;
 		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
+		gatewayId?: string;
+		isGateway?: boolean;
 	},
-	organizationId: string
+	organizationId: string,
+	gatewayTransaction?: MongoPrismaTransaction
 ) {
 	try {
 		data = {
@@ -68,9 +72,18 @@ export async function handleItemCreate(
 			tags: data.tags,
 			componentCount: data.componentCount,
 			parameterConfiguration: data.parameterConfiguration,
+			gatewayId: data.gatewayId,
+			isGateway: data.isGateway,
 		};
 		const { item, itemConfiguration, itemParamConfigurations, communicationPolicy } = await mongo.$transaction(
 			async (transaction) => {
+				if (data.gatewayId) {
+					let gateway = await srvcGatewayReadById(data.gatewayId, gatewayTransaction ? gatewayTransaction : transaction);
+					if (gateway) data.communicationPolicyId = gateway.communicationPolicyId;
+					else throw new Error("Invalid Gateway Id.");
+					if (data.isGateway && gateway.primaryItemId) throw new Error("Provided Gateway already has a Primary Item.");
+				}
+				if (data.isGateway && !data.gatewayId) throw new Error("This is Primary Item of a Gateway. Provide Its Gateway Id");
 				const communicationPolicy:
 					| (CommunicationPolicy & { ItemType?: ItemType | null } & { Messages?: MessagingPolicy[] } & {
 							ConnectionPolicies?: ConnectionPolicy[];
@@ -80,7 +93,7 @@ export async function handleItemCreate(
 						where: { id: data.communicationPolicyId },
 						include: { ItemType: true, Messages: true },
 					},
-					transaction
+					gatewayTransaction ? gatewayTransaction : transaction
 				);
 				if (!communicationPolicy) throw new Error("Invalid CommunicationPolicy Id.");
 				const itemTypeId = communicationPolicy.itemTypeId;
@@ -105,18 +118,21 @@ export async function handleItemCreate(
 					tags: modTags,
 					componentCount: undefined,
 					parameterConfiguration: undefined,
+					gatewayId: data.gatewayId,
+					isGateway: data.isGateway,
 				};
 				const item = await srvcItemCreate(
 					{
-						data: {...modData, organizationId: organizationId},
+						data: { ...modData, organizationId: organizationId },
 					},
-					transaction
+					gatewayTransaction ? gatewayTransaction : transaction
 				);
 				if (data.componentCount && (data.componentCount < 1 || data.componentCount > 10))
 					throw new Error("Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten.");
 				if (!data.componentCount) data["componentCount"] = 1;
+				transaction = gatewayTransaction ? gatewayTransaction : transaction;
 				let { itemConfiguration, itemParamConfigurations } = await handleItemConfigCreate({ item, communicationPolicy, data, transaction });
-				return { item, itemConfiguration, itemParamConfigurations, communicationPolicy};
+				return { item, itemConfiguration, itemParamConfigurations, communicationPolicy };
 			},
 			{
 				maxWait: 3000,
@@ -162,6 +178,8 @@ export async function handleItemCreateMany(
 		tags?: { key: string; value: string }[];
 		componentCount?: number;
 		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
+		gatewayId?: string;
+		isGateway?: boolean;
 	}[],
 	organizationId: string
 ) {
@@ -181,6 +199,8 @@ export async function handleItemCreateMany(
 							tags?: { key: string; value: string }[];
 							componentCount?: number;
 							parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
+							gatewayId?: string;
+							isGateway?: boolean;
 						}) => {
 							_item = {
 								name: _item.name,
@@ -193,7 +213,16 @@ export async function handleItemCreateMany(
 								tags: _item.tags,
 								componentCount: _item.componentCount,
 								parameterConfiguration: _item.parameterConfiguration,
+								gatewayId: _item.gatewayId,
+								isGateway: _item.isGateway,
 							};
+							if (_item.gatewayId) {
+								let gateway = await srvcGatewayReadById(_item.gatewayId);
+								if (gateway) _item.communicationPolicyId = gateway.communicationPolicyId;
+								else throw new Error("Invalid Gateway Id.");
+								if (_item.isGateway && gateway.primaryItemId) throw new Error("Provided Gateway already has a Primary Item.");
+							}
+							if (_item.isGateway && !_item.gatewayId) throw new Error("This is Primary Item of a Gateway. Provide Its Gateway Id");
 							const communicationPolicy:
 								| (CommunicationPolicy & { ItemType?: ItemType | null } & { Messages?: MessagingPolicy[] } & {
 										ConnectionPolicies?: ConnectionPolicy[];
@@ -234,7 +263,7 @@ export async function handleItemCreateMany(
 							};
 							const item = await srvcItemCreate(
 								{
-									data: {...modData, organizationId: organizationId},
+									data: { ...modData, organizationId: organizationId },
 								},
 								transaction
 							);
@@ -360,6 +389,8 @@ export async function handleItemUpdate(params: {
 		tags?: { key: string; value: string }[];
 		componentCount?: number;
 		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
+		gatewayId?: string;
+		isGateway?: boolean;
 	};
 }) {
 	try {
@@ -374,9 +405,24 @@ export async function handleItemUpdate(params: {
 			tags: params.data.tags,
 			componentCount: params.data.componentCount,
 			parameterConfiguration: params.data.parameterConfiguration,
+			gatewayId: params.data.gatewayId,
+			isGateway: params.data.isGateway,
 		};
 		const { updatedItem, newThingGroup, components, itemConfiguration, newItemConfig } = await mongo.$transaction(
 			async (transaction) => {
+				if (params.data.gatewayId) {
+					let gateway = await srvcGatewayReadById(params.data.gatewayId);
+					if (gateway) params.data.communicationPolicyId = gateway.communicationPolicyId;
+					else throw new Error("Invalid Gateway Id.");
+					if (params.data.isGateway && gateway.primaryItemId && gateway.primaryItemId !== params?.item?.id)
+						throw new Error("Provided Gateway already has a Primary Item.");
+				}
+				if (params.data.isGateway && !params.data.gatewayId && !params.item?.gatewayId)
+					throw new Error("This is Primary Item of a Gateway. Provide Its Gateway Id");
+				if (params.data.isGateway && params.item?.gatewayId) {
+					if (params.item.Gateway?.primaryItemId && params.item.Gateway?.primaryItemId !== params?.item?.id)
+						throw new Error("Provided Gateway already has a Primary Item.");
+				}
 				let newThingGroup: any, components: any;
 				let itemConfiguration: (ItemConfiguration & { ItemConfigParameters: ItemConfigParameter[] }) | null =
 					await srvcItemConfigurationReadById(params.item!.ItemConfiguration!.id);
@@ -440,6 +486,15 @@ export async function handleItemUpdate(params: {
 					},
 					transaction
 				);
+				if (updatedItem.isGateway && !updatedItem.Gateway?.primaryItemId) {
+					await srvcGatewayUpdate(
+						{
+							where: { id: updatedItem.Gateway?.id },
+							data: { primaryItemId: updatedItem.id },
+						},
+						transaction
+					);
+				}
 				return { updatedItem, newThingGroup, components, itemConfiguration, newItemConfig };
 			},
 			{
@@ -469,6 +524,8 @@ export async function handleItemUpdateMany(params: {
 		tags?: { key: string; value: string }[];
 		componentCount?: number;
 		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
+		gatewayId?: string;
+		isGateway?: boolean;
 	}[];
 }) {
 	try {
@@ -489,6 +546,8 @@ export async function handleItemUpdateMany(params: {
 							tags?: { key: string; value: string }[];
 							componentCount?: number;
 							parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
+							gatewayId?: string;
+							isGateway?: boolean;
 						}) => {
 							let item = await srvcItemReadById(_item.id);
 							if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
@@ -504,7 +563,22 @@ export async function handleItemUpdateMany(params: {
 								tags: _item.tags,
 								componentCount: _item.componentCount,
 								parameterConfiguration: _item.parameterConfiguration,
+								gatewayId: _item.gatewayId,
+								isGateway: _item.isGateway,
 							};
+							if (_item.gatewayId) {
+								let gateway = await srvcGatewayReadById(_item.gatewayId);
+								if (gateway) _item.communicationPolicyId = gateway.communicationPolicyId;
+								else throw new Error("Invalid Gateway Id.");
+								if (_item.isGateway && gateway.primaryItemId && gateway.primaryItemId !== item.id)
+									throw new Error("Provided Gateway already has a Primary Item.");
+							}
+							if (_item.isGateway && !_item.gatewayId && !item?.gatewayId)
+								throw new Error("This is Primary Item of a Gateway. Provide Its Gateway Id");
+							if (_item.isGateway && item?.gatewayId) {
+								if (item?.Gateway?.primaryItemId && item.Gateway?.primaryItemId !== item?.id)
+									throw new Error("Provided Gateway already has a Primary Item.");
+							}
 							let newThingGroup: any, components: any;
 							let itemConfiguration: (ItemConfiguration & { ItemConfigParameters: ItemConfigParameter[] }) | null =
 								await srvcItemConfigurationReadById(item!.ItemConfiguration!.id);
@@ -575,6 +649,15 @@ export async function handleItemUpdateMany(params: {
 								},
 								transaction
 							);
+							if (updatedItem.isGateway && !updatedItem.Gateway?.primaryItemId) {
+								await srvcGatewayUpdate(
+									{
+										where: { id: updatedItem.Gateway?.id },
+										data: { primaryItemId: updatedItem.id },
+									},
+									transaction
+								);
+							}
 							documentStore.push({
 								documentId: updatedItem.id,
 								newDocument: updatedItem,

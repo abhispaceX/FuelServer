@@ -1155,11 +1155,11 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							payloadFormat:
 								protocol === "http"
 									? '{"payload": {"componentIds": @{componentIds}, "deviceId": @{deviceId}, "publicKey": @{publicKey}}}'
-									: '[{"transactionId": @{transactionId}}, {"payload": {"componentIds": @{componentIds}, "deviceId": @{deviceId}, "publicKey": @{publicKey}}}]',
+									: '{"transactionId": @{transactionId}, "payload": {"componentIds": @{componentIds}, "deviceId": @{deviceId}, "publicKey": @{publicKey}}}',
 							confPayloadFormat:
 								protocol === "http"
 									? '{"payload": {"sync": ${status}}}'
-									: '[{"transactionId": @{transactionId}}, {"payload": {"sync": ${status}}}]',
+									: '{"transactionId": @{transactionId}, "payload": {"sync": ${status}}}',
 						},
 					},
 					transaction
@@ -1180,11 +1180,11 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							payloadFormat:
 								protocol === "http"
 									? '{"payload": {"bluetooth": ${status}}}'
-									: '[{"transactionId": @{transactionId}}, {"payload": {"bluetooth": ${status}}}]',
+									: '{"transactionId": @{transactionId}, "payload": {"bluetooth": ${status}}}',
 							confPayloadFormat:
 								protocol === "http"
 									? '{"payload": {"bluetooth": ${status}}}'
-									: '[{"transactionId": @{transactionId}}, {"payload": {"bluetooth": ${status}}}]',
+									: '{"transactionId": @{transactionId}, "payload": {"bluetooth": ${status}}}',
 						},
 					},
 					transaction
@@ -1206,7 +1206,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							payloadFormat:
 								protocol === "http"
 									? '{"payload": {"actionId": @{actionId}}}'
-									: '[{"transactionId": @{transactionId}}, {"payload": {"actionId": @{actionId}}}]',
+									: '{"transactionId": @{transactionId}, "payload": {"actionId": @{actionId}}}',
 							confPayloadFormat: "",
 						},
 					},
@@ -1228,7 +1228,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							payloadFormat:
 								protocol === "http"
 									? '{"payload": {"otaRequestActionId": ${otaRequestActionId}, "secret": ${secret}}}'
-									: '[{"transactionId": @{transactionId}}, {"payload": {"otaRequestActionId": ${otaRequestActionId}, "secret": ${secret}}}]',
+									: '{"transactionId": @{transactionId}, "payload": {"otaRequestActionId": ${otaRequestActionId}, "secret": ${secret}}}',
 							confPayloadFormat: "",
 						},
 					},
@@ -1251,7 +1251,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							payloadFormat:
 								protocol === "http"
 									? '{"payload": {"url": @{url}}}'
-									: '[{"transactionId": @{transactionId}}, {"payload": {"url": @{url}}}]',
+									: '{"transactionId": @{transactionId}, "payload": {"url": @{url}}}',
 							confPayloadFormat: "",
 						},
 					},
@@ -1282,7 +1282,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							payloadFormat:
 								protocol === "http"
 									? '{"payload": {"data": ${data}}}'
-									: '[{"transactionId": @{transactionId}}, {"payload": {"data": ${data}}}]',
+									: '{"transactionId": @{transactionId}, "payload": {"data": ${data}}}',
 							confPayloadFormat: "",
 						},
 					},
@@ -1304,7 +1304,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 							payloadFormat:
 								protocol === "http"
 									? '{"payload": {"boot": ${status}, "data": ${data}}}'
-									: '[{"transactionId": @{transactionId}}, {"payload": {"boot": ${status}, "data": ${data}}}]',
+									: '{"transactionId": @{transactionId}, "payload": {"boot": ${status}, "data": ${data}}}',
 							confPayloadFormat: "",
 						},
 					},

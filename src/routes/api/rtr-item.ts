@@ -29,6 +29,7 @@ import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { srvcGatewayUpdate } from "../../data/services/srvc-gateway";
 
 /**
  * This file contains routes related to Item API router
@@ -202,6 +203,18 @@ router.delete(
 				);
 			}
 			let item = await srvcItemDelete({ where: { id: req.item?.id } });
+			if (item.isGateway && item.gatewayId) {
+				await srvcGatewayUpdate({
+					where: {
+						id: item.gatewayId,
+					},
+					data: {
+						primaryItemId: {
+							unset: true,
+						},
+					},
+				});
+			}
 			if (item && req.organization) {
 				await srvcItemUpdateOrganization(req.organization);
 				await srvcItemUpdateVendor(item.vendorId);
@@ -399,6 +412,20 @@ router.delete(
 					}
 				});
 				let deletedItems = await srvcItemDeleteMany({ where: { id: { in: req.body.data.ids } } });
+				deletedItems.map(async (item) => {
+					if (item.isGateway && item.gatewayId) {
+						await srvcGatewayUpdate({
+							where: {
+								id: item.gatewayId,
+							},
+							data: {
+								primaryItemId: {
+									unset: true,
+								},
+							},
+						});
+					}
+				});
 				let vendorIds = [...new Set(deletedItems.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined))];
 				if (req.organization && vendorIds.length !== 0 && deletedItems.length !== 0) {
 					await srvcItemUpdateOrganization(req.organization);

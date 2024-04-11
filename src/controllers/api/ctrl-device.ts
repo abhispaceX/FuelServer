@@ -25,6 +25,7 @@ import {
 	srvcCommunicationPolicyReadById,
 	srvcComponentCreateMany,
 	srvcConnectionPolicyCreate,
+	srvcConnectionPolicyUpdate,
 	srvcDeviceCache,
 	srvcDeviceCreate,
 	srvcDeviceCreateType,
@@ -122,7 +123,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 					if (item && (item.CommunicationPolicy.protocol === "HTTP" || item.CommunicationPolicy.protocol === "ZIGBEE")) return "API";
 					if (item && item.CommunicationPolicy.protocol === "BLEMESH") return "BLUETOOTH";
 				};
-				let connectionPolicy = await srvcConnectionPolicyCreate(
+				let connectionPolicy: any = await srvcConnectionPolicyCreate(
 					{
 						data: {
 							connectionString: connectionString,
@@ -162,6 +163,16 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 						},
 					},
 					transaction
+				);
+				connectionPolicy = srvcConnectionPolicyUpdate(
+					{
+						where: {
+							id: connectionPolicy.id,
+						},
+						data: {
+							apiKey: accessToken,
+						}
+					}
 				);
 				return { device, item, project, vendor, components, connectionPolicy, certificate };
 			},

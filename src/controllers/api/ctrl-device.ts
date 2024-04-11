@@ -164,16 +164,18 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 					},
 					transaction
 				);
-				connectionPolicy = srvcConnectionPolicyUpdate(
-					{
-						where: {
-							id: connectionPolicy.id,
-						},
-						data: {
-							apiKey: accessToken,
-						}
-					}
-				);
+				srvcConnectionPolicyUpdate({
+					where: {
+						id: connectionPolicy.id,
+					},
+					data: {
+						apiKey: accessToken,
+						authorizerUrl: process.env.AWS_IOT_AUTH_URL,
+						authorizerClientId: device.deviceName,
+						authorizerPassword: accessToken,
+						authorizerUsername: device.serialNumber + "?x-amz-customauthorizer-name=iot_authorizer",
+					},
+				});
 				return { device, item, project, vendor, components, connectionPolicy, certificate };
 			},
 			{
@@ -315,6 +317,18 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							},
 							transaction
 						);
+						srvcConnectionPolicyUpdate({
+							where: {
+								id: connectionPolicy.id,
+							},
+							data: {
+								apiKey: accessToken,
+								authorizerUrl: process.env.AWS_IOT_AUTH_URL,
+								authorizerClientId: device.deviceName,
+								authorizerPassword: accessToken,
+								authorizerUsername: device.serialNumber + "?x-amz-customauthorizer-name=iot_authorizer",
+							},
+						});
 						if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy)
 							throw new Error(
 								"Invalid Item, This Item is not structured appropriately to generate a Device. A Device Must be Associated with a Item."

@@ -1,19 +1,31 @@
+import { CreateActionRequest, handleActionRouting } from "../../controllers/api/action";
 import express, { NextFunction, Request, Response } from "express";
+import { srvcDeviceReadById, srvcMessagingPolicyReadFirst } from "../../data/services";
 
 import { MessageType } from "../../data/prisma/generated/mongoClient";
-import { handleActionRouting } from "../../controllers/api/action";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { srvcDeviceReadById } from "../../data/services";
 
 const router = express.Router();
 
 router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 	try {
+		if (!req.device || !req.device.id || !req.device.ConnectionPolicy?.connectionString) {
+            throw new Error('Device Configuration is invalid, Something went Wrong.')
+		}
 		let connectionString = req.device?.ConnectionPolicy?.connectionString;
-		let actionPayload = {
+		let messagingPolicy = await srvcMessagingPolicyReadFirst({
+			where: { communicationPolicyId: req.device?.ConnectionPolicy?.communicationPolicyId, policyType: "REGISTER" },
+			select: {
+				topic: true,
+			},
+		});
+        if(!messagingPolicy) throw new Error('Invalid Device Configuration, Could not find Appropriate Messaging Policy of type "Register".')
+		let topic = messagingPolicy?.topic ? messagingPolicy?.topic.replace("@{deviceId}", req.device?.id) : null;
+        if(!topic) throw new Error('Invalid Messaging Policy topic format. Something went Wrong.')
+		let actionPayload: CreateActionRequest = {
 			action: [
 				{
-					topic: `${connectionString}/`,
+					topic: topic,
 					forwardPayload: false,
 					payload: {
 						...req.query,
@@ -23,9 +35,11 @@ router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 			],
 			isUserGenerated: true,
 			isAutomated: false,
-			actionType: MessageType.CONNECTION,
+			actionType: "CONNECTION",
 		};
-		let action = await handleActionRouting(actionPayload);
+		let action: any = await handleActionRouting(actionPayload);
+        if(!action) throw new Error('Action Could not be processed, Something went Wrong.');
+        res.status(200).json({ ...action[0]?.value[0]?.value?.publishResponse });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });

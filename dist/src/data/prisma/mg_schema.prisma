@@ -4,7 +4,7 @@
 generator client {
   provider        = "prisma-client-js"
   output          = "./generated/mongoClient"
-  binaryTargets   = ["native", "linux-musl-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x"] //"linux-musl-arm64-openssl-3.0.x", "debian-openssl-3.0.x",
+  binaryTargets   = ["native", "linux-musl-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x", "windows"] //"linux-musl-arm64-openssl-3.0.x", "debian-openssl-3.0.x",
   previewFeatures = ["metrics"]
 }
 
@@ -207,6 +207,7 @@ enum CommandType {
 }
 
 enum PolicyType {
+  REGISTER
   BOOT
   SYNC
   QUERY
@@ -261,6 +262,7 @@ enum ModelName {
   DASHBOARD
   ANALYTIC
   QUERIES
+  GATEWAY
 }
 
 enum MessageFormat {
@@ -278,10 +280,12 @@ model Item {
   itemTypeId            String              @db.ObjectId
   metadata              Json?
   communicationPolicyId String              @db.ObjectId
+  gatewayId             String?             @db.ObjectId
   firmware              String?
   itemVersion           Float?
   description           String?
   tags                  String[]
+  isGateway             Boolean             @default(false)
   isSecure              Boolean?            @default(true)
   isDeleted             Boolean             @default(false)
   Devices               Device[]
@@ -289,6 +293,7 @@ model Item {
   ItemConfiguration     ItemConfiguration?
   ItemType              ItemType            @relation(fields: [itemTypeId], references: [id])
   CommunicationPolicy   CommunicationPolicy @relation(fields: [communicationPolicyId], references: [id])
+  Gateway               Gateway?            @relation(fields: [gatewayId], references: [id])
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
 
@@ -385,6 +390,10 @@ model Component {
 //why we are using device as optional
 model ConnectionPolicy {
   id                    String              @id @default(auto()) @map("_id") @db.ObjectId
+  authorizerUrl         String?
+  authorizerUsername    String?
+  authorizerPassword    String?
+  authorizerClientId    String?
   connectionString      String              @unique
   communicationType     ProtocolType        @default(MQTT)
   connectionType        ConnectionType      @default(API)
@@ -500,6 +509,7 @@ model CommunicationPolicy {
   defaultConfMessage   String?
   protocol             ProtocolType       @default(MQTT)
   isFirmwareControlled Boolean?           @default(true)
+  Gateways             Gateway[]
   Messages             MessagingPolicy[]
   ConnectionPolicies   ConnectionPolicy[]
   Items                Item[]
@@ -515,7 +525,7 @@ model MessagingPolicy {
   parameterIds          String[]            @db.ObjectId
   topic                 String
   QOS                   Int?                @default(0) //TODO: Needs to be reviewed 
-  retain                Boolean?
+  retain                Boolean?            @default(true)
   messageExpiry         Int?
   correlationData       String?
   payloadFormat         String?
@@ -695,4 +705,20 @@ model SessionConfig {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   Sessions  Session[]
+}
+
+model Gateway {
+  id                    String              @id @default(auto()) @map("_id") @db.ObjectId
+  name                  String
+  primaryItemId         String?             @db.ObjectId
+  communicationPolicyId String              @db.ObjectId
+  connectionProtocol    ProtocolType
+  description           String?
+  tags                  String[]
+  metadata              Json?
+  isDeleted             Boolean             @default(false)
+  Items                 Item[]
+  CommunicationPolicy   CommunicationPolicy @relation(fields: [communicationPolicyId], references: [id])
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
 }

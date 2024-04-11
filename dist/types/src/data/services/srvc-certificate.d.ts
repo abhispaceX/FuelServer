@@ -11,6 +11,10 @@ export declare function srvcCertificateCacheByObject(certificates: any): void;
 export declare function srvcCertificateCreate(query: mongoPrisma.CertificateCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
     ConnectionPolicy: {
         id: string;
+        authorizerUrl: string | null;
+        authorizerUsername: string | null;
+        authorizerPassword: string | null;
+        authorizerClientId: string | null;
         connectionString: string;
         communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
         connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
@@ -43,6 +47,10 @@ export declare function srvcCertificateCreate(query: mongoPrisma.CertificateCrea
 export declare function srvcCertificateCreateMany(query: mongoPrisma.CertificateCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
     ConnectionPolicy: {
         id: string;
+        authorizerUrl: string | null;
+        authorizerUsername: string | null;
+        authorizerPassword: string | null;
+        authorizerClientId: string | null;
         connectionString: string;
         communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
         connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
@@ -75,6 +83,10 @@ export declare function srvcCertificateCreateMany(query: mongoPrisma.Certificate
 export declare function srvcCertificateDelete(query: mongoPrisma.CertificateDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<{
     ConnectionPolicy: {
         id: string;
+        authorizerUrl: string | null;
+        authorizerUsername: string | null;
+        authorizerPassword: string | null;
+        authorizerClientId: string | null;
         connectionString: string;
         communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
         connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
@@ -107,6 +119,10 @@ export declare function srvcCertificateDelete(query: mongoPrisma.CertificateDele
 export declare function srvcCertificateDeleteMany(query: mongoPrisma.CertificateDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
     ConnectionPolicy: {
         id: string;
+        authorizerUrl: string | null;
+        authorizerUsername: string | null;
+        authorizerPassword: string | null;
+        authorizerClientId: string | null;
         connectionString: string;
         communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
         connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
@@ -231,6 +247,10 @@ export declare function srvcCertificateReadMany(query: mongoPrisma.CertificateFi
 export declare function srvcCertificateUpdate(query: mongoPrisma.CertificateUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
     ConnectionPolicy: {
         id: string;
+        authorizerUrl: string | null;
+        authorizerUsername: string | null;
+        authorizerPassword: string | null;
+        authorizerClientId: string | null;
         connectionString: string;
         communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
         connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
@@ -263,6 +283,10 @@ export declare function srvcCertificateUpdate(query: mongoPrisma.CertificateUpda
 export declare function srvcCertificateUpdateMany(query: mongoPrisma.CertificateUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
     ConnectionPolicy: {
         id: string;
+        authorizerUrl: string | null;
+        authorizerUsername: string | null;
+        authorizerPassword: string | null;
+        authorizerClientId: string | null;
         connectionString: string;
         communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
         connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;

@@ -110,10 +110,12 @@ exports.Prisma.ItemScalarFieldEnum = {
   itemTypeId: 'itemTypeId',
   metadata: 'metadata',
   communicationPolicyId: 'communicationPolicyId',
+  gatewayId: 'gatewayId',
   firmware: 'firmware',
   itemVersion: 'itemVersion',
   description: 'description',
   tags: 'tags',
+  isGateway: 'isGateway',
   isSecure: 'isSecure',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
@@ -182,6 +184,10 @@ exports.Prisma.ComponentScalarFieldEnum = {
 
 exports.Prisma.ConnectionPolicyScalarFieldEnum = {
   id: 'id',
+  authorizerUrl: 'authorizerUrl',
+  authorizerUsername: 'authorizerUsername',
+  authorizerPassword: 'authorizerPassword',
+  authorizerClientId: 'authorizerClientId',
   connectionString: 'connectionString',
   communicationType: 'communicationType',
   connectionType: 'connectionType',
@@ -434,6 +440,20 @@ exports.Prisma.SessionConfigScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.GatewayScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  primaryItemId: 'primaryItemId',
+  communicationPolicyId: 'communicationPolicyId',
+  connectionProtocol: 'connectionProtocol',
+  description: 'description',
+  tags: 'tags',
+  metadata: 'metadata',
+  isDeleted: 'isDeleted',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -568,6 +588,7 @@ exports.CommandType = exports.$Enums.CommandType = {
 };
 
 exports.PolicyType = exports.$Enums.PolicyType = {
+  REGISTER: 'REGISTER',
   BOOT: 'BOOT',
   SYNC: 'SYNC',
   QUERY: 'QUERY',
@@ -615,7 +636,8 @@ exports.ModelName = exports.$Enums.ModelName = {
   INTERACTIONLOG: 'INTERACTIONLOG',
   DASHBOARD: 'DASHBOARD',
   ANALYTIC: 'ANALYTIC',
-  QUERIES: 'QUERIES'
+  QUERIES: 'QUERIES',
+  GATEWAY: 'GATEWAY'
 };
 
 exports.Prisma.ModelName = {
@@ -644,7 +666,8 @@ exports.Prisma.ModelName = {
   Queries: 'Queries',
   Revision: 'Revision',
   Session: 'Session',
-  SessionConfig: 'SessionConfig'
+  SessionConfig: 'SessionConfig',
+  Gateway: 'Gateway'
 };
 
 /**

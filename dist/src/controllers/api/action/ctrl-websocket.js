@@ -4,6 +4,8 @@ exports.handleWEBSOCKETAction = void 0;
 const _1 = require(".");
 const websockets_1 = require("../../websockets");
 const serverLogger_1 = require("../../../middleware/logger/serverLogger");
+const server_1 = require("../../../server");
+const mw_cache_1 = require("../../../data/caching/mw-cache");
 const handleWEBSOCKETAction = async (device, actionSpec, action) => {
     try {
         const isPayloadValid = await (0, _1.isValidMessage)(device, {
@@ -11,10 +13,40 @@ const handleWEBSOCKETAction = async (device, actionSpec, action) => {
             payload: actionSpec.payload,
         });
         if (isPayloadValid.status) {
+            const { message, globalSession, session, components, transaction, confMessage } = await (0, _1.processSubscribeData)(device, action, actionSpec, isPayloadValid.messagingPolicy);
+            if (actionSpec.isForwardPayload) {
+                return { transaction, confMessage, actionSpec };
+            }
             const wsClient = (0, websockets_1.findWebsocketClient)(device);
-            const { message, globalSession, session, components, transaction } = await (0, _1.processSubscribeData)(device, action, actionSpec, isPayloadValid.messagingPolicy);
-            const publishResponse = await (0, websockets_1.sendWEBSOCKETMessage)(wsClient.ws, message, device);
-            return { transaction, publishResponse, actionSpec };
+            let publishResponse;
+            if (!wsClient) {
+                let deviceConnection = await (0, mw_cache_1.handleCacheData)("Read", [
+                    {
+                        key: device.ConnectionPolicy.connectionString,
+                    },
+                ]);
+                if (!(deviceConnection && deviceConnection[0]?.processID)) {
+                    return {
+                        transaction,
+                        publishResponse: { payload: "No Device was found connected to the WebSocket.", status: false },
+                        actionSpec,
+                    };
+                }
+                publishResponse = await (0, server_1.sendAndAwaitForResponseFromSingleProcess)({
+                    message,
+                    device,
+                }, deviceConnection[0].processID);
+                if (publishResponse.message.status === "success") {
+                    return { transaction, publishResponse: { payload: publishResponse.message.response, status: true }, actionSpec };
+                }
+                else {
+                    return { transaction, publishResponse: { payload: "Failed", status: false }, actionSpec };
+                }
+            }
+            else {
+                publishResponse = await (0, websockets_1.sendWEBSOCKETMessage)(wsClient.ws, message, device);
+                return { transaction, publishResponse, actionSpec };
+            }
         }
         else {
             serverLogger_1.serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
@@ -27,4 +59,4 @@ const handleWEBSOCKETAction = async (device, actionSpec, action) => {
     }
 };
 exports.handleWEBSOCKETAction = handleWEBSOCKETAction;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiY3RybC13ZWJzb2NrZXQuanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi8uLi9zcmMvY29udHJvbGxlcnMvYXBpL2FjdGlvbi9jdHJsLXdlYnNvY2tldC50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiOzs7QUFTQSx3QkFBd0Y7QUFDeEYsaURBQTZFO0FBRTdFLDBFQUF1RTtBQUVoRSxNQUFNLHFCQUFxQixHQUFHLEtBQUssRUFDekMsTUFLQyxFQUNELFVBQXNCLEVBQ3RCLE1BQWMsRUFDYixFQUFFO0lBQ0gsSUFBSSxDQUFDO1FBQ0osTUFBTSxjQUFjLEdBQXNCLE1BQU0sSUFBQSxpQkFBYyxFQUFDLE1BQU0sRUFBRTtZQUN0RSxLQUFLLEVBQUUsVUFBVSxDQUFDLGFBQWE7WUFDL0IsT0FBTyxFQUFFLFVBQVUsQ0FBQyxPQUFPO1NBQzNCLENBQUMsQ0FBQztRQUNILElBQUksY0FBYyxDQUFDLE1BQU0sRUFBRSxDQUFDO1lBQzNCLE1BQU0sUUFBUSxHQUFHLElBQUEsZ0NBQW1CLEVBQUMsTUFBTSxDQUFDLENBQUM7WUFDN0MsTUFBTSxFQUFFLE9BQU8sRUFBRSxhQUFhLEVBQUUsT0FBTyxFQUFFLFVBQVUsRUFBRSxXQUFXLEVBQUUsR0FBRyxNQUFNLElBQUEsdUJBQW9CLEVBQzlGLE1BQU0sRUFDTixNQUFNLEVBQ04sVUFBVSxFQUNWLGNBQWMsQ0FBQyxlQUFlLENBQzlCLENBQUM7WUFDRixNQUFNLGVBQWUsR0FBRyxNQUFNLElBQUEsaUNBQW9CLEVBQUMsUUFBUSxDQUFDLEVBQUUsRUFBRSxPQUFPLEVBQUUsTUFBTSxDQUFDLENBQUM7WUFDakYsT0FBTyxFQUFFLFdBQVcsRUFBRSxlQUFlLEVBQUUsVUFBVSxFQUFFLENBQUM7UUFDckQsQ0FBQzthQUFNLENBQUM7WUFDUCwyQkFBWSxDQUFDLEtBQUssQ0FBQyxtQkFBbUIsRUFBRSxPQUFPLEVBQUUsVUFBVSxDQUFDLE9BQU8sRUFBRSxPQUFPLEVBQUUsVUFBVSxDQUFDLE9BQU8sRUFBRSw0QkFBNEIsQ0FBQyxDQUFDO1lBQ2hJLE1BQU0sSUFBSSxLQUFLLENBQUMsbUJBQW1CLEVBQUUsT0FBTyxFQUFFLFVBQVUsQ0FBQyxPQUFPLEVBQUUsT0FBTyxFQUFFLFVBQVUsQ0FBQyxPQUFPLEVBQUUsNEJBQTRCLENBQUMsQ0FBQztRQUM5SCxDQUFDO0lBQ0YsQ0FBQztJQUFDLE9BQU8sR0FBRyxFQUFFLENBQUM7UUFDZCwyQkFBWSxDQUFDLEtBQUssQ0FBQyxHQUFHLENBQUMsQ0FBQztRQUN4QixNQUFNLEdBQUcsQ0FBQztJQUNYLENBQUM7QUFDRixDQUFDLENBQUM7QUFqQ1csUUFBQSxxQkFBcUIseUJBaUNoQyJ9
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiY3RybC13ZWJzb2NrZXQuanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi8uLi9zcmMvY29udHJvbGxlcnMvYXBpL2FjdGlvbi9jdHJsLXdlYnNvY2tldC50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiOzs7QUFDQSx3QkFBd0Y7QUFDeEYsaURBQTZFO0FBRTdFLDBFQUF1RTtBQUN2RSw0Q0FBb0g7QUFDcEgsNkRBQWlFO0FBRTFELE1BQU0scUJBQXFCLEdBQUcsS0FBSyxFQUN6QyxNQUtDLEVBQ0QsVUFBc0IsRUFDdEIsTUFBYyxFQUNiLEVBQUU7SUFDSCxJQUFJLENBQUM7UUFDSixNQUFNLGNBQWMsR0FBc0IsTUFBTSxJQUFBLGlCQUFjLEVBQUMsTUFBTSxFQUFFO1lBQ3RFLEtBQUssRUFBRSxVQUFVLENBQUMsYUFBYTtZQUMvQixPQUFPLEVBQUUsVUFBVSxDQUFDLE9BQU87U0FDM0IsQ0FBQyxDQUFDO1FBQ0gsSUFBSSxjQUFjLENBQUMsTUFBTSxFQUFFLENBQUM7WUFDM0IsTUFBTSxFQUFFLE9BQU8sRUFBRSxhQUFhLEVBQUUsT0FBTyxFQUFFLFVBQVUsRUFBRSxXQUFXLEVBQUUsV0FBVyxFQUFFLEdBQUcsTUFBTSxJQUFBLHVCQUFvQixFQUMzRyxNQUFNLEVBQ04sTUFBTSxFQUNOLFVBQVUsRUFDVixjQUFjLENBQUMsZUFBZSxDQUM5QixDQUFDO1lBQ0YsSUFBSSxVQUFVLENBQUMsZ0JBQWdCLEVBQUUsQ0FBQztnQkFDakMsT0FBTyxFQUFFLFdBQVcsRUFBRSxXQUFXLEVBQUUsVUFBVSxFQUFFLENBQUM7WUFDakQsQ0FBQztZQUNELE1BQU0sUUFBUSxHQUFHLElBQUEsZ0NBQW1CLEVBQUMsTUFBTSxDQUFDLENBQUM7WUFDN0MsSUFBSSxlQUFvQixDQUFDO1lBQ3pCLElBQUksQ0FBQyxRQUFRLEVBQUUsQ0FBQztnQkFDZixJQUFJLGdCQUFnQixHQUFHLE1BQU0sSUFBQSwwQkFBZSxFQUFDLE1BQU0sRUFBRTtvQkFDcEQ7d0JBQ0MsR0FBRyxFQUFFLE1BQU0sQ0FBQyxnQkFBaUIsQ0FBQyxnQkFBZ0I7cUJBQzlDO2lCQUNELENBQUMsQ0FBQztnQkFDSCxJQUFJLENBQUMsQ0FBQyxnQkFBZ0IsSUFBSSxnQkFBZ0IsQ0FBQyxDQUFDLENBQUMsRUFBRSxTQUFTLENBQUMsRUFBRSxDQUFDO29CQUMzRCxPQUFPO3dCQUNOLFdBQVc7d0JBQ1gsZUFBZSxFQUFFLEVBQUUsT0FBTyxFQUFFLGlEQUFpRCxFQUFFLE1BQU0sRUFBRSxLQUFLLEVBQUU7d0JBQzlGLFVBQVU7cUJBQ1YsQ0FBQztnQkFDSCxDQUFDO2dCQUNELGVBQWUsR0FBRyxNQUFNLElBQUEsaURBQXdDLEVBQy9EO29CQUNDLE9BQU87b0JBQ1AsTUFBTTtpQkFDTixFQUNELGdCQUFnQixDQUFDLENBQUMsQ0FBQyxDQUFDLFNBQVMsQ0FDN0IsQ0FBQztnQkFDRixJQUFJLGVBQWUsQ0FBQyxPQUFPLENBQUMsTUFBTSxLQUFLLFNBQVMsRUFBRSxDQUFDO29CQUNsRCxPQUFPLEVBQUUsV0FBVyxFQUFFLGVBQWUsRUFBRSxFQUFFLE9BQU8sRUFBRSxlQUFlLENBQUMsT0FBTyxDQUFDLFFBQVEsRUFBRSxNQUFNLEVBQUUsSUFBSSxFQUFFLEVBQUUsVUFBVSxFQUFFLENBQUM7Z0JBQ2xILENBQUM7cUJBQU0sQ0FBQztvQkFDUCxPQUFPLEVBQUUsV0FBVyxFQUFFLGVBQWUsRUFBRSxFQUFFLE9BQU8sRUFBRSxRQUFRLEVBQUUsTUFBTSxFQUFFLEtBQUssRUFBRSxFQUFFLFVBQVUsRUFBRSxDQUFDO2dCQUMzRixDQUFDO1lBQ0YsQ0FBQztpQkFBTSxDQUFDO2dCQUNQLGVBQWUsR0FBRyxNQUFNLElBQUEsaUNBQW9CLEVBQUMsUUFBUSxDQUFDLEVBQUUsRUFBRSxPQUFPLEVBQUUsTUFBTSxDQUFDLENBQUM7Z0JBQzNFLE9BQU8sRUFBRSxXQUFXLEVBQUUsZUFBZSxFQUFFLFVBQVUsRUFBRSxDQUFDO1lBQ3JELENBQUM7UUFDRixDQUFDO2FBQU0sQ0FBQztZQUNQLDJCQUFZLENBQUMsS0FBSyxDQUFDLG1CQUFtQixFQUFFLE9BQU8sRUFBRSxVQUFVLENBQUMsT0FBTyxFQUFFLE9BQU8sRUFBRSxVQUFVLENBQUMsT0FBTyxFQUFFLDRCQUE0QixDQUFDLENBQUM7WUFDaEksTUFBTSxJQUFJLEtBQUssQ0FBQyxtQkFBbUIsRUFBRSxPQUFPLEVBQUUsVUFBVSxDQUFDLE9BQU8sRUFBRSxPQUFPLEVBQUUsVUFBVSxDQUFDLE9BQU8sRUFBRSw0QkFBNEIsQ0FBQyxDQUFDO1FBQzlILENBQUM7SUFDRixDQUFDO0lBQUMsT0FBTyxHQUFHLEVBQUUsQ0FBQztRQUNkLDJCQUFZLENBQUMsS0FBSyxDQUFDLEdBQUcsQ0FBQyxDQUFDO1FBQ3hCLE1BQU0sR0FBRyxDQUFDO0lBQ1gsQ0FBQztBQUNGLENBQUMsQ0FBQztBQWhFVyxRQUFBLHFCQUFxQix5QkFnRWhDIn0=

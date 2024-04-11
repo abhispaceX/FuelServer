@@ -24,6 +24,12 @@ export declare const handleHTTPAction: (device: Device & {
     };
     Item: Item;
 }, actionSpec: ActionSpec, action: Action) => Promise<{
+    transaction: srvcTransactionCreateType | undefined;
+    confMessage: string;
+    actionSpec: ActionSpec;
+    transactions?: undefined;
+    publishResponse?: undefined;
+} | {
     transactions: srvcTransactionCreateType[];
     publishResponse: {
         url: string;
@@ -32,4 +38,6 @@ export declare const handleHTTPAction: (device: Device & {
         status: boolean;
     };
     actionSpec: ActionSpec;
+    transaction?: undefined;
+    confMessage?: undefined;
 }>;

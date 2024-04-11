@@ -9,6 +9,12 @@ export declare const handleWEBSOCKETAction: (device: Device & {
     };
 }, actionSpec: ActionSpec, action: Action) => Promise<{
     transaction: import("../../../data/services").srvcTransactionCreateType | undefined;
-    publishResponse: unknown;
+    confMessage: string;
     actionSpec: ActionSpec;
+    publishResponse?: undefined;
+} | {
+    transaction: import("../../../data/services").srvcTransactionCreateType | undefined;
+    publishResponse: any;
+    actionSpec: ActionSpec;
+    confMessage?: undefined;
 }>;

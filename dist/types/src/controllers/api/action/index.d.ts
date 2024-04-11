@@ -5,6 +5,7 @@ export type CreateActionRequest = {
     action: {
         topic: string;
         payload: Record<string, any>;
+        forwardPayload?: Boolean;
         options?: {
             qos?: number;
             retain?: boolean;
@@ -33,6 +34,7 @@ export type ActionSpec = {
     deviceIds: string[];
     action?: string;
     actionType?: $Enums.MessageType;
+    isForwardPayload?: boolean;
     options?: {
         qos?: number;
         retain?: boolean;
@@ -187,40 +189,8 @@ export declare const processSubscribeData: (device: Device & {
     Item: Item;
 }, action: Action, actionSpec: ActionSpec, messagingPolicy: srvcMessagingPolicyReadFirstType) => Promise<{
     message: string;
-    session: {
-        id: string;
-        sessionConfigId: string;
-        deviceId: string;
-        activeActionId: string;
-        isActive: boolean;
-        uniqueKey: Prisma.JsonValue;
-        transactionIds: string[];
-        sessionType: $Enums.PolicyType;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null | undefined;
-    globalSession: ({
-        id: string;
-        sessionConfigId: string;
-        deviceId: string;
-        activeActionId: string;
-        isActive: boolean;
-        uniqueKey: Prisma.JsonValue;
-        transactionIds: string[];
-        sessionType: $Enums.PolicyType;
-        createdAt: Date;
-        updatedAt: Date;
-    } & {
-        SessionConfig?: {
-            id: string;
-            update: string[];
-            start: string;
-            stop: string;
-            timeout: number | null;
-            createdAt: Date;
-            updatedAt: Date;
-        } | undefined;
-    }) | null | undefined;
+    session: any;
+    globalSession: any;
     components: any[];
     communicationPolicy: {
         id: string;
@@ -273,6 +243,10 @@ export declare const processSubscribeData: (device: Device & {
     } & {
         ConnectionPolicies: {
             id: string;
+            authorizerUrl: string | null;
+            authorizerUsername: string | null;
+            authorizerPassword: string | null;
+            authorizerClientId: string | null;
             connectionString: string;
             communicationType: $Enums.ProtocolType;
             connectionType: $Enums.ConnectionType;
@@ -294,10 +268,12 @@ export declare const processSubscribeData: (device: Device & {
             itemTypeId: string;
             metadata: Prisma.JsonValue;
             communicationPolicyId: string;
+            gatewayId: string | null;
             firmware: string | null;
             itemVersion: number | null;
             description: string | null;
             tags: string[];
+            isGateway: boolean;
             isSecure: boolean | null;
             isDeleted: boolean;
             createdAt: Date;
@@ -305,7 +281,7 @@ export declare const processSubscribeData: (device: Device & {
         }[];
     };
     transaction: srvcTransactionCreateType | undefined;
-    confMessagingStructure: string;
+    confMessage: string;
     modifiedValues: Record<string, any>;
     parameters: Record<string, any>;
 }>;

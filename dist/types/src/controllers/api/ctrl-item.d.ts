@@ -1,5 +1,5 @@
 import { $Enums, CommunicationPolicy, Item, ItemConfigParameter, ItemType, MessagingPolicy } from "../../data/prisma/generated/mongoClient";
-import { srvcItemReadByIdType } from "../../data/services";
+import { MongoPrismaTransaction, srvcItemReadByIdType } from "../../data/services";
 export declare function handleItemCreate(data: {
     name: string;
     communicationPolicyId: string;
@@ -19,7 +19,9 @@ export declare function handleItemCreate(data: {
         type: $Enums.ParameterType;
         componentNumber?: number;
     }[];
-}, organizationId: string): Promise<{
+    gatewayId?: string;
+    isGateway?: boolean;
+}, organizationId: string, gatewayTransaction?: MongoPrismaTransaction): Promise<{
     item: import("../../data/services").srvcItemCreateType;
     itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
     communicationPolicy: {
@@ -73,6 +75,10 @@ export declare function handleItemCreate(data: {
     } & {
         ConnectionPolicies?: {
             id: string;
+            authorizerUrl: string | null;
+            authorizerUsername: string | null;
+            authorizerPassword: string | null;
+            authorizerClientId: string | null;
             connectionString: string;
             communicationType: $Enums.ProtocolType;
             connectionType: $Enums.ConnectionType;
@@ -94,10 +100,12 @@ export declare function handleItemCreate(data: {
             itemTypeId: string;
             metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
             communicationPolicyId: string;
+            gatewayId: string | null;
             firmware: string | null;
             itemVersion: number | null;
             description: string | null;
             tags: string[];
+            isGateway: boolean;
             isSecure: boolean | null;
             isDeleted: boolean;
             createdAt: Date;
@@ -124,6 +132,8 @@ export declare function handleItemCreateMany(data: {
         type: $Enums.ParameterType;
         componentNumber?: number;
     }[];
+    gatewayId?: string;
+    isGateway?: boolean;
 }[], organizationId: string): Promise<PromiseSettledResult<{
     item: import("../../data/services").srvcItemCreateType;
     itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
@@ -169,6 +179,8 @@ export declare function handleItemUpdate(params: {
             type: $Enums.ParameterType;
             componentNumber?: number;
         }[];
+        gatewayId?: string;
+        isGateway?: boolean;
     };
 }): Promise<{
     updatedItem: import("../../data/services").srvcItemUpdateType;
@@ -196,6 +208,8 @@ export declare function handleItemUpdateMany(params: {
             type: $Enums.ParameterType;
             componentNumber?: number;
         }[];
+        gatewayId?: string;
+        isGateway?: boolean;
     }[];
 }): Promise<{
     items: PromiseSettledResult<{

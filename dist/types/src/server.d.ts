@@ -4,6 +4,7 @@
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "./data/prisma/generated/postgresClient";
 import { Application } from "express";
 import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcCommunicationPolicyReadByIdType, srvcDeviceReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType, srvcVendorReadByIdType } from "./data/services";
+import { srvcGatewayReadByIdType } from "./data/services/srvc-gateway";
 declare global {
     var wssDict: Record<string, any>;
     var webSocketClients: any[];
@@ -21,6 +22,7 @@ declare global {
             device?: srvcDeviceReadByIdType;
             item?: srvcItemReadByIdType;
             itemType?: srvcItemTypeReadByIdType;
+            gateway?: srvcGatewayReadByIdType;
             parameter?: srvcParameterReadByIdType;
             project?: srvcProjectReadByIdType;
             auth?: ApplicationAccessContext & {
@@ -38,6 +40,9 @@ declare global {
         }
     }
 }
+export declare function generateMessageId(workerId: any): string;
+export declare function sendAndAwaitForResponseFromAllProcesses(message: any): Promise<unknown>;
+export declare function sendAndAwaitForResponseFromSingleProcess(message: any, receiverPID: any): Promise<unknown>;
 /**
  * Start the server
  * @return {Application} Express application instance

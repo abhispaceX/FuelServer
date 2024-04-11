@@ -1,4 +1,4 @@
-import type { Prisma, Item, ItemType, ItemConfiguration, ItemConfigParameter, Device, Component, ConnectionPolicy, AccessPolicy, Parameter, Transaction, Action, Certificate, CommunicationPolicy, MessagingPolicy, Notification, Reciept, Silhouette, ActivityLog, ViewLog, InteractionLog, Dashboard, Analytic, Queries, Revision, Session, SessionConfig } from "../generated/mongoClient";
+import type { Prisma, Item, ItemType, ItemConfiguration, ItemConfigParameter, Device, Component, ConnectionPolicy, AccessPolicy, Parameter, Transaction, Action, Certificate, CommunicationPolicy, MessagingPolicy, Notification, Reciept, Silhouette, ActivityLog, ViewLog, InteractionLog, Dashboard, Analytic, Queries, Revision, Session, SessionConfig, Gateway } from "../generated/mongoClient";
 export default interface PrismaTypes {
     Item: {
         Name: "Item";
@@ -10,7 +10,7 @@ export default interface PrismaTypes {
         Where: Prisma.ItemWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Devices" | "Dashboards" | "ItemConfiguration" | "ItemType" | "CommunicationPolicy";
+        RelationName: "Devices" | "Dashboards" | "ItemConfiguration" | "ItemType" | "CommunicationPolicy" | "Gateway";
         ListRelations: "Devices" | "Dashboards";
         Relations: {
             Devices: {
@@ -32,6 +32,10 @@ export default interface PrismaTypes {
             CommunicationPolicy: {
                 Shape: CommunicationPolicy;
                 Name: "CommunicationPolicy";
+            };
+            Gateway: {
+                Shape: Gateway | null;
+                Name: "Gateway";
             };
         };
     };
@@ -350,9 +354,13 @@ export default interface PrismaTypes {
         Where: Prisma.CommunicationPolicyWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Messages" | "ConnectionPolicies" | "Items" | "ItemType";
-        ListRelations: "Messages" | "ConnectionPolicies" | "Items";
+        RelationName: "Gateways" | "Messages" | "ConnectionPolicies" | "Items" | "ItemType";
+        ListRelations: "Gateways" | "Messages" | "ConnectionPolicies" | "Items";
         Relations: {
+            Gateways: {
+                Shape: Gateway[];
+                Name: "Gateway";
+            };
             Messages: {
                 Shape: MessagingPolicy[];
                 Name: "MessagingPolicy";
@@ -681,6 +689,29 @@ export default interface PrismaTypes {
             Sessions: {
                 Shape: Session[];
                 Name: "Session";
+            };
+        };
+    };
+    Gateway: {
+        Name: "Gateway";
+        Shape: Gateway;
+        Include: Prisma.GatewayInclude;
+        Select: Prisma.GatewaySelect;
+        OrderBy: Prisma.GatewayOrderByWithRelationInput;
+        WhereUnique: Prisma.GatewayWhereUniqueInput;
+        Where: Prisma.GatewayWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: "Items" | "CommunicationPolicy";
+        ListRelations: "Items";
+        Relations: {
+            Items: {
+                Shape: Item[];
+                Name: "Item";
+            };
+            CommunicationPolicy: {
+                Shape: CommunicationPolicy;
+                Name: "CommunicationPolicy";
             };
         };
     };

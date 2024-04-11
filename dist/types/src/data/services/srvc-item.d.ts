@@ -1,4 +1,4 @@
-import { CommunicationPolicy, Device, Item, ItemConfiguration, ItemType, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { CommunicationPolicy, Device, Gateway, Item, ItemConfiguration, ItemType, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
 import { MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType } from "./index";
 export type srvcItemCreateType = Item & {
     CommunicationPolicy: CommunicationPolicy;
@@ -6,6 +6,8 @@ export type srvcItemCreateType = Item & {
     ItemConfiguration: ItemConfiguration | null;
 } & {
     ItemType: ItemType;
+} & {
+    Gateway: Gateway | null;
 } & {
     Devices: Device[];
 };
@@ -17,6 +19,8 @@ export type srvcItemUpdateType = Item & {
 } & {
     ItemType: ItemType;
 } & {
+    Gateway: Gateway | null;
+} & {
     Devices: Device[];
 };
 export type srvcItemUpdateManyType = srvcItemUpdateType[];
@@ -26,6 +30,8 @@ export type srvcItemDeleteType = Item & {
     ItemConfiguration: ItemConfiguration | null;
 } & {
     ItemType: ItemType;
+} & {
+    Gateway: Gateway | null;
 } & {
     Devices: Device[];
 };
@@ -37,6 +43,8 @@ export type srvcItemReadByIdType = (Item & {
 } & {
     ItemType: ItemType;
 } & {
+    Gateway: Gateway | null;
+} & {
     Devices: Device[];
 }) | null;
 export type srvcItemReadManyByIdType = srvcItemReadByIdType[];
@@ -47,6 +55,8 @@ export type srvcItemReadType = (Item & {
 } & {
     ItemType?: ItemType;
 } & {
+    Gateway?: Gateway | null;
+} & {
     Devices?: Device[];
 }) | null;
 export type srvcItemReadManyType = (Item & {
@@ -56,6 +66,8 @@ export type srvcItemReadManyType = (Item & {
 } & {
     ItemType?: ItemType;
 } & {
+    Gateway?: Gateway | null;
+} & {
     Devices?: Device[];
 })[];
 export type srvcItemReadFirstorThrowType = Item & {
@@ -64,6 +76,8 @@ export type srvcItemReadFirstorThrowType = Item & {
     ItemConfiguration?: ItemConfiguration | null;
 } & {
     ItemType?: ItemType;
+} & {
+    Gateway?: Gateway | null;
 } & {
     Devices?: Device[];
 };

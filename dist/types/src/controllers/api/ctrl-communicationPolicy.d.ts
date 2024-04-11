@@ -100,10 +100,12 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
             itemTypeId: string;
             metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
             communicationPolicyId: string;
+            gatewayId: string | null;
             firmware: string | null;
             itemVersion: number | null;
             description: string | null;
             tags: string[];
+            isGateway: boolean;
             isSecure: boolean | null;
             isDeleted: boolean;
             createdAt: Date;

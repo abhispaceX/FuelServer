@@ -11,10 +11,14 @@ type handleDeviceCreate = {
 export declare function handleDeviceCreate(data: handleDeviceCreate, organizationId: string): Promise<{
     device: srvcDeviceCreateType;
     components: import("../../data/services").srvcComponentCreateManyType;
-    connectionPolicy: import("../../data/services").srvcConnectionPolicyCreateType;
+    connectionPolicy: any;
     certificate: {
         ConnectionPolicy: {
             id: string;
+            authorizerUrl: string | null;
+            authorizerUsername: string | null;
+            authorizerPassword: string | null;
+            authorizerClientId: string | null;
             connectionString: string;
             communicationType: $Enums.ProtocolType;
             connectionType: $Enums.ConnectionType;
@@ -47,6 +51,10 @@ export declare function handleDeviceCreateMany(params: {
     certificate: {
         ConnectionPolicy: {
             id: string;
+            authorizerUrl: string | null;
+            authorizerUsername: string | null;
+            authorizerPassword: string | null;
+            authorizerClientId: string | null;
             connectionString: string;
             communicationType: $Enums.ProtocolType;
             connectionType: $Enums.ConnectionType;

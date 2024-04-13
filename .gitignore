@@ -16,3 +16,8 @@ logs/memory.log
 logs/error.log
 .vscode
 .vscode/launch.json
+
+.env*
+.flaskenv*
+!.env.project
+!.env.vault

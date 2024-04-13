@@ -5,10 +5,10 @@ export type CreateActionRequest = {
     action: {
         topic: string;
         payload: Record<string, any>;
-        forwardPayload?: Boolean;
         options?: {
             qos?: number;
             retain?: boolean;
+            isForwardPayload?: boolean;
             userProperties?: string;
             contentType?: string;
             responseTopic?: string;
@@ -34,10 +34,10 @@ export type ActionSpec = {
     deviceIds: string[];
     action?: string;
     actionType?: $Enums.MessageType;
-    isForwardPayload?: boolean;
     options?: {
         qos?: number;
         retain?: boolean;
+        isForwardPayload?: boolean;
         userProperties?: string;
         contentType?: string;
         responseTopic?: string;
@@ -169,6 +169,7 @@ export declare function retrieveActionContextData(data: CreateActionRequest): Pr
         options: {
             qos?: number | undefined;
             retain?: boolean | undefined;
+            isForwardPayload?: boolean | undefined;
             userProperties?: string | undefined;
             contentType?: string | undefined;
             responseTopic?: string | undefined;

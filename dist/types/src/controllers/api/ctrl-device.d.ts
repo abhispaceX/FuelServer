@@ -8,6 +8,7 @@ type handleDeviceCreate = {
     metadata?: Record<string, any>;
     locationId: string;
 };
+export declare function sha256(data: string): string;
 export declare function handleDeviceCreate(data: handleDeviceCreate, organizationId: string): Promise<{
     device: srvcDeviceCreateType;
     components: import("../../data/services").srvcComponentCreateManyType;

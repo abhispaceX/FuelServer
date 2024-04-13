@@ -27,6 +27,26 @@ type handleMessagingPolicyData = {
     policyType?: $Enums.PolicyType;
     sessionConfigId?: string;
 };
+type handleMessagingPolicyUpdateData = {
+    topic: string;
+    parameterIds: string[] | {
+        push?: string[];
+        pop?: string[];
+    };
+    communicationPolicyId: string;
+    payloadFormat?: string;
+    confPayloadFormat?: string;
+    QOS?: number;
+    retain?: boolean;
+    messageExpiry?: number;
+    correlationData?: string;
+    frequency?: number;
+    isLoggedMessage?: boolean;
+    messageType?: $Enums.MessageType;
+    commandType?: $Enums.CommandType;
+    policyType?: $Enums.PolicyType;
+    sessionConfigId?: string;
+};
 type handleSessionConfigData = {
     update: string[];
     start: string;
@@ -267,7 +287,7 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
  */
 export declare function handleMessagingPolicyUpdate(messagingPolicy: MessagingPolicy, communicationPolicy: CommunicationPolicy & {
     Messages?: MessagingPolicy[];
-}, data: handleMessagingPolicyData & {
+}, data: handleMessagingPolicyUpdateData & {
     stopMessagingPolicy?: string;
     updateMessagingPolicies?: string[];
     syncTimeout?: number;

@@ -44,6 +44,7 @@ import { WebSocketServer } from "ws";
 import { attachPolicyToDevice } from "../mqtt/ctrl-iot-policy";
 import jwt from "jsonwebtoken";
 import { mongo } from "../../data/prisma";
+import * as crypto from 'crypto';
 
 type handleDeviceCreate = {
 	deviceName: string;
@@ -53,6 +54,12 @@ type handleDeviceCreate = {
 	metadata?: Record<string, any>;
 	locationId: string;
 };
+
+export function sha256(data: string): string {
+    const hash = crypto.createHash('sha256');
+    hash.update(data);
+    return hash.digest('hex');
+}
 
 export async function handleDeviceCreate(data: handleDeviceCreate, organizationId: string) {
 	try {
@@ -164,18 +171,23 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 					},
 					transaction
 				);
-				srvcConnectionPolicyUpdate({
-					where: {
-						id: connectionPolicy.id,
+				
+				let passwordHash = sha256(device.id+process.env.AUTH_SECRET);
+				connectionPolicy = await srvcConnectionPolicyUpdate(
+					{
+						where: {
+							id: connectionPolicy.id,
+						},
+						data: {
+							apiKey: accessToken,
+							authorizerUrl: process.env.AWS_IOT_AUTH_URL,
+							authorizerClientId: device.deviceName,
+							authorizerPassword: passwordHash,
+							authorizerUsername: device.serialNumber + "?x-amz-customauthorizer-name=iot_authorizer",
+						},
 					},
-					data: {
-						apiKey: accessToken,
-						authorizerUrl: process.env.AWS_IOT_AUTH_URL,
-						authorizerClientId: device.deviceName,
-						authorizerPassword: accessToken,
-						authorizerUsername: device.serialNumber + "?x-amz-customauthorizer-name=iot_authorizer",
-					},
-				});
+					transaction
+				);
 				return { device, item, project, vendor, components, connectionPolicy, certificate };
 			},
 			{
@@ -317,18 +329,22 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							},
 							transaction
 						);
-						srvcConnectionPolicyUpdate({
-							where: {
-								id: connectionPolicy.id,
+						let passwordHash = sha256(device.id+process.env.AUTH_SECRET);
+						connectionPolicy = await srvcConnectionPolicyUpdate(
+							{
+								where: {
+									id: connectionPolicy.id,
+								},
+								data: {
+									apiKey: accessToken,
+									authorizerUrl: process.env.AWS_IOT_AUTH_URL,
+									authorizerClientId: device.deviceName,
+									authorizerPassword: passwordHash,
+									authorizerUsername: device.serialNumber + "?x-amz-customauthorizer-name=iot_authorizer",
+								},
 							},
-							data: {
-								apiKey: accessToken,
-								authorizerUrl: process.env.AWS_IOT_AUTH_URL,
-								authorizerClientId: device.deviceName,
-								authorizerPassword: accessToken,
-								authorizerUsername: device.serialNumber + "?x-amz-customauthorizer-name=iot_authorizer",
-							},
-						});
+							transaction
+						);
 						if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy)
 							throw new Error(
 								"Invalid Item, This Item is not structured appropriately to generate a Device. A Device Must be Associated with a Item."
@@ -559,6 +575,11 @@ export async function handleDeviceUpdate(params: {
 			} else {
 				await provisionDevice(params.device);
 			}
+		}
+		if (params?.device?.metadata && params?.data?.metadata?.action === "APPEND") {
+			params.data.metadata = { ...(params.device.metadata as Record<string, any>), ...params.data.metadata.data };
+		} else {
+			params.data.metadata = params?.data?.metadata?.data;
 		}
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: params.device.id }, data: { ...params.data } });
 		return updatedDevice;

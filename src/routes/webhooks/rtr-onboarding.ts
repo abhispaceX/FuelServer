@@ -12,6 +12,7 @@ router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 		if (!req.device || !req.device.id || !req.device.ConnectionPolicy?.connectionString) {
 			throw new Error("Device Configuration is invalid, Something went Wrong.");
 		}
+		serverLogger.info('Gate Registration Request Initiated by device: ' + req.device.id)
 		let connectionString = req.device?.ConnectionPolicy?.connectionString;
 		let messagingPolicy = await srvcMessagingPolicyReadFirst({
 			where: { communicationPolicyId: req.device?.ConnectionPolicy?.communicationPolicyId, policyType: "REGISTER" },
@@ -41,8 +42,10 @@ router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 			isAutomated: false,
 			actionType: "CONNECTION",
 		};
+		serverLogger.info('Gate Registration Payload: ' + JSON.stringify(actionPayload));
 		let action: any = await handleActionRouting(actionPayload);
 		if (!action) throw new Error("Action Could not be processed, Something went Wrong.");
+		serverLogger.info('Registration Action Success: ' + JSON.stringify(action))
 		res.status(200).json(JSON.parse(action[0]?.value[0]?.value?.confMessage));
 	} catch (err) {
 		serverLogger.error(err);

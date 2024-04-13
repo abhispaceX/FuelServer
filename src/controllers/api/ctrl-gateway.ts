@@ -38,6 +38,7 @@ import {
 	srvcItemUpdateOrganization,
 	srvcItemUpdateVendor,
 	srvcOrganizationReadByIdType,
+	srvcOrganizationUpdate,
 	srvcParameterCacheById,
 	srvcParameterCacheByObject,
 	srvcTransactionCacheByObject,
@@ -129,6 +130,16 @@ export async function handleGatewayCreate(
 					},
 				};
 				gateway = await srvcGatewayUpdate(updateData, transaction);
+				await srvcOrganizationUpdate({
+					where: {
+						id: organizationId,
+					},
+					data: {
+						ItemIds: {
+							push: item.item.id,
+						}
+					}
+				})
 				return { gateway, item, communicationPolicy };
 			},
 			{

@@ -1,5 +1,5 @@
 import { body, param } from "express-validator";
-import { isCommunicationPolicyValid, isItemTypeValid, isMongoId, isParameterValid, isValidPayload, isValidPayloadType, objectFieldCheck } from ".";
+import { isCommunicationPolicyValid, isItemTypeValid, isMongoId, isParameterValid, isValidPayload, isValidPayloadType, objectFieldCheck, parameterIdsTypeCheck } from ".";
 
 import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { mongo } from "../../data/prisma";
@@ -390,15 +390,7 @@ export const validateMessagingPolicyUpdate = () => {
 		body("QOS").optional().isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("messageType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("policyType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
-		body("parameterIds").optional().isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
-		body("parameterIds.*")
-			.isString()
-			.trim()
-			.notEmpty()
-			.isMongoId()
-			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id")
-			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+		body("parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("payloadFormat")
 			.optional()
 			.isString()
@@ -458,15 +450,7 @@ export const validateMessagingPoliciesUpdateMany = () => {
 		body("data.*.QOS").optional().isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("data.*.messageType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("data.*.policyType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
-		body("data.*.parameterIds").optional().isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
-		body("data.*.parameterIds.*")
-			.isString()
-			.trim()
-			.notEmpty()
-			.isMongoId()
-			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id")
-			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+		body("data.*.parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("data.*.payloadFormat")
 			.optional()
 			.isString()

@@ -129,6 +129,11 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateActionUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (req?.action?.metadata && req?.body?.metadata?.action === "APPEND") {
+				req.body.metadata = { ...(req.action.metadata as Record<string, any>), ...req.body.metadata.data };
+			} else {
+				req.body.metadata = req?.body?.metadata?.data;
+			}
 			let action = await srvcActionUpdate({
 				where: { id: req.action?.id },
 				data: {
@@ -136,7 +141,7 @@ router.patch(
 					isAutomated: req.body.isAutomated,
 					isUserGenerated: req.body.isUserGenerated,
 					isValid: req.body.isValid,
-					metadata: { ...(req.action?.metadata as Record<string, any>), ...req.body.metadata },
+					metadata: req.body.metadata,
 				},
 			});
 			res.status(200).json({ data: action, message: "Actions Created Successfully" });
@@ -293,6 +298,11 @@ router.patch(
 			let actions = await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
 					let action = await srvcActionReadById(e.id);
+					if (action?.metadata && e?.metadata?.action === "APPEND") {
+						e.metadata = { ...(action.metadata as Record<string, any>), ...e.metadata.data };
+					} else {
+						e.metadata = e?.metadata?.data;
+					}
 					await srvcActionUpdate({
 						where: { id: action?.id },
 						data: {
@@ -300,7 +310,7 @@ router.patch(
 							isAutomated: e.isAutomated,
 							isUserGenerated: e.isUserGenerated,
 							isValid: e.isValid,
-							metadata: { ...(action?.metadata as Record<string, any>), ...e.metadata },
+							metadata: e.metadata,
 						},
 					});
 				})

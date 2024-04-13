@@ -356,6 +356,11 @@ export async function handleGatewayUpdate(params: {
 						);
 					}
 				}
+				if (params?.gateway?.metadata && modData?.metadata?.action === "APPEND") {
+					modData.metadata = { ...(params.gateway.metadata as Record<string, any>), ...modData.metadata.data };
+				} else {
+					modData.metadata = modData.metadata?.data;
+				}
 				const updatedGateway = await srvcGatewayUpdate(
 					{
 						where: { id: params.gateway!.id },
@@ -479,6 +484,11 @@ export async function handleGatewayUpdateMany(params: {
 										},
 									});
 								}
+							}
+							if (gateway?.metadata && modData?.metadata?.action === "APPEND") {
+								modData.metadata = { ...(gateway.metadata as Record<string, any>), ...modData.metadata.data };
+							} else {
+								modData.metadata = modData?.metadata?.data;
 							}
 							const updatedGateway = await srvcGatewayUpdate(
 								{

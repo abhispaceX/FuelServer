@@ -479,6 +479,11 @@ export async function handleItemUpdate(params: {
 					};
 					components = await handleItemComponentCountUpdate({ item: params.item!, itemConfiguration, data: contextData, transaction });
 				}
+				if (params?.item?.metadata && modData?.metadata?.action === "APPEND") {
+					modData.metadata = { ...(params.item.metadata as Record<string, any>), ...modData.metadata.data };
+				} else {
+					modData.metadata = modData.metadata?.data;
+				}
 				const updatedItem = await srvcItemUpdate(
 					{
 						where: { id: params.item!.id },
@@ -641,6 +646,11 @@ export async function handleItemUpdateMany(params: {
 									data: contextData,
 									transaction: transaction,
 								});
+							}
+							if (item?.metadata && modData?.metadata?.action === "APPEND") {
+								modData.metadata = { ...(item.metadata as Record<string, any>), ...modData.metadata.data };
+							} else {
+								modData.metadata = modData?.metadata?.data;
 							}
 							const updatedItem = await srvcItemUpdate(
 								{

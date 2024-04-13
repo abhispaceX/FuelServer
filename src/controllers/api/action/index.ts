@@ -412,7 +412,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			const id = i;
 			const payload = e.payload;
 			const options = e.options;
-			if(e.options?.isForwardPayload !== true && e.options?.isForwardPayload !== false) e.options!.isForwardPayload = true
+			if (e.options?.isForwardPayload !== true && e.options?.isForwardPayload !== false) e.options!.isForwardPayload = true;
 			const actionType = data.actionType;
 			const deviceIds: string[] = [];
 			let splitTopic = e.topic.split("/");
@@ -1211,6 +1211,33 @@ export async function processPublishData(
 				generator: {
 					ISOtimestamp: new Date().toISOString(),
 					timestamp: Date.now(),
+					sha256: sha256,
+					md5: (string: string) => {
+						return crypto.createHash("md5").update(string).digest("hex").toString();
+					},
+					rsaEncrypt: rsaEncrypt,
+					rsaDecrypt: rsaDecrypt,
+				},
+				operation: {
+					...wfMath,
+					...wfString.string,
+					...wfArray,
+					return1: (...args: any[]) => {
+						return 1;
+					},
+					concat: (...args: any[]) => {
+						return args
+							.map((arg) => {
+								if (typeof arg === "number") {
+									return arg.toString();
+								} else if (typeof arg === "string") {
+									return arg;
+								} else {
+									return JSON.stringify(arg);
+								}
+							})
+							.join("");
+					},
 				},
 			};
 			let extractedSearchableData: Record<string, [any, any]> = extractDataFromObjectTemplate(

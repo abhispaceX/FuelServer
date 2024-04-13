@@ -58,10 +58,11 @@ import { handleWEBSOCKETAction } from "./ctrl-websocket";
 import { isActionAllowedByAccount } from "../../../middleware/authentication/mw-auth";
 import { isMongoId } from "../../../middleware/route-validations";
 import { listThingsInThingGroup } from "../../mqtt/ctrl-iot-thing";
-import { logger } from "wavefuel-utils";
+import { logger, math as wfMath, array as wfArray, string as wfString } from "wavefuel-utils";
 import { mongo } from "../../../data/prisma";
 import path from "path";
 import { srvcSessionConfigReadFirst } from "../../../data/services/srvc-sessionConfig";
+import crypto from "crypto";
 
 export type CreateActionRequest = {
 	action: {
@@ -518,6 +519,214 @@ export const createTransaction = async (
 	}
 };
 
+function sha256(...args: (string | number | object)[]): string {
+	const sha256_K: number[] = [
+		0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be,
+		0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa,
+		0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85,
+		0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
+		0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f,
+		0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+	];
+	const utf8Encode = function (str: string): string {
+		str = str.replace(/\r\n/g, "\n");
+		let utfText = "";
+
+		for (let n = 0; n < str.length; n++) {
+			const char = str.charCodeAt(n);
+			if (char < 128) {
+				utfText += String.fromCharCode(char);
+			} else if (char > 127 && char < 2048) {
+				utfText += String.fromCharCode((char >> 6) | 192);
+				utfText += String.fromCharCode((char & 63) | 128);
+			} else {
+				utfText += String.fromCharCode((char >> 12) | 224);
+				utfText += String.fromCharCode(((char >> 6) & 63) | 128);
+				utfText += String.fromCharCode((char & 63) | 128);
+			}
+		}
+		return utfText;
+	};
+
+	const rotateRight = function (n: number, x: number): number {
+		return (x >>> n) | (x << (32 - n));
+	};
+
+	const initialHashValues: number[] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+
+	const bytesToHex = function (bytes: number[]): string {
+		const hex: string[] = [];
+		for (let i = 0; i < bytes.length; i++) {
+			hex.push((bytes[i] >>> 4).toString(16));
+			hex.push((bytes[i] & 0xf).toString(16));
+		}
+		return hex.join("");
+	};
+
+	// Convert all arguments to a single string
+	const message = args
+		.map((arg) => {
+			if (typeof arg === "number") {
+				return arg.toString();
+			} else if (typeof arg === "string") {
+				return arg;
+			} else {
+				return JSON.stringify(arg);
+			}
+		})
+		.join("");
+
+	const bytes = utf8Encode(message);
+	let binaryMessage = bytes.split("").map((ch) => ch.charCodeAt(0));
+
+	// Append '1' bit to the message
+	binaryMessage.push(0x80);
+
+	let messageLength = bytes.length * 8;
+
+	// Append the message length in bits as 64-bit big-endian integer
+	binaryMessage.push(0x00);
+	binaryMessage.push(0x00);
+	binaryMessage.push(0x00);
+	binaryMessage.push(0x00);
+	binaryMessage.push((messageLength >>> 24) & 0xff);
+	binaryMessage.push((messageLength >>> 16) & 0xff);
+	binaryMessage.push((messageLength >>> 8) & 0xff);
+	binaryMessage.push(messageLength & 0xff);
+
+	let a: any, b: any, c: any, d: any, e: any, f: any, g: any, h: any;
+
+	// Process each chunk
+	for (let chunkStart = 0; chunkStart < binaryMessage.length; chunkStart += 64) {
+		const words: number[] = [];
+
+		// Break chunk into 512-bit (64-byte) blocks of 32-bit words
+		for (let i = 0; i < 16; i++) {
+			words[i] =
+				(binaryMessage[chunkStart + i * 4] << 24) |
+				(binaryMessage[chunkStart + i * 4 + 1] << 16) |
+				(binaryMessage[chunkStart + i * 4 + 2] << 8) |
+				binaryMessage[chunkStart + i * 4 + 3];
+		}
+
+		// Extend the first 16 words into the remaining 48 words w[16..63] of the message schedule array
+		for (let i = 16; i < 64; i++) {
+			const s0 = rotateRight(7, words[i - 15]) ^ rotateRight(18, words[i - 15]) ^ (words[i - 15] >>> 3);
+			const s1 = rotateRight(17, words[i - 2]) ^ rotateRight(19, words[i - 2]) ^ (words[i - 2] >>> 10);
+			words[i] = words[i - 16] + s0 + words[i - 7] + s1;
+		}
+
+		// Initialize hash value for this chunk
+		[a, b, c, d, e, f, g, h] = initialHashValues;
+
+		// Main loop
+		for (let i = 0; i < 64; i++) {
+			const S1 = rotateRight(6, a) ^ rotateRight(11, a) ^ rotateRight(25, a);
+			const ch = (e & f) ^ (~e & g);
+			const temp1 = h + S1 + ch + sha256_K[i] + words[i];
+			const S0 = rotateRight(2, a) ^ rotateRight(13, a) ^ rotateRight(22, a);
+			const maj = (a & b) ^ (a & c) ^ (b & c);
+			const temp2 = S0 + maj;
+
+			h = g;
+			g = f;
+			f = e;
+			e = d + temp1;
+			d = c;
+			c = b;
+			b = a;
+			a = temp1 + temp2;
+		}
+
+		// Add this chunk's hash to the result so far
+		a += initialHashValues[0];
+		b += initialHashValues[1];
+		c += initialHashValues[2];
+		d += initialHashValues[3];
+		e += initialHashValues[4];
+		f += initialHashValues[5];
+		g += initialHashValues[6];
+		h += initialHashValues[7];
+	}
+
+	// Concatenate hash values
+	const hashBytes: number[] = ([] as any[]).concat(
+		(a >> 24) & 0xff,
+		(a >> 16) & 0xff,
+		(a >> 8) & 0xff,
+		a & 0xff,
+		(b >> 24) & 0xff,
+		(b >> 16) & 0xff,
+		(b >> 8) & 0xff,
+		b & 0xff,
+		(c >> 24) & 0xff,
+		(c >> 16) & 0xff,
+		(c >> 8) & 0xff,
+		c & 0xff,
+		(d >> 24) & 0xff,
+		(d >> 16) & 0xff,
+		(d >> 8) & 0xff,
+		d & 0xff,
+		(e >> 24) & 0xff,
+		(e >> 16) & 0xff,
+		(e >> 8) & 0xff,
+		e & 0xff,
+		(f >> 24) & 0xff,
+		(f >> 16) & 0xff,
+		(f >> 8) & 0xff,
+		f & 0xff,
+		(g >> 24) & 0xff,
+		(g >> 16) & 0xff,
+		(g >> 8) & 0xff,
+		g & 0xff,
+		(h >> 24) & 0xff,
+		(h >> 16) & 0xff,
+		(h >> 8) & 0xff,
+		h & 0xff
+	);
+
+	// Convert hash bytes to hex
+	return bytesToHex(hashBytes);
+}
+
+function rsaEncrypt(publicKeyPEM: string, plaintext: string) {
+	// Load RSA public key
+	let temp = publicKeyPEM.split("");
+	const publicKey = crypto.createPublicKey(publicKeyPEM);
+
+	// Encrypt the plaintext
+	const encryptedBuffer = crypto.publicEncrypt(
+		{
+			key: publicKey,
+			padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
+		},
+		Buffer.from(plaintext, "utf8")
+	);
+
+	// Return the encrypted ciphertext as a base64-encoded string
+	return encryptedBuffer.toString("base64");
+}
+
+function rsaDecrypt(key: any, encryptedData: any) {
+	const padding = crypto.constants.RSA_PKCS1_PADDING;
+
+	// If key is a string, assume it's in PEM format and convert to buffer
+	if (typeof key === "string") {
+		key = Buffer.from(key, "utf-8");
+	}
+
+	// Decrypt with private key
+	const decryptedData = crypto.privateDecrypt(
+		{
+			key: key,
+			padding: padding,
+		},
+		Buffer.from(encryptedData, "base64")
+	);
+
+	return decryptedData.toString("utf-8");
+}
+
 export const processSubscribeData = async (
 	device: Device & {
 		Components?: Component[];
@@ -545,7 +754,7 @@ export const processSubscribeData = async (
 	let connectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id!);
 	const data: Record<string, any> = {
 		// Data to be used for replacing values in the payload template
-		device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
+		device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata, serialNumber: device.serialNumber },
 		action: { id: action.id, actionType: action.actionType, status: action.status },
 		actionSpec: { topic: actionSpec.topic },
 		item: item,
@@ -559,6 +768,7 @@ export const processSubscribeData = async (
 		apiKey: connectionPolicy?.apiKey,
 		accessToken: connectionPolicy?.Certificate?.accessToken,
 		connectionType: connectionPolicy?.connectionType,
+		connectionPolicy: connectionPolicy,
 		publicKey: connectionPolicy?.Certificate?.publicKey?.replace(/\n/g, "\\n"),
 		componentIds: device.Components?.map((e) => e.id),
 		components: device.Components,
@@ -573,8 +783,36 @@ export const processSubscribeData = async (
 		generator: {
 			ISOtimestamp: new Date().toISOString(),
 			timestamp: Date.now(),
+			sha256: sha256,
+			md5: (string: string) => {
+				return crypto.createHash("md5").update(string).digest("hex").toString();
+			},
+			rsaEncrypt: rsaEncrypt,
+			rsaDecrypt: rsaDecrypt,
+		},
+		operation: {
+			...wfMath,
+			...wfString.string,
+			...wfArray,
+			return1: (...args: any[]) => {
+				return 1;
+			},
+			concat: (...args: any[]) => {
+				return args
+					.map((arg) => {
+						if (typeof arg === "number") {
+							return arg.toString();
+						} else if (typeof arg === "string") {
+							return arg;
+						} else {
+							return JSON.stringify(arg);
+						}
+					})
+					.join("");
+			},
 		},
 		url: otaUrl,
+		topic: actionSpec.topicName,
 	};
 	let message = "";
 	let globalSession: any, session: any;
@@ -582,34 +820,49 @@ export const processSubscribeData = async (
 	let modifiedPayloadValues: Record<string, any> = {};
 	let payloadParameters: Record<string, any> = {};
 	if (modMessagingPolicy.payloadFormat) {
-		let messagingPolicyPayloadTemplate = JSON.parse(
-			modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-		);
-		let communicationPolicyTemplate = communicationPolicy.messageStructure
-			.replace(paramRegex, (match) => `"${match}"`)
-			.replace(deviceRegex, (match) => `"${match}"`);
-		let extractedPayload: any = undefined;
-		if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-			extractedPayload = processSpreadOfPayload(
-				communicationPolicyTemplate,
-				messagingPolicyPayloadTemplate,
-				communicationPolicy.messageFormat || "JSON"
-			);
-		} else {
-			extractedPayload = extractDataFromObjectTemplate(
-				JSON.parse(communicationPolicyTemplate),
-				messagingPolicyPayloadTemplate,
-				deviceRegex,
-				extractData
+		// let messagingPolicyPayloadTemplate = JSON.parse(
+		// 	modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+		// );
+		// let communicationPolicyTemplate = communicationPolicy.messageStructure
+		// 	.replace(paramRegex, (match) => `"${match}"`)
+		// 	.replace(deviceRegex, (match) => `"${match}"`);
+		// let extractedPayload: any = undefined;
+		// if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+		// 	extractedPayload = processSpreadOfPayload(
+		// 		communicationPolicyTemplate,
+		// 		messagingPolicyPayloadTemplate,
+		// 		communicationPolicy.messageFormat || "JSON"
+		// 	);
+		// } else {
+		// 	extractedPayload = extractDataFromObjectTemplate(
+		// 		JSON.parse(communicationPolicyTemplate),
+		// 		messagingPolicyPayloadTemplate,
+		// 		deviceRegex,
+		// 		extractData
+		// 	);
+		// }
+
+		// modMessagingPolicy.payloadFormat =
+		// 	communicationPolicy.messageStructure === "@{payload}"
+		// 		? modMessagingPolicy.payloadFormat!
+		// 		: JSON.stringify(extractedPayload["payload"][1])
+		// 				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+		// 				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+		if (messagingPolicy.retain) {
+			transaction = await createTransaction(
+				action.id,
+				actionSpec.topic.replace("@{deviceId}", device.id),
+				data.payload,
+				modMessagingPolicy.id,
+				searchedComponents.map((e) => e.id),
+				device.id,
+				actionSpec.options?.qos || 1,
+				session,
+				globalSession
 			);
 		}
 
-		modMessagingPolicy.payloadFormat =
-			communicationPolicy.messageStructure === "@{payload}"
-				? modMessagingPolicy.payloadFormat!
-				: JSON.stringify(extractedPayload["payload"][1])
-						.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-						.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+		data.transactionId = transaction?.id || Date.now();
 
 		let { result, modifiedValues, parameters } = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat, data, actionSpec.payload, {
 			isSecureMessage: device.Item.isSecure,
@@ -636,49 +889,29 @@ export const processSubscribeData = async (
 		} else {
 			throw new Error("Invalid Message Structure! Change message structure of this device's communication policy.");
 		}
-		if (messagingPolicy.retain) {
-			transaction = await createTransaction(
-				action.id,
-				actionSpec.topic.replace("@{deviceId}", device.id),
-				data.payload,
-				modMessagingPolicy.id,
-				searchedComponents.map((e) => e.id),
-				device.id,
-				actionSpec.options?.qos || 1,
-				session,
-				globalSession
-			);
-		}
-
-		data.transactionId = transaction?.id || Date.now();
-		if (communicationPolicy.messageStructure === "@{payload}") {
-			message = JSON.stringify(data.payload);
-		} else {
-			messagingPolicyPayloadTemplate[extractedPayload["payload"][0]] = data.payload;
-			let payloadTemplate = fillPayloadTemplateValues(
-				JSON.stringify(messagingPolicyPayloadTemplate)
-					.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-					.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
-				data,
-				actionSpec.payload,
-				{ isSecureMessage: device.Item.isSecure }
-			);
-			message = payloadTemplate.result;
-			modifiedValues = {
-				...modifiedValues,
-				...payloadTemplate.modifiedValues,
-			};
-			modifiedPayloadValues = modifiedValues;
-			payloadParameters = {
-				...parameters,
-				...payloadTemplate.parameters,
-			};
-		}
-
+		message = result;
+		modifiedPayloadValues = modifiedValues;
+		payloadParameters = {
+			...parameters,
+		};
 		if (messagingPolicy.retain && transaction?.id) {
+			let sessionIds: Prisma.SessionWhereUniqueInput[] = [];
+			if (session) {
+				sessionIds.push({
+					id: session.id,
+				});
+			}
+			if (globalSession) {
+				sessionIds.push({
+					id: globalSession.id,
+				});
+			}
 			srvcTransactionUpdate({
 				data: {
-					payload: JSON.parse(message),
+					payload: data.payload,
+					Sessions: {
+						connect: sessionIds,
+					},
 				},
 				where: {
 					id: transaction.id,
@@ -687,41 +920,65 @@ export const processSubscribeData = async (
 				serverLogger.error(err);
 			});
 		}
+		// if (communicationPolicy.messageStructure === "@{payload}") {
+		// 	message = JSON.stringify(data.payload);
+		// } else {
+		// 	messagingPolicyPayloadTemplate[extractedPayload["payload"][0]] = data.payload;
+		// 	let payloadTemplate = fillPayloadTemplateValues(
+		// 		JSON.stringify(messagingPolicyPayloadTemplate)
+		// 			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+		// 			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
+		// 		data,
+		// 		actionSpec.payload,
+		// 		{ isSecureMessage: device.Item.isSecure }
+		// 	);
+		// 	message = payloadTemplate.result;
+		// 	modifiedValues = {
+		// 		...modifiedValues,
+		// 		...payloadTemplate.modifiedValues,
+		// 	};
+		// 	modifiedPayloadValues = modifiedValues;
+		// 	payloadParameters = {
+		// 		...parameters,
+		// 		...payloadTemplate.parameters,
+		// 	};
+		// }
 	}
 
 	if (modMessagingPolicy.confPayloadFormat && communicationPolicy.confMessageStructure !== "@{payload}") {
-		let messagingPolicyConfPayloadTemplate = JSON.parse(
-			modMessagingPolicy.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-		);
-		let communicationPolicyTemplate = communicationPolicy.confMessageStructure
-			.replace(paramRegex, (match) => `"${match}"`)
-			.replace(deviceRegex, (match) => `"${match}"`);
-		let extractedConfPayload: any = undefined;
-		if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-			extractedConfPayload = processSpreadOfPayload(
-				communicationPolicyTemplate,
-				messagingPolicyConfPayloadTemplate,
-				communicationPolicy.messageFormat || "JSON"
-			);
-		} else {
-			extractedConfPayload = extractDataFromObjectTemplate(
-				JSON.parse(communicationPolicyTemplate),
-				messagingPolicyConfPayloadTemplate,
-				deviceRegex,
-				extractData
-			);
-		}
+		// let messagingPolicyConfPayloadTemplate = JSON.parse(
+		// 	modMessagingPolicy.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+		// );
+		// let communicationPolicyTemplate = communicationPolicy.confMessageStructure
+		// 	.replace(paramRegex, (match) => `"${match}"`)
+		// 	.replace(deviceRegex, (match) => `"${match}"`);
+		// let extractedConfPayload: any = undefined;
+		// if (communicationPolicyTemplate.includes('..."@{payload}"')) {
+		// 	extractedConfPayload = processSpreadOfPayload(
+		// 		communicationPolicyTemplate,
+		// 		messagingPolicyConfPayloadTemplate,
+		// 		communicationPolicy.messageFormat || "JSON"
+		// 	);
+		// } else {
+		// 	extractedConfPayload = extractDataFromObjectTemplate(
+		// 		JSON.parse(communicationPolicyTemplate),
+		// 		messagingPolicyConfPayloadTemplate,
+		// 		deviceRegex,
+		// 		extractData
+		// 	);
+		// }
 
-		modMessagingPolicy.confPayloadFormat =
-			communicationPolicy.confMessageStructure === "@{payload}"
-				? modMessagingPolicy.confPayloadFormat
-				: JSON.stringify(extractedConfPayload["payload"][1])
-						.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-						.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
+		// modMessagingPolicy.confPayloadFormat =
+		// 	communicationPolicy.confMessageStructure === "@{payload}"
+		// 		? modMessagingPolicy.confPayloadFormat
+		// 		: JSON.stringify(extractedConfPayload["payload"][1])
+		// 				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+		// 				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 
 		let { result, modifiedValues } = fillPayloadTemplateValues(modMessagingPolicy.confPayloadFormat, data, actionSpec.payload, {
-			isSecureMessage: device.Item.isSecure,
+			isSecureMessage: false,
 		}); // Filling the payload data.
+		confMessagingStructure = result;
 		let searchedConfComponents: any = [...new Set(data.modifiedComponents)];
 		if (!globalSession && !session) {
 			let uniqueKey = modifiedValues.sessionId || null;
@@ -738,27 +995,27 @@ export const processSubscribeData = async (
 			));
 		}
 
-		if (communicationPolicy.messageFormat === "JSON") {
-			data.payload = JSON.parse(result);
-		} else if (communicationPolicy.messageFormat === "ARRAY") {
-			data.payload = JSON.parse(result);
-		} else {
-			throw new Error("Invalid Message Structure! Change message structure of this device's communication policy.");
-		}
-		if (communicationPolicy.confMessageStructure === "@{payload}") {
-			confMessagingStructure = JSON.stringify(data.payload);
-		} else {
-			messagingPolicyConfPayloadTemplate[extractedConfPayload["payload"][0]] = data.payload;
-			let payloadTemplate = fillPayloadTemplateValues(
-				JSON.stringify(messagingPolicyConfPayloadTemplate)
-					.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-					.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
-				data,
-				actionSpec.payload,
-				{ isSecureMessage: device.Item.isSecure }
-			);
-			confMessagingStructure = payloadTemplate.result;
-		}
+		// if (communicationPolicy.messageFormat === "JSON") {
+		// 	data.payload = JSON.parse(result);
+		// } else if (communicationPolicy.messageFormat === "ARRAY") {
+		// 	data.payload = JSON.parse(result);
+		// } else {
+		// 	throw new Error("Invalid Message Structure! Change message structure of this device's communication policy.");
+		// }
+		// if (communicationPolicy.confMessageStructure === "@{payload}") {
+		// 	confMessagingStructure = JSON.stringify(data.payload);
+		// } else {
+		// 	messagingPolicyConfPayloadTemplate[extractedConfPayload["payload"][0]] = data.payload;
+		// 	let payloadTemplate = fillPayloadTemplateValues(
+		// 		JSON.stringify(messagingPolicyConfPayloadTemplate)
+		// 			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
+		// 			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
+		// 		data,
+		// 		actionSpec.payload,
+		// 		{ isSecureMessage: device.Item.isSecure }
+		// 	);
+		// 	confMessagingStructure = payloadTemplate.result;
+		// }
 	}
 
 	return {
@@ -1339,6 +1596,126 @@ export function extractNestedStrings(str: string) {
 	return matches.filter(Boolean);
 }
 
+function customSplit(inputStr: string) {
+	const result: any[] = [];
+	let current: string = "";
+	let parenthesesLevel: number = 0;
+
+	for (let i = 0; i < inputStr.length; i++) {
+		const char = inputStr[i];
+
+		if (char === "." && parenthesesLevel === 0) {
+			result.push(current);
+			current = "";
+		} else {
+			current += char;
+			if (char === "(") {
+				parenthesesLevel++;
+			} else if (char === ")") {
+				parenthesesLevel--;
+			}
+		}
+	}
+
+	if (current) {
+		result.push(current);
+	}
+
+	return result;
+}
+
+function parseStringifiedFunction(str: string) {
+	// Regular expression to match function name and parameters
+	const regex = /([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\(([\s\S]*?)\)/;
+
+	// Match the function name and parameters
+	const matches = str.match(regex);
+
+	if (matches) {
+		const functionName = matches[1];
+		const parametersStr = matches[2];
+
+		// Split parameters string by commas considering the possibility of quoted strings
+		const parameters: any[] = [];
+		let parameter: string = "";
+		let inQuotes: boolean = false;
+		let inSingleQuotes: boolean = false;
+		let inJson: number = 0;
+		let inArray: number = 0;
+
+		for (let i = 0; i < parametersStr.length; i++) {
+			const char = parametersStr[i];
+
+			if (char === "," && !inQuotes && !inSingleQuotes && inJson === 0 && inArray === 0) {
+				parameters.push(parameter.trim());
+				parameter = "";
+			} else {
+				parameter += char;
+
+				if (char === '"' && !inSingleQuotes) {
+					inQuotes = !inQuotes;
+				} else if (char === "'" && !inQuotes) {
+					inSingleQuotes = !inSingleQuotes;
+				} else if (char === "{" && !inQuotes && !inSingleQuotes) {
+					if (inArray === 0) {
+						inJson++;
+					}
+				} else if (char === "}" && !inQuotes && !inSingleQuotes) {
+					if (inArray === 0) {
+						inJson--;
+					}
+				} else if (char === "[" && !inQuotes && !inSingleQuotes) {
+					if (inJson === 0) {
+						inArray++;
+					}
+				} else if (char === "]" && !inQuotes && !inSingleQuotes) {
+					if (inJson === 0) {
+						inArray--;
+					}
+				}
+			}
+		}
+
+		if (parameter !== "") {
+			parameters.push(parameter.trim());
+		}
+
+		// Trim each parameter and convert to appropriate datatype
+		const parsedParameters = parameters.map((param) => {
+			param = param.trim();
+			// Check if parameter is a number
+			if (!isNaN(param)) {
+				return parseFloat(param);
+			}
+			// Check if parameter is null
+			else if (param.toLowerCase() === "null") {
+				return null;
+			}
+			// Check if parameter is a string (enclosed in quotes)
+			else if ((param.startsWith('"') && param.endsWith('"')) || (param.startsWith("'") && param.endsWith("'"))) {
+				return param.slice(1, -1); // Remove quotes
+			}
+			// Check if parameter is a JSON array
+			else {
+				try {
+					// Try to parse as JSON array
+					return JSON.parse(param);
+				} catch (e) {
+					// If parsing as JSON fails, treat as variable name
+					return param;
+				}
+			}
+		});
+
+		return {
+			functionName: functionName,
+			parameters: parsedParameters,
+		};
+	} else {
+		return null; // No match found
+	}
+}
+
 /**
  * This function replaces values in a given input string with data obtained from a source object.
  *
@@ -1368,7 +1745,7 @@ export const fillPayloadTemplateValues = (
 		let requestedValue: any = "";
 		let source = match.startsWith("$") ? paramSource : deviceSource;
 		p1 = handleQueryValue(p1, source);
-		let values: string[] = p1.split(".");
+		let values: string[] = customSplit(p1);
 		let arrayValues: string[] = [];
 		for (let i = 0; i < values.length; ++i) {
 			arrayValues = [];
@@ -1377,9 +1754,31 @@ export const fillPayloadTemplateValues = (
 				return "";
 			});
 			if (i === 0) {
-				requestedValue = source[values[0]];
+				if (values[i].match(/([a-zA-Z0-9_]+)\(([^)]*)\)/)) {
+					const { functionName: functionName, parameters: params } = parseStringifiedFunction(values[i])!;
+
+					if (typeof source[functionName] === "function") {
+						// Invoke the function with parameters
+						requestedValue = source[functionName](...params);
+					} else {
+						throw new Error(`Function ${functionName} not found in data object.`);
+					}
+				} else {
+					requestedValue = source[values[0]];
+				}
 			} else {
-				requestedValue = requestedValue[values[i]];
+				if (values[i].match(/([a-zA-Z0-9_]+)\(([^)]*)\)/)) {
+					const { functionName: functionName, parameters: params } = parseStringifiedFunction(values[i])!;
+
+					if (typeof requestedValue[functionName] === "function") {
+						// Invoke the function with parameters
+						requestedValue = requestedValue[functionName](...params);
+					} else {
+						throw new Error(`Function ${functionName} not found in data object.`);
+					}
+				} else {
+					requestedValue = requestedValue[values[i]];
+				}
 			}
 			if (!requestedValue && requestedValue !== 0 && requestedValue !== false) {
 				if (!options.isSecureMessage) {
@@ -1394,7 +1793,18 @@ export const fillPayloadTemplateValues = (
 			if (arrayValues && arrayValues.length > 0) {
 				for (let key of arrayValues) {
 					if (requestedValue[key] || requestedValue[key] === 0 || requestedValue[key] === false) {
-						requestedValue = requestedValue[key];
+						if (key.match(/([a-zA-Z0-9_]+)\(([^)]*)\)/)) {
+							const { functionName: functionName, parameters: params } = parseStringifiedFunction(values[i])!;
+
+							if (typeof requestedValue[functionName] === "function") {
+								// Invoke the function with parameters
+								requestedValue = requestedValue[functionName](...params);
+							} else {
+								throw new Error(`Function ${functionName} not found in data object.`);
+							}
+						} else {
+							requestedValue = requestedValue[key];
+						}
 					} else {
 						if (!options.isSecureMessage) {
 							return "null";
@@ -1428,12 +1838,13 @@ export const fillPayloadTemplateValues = (
 	}
 
 	let matches = extractNestedStrings(inputString);
+	matches.push(inputString);
 	if (options.isOnlyPayload) {
 		matches = ["@{payload}"];
 	}
 
 	for (let i = 0; i < matches.length; ++i) {
-		if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
+		if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length >= 2) {
 			let result = replacer(matches[i], matches[i].slice(2, -1));
 			for (let j = i + 1; j < matches.length; ++j) {
 				while (matches[j].includes(matches[i])) {
@@ -1446,6 +1857,7 @@ export const fillPayloadTemplateValues = (
 			if (matches[i].startsWith("$")) {
 				parameters[matches[i].slice(2, -1)] = result;
 			}
+			matches[i] = result;
 		}
 	}
 

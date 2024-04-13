@@ -10,7 +10,7 @@ const router = express.Router();
 router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 	try {
 		if (!req.device || !req.device.id || !req.device.ConnectionPolicy?.connectionString) {
-            throw new Error('Device Configuration is invalid, Something went Wrong.')
+			throw new Error("Device Configuration is invalid, Something went Wrong.");
 		}
 		let connectionString = req.device?.ConnectionPolicy?.connectionString;
 		let messagingPolicy = await srvcMessagingPolicyReadFirst({
@@ -19,9 +19,9 @@ router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 				topic: true,
 			},
 		});
-        if(!messagingPolicy) throw new Error('Invalid Device Configuration, Could not find Appropriate Messaging Policy of type "Register".')
+		if (!messagingPolicy) throw new Error('Invalid Device Configuration, Could not find Appropriate Messaging Policy of type "Register".');
 		let topic = messagingPolicy?.topic ? messagingPolicy?.topic.replace("@{deviceId}", req.device?.id) : null;
-        if(!topic) throw new Error('Invalid Messaging Policy topic format. Something went Wrong.')
+		if (!topic) throw new Error("Invalid Messaging Policy topic format. Something went Wrong.");
 		let actionPayload: CreateActionRequest = {
 			action: [
 				{
@@ -34,7 +34,7 @@ router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 						qos: 1,
 						retain: true,
 						isForwardPayload: false,
-					}
+					},
 				},
 			],
 			isUserGenerated: true,
@@ -42,8 +42,8 @@ router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 			actionType: "CONNECTION",
 		};
 		let action: any = await handleActionRouting(actionPayload);
-        if(!action) throw new Error('Action Could not be processed, Something went Wrong.');
-        res.status(200).json({ ...action[0]?.value[0]?.value?.publishResponse });
+		if (!action) throw new Error("Action Could not be processed, Something went Wrong.");
+		res.status(200).json(JSON.parse(action[0]?.value[0]?.value?.confMessage));
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });

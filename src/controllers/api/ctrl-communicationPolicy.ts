@@ -842,7 +842,7 @@ export async function handleMessagingPolicyCreateMany(
 export async function handleMessagingPolicyUpdate(
 	messagingPolicy: MessagingPolicy,
 	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
-	data: handleMessagingPolicyData & { stopMessagingPolicy?: string; updateMessagingPolicies?: string[]; syncTimeout?: number }
+	data: handleMessagingPolicyUpdateData & { stopMessagingPolicy?: string; updateMessagingPolicies?: string[]; syncTimeout?: number }
 ) {
 	data = {
 		topic: data.topic,
@@ -866,6 +866,26 @@ export async function handleMessagingPolicyUpdate(
 	};
 
 	try {
+		let parameterIds: string[] = [...messagingPolicy?.parameterIds];
+		if(!(data.parameterIds instanceof Array)) {
+			if(data.parameterIds && data.parameterIds.push) {
+				data.parameterIds.push.forEach((e: string) => {
+					if(!parameterIds.includes(e)) {
+						parameterIds.push(e);
+					}
+				});	
+			}
+			if(data?.parameterIds?.pop) {
+				data.parameterIds.pop.forEach((e: string) => {
+					if(parameterIds.includes(e)) {
+						let index = parameterIds.indexOf(e);
+						parameterIds.splice(index,1);
+					}
+				});
+			}
+		} else {
+			parameterIds = data.parameterIds
+		}
 		let protocol = communicationPolicy?.protocol.toLowerCase();
 		if (data.topic && !data.topic.startsWith(`${protocol}/device/@{deviceId}/`)) {
 			data.topic = `${protocol}/device/@{deviceId}/` + data.topic;
@@ -952,15 +972,15 @@ export async function handleMessagingPolicyUpdate(
 			}
 		}
 
-		if (data.parameterIds) {
+		if (parameterIds && parameterIds.length>0) {
 			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
 			if (!itemType) throw new Error("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
-			const allIncluded = data.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
+			const allIncluded = parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {
 				throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
 			}
 			if (parameters.length) {
-				let dbParameters = (await srvcParameterReadManyById(data.parameterIds)).filter((e) => e);
+				let dbParameters = (await srvcParameterReadManyById(parameterIds)).filter((e) => e);
 				if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
 					throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
 				}
@@ -969,15 +989,15 @@ export async function handleMessagingPolicyUpdate(
 			throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
 		}
 		parameters = [...new Set(parameters)];
-		if (data.parameterIds) {
+		if (parameterIds && parameterIds.length>0) {
 			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
 			if (!itemType) throw new Error("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
-			const allIncluded = data.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
+			const allIncluded = parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {
 				throw new Error("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
 			}
 			if (parameters.length > 0) {
-				let dbParameters = (await srvcParameterReadManyById(data.parameterIds)).filter((e) => e);
+				let dbParameters = (await srvcParameterReadManyById(parameterIds)).filter((e) => e);
 				if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
 					throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
 				}

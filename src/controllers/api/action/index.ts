@@ -18,6 +18,7 @@ import {
 } from "../../../data/prisma/generated/mongoClient";
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../../data/prisma/generated/postgresClient";
 import { getDeviceLogger, serverLogger } from "../../../middleware/logger/serverLogger";
+import { logger, array as wfArray, math as wfMath, string as wfString } from "wavefuel-utils";
 import {
 	srvcActionCreate,
 	srvcActionReadById,
@@ -51,6 +52,7 @@ import {
 	srvcSessionUpdateMany,
 } from "../../../data/services/srvc-mgSession";
 
+import crypto from "crypto";
 import { getFirmwareAuthToken } from "../../mqtt/ctrl-iot-firmware";
 import { handleHTTPAction } from "./ctrl-http";
 import { handleMQTTAction } from "./ctrl-mqtt";
@@ -58,11 +60,9 @@ import { handleWEBSOCKETAction } from "./ctrl-websocket";
 import { isActionAllowedByAccount } from "../../../middleware/authentication/mw-auth";
 import { isMongoId } from "../../../middleware/route-validations";
 import { listThingsInThingGroup } from "../../mqtt/ctrl-iot-thing";
-import { logger, math as wfMath, array as wfArray, string as wfString } from "wavefuel-utils";
 import { mongo } from "../../../data/prisma";
 import path from "path";
 import { srvcSessionConfigReadFirst } from "../../../data/services/srvc-sessionConfig";
-import crypto from "crypto";
 
 export type CreateActionRequest = {
 	action: {
@@ -412,7 +412,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			const id = i;
 			const payload = e.payload;
 			const options = e.options;
-			if (e.options?.isForwardPayload !== true && e.options?.isForwardPayload !== false) e.options!.isForwardPayload = true;
+			if (e.options && e.options?.isForwardPayload !== true && e.options?.isForwardPayload !== false) e.options!.isForwardPayload = true;
 			const actionType = data.actionType;
 			const deviceIds: string[] = [];
 			let splitTopic = e.topic.split("/");

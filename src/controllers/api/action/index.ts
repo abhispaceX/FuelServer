@@ -67,10 +67,10 @@ export type CreateActionRequest = {
 	action: {
 		topic: string;
 		payload: Record<string, any>;
-		forwardPayload?: Boolean;
 		options?: {
 			qos?: number;
 			retain?: boolean;
+			isForwardPayload?: boolean;
 			userProperties?: string;
 			contentType?: string;
 			responseTopic?: string;
@@ -101,6 +101,7 @@ export type ActionSpec = {
 	options?: {
 		qos?: number;
 		retain?: boolean;
+		isForwardPayload?: boolean;
 		userProperties?: string;
 		contentType?: string;
 		responseTopic?: string;

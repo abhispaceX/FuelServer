@@ -26,11 +26,15 @@ router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 			action: [
 				{
 					topic: topic,
-					forwardPayload: false,
 					payload: {
 						...req.query,
 						...req.body,
 					},
+					options: {
+						qos: 1,
+						retain: true,
+						isForwardPayload: false,
+					}
 				},
 			],
 			isUserGenerated: true,

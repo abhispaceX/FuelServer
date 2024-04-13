@@ -6,7 +6,7 @@ import {
 	handleGatewayUpdate,
 	handleGatewayUpdateMany,
 } from "../../controllers/api/ctrl-gateway";
-import { srvcRevisionCreate, srvcRevisionCreateMany } from "../../data/services";
+import { srvcOrganizationUpdate, srvcRevisionCreate, srvcRevisionCreateMany, srvcVendorUpdate } from "../../data/services";
 import {
 	validateGatewayCreate,
 	validateGatewayDelete,
@@ -80,6 +80,26 @@ router.post(
 		try {
 			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 			let { gateway, item, communicationPolicy } = await handleGatewayCreate(req.body, req.organization.id);
+			await srvcOrganizationUpdate({
+				where: {
+					id: req.organization.id,
+				},
+				data: {
+					ItemIds: {
+						push: item.item.id,
+					}
+				}
+			})
+			await srvcVendorUpdate({
+				where: {
+					id: item.item.vendorId,
+				},
+				data: {
+					ItemIds: {
+						push: item.item.id
+					}
+				}
+			})
 			res.status(200).json({ data: { gateway, item }, message: "Gateway Created Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -195,6 +215,7 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateGatewayDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
 			let _gateway = await mongo.gateway.findFirstOrThrow({
 				where: { id: req.gateway!.id },
 				include: { Items: true },

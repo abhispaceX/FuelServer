@@ -65,7 +65,7 @@ export const handleHTTPAction = async (
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
-			if (actionSpec.isForwardPayload) {
+			if (!actionSpec.options?.isForwardPayload) {
 				return { transaction, confMessage, actionSpec };
 			}
 			if (transaction) {

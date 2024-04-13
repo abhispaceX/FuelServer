@@ -21,7 +21,7 @@ export const handleMQTTAction = async (
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
-			if (actionSpec.isForwardPayload) {
+			if (!actionSpec.options?.isForwardPayload) {
 				return { transaction, confMessage, actionSpec };
 			}
 			let parsedMessage = JSON.parse(message);

@@ -97,7 +97,6 @@ export type ActionSpec = {
 	deviceIds: string[];
 	action?: string;
 	actionType?: $Enums.MessageType;
-	isForwardPayload?: boolean;
 	options?: {
 		qos?: number;
 		retain?: boolean;
@@ -412,6 +411,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			const id = i;
 			const payload = e.payload;
 			const options = e.options;
+			if(e.options?.isForwardPayload !== true && e.options?.isForwardPayload !== false) e.options!.isForwardPayload = true
 			const actionType = data.actionType;
 			const deviceIds: string[] = [];
 			let splitTopic = e.topic.split("/");

@@ -1,10 +1,10 @@
 import { Action, CommunicationPolicy, Component, ConnectionPolicy, Device, Item, MessagingPolicy } from "../../../data/prisma/generated/mongoClient";
 import { ActionSpec, PayloadValidation, isValidMessage, processSubscribeData } from ".";
 import { findWebsocketClient, sendWEBSOCKETMessage } from "../../websockets";
-
-import { serverLogger } from "../../../middleware/logger/serverLogger";
 import { sendAndAwaitForResponseFromAllProcesses, sendAndAwaitForResponseFromSingleProcess } from "../../../server";
+
 import { handleCacheData } from "../../../data/caching/mw-cache";
+import { serverLogger } from "../../../middleware/logger/serverLogger";
 
 export const handleWEBSOCKETAction = async (
 	device: Device & {
@@ -28,7 +28,7 @@ export const handleWEBSOCKETAction = async (
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
-			if (actionSpec.isForwardPayload) {
+			if (!actionSpec.options?.isForwardPayload) {
 				return { transaction, confMessage, actionSpec };
 			}
 			const wsClient = findWebsocketClient(device);

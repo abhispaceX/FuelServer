@@ -42,10 +42,9 @@ router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 			isAutomated: false,
 			actionType: "CONNECTION",
 		};
-		serverLogger.info('Gate Registration Payload: ' + JSON.stringify(actionPayload));
 		let action: any = await handleActionRouting(actionPayload);
 		if (!action) throw new Error("Action Could not be processed, Something went Wrong.");
-		serverLogger.info('Registration Action Success: ' + JSON.stringify(action))
+		serverLogger.info('Registration Action Success: ' + JSON.stringify(action[0]?.value[0]?.value?.confMessage))
 		res.status(200).json(JSON.parse(action[0]?.value[0]?.value?.confMessage));
 	} catch (err) {
 		serverLogger.error(err);

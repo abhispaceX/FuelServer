@@ -175,7 +175,7 @@ export declare function retrieveActionContextData(data: CreateActionRequest): Pr
             responseTopic?: string | undefined;
             correlationData?: string | undefined;
             messageExpiry?: number | undefined;
-        } | undefined;
+        };
         deviceIds: string[];
     }[];
     deviceIds: string[];

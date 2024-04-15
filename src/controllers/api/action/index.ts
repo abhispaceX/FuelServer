@@ -411,8 +411,9 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 		const actionContext = data.action.map((e, i) => {
 			const id = i;
 			const payload = e.payload;
+			if (!e.options) e.options = {};
 			const options = e.options;
-			if (e.options && e.options?.isForwardPayload !== true && e.options?.isForwardPayload !== false) e.options!.isForwardPayload = true;
+			if (e.options.isForwardPayload !== true && e.options.isForwardPayload !== false) e.options!.isForwardPayload = true;
 			const actionType = data.actionType;
 			const deviceIds: string[] = [];
 			let splitTopic = e.topic.split("/");

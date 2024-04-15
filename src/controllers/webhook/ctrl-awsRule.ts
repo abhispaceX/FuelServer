@@ -158,10 +158,7 @@ export async function validateOta(body: any, thingId: string) {
 				action: [
 					{
 						topic: `mqtt/device/${thingId}/ota/initialize`,
-						payload: {},
-						options: {
-							isForwardPayload: true
-						}
+						payload: {}
 					},
 				],
 				isUserGenerated: true,

@@ -13,8 +13,10 @@ export async function handleVendorOAuth(
 	authCode?: string | ParsedQs | string[] | QueryString.ParsedQs[] | undefined
 ) {
 	try {
-		if (!vendor || !vendor.VendorAuthToken)
+		if (!vendor || !vendor.VendorAuthToken) {
+			serverLogger.error("Error: Vendor does not have any Authentication Details associated with it, configure the Vendor Appropriately.");
 			throw new Error("Error: Vendor does not have any Authentication Details associated with it, configure the Vendor Appropriately.");
+		}
 		let vendorAuthToken = await srvcVendorAuthTokenRead({
 			where: { vendorId: vendor.id },
 			select: {
@@ -30,17 +32,18 @@ export async function handleVendorOAuth(
 		if (vendorAuthToken && vendorAuthToken?.clientId && vendorAuthToken.clientSecret && vendorAuthToken.clientId && vendorAuthToken.tokenUrl) {
 			if (type === "OAUTH2") {
 				return await handleOauth2(vendorAuthToken, authCode);
-			}
-			else if(type === "Credentials") {
-				return null
-			}
-			else {
-				throw new Error("Invalid Auth Type, Available Auth Types include: OAUTH2 | CREDENTIALS")
+			} else if (type === "Credentials") {
+				return null;
+			} else {
+				serverLogger.error("Invalid Auth Type, Available Auth Types include: OAUTH2 | CREDENTIALS");
+				throw new Error("Invalid Auth Type, Available Auth Types include: OAUTH2 | CREDENTIALS");
 			}
 		} else {
+			serverLogger.error("Error: No authorization code provided.");
 			throw new Error("Error: No authorization code provided.");
 		}
 	} catch (err) {
+		serverLogger.error(err);
 		throw err;
 	}
 }
@@ -57,9 +60,11 @@ export async function handleOauth2(
 		} else if (!isExpired && authorizationCode) {
 			return await handleAuthorizationCode(authorizationCode, vendorAuthToken);
 		} else {
+			serverLogger.error("Invalid Oauth Request, Vendor Auth Token may not be setup properly. Contact admin.");
 			throw new Error("Invalid Oauth Request, Vendor Auth Token may not be setup properly. Contact admin.");
 		}
 	} catch (err) {
+		serverLogger.error(err);
 		throw err;
 	}
 }
@@ -74,8 +79,14 @@ async function handleAuthorizationCode(
 	vendorAuthToken: VendorAuthToken | null
 ) {
 	let today: Date = new Date();
-	if (!authorizationCode || !vendorAuthToken) throw new Error("Invalid Autorization Request, could not handle Oauth");
-	if (!vendorAuthToken.tokenUrl) throw new Error("Vendor does not have a Token URL, to request access token.");
+	if (!authorizationCode || !vendorAuthToken) {
+		serverLogger.error("Invalid Autorization Request, could not handle Oauth");
+		throw new Error("Invalid Autorization Request, could not handle Oauth");
+	}
+	if (!vendorAuthToken.tokenUrl) {
+		serverLogger.error("Vendor does not have a Token URL, to request access token.");
+		throw new Error("Vendor does not have a Token URL, to request access token.");
+	}
 	let requestBody = {
 		grant_type: "authorization_code",
 		code: authorizationCode,
@@ -104,7 +115,10 @@ async function handleAuthorizationCode(
 
 async function handleRefreshToken(vendorAuthToken: VendorAuthToken) {
 	let today: Date = new Date();
-	if (!vendorAuthToken || !vendorAuthToken.tokenUrl) throw new Error("Invalid Refresh Auth Request, could not handle Oauth.");
+	if (!vendorAuthToken || !vendorAuthToken.tokenUrl) {
+		serverLogger.error("Invalid Refresh Auth Request, could not handle Oauth.");
+		throw new Error("Invalid Refresh Auth Request, could not handle Oauth.");
+	}
 	let requestBody = {
 		grant_type: "refresh_token",
 		refresh_token: vendorAuthToken.refreshToken,
@@ -117,7 +131,10 @@ async function handleRefreshToken(vendorAuthToken: VendorAuthToken) {
 		},
 	});
 	if (respBody.status === 200 && respBody.data.refresh_token) {
-		if (!respBody.data["expires_in"]) throw new Error("Invalid Response, no Expiration Time set");
+		if (!respBody.data["expires_in"]) {
+			serverLogger.error("Invalid Response, no Expiration Time set");
+			throw new Error("Invalid Response, no Expiration Time set");
+		}
 		let expiryDate = today.getTime() + respBody.data["expires_in"] * 1000;
 		let tokenVerification = {
 			accessToken: respBody.data["access_token"],

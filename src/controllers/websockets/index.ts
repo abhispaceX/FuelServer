@@ -11,7 +11,7 @@ import {
 	MessagingPolicy,
 	Parameter,
 } from "../../data/prisma/generated/mongoClient";
-import { handleActionRouting, processPublishData } from "../api/action";
+import { fillPayloadTemplateValues, handleActionRouting, processPublishData } from "../api/action";
 import {
 	srvcCertificateReadById,
 	srvcCommunicationPolicyReadById,
@@ -94,7 +94,8 @@ export async function spawnWebsocketClient(
 			ws.deviceName = device.ConnectionPolicy.connectionString;
 			if (ws.protocol === "logger") {
 				serverLogger.info("WEBSOCKET Server Connected to Logger Socket: " + req.url);
-				logger.info("WEBSOCKET Server Connected to Logger Socket: " + req.url);
+				logger?.deviceLogger?.info("WEBSOCKET Server Connected to Logger Socket: " + req.url);
+				logger?.processLogger?.info("WEBSOCKET Server Connected to Logger Socket: " + req.url);
 				ws.on("close", () => {
 					if (wss.clients.size === 0) {
 						clearTimeout(disconnectTimeout.value);
@@ -106,11 +107,13 @@ export async function spawnWebsocketClient(
 						}, 20 * 60 * 1000);
 					}
 					serverLogger.info("Logger Socket " + req.url + " closed");
-					logger.info("Logger Socket " + req.url + " closed");
+					logger?.deviceLogger?.info("Logger Socket " + req.url + " closed");
+					logger?.processLogger?.info("Logger Socket " + req.url + " closed");
 				});
 				ws.on("error", (error: any) => {
 					serverLogger.error("Logger Socket Error: " + error);
-					logger.error("Logger Socket Error: " + error);
+					logger?.deviceLogger?.error("Logger Socket Error: " + error);
+					logger?.processLogger?.error("Logger Socket Error: " + error);
 				});
 				clearTimeout(disconnectTimeout.value);
 			} else if (ws.protocol === "FUS") {
@@ -201,7 +204,8 @@ export async function spawnWebsocketClient(
 					uiMsg = JSON.stringify(error);
 					sendUISocketMessage(wsUI, uiMsg);
 					serverLogger.error(error);
-					logger.error(error);
+					logger?.deviceLogger?.error(error);
+					logger?.processLogger?.error(error);
 					ws.close();
 				});
 				ws.on("message", async (raw: any) => {
@@ -271,7 +275,7 @@ export async function spawnWebsocketClient(
 
 				if (syncMessage) {
 					handleActionRouting({
-						action: [{ payload: {}, topic: syncMessage.topic.replace("@{deviceId}", device.id) }],
+						action: [{ payload: {}, topic: fillPayloadTemplateValues(syncMessage.topic, {deviceId: device.id, device: device}).result }],
 						isAutomated: true,
 						isUserGenerated: false,
 					}).catch((err) => {

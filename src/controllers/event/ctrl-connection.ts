@@ -140,13 +140,13 @@ export function initiateWebsocketServer(server: Application) {
 						"Unprovisioned device is trying to connect to the server. First provision the device and then try connecting again."
 					);
 				}
-				const deviceLogger = getDeviceLogger(device.ConnectionPolicy!.connectionString);
+				const logger = getDeviceLogger(device.ConnectionPolicy!.connectionString);
 				let wss: WebSocketServer = await spawnWebsocketClient(
 					device.ConnectionPolicy!.connectionString,
 					device as Device & { ConnectionPolicy: ConnectionPolicy },
 					pushWebsocketClient,
 					popWebsocketClient,
-					deviceLogger
+					logger
 				);
 				global.wssDict[pathname] = wss;
 			}

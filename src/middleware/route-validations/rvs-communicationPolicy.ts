@@ -239,6 +239,7 @@ export const validateMessagingPolicyCreate = () => {
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
 		body("topic").isString().trim().notEmpty().withMessage("Topic Name is required"),
+		body("thirdPartyTopic").optional().isString().trim().withMessage("Third Party Topic cannot be empty"),
 		body("QOS").isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("messageType").isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("policyType").isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
@@ -296,6 +297,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
 		body("data").isArray().notEmpty().withMessage("CommunicationPolicies Array must not be Empty"),
 		body("data.*.topic").isString().trim().notEmpty().withMessage("Topic Name is required"),
+		body("data.*.thirdPartyTopic").optional().isString().trim().withMessage("Third Party Topic cannot be empty"),
 		body("data.*.QOS").isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("data.*.messageType").isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("data.*.policyType").isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
@@ -387,6 +389,7 @@ export const validateMessagingPolicyUpdate = () => {
 			.isMongoId()
 			.withMessage("MessagingPolicy Id needs to be a Database ID Key"),
 		body("topic").optional().isString().trim().notEmpty().withMessage("Topic Name is required"),
+		body("thirdPartyTopic").optional().isString().trim().withMessage("Third Party Topic cannot be empty"),
 		body("QOS").optional().isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("messageType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("policyType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
@@ -447,6 +450,7 @@ export const validateMessagingPoliciesUpdateMany = () => {
 			.isMongoId()
 			.withMessage("MessagingPolicy Id needs to be a Database ID Key"),
 		body("data.*.topic").optional().isString().trim().notEmpty().withMessage("Topic Name is required"),
+		body("data.*.thirdPartyTopic").optional().isString().trim().withMessage("Third Party Topic cannot be empty"),
 		body("data.*.QOS").optional().isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("data.*.messageType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("data.*.policyType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum

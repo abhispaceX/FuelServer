@@ -53,6 +53,7 @@ type handleMessagingPolicyData = {
 	topic: string;
 	parameterIds: string[];
 	communicationPolicyId: string;
+	thirdPartyTopic?: string;
 	payloadFormat?: string;
 	confPayloadFormat?: string;
 	QOS?: number;
@@ -71,6 +72,7 @@ type handleMessagingPolicyUpdateData = {
 	topic: string;
 	parameterIds: string[] | {push?: string[], pop?: string[]};
 	communicationPolicyId: string;
+	thirdPartyTopic?: string;
 	payloadFormat?: string;
 	confPayloadFormat?: string;
 	QOS?: number;
@@ -340,6 +342,7 @@ export async function handleMessagingPolicyCreate(
 ) {
 	data = {
 		topic: data.topic,
+		thirdPartyTopic: data.thirdPartyTopic,
 		parameterIds: data.parameterIds,
 		communicationPolicyId: data.communicationPolicyId,
 		payloadFormat: data.payloadFormat,
@@ -360,7 +363,7 @@ export async function handleMessagingPolicyCreate(
 
 	let protocol = communicationPolicy?.protocol.toLowerCase();
 	try {
-		if (!data.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !data.topic.startsWith(`${protocol}/group/@{groupName}/`)) {
+		if (communicationPolicy.isFirmwareControlled && !data.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !data.topic.startsWith(`${protocol}/group/@{groupName}/`)) {
 			data.topic = `${protocol}/device/@{deviceId}/` + data.topic;
 		}
 		if (
@@ -568,6 +571,7 @@ export async function handleMessagingPolicyCreate(
 			{
 				data: {
 					topic: data.topic,
+					thirdPartyTopic: data.thirdPartyTopic,
 					communicationPolicyId: data.communicationPolicyId,
 					payloadFormat: data.payloadFormat,
 					confPayloadFormat: data.confPayloadFormat,
@@ -623,6 +627,7 @@ export async function handleMessagingPolicyCreateMany(
 				data.map(async (e) => {
 					e = {
 						topic: e.topic,
+						thirdPartyTopic: e.thirdPartyTopic,
 						parameterIds: e.parameterIds,
 						communicationPolicyId: e.communicationPolicyId,
 						payloadFormat: e.payloadFormat,
@@ -643,7 +648,7 @@ export async function handleMessagingPolicyCreateMany(
 
 					let protocol = communicationPolicy?.protocol.toLowerCase();
 					try {
-						if (!e.topic.startsWith(`${protocol}/device/@{deviceId}/`)) {
+						if (communicationPolicy.isFirmwareControlled && !e.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !e.topic.startsWith(`${protocol}/group/@{groupName}/`)) {
 							e.topic = `${protocol}/device/@{deviceId}/` + e.topic;
 						}
 						if (
@@ -780,6 +785,7 @@ export async function handleMessagingPolicyCreateMany(
 							{
 								data: {
 									topic: e.topic,
+									thirdPartyTopic: e.thirdPartyTopic,
 									communicationPolicyId: e.communicationPolicyId,
 									payloadFormat: e.payloadFormat,
 									confPayloadFormat: e.confPayloadFormat,
@@ -846,6 +852,7 @@ export async function handleMessagingPolicyUpdate(
 ) {
 	data = {
 		topic: data.topic,
+		thirdPartyTopic: data.thirdPartyTopic,
 		parameterIds: data.parameterIds,
 		communicationPolicyId: data.communicationPolicyId,
 		payloadFormat: data.payloadFormat,
@@ -887,7 +894,7 @@ export async function handleMessagingPolicyUpdate(
 			parameterIds = data.parameterIds
 		}
 		let protocol = communicationPolicy?.protocol.toLowerCase();
-		if (data.topic && !data.topic.startsWith(`${protocol}/device/@{deviceId}/`)) {
+		if (communicationPolicy.isFirmwareControlled && data.topic && !data.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !data.topic.startsWith(`${protocol}/group/@{groupName}/`)) {
 			data.topic = `${protocol}/device/@{deviceId}/` + data.topic;
 		}
 		if (
@@ -1031,6 +1038,7 @@ export async function handleMessagingPolicyUpdate(
 			where: { id: messagingPolicy.id },
 			data: {
 				topic: data.topic,
+				thirdPartyTopic: data.thirdPartyTopic,
 				parameterIds: data.parameterIds,
 				communicationPolicyId: data.communicationPolicyId,
 				payloadFormat: data.payloadFormat,

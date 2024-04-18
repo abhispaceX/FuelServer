@@ -1,8 +1,8 @@
 import { Action, Component, ConnectionPolicy, Device, Item } from "../../../data/prisma/generated/mongoClient";
-import { ActionSpec, PayloadValidation, isValidMessage, processSubscribeData } from ".";
+import { ActionSpec, PayloadValidation, fillPayloadTemplateValues, isValidMessage, processSubscribeData } from ".";
 import { getThingShadow, publishMessage, updateThingShadow } from "../../mqtt/ctrl-iot-shadow";
 
-import { serverLogger } from "../../../middleware/logger/serverLogger";
+import { getDeviceLogger, serverLogger } from "../../../middleware/logger/serverLogger";
 
 export const handleMQTTAction = async (
 	device: Device & { Components?: Component[]; ConnectionPolicy?: ConnectionPolicy | null; Item: Item },
@@ -21,6 +21,9 @@ export const handleMQTTAction = async (
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
+			if (isPayloadValid.messagingPolicy.thirdPartyTopic) {
+				actionSpec.topic = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.thirdPartyTopic).result;
+			}
 			if (!actionSpec.options?.isForwardPayload) {
 				return { transaction, confMessage, actionSpec };
 			}
@@ -45,12 +48,21 @@ export const handleMQTTAction = async (
 				updateThingShadow(device.id, desiredPayload);
 			}
 			const publishResponse = await publishMessage(actionSpec.topic, modPayload, actionSpec.options);
-			return { transaction, publishResponse: { status: true, payload: actionSpec.payload, ...publishResponse }, actionSpec };
+			return { transaction, publishResponse: { status: true, payload: modPayload, ...publishResponse }, actionSpec };
 		} else {
 			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			if (device.ConnectionPolicy?.connectionString)
+				getDeviceLogger(device.ConnectionPolicy?.connectionString).error(
+					`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`
+				);
 			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
+		serverLogger.error(`Error occured while creating the MQTT Action for ${device.id} : ${err}`);
+		if (device.ConnectionPolicy?.connectionString)
+			getDeviceLogger(device.ConnectionPolicy?.connectionString).error(
+				`Error occured while creating the MQTT Action for ${device.id} : ${err}`
+			);
 		throw err;
 	}
 };

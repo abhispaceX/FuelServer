@@ -24,6 +24,7 @@ router.post("/shadow/:deviceId/reported", async (req, res, next) => {
 				data: confTransaction,
 			});
 		} else {
+			serverLogger.error("Invalid Body Parameters");
 			throw new Error("Invalid Body Parameters");
 		}
 	} catch (err) {
@@ -41,6 +42,7 @@ router.post("/shadow/:deviceId", async (req, res, next) => {
 				data: resp,
 			});
 		} else {
+			serverLogger.error("Invalid Body Parameters");
 			throw new Error("Invalid Body Parameters");
 		}
 	} catch (err) {
@@ -58,6 +60,7 @@ router.post("/publish/:deviceId", async (req, res, next) => {
 				data: resp,
 			});
 		} else {
+			serverLogger.error("Invalid Body Parameters");
 			throw new Error("Invalid Body Parameters");
 		}
 	} catch (err) {

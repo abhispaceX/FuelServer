@@ -44,7 +44,8 @@ import { WebSocketServer } from "ws";
 import { attachPolicyToDevice } from "../mqtt/ctrl-iot-policy";
 import jwt from "jsonwebtoken";
 import { mongo } from "../../data/prisma";
-import * as crypto from 'crypto';
+import * as crypto from "crypto";
+import { fillPayloadTemplateValues } from "./action";
 
 type handleDeviceCreate = {
 	deviceName: string;
@@ -56,9 +57,9 @@ type handleDeviceCreate = {
 };
 
 export function sha256(data: string): string {
-    const hash = crypto.createHash('sha256');
-    hash.update(data);
-    return hash.digest('hex');
+	const hash = crypto.createHash("sha256");
+	hash.update(data);
+	return hash.digest("hex");
 }
 
 export async function handleDeviceCreate(data: handleDeviceCreate, organizationId: string) {
@@ -171,8 +172,8 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 					},
 					transaction
 				);
-				
-				let passwordHash = sha256(device.id+process.env.AUTH_SECRET);
+
+				let passwordHash = sha256(device.id + process.env.AUTH_SECRET);
 				connectionPolicy = await srvcConnectionPolicyUpdate(
 					{
 						where: {
@@ -329,7 +330,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							},
 							transaction
 						);
-						let passwordHash = sha256(device.id+process.env.AUTH_SECRET);
+						let passwordHash = sha256(device.id + process.env.AUTH_SECRET);
 						connectionPolicy = await srvcConnectionPolicyUpdate(
 							{
 								where: {
@@ -380,24 +381,49 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 
 export async function provisionDevice(device: srvcDeviceReadByIdType) {
 	try {
-		if (!device) throw new Error("Invalid Device Id, Device Could not be found.");
+		if (!device) {
+			serverLogger.error("Invalid Device Id, Device Could not be found.");
+			throw new Error("Invalid Device Id, Device Could not be found.");
+		}
 		let item = await srvcItemReadById(device.itemId);
-		if (!item) throw new Error("Invalid Device, Could not find associated Item for this Device.");
-		if (!device.ConnectionPolicy) throw new Error("Invalid Device, Could not find associated Connection Policy for this Device.");
+		if (!item) {
+			serverLogger.error("Invalid Device, Could not find associated Item for this Device.");
+			throw new Error("Invalid Device, Could not find associated Item for this Device.");
+		}
+		if (!device.ConnectionPolicy) {
+			serverLogger.error("Invalid Device, Could not find associated Connection Policy for this Device.");
+			throw new Error("Invalid Device, Could not find associated Connection Policy for this Device.");
+		}
 		let vendor = await srvcVendorReadById(item?.vendorId);
-		if (!vendor) throw new Error("Invalid Vendor Id, could not create a Device Sync Link");
+		if (!vendor) {
+			serverLogger.error("Invalid Vendor Id, could not create a Device Sync Link");
+			throw new Error("Invalid Vendor Id, could not create a Device Sync Link");
+		}
 		let certificate = await srvcCertificateRead({ where: { connectionPolicyId: device.ConnectionPolicy.id } });
-		if (!certificate || !certificate.certificatePEM || !certificate.certificateARN)
+		if (!certificate || !certificate.certificatePEM || !certificate.certificateARN) {
+			if (device?.ConnectionPolicy?.connectionString)
+				getDeviceLogger(device.ConnectionPolicy.connectionString).error(
+					"Something went wrong when creating the Device, Invalid Certificate Generation."
+				);
 			throw new Error("Something went wrong when creating the Device, Invalid Certificate Generation.");
+		}
 		await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "IN_PROGRESS" } });
-		if (!item || !item.ItemType) throw new Error("Invalid ItemType. Something went wrong when creating this Item.");
+		if (!item || !item.ItemType) {
+			if (device?.ConnectionPolicy?.connectionString)
+				getDeviceLogger(device.ConnectionPolicy.connectionString).error("Invalid ItemType. Something went wrong when creating this Item.");
+			throw new Error("Invalid ItemType. Something went wrong when creating this Item.");
+		}
 		if (device.ConnectionPolicy.connectionType === "MQTT") {
 			let thing = await createThing({
 				thingName: device.id,
 				thingTypeName: `${item.itemTypeId}`,
 				attributes: { projectId: device.projectId, organizationId: vendor.organizationId, itemId: item.id, vendorId: vendor.id },
 			});
-			if (!thing || !thing.thingName) throw new Error("Something went wrong when creating the Device.");
+			if (!thing || !thing.thingName) {
+				if (device?.ConnectionPolicy?.connectionString)
+					getDeviceLogger(device.ConnectionPolicy.connectionString).error("Something went wrong when creating the Device.");
+				throw new Error("Something went wrong when creating the Device.");
+			}
 			// await registerCertificate({
 			// 	certificatePem: certificate.certificatePEM,
 			// 	status: "ACTIVE",
@@ -441,7 +467,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 				await Promise.all(
 					communicationPolicy?.Messages.map(async (e: MessagingPolicy) => {
 						if (e.commandType === "PUBLISH" && e.topic) {
-							let modifiedTopic = e.topic.replace("@{deviceId}", device.id);
+							let modifiedTopic = fillPayloadTemplateValues(e.topic, {deviceId: device.id, device: device}).result;
 							modifiedTopic = modifiedTopic.replace("mqtt/device/", "$aws/things/");
 							let arn = await createIoTRuleWithHttpAction({
 								ruleType: "url",
@@ -460,6 +486,8 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 		return updatedDevice;
 	} catch (err) {
 		if (device) await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "FAILED" } });
+		serverLogger.error(err);
+		if (device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).error(err);
 		throw err;
 	}
 }
@@ -519,6 +547,8 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "PENDING" } });
 		return updatedDevice;
 	} catch (err) {
+		serverLogger.error(err);
+		if (device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).error(err);
 		throw err;
 	}
 }

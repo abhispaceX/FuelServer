@@ -156,6 +156,7 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 
 		return await responsePromises;
 	} else {
+		serverLogger.error("Is not a primary cluster!");
 		throw new Error("Is not a primary cluster!");
 	}
 }

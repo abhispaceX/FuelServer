@@ -6,7 +6,7 @@ import {
 	handleGatewayUpdate,
 	handleGatewayUpdateMany,
 } from "../../controllers/api/ctrl-gateway";
-import { srvcOrganizationUpdate, srvcRevisionCreate, srvcRevisionCreateMany, srvcVendorUpdate } from "../../data/services";
+import { srvcItemUpdateOrganization, srvcItemUpdateVendor, srvcOrganizationUpdate, srvcRevisionCreate, srvcRevisionCreateMany, srvcVendorUpdate } from "../../data/services";
 import {
 	validateGatewayCreate,
 	validateGatewayDelete,
@@ -279,6 +279,17 @@ router.post(
 					err: new Error("No Gateways were created, something went wrong."),
 					data: resp,
 				};
+			let vendorIds = [...new Set(response.map((e) => (e.value.gateway.Items).map((i) => i.vendorId)).filter((e) => e !== null || e !== undefined))];
+			if (req.organization && vendorIds.length !== 0) {
+				await srvcItemUpdateOrganization(req.organization);
+				await Promise.all(
+					vendorIds.map(async (e) => {
+						e.map(async(i) => {
+							return await srvcItemUpdateVendor(i);
+						})
+					})
+				);
+			}
 			res.status(200).json({ data: resp, message: "Gateways Created Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -310,7 +321,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let gateways = await srvcGatewayReadMany({
-				where: { ...req.body.where, vendorId: { in: req.organization?.VendorIds } },
+				where: { ...req.body.where },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,

@@ -4,7 +4,7 @@ import { findWebsocketClient, sendWEBSOCKETMessage } from "../../websockets";
 import { sendAndAwaitForResponseFromAllProcesses, sendAndAwaitForResponseFromSingleProcess } from "../../../server";
 
 import { handleCacheData } from "../../../data/caching/mw-cache";
-import { serverLogger } from "../../../middleware/logger/serverLogger";
+import { getDeviceLogger, serverLogger } from "../../../middleware/logger/serverLogger";
 
 export const handleWEBSOCKETAction = async (
 	device: Device & {
@@ -64,10 +64,12 @@ export const handleWEBSOCKETAction = async (
 			}
 		} else {
 			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			if(device.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
 		serverLogger.error(err);
+		if(device.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).error(err);
 		throw err;
 	}
 };

@@ -4,6 +4,7 @@ import { srvcDeviceReadById, srvcMessagingPolicyReadFirst } from "../../data/ser
 
 import { MessageType } from "../../data/prisma/generated/mongoClient";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { fillPayloadTemplateValues } from '../../controllers/api/action/index';
 
 const router = express.Router();
 
@@ -21,7 +22,7 @@ router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 			},
 		});
 		if (!messagingPolicy) throw new Error('Invalid Device Configuration, Could not find Appropriate Messaging Policy of type "Register".');
-		let topic = messagingPolicy?.topic ? messagingPolicy?.topic.replace("@{deviceId}", req.device?.id) : null;
+		let topic = messagingPolicy?.topic ? fillPayloadTemplateValues(messagingPolicy?.topic, {deviceId: req.device?.id, device: req?.device}).result : null;
 		if (!topic) throw new Error("Invalid Messaging Policy topic format. Something went Wrong.");
 		let actionPayload: CreateActionRequest = {
 			action: [

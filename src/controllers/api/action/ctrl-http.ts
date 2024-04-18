@@ -15,6 +15,7 @@ import {
 	createTransaction,
 	extractData,
 	extractDataFromObjectTemplate,
+	fillPayloadTemplateValues,
 	isValidMessage,
 	isValidParam,
 	processSubscribeData,
@@ -111,6 +112,7 @@ export const handleHTTPAction = async (
 					},
 				});
 			} else {
+				serverLogger.error("Invalid Command Type for HTTP. Check your Messaging policy's Command Type!");
 				throw new Error("Invalid Command Type for HTTP. Check your Messaging policy's Command Type!");
 			}
 			if (response) {
@@ -126,7 +128,7 @@ export const handleHTTPAction = async (
 				if (isPayloadValid.messagingPolicy.retain) {
 					confTransaction = await createTransaction(
 						action.id,
-						actionSpec.topic.replace("@{deviceId}", device.id),
+						fillPayloadTemplateValues(actionSpec.topic, {deviceId: device.id, device: device}).result,//actionspec.topic
 						response.data,
 						isPayloadValid.messagingPolicy.id,
 						components.map((e) => e.id),
@@ -176,6 +178,7 @@ export const handleHTTPAction = async (
 			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
+		serverLogger.error(err);
 		throw err;
 	}
 };

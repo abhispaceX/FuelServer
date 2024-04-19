@@ -388,7 +388,7 @@ export async function handleMessagingPolicyCreate(
 			let matches = extractNestedStrings(string);
 
 			for (let i = 0; i < matches.length; ++i) {
-				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
+				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length >= 2) {
 					let result = i + "";
 					for (let j = i + 1; j < matches.length; ++j) {
 						while (matches[j].includes(matches[i])) {
@@ -421,7 +421,7 @@ export async function handleMessagingPolicyCreate(
 			let matches = extractNestedStrings(string);
 
 			for (let i = 0; i < matches.length; ++i) {
-				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
+				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length >= 2) {
 					let result = i + "";
 					for (let j = i + 1; j < matches.length; ++j) {
 						while (matches[j].includes(matches[i])) {

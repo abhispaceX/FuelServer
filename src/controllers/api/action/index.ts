@@ -197,7 +197,9 @@ export async function handleActionRouting(
 										"Message Sent to " +
 											device.id +
 											" with the following Payload: " +
-											(publishResponse?.publishResponse?.payload ? JSON.stringify(publishResponse?.publishResponse?.payload) : publishResponse?.publishResponse?.payload)
+											(publishResponse?.publishResponse?.payload
+												? JSON.stringify(publishResponse?.publishResponse?.payload)
+												: publishResponse?.publishResponse?.payload)
 									);
 								return publishResponse;
 							});
@@ -882,7 +884,7 @@ export const processSubscribeData = async (
 		if (messagingPolicy.retain) {
 			transaction = await createTransaction(
 				action.id,
-				fillPayloadTemplateValues(actionSpec.topic, {deviceId: device.id, device: device}).result,
+				fillPayloadTemplateValues(actionSpec.topic, { deviceId: device.id, device: device }).result,
 				data.payload,
 				modMessagingPolicy.id,
 				searchedComponents.map((e) => e.id),
@@ -894,7 +896,10 @@ export const processSubscribeData = async (
 		}
 
 		data.transactionId = transaction?.id || Date.now();
-		if(device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).info("Message Format sending to Device " + device.id + ": " + modMessagingPolicy.payloadFormat);
+		if (device?.ConnectionPolicy?.connectionString)
+			getDeviceLogger(device.ConnectionPolicy.connectionString).info(
+				"Message Format sending to Device " + device.id + ": " + modMessagingPolicy.payloadFormat
+			);
 		let { result, modifiedValues, parameters } = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat, data, actionSpec.payload, {
 			isSecureMessage: device.Item.isSecure,
 		}); // Filling the payload data.
@@ -1080,7 +1085,8 @@ export async function processPublishData(
 	messagingPolicy?: MessagingPolicy & { CommunicationPolicy: CommunicationPolicy; Parameters: Parameter[]; Transactions: Transaction[] }
 ) {
 	try {
-		if(device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).info("Message Received to Server by " + device.id + ": " + msg);
+		if (device?.ConnectionPolicy?.connectionString)
+			getDeviceLogger(device.ConnectionPolicy.connectionString).info("Message Received to Server by " + device.id + ": " + msg);
 		let message: Record<string, any>,
 			topic: string = "",
 			payload: Record<string, any> = {};
@@ -1106,13 +1112,15 @@ export async function processPublishData(
 			device!.ConnectionPolicy!.communicationPolicyId
 		))!;
 		if (!communicationPolicy) {
-			if(device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).error("Communication Policy not found!");
+			if (device?.ConnectionPolicy?.connectionString)
+				getDeviceLogger(device.ConnectionPolicy.connectionString).error("Communication Policy not found!");
 			throw new Error("Communication Policy not found!");
 		}
 
 		if (typeof msg === "string") {
 			if (!communicationPolicy.messageFormat) {
-				if(device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).error("No communication policy message format found!");
+				if (device?.ConnectionPolicy?.connectionString)
+					getDeviceLogger(device.ConnectionPolicy.connectionString).error("No communication policy message format found!");
 				throw new Error("No communication policy message format found!");
 			}
 			message = convertMessage(msg, communicationPolicy.messageFormat);
@@ -1321,7 +1329,7 @@ export async function processPublishData(
 			if (modMessagingPolicy.retain) {
 				transaction = await createTransaction(
 					action.id,
-					fillPayloadTemplateValues(modMessagingPolicy.topic, {deviceId: device.id, device: device}).result,
+					fillPayloadTemplateValues(modMessagingPolicy.topic, { deviceId: device.id, device: device }).result,
 					message,
 					modMessagingPolicy.id,
 					components.filter((e) => e).map((e) => e!.id),
@@ -1331,7 +1339,10 @@ export async function processPublishData(
 					globalSession
 				);
 			}
-			if(device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).info("Enriched payload of Message Received to Server by " + device.id + ": " + message);
+			if (device?.ConnectionPolicy?.connectionString)
+				getDeviceLogger(device.ConnectionPolicy.connectionString).info(
+					"Enriched payload of Message Received to Server by " + device.id + ": " + message
+				);
 			if (!extractedCommunicationPolicyData["transactionId"]) {
 				extractedCommunicationPolicyData["transactionId"] = ["transactionId", transaction?.id || Date.now()];
 			}
@@ -1372,7 +1383,7 @@ export async function processPublishData(
 		} else {
 			transaction = await createTransaction(
 				action?.id,
-				fillPayloadTemplateValues(topic, {deviceId: device.id, device: device}).result,
+				fillPayloadTemplateValues(topic, { deviceId: device.id, device: device }).result,
 				message,
 				modMessagingPolicy?.id,
 				components.filter((e) => e).map((e) => e!.id),
@@ -1381,12 +1392,15 @@ export async function processPublishData(
 				session,
 				globalSession
 			);
-			if(device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).info("Enriched payload of Message Received to Server by " + device.id + ": " + message);
+			if (device?.ConnectionPolicy?.connectionString)
+				getDeviceLogger(device.ConnectionPolicy.connectionString).info(
+					"Enriched payload of Message Received to Server by " + device.id + ": " + message
+				);
 		}
 		return { action, device, transaction, confTransaction, session, globalSession };
 	} catch (err) {
 		serverLogger.error(err);
-		if(device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).error(err);
+		if (device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).error(err);
 		throw err;
 	}
 }
@@ -1637,29 +1651,55 @@ export const handleQueryValue = (p1: string, source: Record<string, any>) => {
 };
 
 export function extractNestedStrings(str: string) {
-	let matches: string[] = [];
-	let stack: string[] = [];
-	let current: string = "";
 
+	let bracketStack: string[] = [];
+	let stringStack: string[] = [];
+	let matches: string[] = [];
+
+	str = str.trim()
 	for (let i = 0; i < str.length; i++) {
 		let char = str[i];
-
 		if ((char === "@" || char === "$") && str[i + 1] === "{") {
-			// Start of a new segment
-			stack.push(current);
-			current = char;
-		} else if (char === "}" && i !== str.length - 1) {
-			let last = stack.pop();
-			let segment = current + char;
-			matches.push(segment.trim());
-
-			current = (last || "") + segment;
+			bracketStack.push(char+str[i + 1]);
+			stringStack.push("");
+			for (let j = 0; j < stringStack.length; j++) {
+				stringStack[j] += char + str[i + 1];
+			}
+			i += 1;
+		} else if (char === "{") {
+			for (let j = 0; j < stringStack.length; j++) {
+				stringStack[j] += char;
+			}
+			bracketStack.push(char);
+		} else if (char === "}") {
+			for (let j = 0; j < stringStack.length; j++) {
+				stringStack[j] += char;
+			}
+			if (bracketStack[bracketStack.length - 1] === "{") {
+				bracketStack.pop();
+			}
+			else if (bracketStack[bracketStack.length - 1] === "@{" || bracketStack[bracketStack.length - 1] === "${") {
+				bracketStack.pop();
+				let topString = stringStack.pop();
+				if (topString) matches.push(topString);
+			}
 		} else {
-			current += char;
+			for (let j = 0; j < stringStack.length; j++) {
+				stringStack[j] += char;
+			}
 		}
 	}
 
+	while (stringStack.length > 0) {
+		let topString = stringStack.pop();
+		if (topString) matches.push(topString);
+	}
+
+	
+	matches.push(str.trim());
+
 	return matches.filter(Boolean);
+
 }
 
 function customSplit(inputStr: string) {
@@ -2153,7 +2193,8 @@ async function processPublishConfirmation(
 				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
 					//! This should work with present logic later change it depending on new websocket logic.
 					serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
-					if(device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).info(`Message sent from server to ${device.id}: ${payloadMessage}`);
+					if (device?.ConnectionPolicy?.connectionString)
+						getDeviceLogger(device.ConnectionPolicy.connectionString).info(`Message sent from server to ${device.id}: ${payloadMessage}`);
 					ws.send(payloadMessage); //! Change this to the websocket function being used in the handleWebsocket later.
 				}
 			});
@@ -2161,7 +2202,7 @@ async function processPublishConfirmation(
 		if (messagingPolicy.retain) {
 			confTransaction = await createTransaction(
 				action.id,
-				fillPayloadTemplateValues(messagingPolicy.topic, {deviceId: device.id, device: device}).result,
+				fillPayloadTemplateValues(messagingPolicy.topic, { deviceId: device.id, device: device }).result,
 				payloadMessage ? JSON.parse(payloadMessage) : {},
 				messagingPolicy.id,
 				components.filter((e) => e).map((e) => e!.id),
@@ -2186,7 +2227,8 @@ async function processPublishConfirmation(
 				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
 					//! This should work with present logic later change it depending on new websocket logic.
 					serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
-					if(device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).info(`Message sent from server to ${device.id}: ${payloadMessage}`);
+					if (device?.ConnectionPolicy?.connectionString)
+						getDeviceLogger(device.ConnectionPolicy.connectionString).info(`Message sent from server to ${device.id}: ${payloadMessage}`);
 					ws.send(payloadMessage);
 				}
 			});
@@ -2194,7 +2236,7 @@ async function processPublishConfirmation(
 		if (messagingPolicy.retain) {
 			confTransaction = await createTransaction(
 				action.id,
-				fillPayloadTemplateValues(messagingPolicy.topic, {deviceId: device.id, device: device}).result,
+				fillPayloadTemplateValues(messagingPolicy.topic, { deviceId: device.id, device: device }).result,
 				payloadMessage ? JSON.parse(payloadMessage) : {},
 				messagingPolicy.id,
 				components.filter((e) => e).map((e) => e!.id),

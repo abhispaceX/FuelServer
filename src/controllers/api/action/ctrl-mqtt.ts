@@ -22,7 +22,7 @@ export const handleMQTTAction = async (
 				isPayloadValid.messagingPolicy
 			);
 			if (isPayloadValid.messagingPolicy.thirdPartyTopic) {
-				actionSpec.topic = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.thirdPartyTopic).result;
+				actionSpec.topic = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.thirdPartyTopic, {deviceId: device.id, device: device}).result;
 			}
 			if (!actionSpec.options?.isForwardPayload) {
 				return { transaction, confMessage, actionSpec };

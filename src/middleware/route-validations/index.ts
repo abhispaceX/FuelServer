@@ -120,18 +120,18 @@ export const isDeviceValid = (val: string, request: Meta) => {
 };
 
 export const isPostgresId = (value: any) => {
-	if(typeof value === "object"){
+	if (typeof value === "object") {
 		value = JSON.stringify(value);
-	} else if(typeof value !== "string"){
+	} else if (typeof value !== "string") {
 		value = "" + value;
 	}
 	return value.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/g);
 };
 
 export const isMongoId = (value: any) => {
-	if(typeof value === "object"){
+	if (typeof value === "object") {
 		value = JSON.stringify(value);
-	} else if(typeof value !== "string"){
+	} else if (typeof value !== "string") {
 		value = "" + value;
 	}
 	return value.match(/^[0-9a-fA-F]{24}$/g);
@@ -143,7 +143,7 @@ export const isValidPayload = (string: string) => {
 			let matches = extractNestedStrings(string.trim());
 
 			for (let i = 0; i < matches.length; ++i) {
-				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
+				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length >= 2) {
 					let result = i + "";
 					for (let j = i + 1; j < matches.length; ++j) {
 						while (matches[j].includes(matches[i])) {

@@ -55,6 +55,7 @@ export declare function handleItemCreate(data: {
             id: string;
             parameterIds: string[];
             topic: string;
+            thirdPartyTopic: string | null;
             QOS: number | null;
             retain: boolean | null;
             messageExpiry: number | null;

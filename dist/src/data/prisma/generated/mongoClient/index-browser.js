@@ -292,6 +292,7 @@ exports.Prisma.MessagingPolicyScalarFieldEnum = {
   id: 'id',
   parameterIds: 'parameterIds',
   topic: 'topic',
+  thirdPartyTopic: 'thirdPartyTopic',
   QOS: 'QOS',
   retain: 'retain',
   messageExpiry: 'messageExpiry',

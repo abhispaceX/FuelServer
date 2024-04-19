@@ -48,6 +48,7 @@ export declare function handleGatewayCreate(data: {
                 id: string;
                 parameterIds: string[];
                 topic: string;
+                thirdPartyTopic: string | null;
                 QOS: number | null;
                 retain: boolean | null;
                 messageExpiry: number | null;
@@ -155,6 +156,7 @@ export declare function handleGatewayCreateMany(data: {
                 id: string;
                 parameterIds: string[];
                 topic: string;
+                thirdPartyTopic: string | null;
                 QOS: number | null;
                 retain: boolean | null;
                 messageExpiry: number | null;
@@ -244,6 +246,7 @@ export declare function handleGatewayCreateMany(data: {
             id: string;
             parameterIds: string[];
             topic: string;
+            thirdPartyTopic: string | null;
             QOS: number | null;
             retain: boolean | null;
             messageExpiry: number | null;

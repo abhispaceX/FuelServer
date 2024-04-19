@@ -14,6 +14,7 @@ type handleMessagingPolicyData = {
     topic: string;
     parameterIds: string[];
     communicationPolicyId: string;
+    thirdPartyTopic?: string;
     payloadFormat?: string;
     confPayloadFormat?: string;
     QOS?: number;
@@ -34,6 +35,7 @@ type handleMessagingPolicyUpdateData = {
         pop?: string[];
     };
     communicationPolicyId: string;
+    thirdPartyTopic?: string;
     payloadFormat?: string;
     confPayloadFormat?: string;
     QOS?: number;
@@ -205,6 +207,7 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
     id: string;
     parameterIds: string[];
     topic: string;
+    thirdPartyTopic: string | null;
     QOS: number | null;
     retain: boolean | null;
     messageExpiry: number | null;

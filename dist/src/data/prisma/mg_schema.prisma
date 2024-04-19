@@ -524,6 +524,7 @@ model MessagingPolicy {
   id                    String              @id @default(auto()) @map("_id") @db.ObjectId
   parameterIds          String[]            @db.ObjectId
   topic                 String
+  thirdPartyTopic       String?
   QOS                   Int?                @default(0) //TODO: Needs to be reviewed 
   retain                Boolean?            @default(true)
   messageExpiry         Int?

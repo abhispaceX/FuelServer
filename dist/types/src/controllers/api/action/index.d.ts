@@ -224,6 +224,7 @@ export declare const processSubscribeData: (device: Device & {
             id: string;
             parameterIds: string[];
             topic: string;
+            thirdPartyTopic: string | null;
             QOS: number | null;
             retain: boolean | null;
             messageExpiry: number | null;

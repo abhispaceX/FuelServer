@@ -445,7 +445,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			let splitTopic = e.topic.split("/");
 			splitTopic[3] = splitTopic.slice(3).join().replace(/,/g, "/");
 			const [protocol, topicType, topicId, topicName] = splitTopic.slice(0, 4);
-			const topicTemplate = topicType === "device" ? e.topic.replace(topicId, "@{deviceId}") : e.topic.replace(topicId, "@{groupId}");
+			const topicTemplate = topicType === "device"?e.topic.replace(topicId, "@{operation.removeQuotes(@{deviceId})}"):e.topic.replace(topicId, "@{operation.removeQuotes(@{groupId})}");
 			return {
 				id,
 				topicTemplate,
@@ -887,7 +887,7 @@ export const processSubscribeData = async (
 		if (messagingPolicy.retain) {
 			transaction = await createTransaction(
 				action.id,
-				fillPayloadTemplateValues(actionSpec.topic, { deviceId: device.id, device: device }).result,
+				fillPayloadTemplateValues(actionSpec.topic, data).result,
 				data.payload,
 				modMessagingPolicy.id,
 				searchedComponents.map((e) => e.id),
@@ -1179,7 +1179,10 @@ export async function processPublishData(
 		}
 
 		if (!messagingPolicy && typeof extractedCommunicationPolicyData["topic"][1] === "string") {
-			topic = device.ConnectionPolicy!.connectionType.toLowerCase() + "/device/@{deviceId}/" + extractedCommunicationPolicyData["topic"][1];
+			topic =
+				device.ConnectionPolicy!.connectionType.toLowerCase() +
+				"/device/@{operation.removeQuotes(@{deviceId})}/" +
+				extractedCommunicationPolicyData["topic"][1];
 			payload = extractedCommunicationPolicyData["payload"][1];
 			let retrievedMessagingPolicy = communicationPolicy.Messages.find((messagingPolicy) => messagingPolicy.topic === topic); //! If redis is trustworthy, we can reduce this line.
 			modMessagingPolicy = retrievedMessagingPolicy ? await srvcMessagingPolicyReadById(retrievedMessagingPolicy.id) : null;
@@ -1335,7 +1338,7 @@ export async function processPublishData(
 			if (modMessagingPolicy.retain) {
 				transaction = await createTransaction(
 					action.id,
-					fillPayloadTemplateValues(modMessagingPolicy.topic, { deviceId: device.id, device: device }).result,
+					fillPayloadTemplateValues(modMessagingPolicy.topic, data).result,
 					message,
 					modMessagingPolicy.id,
 					components.filter((e) => e).map((e) => e!.id),
@@ -1387,9 +1390,19 @@ export async function processPublishData(
 				});
 			}
 		} else {
+			const data: Record<string, any> = {
+				// Data to be used for replacing values in the payload template
+				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata, serialNumber: device.serialNumber },
+				deviceId: device.id,
+				operation: {
+					removeQuotes: (string: any) => {
+						return string;
+					},
+				},
+			};
 			transaction = await createTransaction(
 				action?.id,
-				fillPayloadTemplateValues(topic, { deviceId: device.id, device: device }).result,
+				fillPayloadTemplateValues(topic, data).result,
 				message,
 				modMessagingPolicy?.id,
 				components.filter((e) => e).map((e) => e!.id),
@@ -2194,7 +2207,7 @@ async function processPublishConfirmation(
 		if (messagingPolicy.retain) {
 			confTransaction = await createTransaction(
 				action.id,
-				fillPayloadTemplateValues(messagingPolicy.topic, { deviceId: device.id, device: device }).result,
+				fillPayloadTemplateValues(messagingPolicy.topic, data).result,
 				payloadMessage ? JSON.parse(payloadMessage) : {},
 				messagingPolicy.id,
 				components.filter((e) => e).map((e) => e!.id),
@@ -2228,7 +2241,7 @@ async function processPublishConfirmation(
 		if (messagingPolicy.retain) {
 			confTransaction = await createTransaction(
 				action.id,
-				fillPayloadTemplateValues(messagingPolicy.topic, { deviceId: device.id, device: device }).result,
+				fillPayloadTemplateValues(messagingPolicy.topic, data).result,
 				payloadMessage ? JSON.parse(payloadMessage) : {},
 				messagingPolicy.id,
 				components.filter((e) => e).map((e) => e!.id),

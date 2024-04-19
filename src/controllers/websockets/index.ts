@@ -273,9 +273,20 @@ export async function spawnWebsocketClient(
 
 				let syncMessage = communicationPolicy.Messages.find((e) => e.policyType === "SYNC");
 
+				const payloadData: Record<string, any> = {
+					// Data to be used for replacing values in the payload template
+					device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata, serialNumber: device.serialNumber },
+					deviceId: device.id,
+					operation: {
+						removeQuotes: (string: any) => {
+							return string;
+						},
+					},
+				};
+
 				if (syncMessage) {
 					handleActionRouting({
-						action: [{ payload: {}, topic: fillPayloadTemplateValues(syncMessage.topic, {deviceId: device.id, device: device}).result }],
+						action: [{ payload: {}, topic: fillPayloadTemplateValues(syncMessage.topic, payloadData).result }],
 						isAutomated: true,
 						isUserGenerated: false,
 					}).catch((err) => {

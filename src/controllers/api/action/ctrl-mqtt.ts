@@ -14,6 +14,16 @@ export const handleMQTTAction = async (
 			topic: actionSpec.topicTemplate,
 			payload: actionSpec.payload,
 		});
+		const data: Record<string, any> = {
+			// Data to be used for replacing values in the payload template
+			device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata, serialNumber: device.serialNumber },
+			deviceId: device.id,
+			operation: {
+				removeQuotes: (string: any) => {
+					return string;
+				},
+			},
+		};
 		if (isPayloadValid.status) {
 			const { message, globalSession, session, components, transaction, modifiedValues, parameters, confMessage } = await processSubscribeData(
 				device,
@@ -22,7 +32,7 @@ export const handleMQTTAction = async (
 				isPayloadValid.messagingPolicy
 			);
 			if (isPayloadValid.messagingPolicy.thirdPartyTopic) {
-				actionSpec.topic = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.thirdPartyTopic, {deviceId: device.id, device: device}).result;
+				actionSpec.topic = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.thirdPartyTopic, data).result;
 			}
 			if (!actionSpec.options?.isForwardPayload) {
 				return { transaction, confMessage, actionSpec };

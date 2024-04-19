@@ -123,12 +123,21 @@ export const handleHTTPAction = async (
 					? JSON.parse(isPayloadValid.messagingPolicy.confPayloadFormat.replace(regex, (match, group) => `"${match}"`))
 					: {};
 				let extractedData: Record<string, [any, any]> = extractDataFromObjectTemplate(newTemplateObject, response.data, regex, extractData);
-
+				const data: Record<string, any> = {
+					// Data to be used for replacing values in the payload template
+					device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata, serialNumber: device.serialNumber },
+					deviceId: device.id,
+					operation: {
+						removeQuotes: (string: any) => {
+							return string;
+						},
+					},
+				};
 				let confTransaction;
 				if (isPayloadValid.messagingPolicy.retain) {
 					confTransaction = await createTransaction(
 						action.id,
-						fillPayloadTemplateValues(actionSpec.topic, {deviceId: device.id, device: device}).result,//actionspec.topic
+						fillPayloadTemplateValues(actionSpec.topic, data).result,//actionspec.topic
 						response.data,
 						isPayloadValid.messagingPolicy.id,
 						components.map((e) => e.id),

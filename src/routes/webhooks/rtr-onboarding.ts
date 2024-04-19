@@ -22,7 +22,17 @@ router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 			},
 		});
 		if (!messagingPolicy) throw new Error('Invalid Device Configuration, Could not find Appropriate Messaging Policy of type "Register".');
-		let topic = messagingPolicy?.topic ? fillPayloadTemplateValues(messagingPolicy?.topic, {deviceId: req.device?.id, device: req?.device}).result : null;
+		const payloadData: Record<string, any> = {
+			// Data to be used for replacing values in the payload template
+			device: { id: req.device.id, deviceName: req.device.deviceName, metadata: req.device.metadata, serialNumber: req.device.serialNumber },
+			deviceId: req.device.id,
+			operation: {
+				removeQuotes: (string: any) => {
+					return string;
+				},
+			},
+		};
+		let topic = messagingPolicy?.topic ? fillPayloadTemplateValues(messagingPolicy?.topic, payloadData).result : null;
 		if (!topic) throw new Error("Invalid Messaging Policy topic format. Something went Wrong.");
 		let actionPayload: CreateActionRequest = {
 			action: [

@@ -463,11 +463,24 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 				roleArn: "",
 			});
 			let communicationPolicy = await srvcCommunicationPolicyReadById(item.communicationPolicyId);
+			const data: Record<string, any> = {
+				// Data to be used for replacing values in the payload template
+				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata, serialNumber: device.serialNumber },
+				deviceId: device.id,
+				operation: {
+					removeQuotes: (string: any) => {
+						return string;
+					},
+				},
+			};
 			if (communicationPolicy?.Messages && communicationPolicy?.Messages.length > 0) {
 				await Promise.all(
 					communicationPolicy?.Messages.map(async (e: MessagingPolicy) => {
 						if (e.commandType === "PUBLISH" && e.topic) {
-							let modifiedTopic = fillPayloadTemplateValues(e.topic, {deviceId: device.id, device: device}).result;
+							let modifiedTopic = "";
+
+							if (e.thirdPartyTopic) modifiedTopic = fillPayloadTemplateValues(e.thirdPartyTopic, data).result;
+							else modifiedTopic = fillPayloadTemplateValues(e.topic, data).result;
 							modifiedTopic = modifiedTopic.replace("mqtt/device/", "$aws/things/");
 							let arn = await createIoTRuleWithHttpAction({
 								ruleType: "url",

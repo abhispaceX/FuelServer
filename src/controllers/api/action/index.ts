@@ -843,6 +843,9 @@ export const processSubscribeData = async (
 					})
 					.join("");
 			},
+			removeQuotes: (string: any) => {
+				return string;
+			},
 		},
 		url: otaUrl,
 		topic: actionSpec.topicName,
@@ -1283,6 +1286,9 @@ export async function processPublishData(
 							})
 							.join("");
 					},
+					removeQuotes: (string: any) => {
+						return string;
+					},
 				},
 			};
 			let extractedSearchableData: Record<string, [any, any]> = extractDataFromObjectTemplate(
@@ -1651,16 +1657,15 @@ export const handleQueryValue = (p1: string, source: Record<string, any>) => {
 };
 
 export function extractNestedStrings(str: string) {
-
 	let bracketStack: string[] = [];
 	let stringStack: string[] = [];
 	let matches: string[] = [];
 
-	str = str.trim()
+	str = str.trim();
 	for (let i = 0; i < str.length; i++) {
 		let char = str[i];
 		if ((char === "@" || char === "$") && str[i + 1] === "{") {
-			bracketStack.push(char+str[i + 1]);
+			bracketStack.push(char + str[i + 1]);
 			stringStack.push("");
 			for (let j = 0; j < stringStack.length; j++) {
 				stringStack[j] += char + str[i + 1];
@@ -1677,8 +1682,7 @@ export function extractNestedStrings(str: string) {
 			}
 			if (bracketStack[bracketStack.length - 1] === "{") {
 				bracketStack.pop();
-			}
-			else if (bracketStack[bracketStack.length - 1] === "@{" || bracketStack[bracketStack.length - 1] === "${") {
+			} else if (bracketStack[bracketStack.length - 1] === "@{" || bracketStack[bracketStack.length - 1] === "${") {
 				bracketStack.pop();
 				let topString = stringStack.pop();
 				if (topString) matches.push(topString);
@@ -1695,11 +1699,9 @@ export function extractNestedStrings(str: string) {
 		if (topString) matches.push(topString);
 	}
 
-	
 	matches.push(str.trim());
 
 	return matches.filter(Boolean);
-
 }
 
 function customSplit(inputStr: string) {
@@ -1818,7 +1820,10 @@ function parseStringifiedFunction(str: string) {
 			parameters: parsedParameters,
 		};
 	} else {
-		return null; // No match found
+		return {
+			functionName: null,
+			parameters: null,
+		}; // No match found
 	}
 }
 
@@ -1855,16 +1860,14 @@ export const fillPayloadTemplateValues = (
 		let arrayValues: string[] = [];
 		for (let i = 0; i < values.length; ++i) {
 			arrayValues = [];
-			values[i] = values[i].replace(/\[(.*?)\]/g, (match, p1) => {
+			values[i] = values[i].replace(/\[(.*?)\]/g, (match: string, p1: string) => {
 				arrayValues.push(p1);
 				return "";
 			});
 			if (i === 0) {
 				if (values[i].match(/([a-zA-Z0-9_]+)\(([^)]*)\)/)) {
-					const { functionName: functionName, parameters: params } = parseStringifiedFunction(values[i])!;
-
-					if (typeof source[functionName] === "function") {
-						// Invoke the function with parameters
+					const { functionName: functionName, parameters: params } = parseStringifiedFunction(values[i]) || {};
+					if (functionName && typeof source[functionName] === "function") {
 						requestedValue = source[functionName](...params);
 					} else {
 						throw new Error(`Function ${functionName} not found in data object.`);
@@ -1874,10 +1877,8 @@ export const fillPayloadTemplateValues = (
 				}
 			} else {
 				if (values[i].match(/([a-zA-Z0-9_]+)\(([^)]*)\)/)) {
-					const { functionName: functionName, parameters: params } = parseStringifiedFunction(values[i])!;
-
-					if (typeof requestedValue[functionName] === "function") {
-						// Invoke the function with parameters
+					const { functionName: functionName, parameters: params } = parseStringifiedFunction(values[i]) || {};
+					if (functionName && typeof requestedValue[functionName] === "function") {
 						requestedValue = requestedValue[functionName](...params);
 					} else {
 						throw new Error(`Function ${functionName} not found in data object.`);
@@ -1900,10 +1901,8 @@ export const fillPayloadTemplateValues = (
 				for (let key of arrayValues) {
 					if (requestedValue[key] || requestedValue[key] === 0 || requestedValue[key] === false) {
 						if (key.match(/([a-zA-Z0-9_]+)\(([^)]*)\)/)) {
-							const { functionName: functionName, parameters: params } = parseStringifiedFunction(values[i])!;
-
-							if (typeof requestedValue[functionName] === "function") {
-								// Invoke the function with parameters
+							const { functionName: functionName, parameters: params } = parseStringifiedFunction(values[i]) || {};
+							if (functionName && typeof requestedValue[functionName] === "function") {
 								requestedValue = requestedValue[functionName](...params);
 							} else {
 								throw new Error(`Function ${functionName} not found in data object.`);
@@ -1933,7 +1932,7 @@ export const fillPayloadTemplateValues = (
 		}
 		if (typeof requestedValue === "object") {
 			requestedValue = JSON.stringify(requestedValue);
-		} else if (typeof requestedValue === "string" && !options.isOnlyPayload) {
+		} else if (typeof requestedValue === "string" && !options.isOnlyPayload && !match.includes("@{operation.removeQuotes(")) {
 			modifiedValues[p1] = `${requestedValue}`;
 			requestedValue = `"${requestedValue}"`;
 		}
@@ -1942,16 +1941,46 @@ export const fillPayloadTemplateValues = (
 		}
 		return requestedValue;
 	}
-
+	const bracketMatchingAlgorithm = (string: string) => {
+		while (string.includes("...")) {
+			let index = string.indexOf("...");
+			let startIndex = index + 3;
+			let endIndex = index + 3;
+			let curly = 0;
+			let square = 0;
+			if (string[startIndex] === "{") {
+				curly++;
+			} else if (string[startIndex] === "[") {
+				square++;
+			}
+			while (endIndex < string.length && !(curly === 0 && square === 0)) {
+				endIndex++;
+				if (string[endIndex] === "{") {
+					curly++;
+				} else if (string[endIndex] === "[") {
+					square++;
+				} else if (string[endIndex] === "}") {
+					curly--;
+				} else if (string[endIndex] === "]") {
+					square--;
+				}
+			}
+			if (curly === 0 && square === 0) {
+				let slicedString = string.slice(startIndex, endIndex + 1);
+				string = string.replace("..." + slicedString, slicedString.slice(1, -1));
+			}
+		}
+		return string;
+	};
 	let matches = extractNestedStrings(inputString);
 	matches.push(inputString);
 	if (options.isOnlyPayload) {
 		matches = ["@{payload}"];
 	}
-
 	for (let i = 0; i < matches.length; ++i) {
+		let spreadParsedMessage = bracketMatchingAlgorithm(matches[i]);
 		if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length >= 2) {
-			let result = replacer(matches[i], matches[i].slice(2, -1));
+			let result = replacer(spreadParsedMessage, spreadParsedMessage.slice(2, -1));
 			for (let j = i + 1; j < matches.length; ++j) {
 				while (matches[j].includes(matches[i])) {
 					matches[j] = matches[j].replace(matches[i], result);
@@ -1966,44 +1995,7 @@ export const fillPayloadTemplateValues = (
 			matches[i] = result;
 		}
 	}
-
-	const bracketMatchingAlgorithm = (string: string) => {
-		while (string.includes("...")) {
-			let index = string.indexOf("...");
-			let startIndex = index + 3;
-			let endIndex = index + 3;
-			let curly = 0;
-			let square = 0;
-			if (string[startIndex] === "{") {
-				curly++;
-			} else if (string[startIndex] === "[") {
-				square++;
-			}
-
-			while (endIndex < string.length && !(curly === 0 && square === 0)) {
-				endIndex++;
-				if (string[endIndex] === "{") {
-					curly++;
-				} else if (string[endIndex] === "[") {
-					square++;
-				} else if (string[endIndex] === "}") {
-					curly--;
-				} else if (string[endIndex] === "]") {
-					square--;
-				}
-			}
-
-			if (curly === 0 && square === 0) {
-				let slicedString = string.slice(startIndex, endIndex + 1);
-				string = string.replace("..." + slicedString, slicedString.slice(1, -1));
-			}
-		}
-		return string;
-	};
-
-	let result = bracketMatchingAlgorithm(inputString);
-
-	return { result: result, modifiedValues, parameters };
+	return { result: inputString, modifiedValues, parameters };
 };
 
 /**

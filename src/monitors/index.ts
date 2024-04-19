@@ -119,9 +119,9 @@ export const logServerHealth = () => {
 	for (let key of Object.keys(memUsage)) {
 		memUsage[key] = Math.round(memUsage[key] / 1024 / 1024) + "MB";
 	}
-	serverLogger.debug(" CPU: " + JSON.stringify(perc));
-	serverLogger.debug("  MEM: " + JSON.stringify(memUsage));
-	serverLogger.debug(" RES: " + JSON.stringify(resUsage));
+	serverLogger.debug("CPU: " + JSON.stringify(perc));
+	serverLogger.debug("MEM: " + JSON.stringify(memUsage));
+	serverLogger.debug("RES: " + JSON.stringify(resUsage));
 };
 
 // Create a custom histogram metric

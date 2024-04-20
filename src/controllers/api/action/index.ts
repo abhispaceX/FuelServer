@@ -550,179 +550,8 @@ export const createTransaction = async (
 	}
 };
 
-function sha256(...args: (string | number | object)[]): string {
-	const sha256_K: number[] = [
-		0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be,
-		0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa,
-		0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85,
-		0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
-		0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f,
-		0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-	];
-	const utf8Encode = function (str: string): string {
-		str = str.replace(/\r\n/g, "\n");
-		let utfText = "";
-
-		for (let n = 0; n < str.length; n++) {
-			const char = str.charCodeAt(n);
-			if (char < 128) {
-				utfText += String.fromCharCode(char);
-			} else if (char > 127 && char < 2048) {
-				utfText += String.fromCharCode((char >> 6) | 192);
-				utfText += String.fromCharCode((char & 63) | 128);
-			} else {
-				utfText += String.fromCharCode((char >> 12) | 224);
-				utfText += String.fromCharCode(((char >> 6) & 63) | 128);
-				utfText += String.fromCharCode((char & 63) | 128);
-			}
-		}
-		return utfText;
-	};
-
-	const rotateRight = function (n: number, x: number): number {
-		return (x >>> n) | (x << (32 - n));
-	};
-
-	const initialHashValues: number[] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-
-	const bytesToHex = function (bytes: number[]): string {
-		const hex: string[] = [];
-		for (let i = 0; i < bytes.length; i++) {
-			hex.push((bytes[i] >>> 4).toString(16));
-			hex.push((bytes[i] & 0xf).toString(16));
-		}
-		return hex.join("");
-	};
-
-	// Convert all arguments to a single string
-	const message = args
-		.map((arg) => {
-			if (typeof arg === "number") {
-				return arg.toString();
-			} else if (typeof arg === "string") {
-				return arg;
-			} else {
-				return JSON.stringify(arg);
-			}
-		})
-		.join("");
-
-	const bytes = utf8Encode(message);
-	let binaryMessage = bytes.split("").map((ch) => ch.charCodeAt(0));
-
-	// Append '1' bit to the message
-	binaryMessage.push(0x80);
-
-	let messageLength = bytes.length * 8;
-
-	// Append the message length in bits as 64-bit big-endian integer
-	binaryMessage.push(0x00);
-	binaryMessage.push(0x00);
-	binaryMessage.push(0x00);
-	binaryMessage.push(0x00);
-	binaryMessage.push((messageLength >>> 24) & 0xff);
-	binaryMessage.push((messageLength >>> 16) & 0xff);
-	binaryMessage.push((messageLength >>> 8) & 0xff);
-	binaryMessage.push(messageLength & 0xff);
-
-	let a: any, b: any, c: any, d: any, e: any, f: any, g: any, h: any;
-
-	// Process each chunk
-	for (let chunkStart = 0; chunkStart < binaryMessage.length; chunkStart += 64) {
-		const words: number[] = [];
-
-		// Break chunk into 512-bit (64-byte) blocks of 32-bit words
-		for (let i = 0; i < 16; i++) {
-			words[i] =
-				(binaryMessage[chunkStart + i * 4] << 24) |
-				(binaryMessage[chunkStart + i * 4 + 1] << 16) |
-				(binaryMessage[chunkStart + i * 4 + 2] << 8) |
-				binaryMessage[chunkStart + i * 4 + 3];
-		}
-
-		// Extend the first 16 words into the remaining 48 words w[16..63] of the message schedule array
-		for (let i = 16; i < 64; i++) {
-			const s0 = rotateRight(7, words[i - 15]) ^ rotateRight(18, words[i - 15]) ^ (words[i - 15] >>> 3);
-			const s1 = rotateRight(17, words[i - 2]) ^ rotateRight(19, words[i - 2]) ^ (words[i - 2] >>> 10);
-			words[i] = words[i - 16] + s0 + words[i - 7] + s1;
-		}
-
-		// Initialize hash value for this chunk
-		[a, b, c, d, e, f, g, h] = initialHashValues;
-
-		// Main loop
-		for (let i = 0; i < 64; i++) {
-			const S1 = rotateRight(6, a) ^ rotateRight(11, a) ^ rotateRight(25, a);
-			const ch = (e & f) ^ (~e & g);
-			const temp1 = h + S1 + ch + sha256_K[i] + words[i];
-			const S0 = rotateRight(2, a) ^ rotateRight(13, a) ^ rotateRight(22, a);
-			const maj = (a & b) ^ (a & c) ^ (b & c);
-			const temp2 = S0 + maj;
-
-			h = g;
-			g = f;
-			f = e;
-			e = d + temp1;
-			d = c;
-			c = b;
-			b = a;
-			a = temp1 + temp2;
-		}
-
-		// Add this chunk's hash to the result so far
-		a += initialHashValues[0];
-		b += initialHashValues[1];
-		c += initialHashValues[2];
-		d += initialHashValues[3];
-		e += initialHashValues[4];
-		f += initialHashValues[5];
-		g += initialHashValues[6];
-		h += initialHashValues[7];
-	}
-
-	// Concatenate hash values
-	const hashBytes: number[] = ([] as any[]).concat(
-		(a >> 24) & 0xff,
-		(a >> 16) & 0xff,
-		(a >> 8) & 0xff,
-		a & 0xff,
-		(b >> 24) & 0xff,
-		(b >> 16) & 0xff,
-		(b >> 8) & 0xff,
-		b & 0xff,
-		(c >> 24) & 0xff,
-		(c >> 16) & 0xff,
-		(c >> 8) & 0xff,
-		c & 0xff,
-		(d >> 24) & 0xff,
-		(d >> 16) & 0xff,
-		(d >> 8) & 0xff,
-		d & 0xff,
-		(e >> 24) & 0xff,
-		(e >> 16) & 0xff,
-		(e >> 8) & 0xff,
-		e & 0xff,
-		(f >> 24) & 0xff,
-		(f >> 16) & 0xff,
-		(f >> 8) & 0xff,
-		f & 0xff,
-		(g >> 24) & 0xff,
-		(g >> 16) & 0xff,
-		(g >> 8) & 0xff,
-		g & 0xff,
-		(h >> 24) & 0xff,
-		(h >> 16) & 0xff,
-		(h >> 8) & 0xff,
-		h & 0xff
-	);
-
-	// Convert hash bytes to hex
-	return bytesToHex(hashBytes);
-}
-
 function rsaEncrypt(publicKeyPEM: string, plaintext: string) {
 	// Load RSA public key
-	let temp = publicKeyPEM.split("");
 	const publicKey = crypto.createPublicKey(publicKeyPEM);
 
 	// Encrypt the plaintext
@@ -821,7 +650,6 @@ export const processSubscribeData = async (
 		generator: {
 			ISOtimestamp: new Date().toISOString(),
 			timestamp: Date.now(),
-			sha256: sha256,
 			md5: (string: string) => {
 				return crypto.createHash("md5").update(string).digest("hex").toString();
 			},
@@ -1267,7 +1095,6 @@ export async function processPublishData(
 				generator: {
 					ISOtimestamp: new Date().toISOString(),
 					timestamp: Date.now(),
-					sha256: sha256,
 					md5: (string: string) => {
 						return crypto.createHash("md5").update(string).digest("hex").toString();
 					},

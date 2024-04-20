@@ -2,7 +2,7 @@ import { logger } from "wavefuel-utils";
 import path from "path";
 
 const projectRoot = path.join(__dirname, `../../../logs/server/PID_${process.pid}`);
-export const serverLogger = logger.initiateLogger(projectRoot, true);
+export const serverLogger = logger.initiateLogger(projectRoot, {isConsoleLog: true, isStack: true, rotate: true});
 
 export function getFormattedDateForLogger() {
 	const currentDate = new Date();
@@ -16,5 +16,5 @@ export function getFormattedDateForLogger() {
 
 export function getDeviceLogger(connectionString: String) {
 	const deviceRoot = path.join(__dirname, `../../../logs/${connectionString}/${getFormattedDateForLogger()}`);
-	return logger.initiateLogger(deviceRoot, true);
+	return logger.initiateLogger(deviceRoot, {isConsoleLog: false, isStack: true, rotate: true});
 }

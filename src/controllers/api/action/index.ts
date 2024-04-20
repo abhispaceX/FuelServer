@@ -689,34 +689,6 @@ export const processSubscribeData = async (
 	let modifiedPayloadValues: Record<string, any> = {};
 	let payloadParameters: Record<string, any> = {};
 	if (modMessagingPolicy.payloadFormat) {
-		// let messagingPolicyPayloadTemplate = JSON.parse(
-		// 	modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-		// );
-		// let communicationPolicyTemplate = communicationPolicy.messageStructure
-		// 	.replace(paramRegex, (match) => `"${match}"`)
-		// 	.replace(deviceRegex, (match) => `"${match}"`);
-		// let extractedPayload: any = undefined;
-		// if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-		// 	extractedPayload = processSpreadOfPayload(
-		// 		communicationPolicyTemplate,
-		// 		messagingPolicyPayloadTemplate,
-		// 		communicationPolicy.messageFormat || "JSON"
-		// 	);
-		// } else {
-		// 	extractedPayload = extractDataFromObjectTemplate(
-		// 		JSON.parse(communicationPolicyTemplate),
-		// 		messagingPolicyPayloadTemplate,
-		// 		deviceRegex,
-		// 		extractData
-		// 	);
-		// }
-
-		// modMessagingPolicy.payloadFormat =
-		// 	communicationPolicy.messageStructure === "@{payload}"
-		// 		? modMessagingPolicy.payloadFormat!
-		// 		: JSON.stringify(extractedPayload["payload"][1])
-		// 				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-		// 				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 		if (messagingPolicy.retain) {
 			transaction = await createTransaction(
 				action.id,
@@ -798,61 +770,9 @@ export const processSubscribeData = async (
 				if (device.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy?.connectionString).error(err);
 			});
 		}
-		// if (communicationPolicy.messageStructure === "@{payload}") {
-		// 	message = JSON.stringify(data.payload);
-		// } else {
-		// 	messagingPolicyPayloadTemplate[extractedPayload["payload"][0]] = data.payload;
-		// 	let payloadTemplate = fillPayloadTemplateValues(
-		// 		JSON.stringify(messagingPolicyPayloadTemplate)
-		// 			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-		// 			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
-		// 		data,
-		// 		actionSpec.payload,
-		// 		{ isSecureMessage: device.Item.isSecure }
-		// 	);
-		// 	message = payloadTemplate.result;
-		// 	modifiedValues = {
-		// 		...modifiedValues,
-		// 		...payloadTemplate.modifiedValues,
-		// 	};
-		// 	modifiedPayloadValues = modifiedValues;
-		// 	payloadParameters = {
-		// 		...parameters,
-		// 		...payloadTemplate.parameters,
-		// 	};
-		// }
 	}
 
 	if (modMessagingPolicy.confPayloadFormat && communicationPolicy.confMessageStructure !== "@{payload}") {
-		// let messagingPolicyConfPayloadTemplate = JSON.parse(
-		// 	modMessagingPolicy.confPayloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-		// );
-		// let communicationPolicyTemplate = communicationPolicy.confMessageStructure
-		// 	.replace(paramRegex, (match) => `"${match}"`)
-		// 	.replace(deviceRegex, (match) => `"${match}"`);
-		// let extractedConfPayload: any = undefined;
-		// if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-		// 	extractedConfPayload = processSpreadOfPayload(
-		// 		communicationPolicyTemplate,
-		// 		messagingPolicyConfPayloadTemplate,
-		// 		communicationPolicy.messageFormat || "JSON"
-		// 	);
-		// } else {
-		// 	extractedConfPayload = extractDataFromObjectTemplate(
-		// 		JSON.parse(communicationPolicyTemplate),
-		// 		messagingPolicyConfPayloadTemplate,
-		// 		deviceRegex,
-		// 		extractData
-		// 	);
-		// }
-
-		// modMessagingPolicy.confPayloadFormat =
-		// 	communicationPolicy.confMessageStructure === "@{payload}"
-		// 		? modMessagingPolicy.confPayloadFormat
-		// 		: JSON.stringify(extractedConfPayload["payload"][1])
-		// 				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-		// 				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
-
 		let { result, modifiedValues } = fillPayloadTemplateValues(modMessagingPolicy.confPayloadFormat, data, actionSpec.payload, {
 			isSecureMessage: false,
 		}); // Filling the payload data.
@@ -872,28 +792,6 @@ export const processSubscribeData = async (
 				action
 			));
 		}
-
-		// if (communicationPolicy.messageFormat === "JSON") {
-		// 	data.payload = JSON.parse(result);
-		// } else if (communicationPolicy.messageFormat === "ARRAY") {
-		// 	data.payload = JSON.parse(result);
-		// } else {
-		// 	throw new Error("Invalid Message Structure! Change message structure of this device's communication policy.");
-		// }
-		// if (communicationPolicy.confMessageStructure === "@{payload}") {
-		// 	confMessagingStructure = JSON.stringify(data.payload);
-		// } else {
-		// 	messagingPolicyConfPayloadTemplate[extractedConfPayload["payload"][0]] = data.payload;
-		// 	let payloadTemplate = fillPayloadTemplateValues(
-		// 		JSON.stringify(messagingPolicyConfPayloadTemplate)
-		// 			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-		// 			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
-		// 		data,
-		// 		actionSpec.payload,
-		// 		{ isSecureMessage: device.Item.isSecure }
-		// 	);
-		// 	confMessagingStructure = payloadTemplate.result;
-		// }
 	}
 
 	return {

@@ -445,7 +445,10 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			let splitTopic = e.topic.split("/");
 			splitTopic[3] = splitTopic.slice(3).join().replace(/,/g, "/");
 			const [protocol, topicType, topicId, topicName] = splitTopic.slice(0, 4);
-			const topicTemplate = topicType === "device"?e.topic.replace(topicId, "@{operation.removeQuotes(@{deviceId})}"):e.topic.replace(topicId, "@{operation.removeQuotes(@{groupId})}");
+			const topicTemplate =
+				topicType === "device"
+					? e.topic.replace(topicId, "@{operation.removeQuotes(@{deviceId})}")
+					: e.topic.replace(topicId, "@{operation.removeQuotes(@{groupId})}");
 			return {
 				id,
 				topicTemplate,
@@ -1943,14 +1946,12 @@ export const fillPayloadTemplateValues = (
 				}
 			}
 		}
-		if (typeof requestedValue === "object") {
+		modifiedValues[p1] = requestedValue;
+		if (
+			typeof requestedValue !== "string" ||
+			(typeof requestedValue === "string" && !options.isOnlyPayload && !match.includes("@{operation.removeQuotes("))
+		) {
 			requestedValue = JSON.stringify(requestedValue);
-		} else if (typeof requestedValue === "string" && !options.isOnlyPayload && !match.includes("@{operation.removeQuotes(")) {
-			modifiedValues[p1] = `${requestedValue}`;
-			requestedValue = `"${requestedValue}"`;
-		}
-		if (!modifiedValues[p1]) {
-			modifiedValues[p1] = requestedValue;
 		}
 		return requestedValue;
 	}

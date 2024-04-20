@@ -730,6 +730,7 @@ function rsaEncrypt(publicKeyPEM: string, plaintext: string) {
 		{
 			key: publicKey,
 			padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
+			oaepHash: "sha256",
 		},
 		Buffer.from(plaintext, "utf8")
 	);
@@ -751,6 +752,7 @@ function rsaDecrypt(key: any, encryptedData: any) {
 		{
 			key: key,
 			padding: padding,
+			oaepHash: "sha256",
 		},
 		Buffer.from(encryptedData, "base64")
 	);

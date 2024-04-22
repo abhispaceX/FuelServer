@@ -497,25 +497,28 @@ model Certificate {
 }
 
 model CommunicationPolicy {
-  id                   String             @id @default(auto()) @map("_id") @db.ObjectId
-  name                 String
-  itemTypeId           String             @db.ObjectId
-  organizationId       String //! Postgres ID - Organization Table
-  vendorId             String
-  version              Float?
-  messageFormat        MessageFormat?     @default(JSON)
-  messageStructure     String
-  confMessageStructure String
-  defaultConfMessage   String?
-  protocol             ProtocolType       @default(MQTT)
-  isFirmwareControlled Boolean?           @default(true)
-  Gateways             Gateway[]
-  Messages             MessagingPolicy[]
-  ConnectionPolicies   ConnectionPolicy[]
-  Items                Item[]
-  ItemType             ItemType           @relation(fields: [itemTypeId], references: [id])
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
+  id                       String             @id @default(auto()) @map("_id") @db.ObjectId
+  name                     String
+  itemTypeId               String             @db.ObjectId
+  organizationId           String //! Postgres ID - Organization Table
+  thirdPartyTopics         String[]
+  vendorId                 String
+  version                  Float?
+  messageFormat            MessageFormat?     @default(JSON)
+  messageStructure         String
+  confMessageStructure     String
+  baseMessageStructure     String?
+  baseConfMessageStructure String?
+  defaultConfMessage       String?
+  protocol                 ProtocolType       @default(MQTT)
+  isFirmwareControlled     Boolean?           @default(true)
+  Gateways                 Gateway[]
+  Messages                 MessagingPolicy[]
+  ConnectionPolicies       ConnectionPolicy[]
+  Items                    Item[]
+  ItemType                 ItemType           @relation(fields: [itemTypeId], references: [id])
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
 
   @@unique([organizationId, name])
 }

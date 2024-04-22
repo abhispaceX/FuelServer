@@ -31,6 +31,7 @@
   "dependencies": {
     "@aws-sdk/client-iot": "^3.435.0",
     "@aws-sdk/client-iot-data-plane": "^3.436.0",
+    "@elastic/elasticsearch": "^8.13.1",
     "@panva/hkdf": "^1.1.1",
     "aws-sdk": "^2.1480.0",
     "body-parser": "^1.20.0",
@@ -64,7 +65,7 @@
     "toobusy-js": "^0.5.1",
     "util": "^0.12.4",
     "uuid": "^9.0.1",
-    "wavefuel-utils": "^0.0.17",
+    "wavefuel-utils": "^1.0.10",
     "winston": "^3.8.1",
     "winston-mongodb": "^5.0.7",
     "ws": "^8.8.0"

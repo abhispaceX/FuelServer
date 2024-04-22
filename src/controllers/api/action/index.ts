@@ -558,10 +558,10 @@ function rsaEncrypt(publicKeyPEM: string, plaintext: string) {
 	const encryptedBuffer = crypto.publicEncrypt(
 		{
 			key: publicKey,
-			padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
+			padding: crypto.constants.RSA_PKCS1_PADDING,
 			oaepHash: "sha256",
 		},
-		Buffer.from(plaintext, "utf8")
+		Buffer.from(plaintext)
 	);
 
 	// Return the encrypted ciphertext as a base64-encoded string
@@ -573,7 +573,7 @@ function rsaDecrypt(key: any, encryptedData: any) {
 
 	// If key is a string, assume it's in PEM format and convert to buffer
 	if (typeof key === "string") {
-		key = Buffer.from(key, "utf-8");
+		key = Buffer.from(key);
 	}
 
 	// Decrypt with private key

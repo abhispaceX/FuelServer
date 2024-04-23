@@ -18,7 +18,7 @@ import {
 } from "../../../data/prisma/generated/mongoClient";
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../../data/prisma/generated/postgresClient";
 import { getDeviceLogger, serverLogger } from "../../../middleware/logger/serverLogger";
-import { logger, array as wfArray, math as wfMath, string as wfString } from "wavefuel-utils";
+import { logger, array as wfArray, math as wfMath, string as wfString, crypto as wfCrypto } from "wavefuel-utils";
 import {
 	srvcActionCreate,
 	srvcActionReadById,
@@ -550,45 +550,6 @@ export const createTransaction = async (
 	}
 };
 
-function rsaEncrypt(publicKeyPEM: string, plaintext: string) {
-	// Load RSA public key
-	const publicKey = crypto.createPublicKey(publicKeyPEM);
-
-	// Encrypt the plaintext
-	const encryptedBuffer = crypto.publicEncrypt(
-		{
-			key: publicKey,
-			padding: crypto.constants.RSA_PKCS1_PADDING,
-			oaepHash: "sha256",
-		},
-		Buffer.from(plaintext)
-	);
-
-	// Return the encrypted ciphertext as a base64-encoded string
-	return encryptedBuffer.toString("base64");
-}
-
-function rsaDecrypt(key: any, encryptedData: any) {
-	const padding = crypto.constants.RSA_PKCS1_PADDING;
-
-	// If key is a string, assume it's in PEM format and convert to buffer
-	if (typeof key === "string") {
-		key = Buffer.from(key);
-	}
-
-	// Decrypt with private key
-	const decryptedData = crypto.privateDecrypt(
-		{
-			key: key,
-			padding: padding,
-			oaepHash: "sha256",
-		},
-		Buffer.from(encryptedData, "base64")
-	);
-
-	return decryptedData.toString("utf-8");
-}
-
 export const processSubscribeData = async (
 	device: Device & {
 		Components?: Component[];
@@ -653,8 +614,8 @@ export const processSubscribeData = async (
 			md5: (string: string) => {
 				return crypto.createHash("md5").update(string).digest("hex").toString();
 			},
-			rsaEncrypt: rsaEncrypt,
-			rsaDecrypt: rsaDecrypt,
+			rsaEncrypt: wfCrypto.rsaPublicEncrypt,
+			rsaDecrypt: wfCrypto.rsaPrivateDecrypt,
 		},
 		operation: {
 			...wfMath,
@@ -996,8 +957,8 @@ export async function processPublishData(
 					md5: (string: string) => {
 						return crypto.createHash("md5").update(string).digest("hex").toString();
 					},
-					rsaEncrypt: rsaEncrypt,
-					rsaDecrypt: rsaDecrypt,
+					rsaEncrypt: wfCrypto.rsaPublicEncrypt,
+					rsaDecrypt: wfCrypto.rsaPrivateDecrypt,
 				},
 				operation: {
 					...wfMath,

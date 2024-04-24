@@ -270,6 +270,12 @@ enum MessageFormat {
   ARRAY
 }
 
+enum Centric {
+  TOPIC
+  PAYLOAD
+  HYBRID
+}
+
 model Item {
   id                    String              @id @default(auto()) @map("_id") @db.ObjectId
   name                  String
@@ -286,7 +292,7 @@ model Item {
   description           String?
   tags                  String[]
   isGateway             Boolean             @default(false)
-  isSecure              Boolean?            @default(true)
+  isSecure              Boolean             @default(true)
   isDeleted             Boolean             @default(false)
   Devices               Device[]
   Dashboards            Dashboard[]
@@ -353,7 +359,7 @@ model Device {
   deviceState      Json?
   serialNumber     String
   locationId       String? //! Postgres ID - location Table
-  provisionState   ProvisionState?   @default(PENDING)
+  provisionState   ProvisionState    @default(PENDING)
   Item             Item              @relation(fields: [itemId], references: [id])
   Components       Component[]
   isDeleted        Boolean           @default(false)
@@ -444,9 +450,9 @@ model Parameter {
 model Transaction {
   id                String           @id @default(auto()) @map("_id") @db.ObjectId
   topic             String?
-  QOS               Int?             @default(0) //TODO: Needs to be Review
+  QOS               Int              @default(0) //TODO: Needs to be Review
   payload           Json?
-  isConfirmation    Boolean?         @default(false)
+  isConfirmation    Boolean          @default(false)
   messagingPolicyId String?          @db.ObjectId
   actionId          String?          @db.ObjectId
   componentIds      String[]         @db.ObjectId
@@ -497,25 +503,29 @@ model Certificate {
 }
 
 model CommunicationPolicy {
-  id                   String             @id @default(auto()) @map("_id") @db.ObjectId
-  name                 String
-  itemTypeId           String             @db.ObjectId
-  organizationId       String //! Postgres ID - Organization Table
-  vendorId             String
-  version              Float?
-  messageFormat        MessageFormat?     @default(JSON)
-  messageStructure     String
-  confMessageStructure String
-  defaultConfMessage   String?
-  protocol             ProtocolType       @default(MQTT)
-  isFirmwareControlled Boolean?           @default(true)
-  Gateways             Gateway[]
-  Messages             MessagingPolicy[]
-  ConnectionPolicies   ConnectionPolicy[]
-  Items                Item[]
-  ItemType             ItemType           @relation(fields: [itemTypeId], references: [id])
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
+  id                                 String             @id @default(auto()) @map("_id") @db.ObjectId
+  name                               String
+  itemTypeId                         String             @db.ObjectId
+  organizationId                     String //! Postgres ID - Organization Table
+  vendorId                           String
+  version                            Float?
+  messageFormat                      MessageFormat      @default(JSON)
+  messageStructure                   String
+  confMessageStructure               String
+  defaultConfMessage                 String?
+  centric                            Centric            @default(TOPIC)
+  payloadCentricTopics               String[]
+  payloadCentricMessageStructure     String?
+  payloadCentricConfMessageStructure String?
+  protocol                           ProtocolType       @default(MQTT)
+  isFirmwareControlled               Boolean            @default(true)
+  Gateways                           Gateway[]
+  Messages                           MessagingPolicy[]
+  ConnectionPolicies                 ConnectionPolicy[]
+  Items                              Item[]
+  ItemType                           ItemType           @relation(fields: [itemTypeId], references: [id])
+  createdAt                          DateTime           @default(now())
+  updatedAt                          DateTime           @updatedAt
 
   @@unique([organizationId, name])
 }
@@ -524,9 +534,10 @@ model MessagingPolicy {
   id                    String              @id @default(auto()) @map("_id") @db.ObjectId
   parameterIds          String[]            @db.ObjectId
   topic                 String
-  thirdPartyTopic       String?
-  QOS                   Int?                @default(0) //TODO: Needs to be reviewed 
-  retain                Boolean?            @default(true)
+  isTopicUnique         Boolean             @default(false)
+  payloadCentricTopic   String?
+  QOS                   Int                 @default(0) //TODO: Needs to be reviewed 
+  retain                Boolean             @default(true)
   messageExpiry         Int?
   correlationData       String?
   payloadFormat         String?
@@ -702,7 +713,7 @@ model SessionConfig {
   update    String[]
   start     String
   stop      String
-  timeout   Int?      @default(86400)
+  timeout   Int       @default(86400)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   Sessions  Session[]

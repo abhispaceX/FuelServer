@@ -31,12 +31,16 @@ export declare function handleItemCreate(data: {
         organizationId: string;
         vendorId: string;
         version: number | null;
-        messageFormat: $Enums.MessageFormat | null;
+        messageFormat: $Enums.MessageFormat;
         messageStructure: string;
         confMessageStructure: string;
         defaultConfMessage: string | null;
+        centric: $Enums.Centric;
+        payloadCentricTopics: string[];
+        payloadCentricMessageStructure: string | null;
+        payloadCentricConfMessageStructure: string | null;
         protocol: $Enums.ProtocolType;
-        isFirmwareControlled: boolean | null;
+        isFirmwareControlled: boolean;
         createdAt: Date;
         updatedAt: Date;
     } & {
@@ -55,9 +59,10 @@ export declare function handleItemCreate(data: {
             id: string;
             parameterIds: string[];
             topic: string;
-            thirdPartyTopic: string | null;
-            QOS: number | null;
-            retain: boolean | null;
+            isTopicUnique: boolean;
+            payloadCentricTopic: string | null;
+            QOS: number;
+            retain: boolean;
             messageExpiry: number | null;
             correlationData: string | null;
             payloadFormat: string | null;
@@ -107,7 +112,7 @@ export declare function handleItemCreate(data: {
             description: string | null;
             tags: string[];
             isGateway: boolean;
-            isSecure: boolean | null;
+            isSecure: boolean;
             isDeleted: boolean;
             createdAt: Date;
             updatedAt: Date;

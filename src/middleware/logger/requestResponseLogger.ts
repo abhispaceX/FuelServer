@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
+import { reqResponseLogger, serverLogger } from "./serverLogger";
 
 import { httpRequestTimer } from "../../monitors";
-import { serverLogger } from "./serverLogger";
 
 /**
  * Express middleware to log incoming requests and outgoing responses.
@@ -19,7 +19,7 @@ const logRequestsAndResponse = (req: Request, res: Response, next: NextFunction)
 	res.locals.startEpoch = start;
 
 	// Log incoming request
-	serverLogger.request(`${method} -- ${originalUrl}`);
+	reqResponseLogger.request(`${method} -- ${originalUrl}`);
 	//serverLogger.info(`${method} -- ${originalUrl}`)
 
 	// Log outgoing response
@@ -28,7 +28,7 @@ const logRequestsAndResponse = (req: Request, res: Response, next: NextFunction)
 		const end = Date.now() - start;
 		httpRequestTimer.labels(req.method, req.route?.path, res.statusCode.toString()).observe(end);
 
-		serverLogger.response(`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`);
+		reqResponseLogger.response(`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`);
 		//serverLogger.info(`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`)
 	});
 

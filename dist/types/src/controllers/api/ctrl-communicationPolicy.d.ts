@@ -14,7 +14,7 @@ type handleMessagingPolicyData = {
     topic: string;
     parameterIds: string[];
     communicationPolicyId: string;
-    thirdPartyTopic?: string;
+    payloadCentricTopic?: string;
     payloadFormat?: string;
     confPayloadFormat?: string;
     QOS?: number;
@@ -35,7 +35,7 @@ type handleMessagingPolicyUpdateData = {
         pop?: string[];
     };
     communicationPolicyId: string;
-    thirdPartyTopic?: string;
+    payloadCentricTopic?: string;
     payloadFormat?: string;
     confPayloadFormat?: string;
     QOS?: number;
@@ -53,7 +53,7 @@ type handleSessionConfigData = {
     update: string[];
     start: string;
     stop: string;
-    timeout: number | null;
+    timeout?: number;
 };
 /**
  * Handles the creation of a communication policy with the provided data.
@@ -102,12 +102,16 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
             organizationId: string;
             vendorId: string;
             version: number | null;
-            messageFormat: $Enums.MessageFormat | null;
+            messageFormat: $Enums.MessageFormat;
             messageStructure: string;
             confMessageStructure: string;
             defaultConfMessage: string | null;
+            centric: $Enums.Centric;
+            payloadCentricTopics: string[];
+            payloadCentricMessageStructure: string | null;
+            payloadCentricConfMessageStructure: string | null;
             protocol: $Enums.ProtocolType;
-            isFirmwareControlled: boolean | null;
+            isFirmwareControlled: boolean;
             createdAt: Date;
             updatedAt: Date;
         }[];
@@ -128,7 +132,7 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
             description: string | null;
             tags: string[];
             isGateway: boolean;
-            isSecure: boolean | null;
+            isSecure: boolean;
             isDeleted: boolean;
             createdAt: Date;
             updatedAt: Date;
@@ -207,9 +211,10 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
     id: string;
     parameterIds: string[];
     topic: string;
-    thirdPartyTopic: string | null;
-    QOS: number | null;
-    retain: boolean | null;
+    isTopicUnique: boolean;
+    payloadCentricTopic: string | null;
+    QOS: number;
+    retain: boolean;
     messageExpiry: number | null;
     correlationData: string | null;
     payloadFormat: string | null;
@@ -232,12 +237,16 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
         organizationId: string;
         vendorId: string;
         version: number | null;
-        messageFormat: $Enums.MessageFormat | null;
+        messageFormat: $Enums.MessageFormat;
         messageStructure: string;
         confMessageStructure: string;
         defaultConfMessage: string | null;
+        centric: $Enums.Centric;
+        payloadCentricTopics: string[];
+        payloadCentricMessageStructure: string | null;
+        payloadCentricConfMessageStructure: string | null;
         protocol: $Enums.ProtocolType;
-        isFirmwareControlled: boolean | null;
+        isFirmwareControlled: boolean;
         createdAt: Date;
         updatedAt: Date;
     };
@@ -260,9 +269,9 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
     Transactions: {
         id: string;
         topic: string | null;
-        QOS: number | null;
+        QOS: number;
         payload: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
-        isConfirmation: boolean | null;
+        isConfirmation: boolean;
         messagingPolicyId: string | null;
         actionId: string | null;
         componentIds: string[];
@@ -302,7 +311,7 @@ export declare function handleSessionConfigDelete(sessionConfig: SessionConfig):
     update: string[];
     start: string;
     stop: string;
-    timeout: number | null;
+    timeout: number;
     createdAt: Date;
     updatedAt: Date;
 }>;

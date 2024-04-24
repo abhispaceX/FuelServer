@@ -1,10 +1,11 @@
-import { initiateDeviceConnections } from "./src/controllers/event/ctrl-connection";
+import { findWebsocketClient, sendWEBSOCKETMessage } from "./src/controllers/websockets";
+
 import cluster from "cluster";
+import { handleLogArchival } from "./src/middleware/logger/archiveLogger";
+import { initiateDeviceConnections } from "./src/controllers/event/ctrl-connection";
 import os from "os";
 import { serverLogger } from "./src/middleware/logger/serverLogger";
 import { startServer } from "./src/server";
-import { handleLogArchival } from "./src/middleware/logger/archiveLogger";
-import { findWebsocketClient, sendWEBSOCKETMessage } from "./src/controllers/websockets";
 
 const port = process.env.PORT || 3001;
 const numCPUs = 10;
@@ -24,10 +25,10 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 				worker!.send({
 					pid: process.pid,
 					topic: "error",
-					message: "No receiverPID was sent!",
+					message: "No Receiver PID was sent!",
 					id: message.id,
 				});
-				return; //! If you want to send to all processes from a worker, then remove the return and don't send reveiverPID.
+				return; //! If you want to send to all processes from a worker, then remove the return and don't send ReceiverPID.
 				try {
 					const responsePromises = Object.values(cluster.workers!)
 						.filter((e) => e && e.process.pid !== worker.process.pid)

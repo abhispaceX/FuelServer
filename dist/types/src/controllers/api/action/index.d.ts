@@ -200,12 +200,16 @@ export declare const processSubscribeData: (device: Device & {
         organizationId: string;
         vendorId: string;
         version: number | null;
-        messageFormat: $Enums.MessageFormat | null;
+        messageFormat: $Enums.MessageFormat;
         messageStructure: string;
         confMessageStructure: string;
         defaultConfMessage: string | null;
+        centric: $Enums.Centric;
+        payloadCentricTopics: string[];
+        payloadCentricMessageStructure: string | null;
+        payloadCentricConfMessageStructure: string | null;
         protocol: $Enums.ProtocolType;
-        isFirmwareControlled: boolean | null;
+        isFirmwareControlled: boolean;
         createdAt: Date;
         updatedAt: Date;
     } & {
@@ -224,9 +228,10 @@ export declare const processSubscribeData: (device: Device & {
             id: string;
             parameterIds: string[];
             topic: string;
-            thirdPartyTopic: string | null;
-            QOS: number | null;
-            retain: boolean | null;
+            isTopicUnique: boolean;
+            payloadCentricTopic: string | null;
+            QOS: number;
+            retain: boolean;
             messageExpiry: number | null;
             correlationData: string | null;
             payloadFormat: string | null;
@@ -276,7 +281,7 @@ export declare const processSubscribeData: (device: Device & {
             description: string | null;
             tags: string[];
             isGateway: boolean;
-            isSecure: boolean | null;
+            isSecure: boolean;
             isDeleted: boolean;
             createdAt: Date;
             updatedAt: Date;
@@ -310,7 +315,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
         deviceState: Prisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: $Enums.ProvisionState | null;
+        provisionState: $Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -325,9 +330,9 @@ export declare function processPublishData(msg: string | Record<string, any>, de
     transaction: {
         id: string;
         topic: string | null;
-        QOS: number | null;
+        QOS: number;
         payload: Prisma.JsonValue;
-        isConfirmation: boolean | null;
+        isConfirmation: boolean;
         messagingPolicyId: string | null;
         actionId: string | null;
         componentIds: string[];
@@ -341,9 +346,9 @@ export declare function processPublishData(msg: string | Record<string, any>, de
     confTransaction: {
         id: string;
         topic: string | null;
-        QOS: number | null;
+        QOS: number;
         payload: Prisma.JsonValue;
-        isConfirmation: boolean | null;
+        isConfirmation: boolean;
         messagingPolicyId: string | null;
         actionId: string | null;
         componentIds: string[];
@@ -409,7 +414,7 @@ export declare const findActiveSessionsAndActions: (messagingPolicy: MessagingPo
             update: string[];
             start: string;
             stop: string;
-            timeout: number | null;
+            timeout: number;
             createdAt: Date;
             updatedAt: Date;
         } | undefined;
@@ -419,7 +424,7 @@ export declare const findActiveSessionsAndActions: (messagingPolicy: MessagingPo
         update: string[];
         start: string;
         stop: string;
-        timeout: number | null;
+        timeout: number;
         createdAt: Date;
         updatedAt: Date;
     } | null | undefined;

@@ -26,13 +26,13 @@ __export(default_index_exports, {
 });
 module.exports = __toCommonJS(default_index_exports);
 
-// ../../node_modules/.pnpm/@prisma+engines-version@5.5.1-1.aebc046ce8b88ebbcb45efe31cbe7d06fd6abc0a/node_modules/@prisma/engines-version/package.json
+// ../../node_modules/.pnpm/@prisma+engines-version@5.13.0-23.b9a39a7ee606c28e3455d0fd60e78c3ba82b1a2b/node_modules/@prisma/engines-version/package.json
 var prisma = {
-  enginesVersion: "aebc046ce8b88ebbcb45efe31cbe7d06fd6abc0a"
+  enginesVersion: "b9a39a7ee606c28e3455d0fd60e78c3ba82b1a2b"
 };
 
 // package.json
-var version = "5.5.2";
+var version = "5.13.0";
 
 // src/runtime/utils/clientVersion.ts
 var clientVersion = version;
@@ -42,7 +42,7 @@ var PrismaClient = class {
   constructor() {
     throw new Error(
       `@prisma/client did not initialize yet. Please run "prisma generate" and try to import it again.
-In case this error is unexpected for you, please report it in https://github.com/prisma/prisma/issues`
+In case this error is unexpected for you, please report it in https://pris.ly/prisma-prisma-bug-report`
     );
   }
 };

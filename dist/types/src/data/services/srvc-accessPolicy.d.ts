@@ -20,7 +20,7 @@ export declare function srvcAccessPolicyCreate(query: mongoPrisma.AccessPolicyCr
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -56,7 +56,7 @@ export declare function srvcAccessPolicyCreateMany(query: mongoPrisma.AccessPoli
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -92,7 +92,7 @@ export declare function srvcAccessPolicyDelete(query: mongoPrisma.AccessPolicyDe
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -128,7 +128,7 @@ export declare function srvcAccessPolicyDeleteMany(query: mongoPrisma.AccessPoli
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -252,7 +252,7 @@ export declare function srvcAccessPolicyUpdate(query: mongoPrisma.AccessPolicyUp
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -288,7 +288,7 @@ export declare function srvcAccessPolicyUpdateMany(query: mongoPrisma.AccessPoli
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;

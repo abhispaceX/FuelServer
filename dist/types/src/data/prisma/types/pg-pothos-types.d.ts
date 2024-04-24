@@ -16,22 +16,27 @@ export default interface PrismaTypes {
             Accounts: {
                 Shape: Account[];
                 Name: "Account";
+                Nullable: false;
             };
             Projects: {
                 Shape: Project[];
                 Name: "Project";
+                Nullable: false;
             };
             Vendors: {
                 Shape: Vendor[];
                 Name: "Vendor";
+                Nullable: false;
             };
             Roles: {
                 Shape: Role[];
                 Name: "Role";
+                Nullable: false;
             };
             ProjectTypes: {
                 Shape: ProjectType[];
                 Name: "ProjectType";
+                Nullable: false;
             };
         };
     };
@@ -51,6 +56,7 @@ export default interface PrismaTypes {
             Vendor: {
                 Shape: Vendor;
                 Name: "Vendor";
+                Nullable: false;
             };
         };
     };
@@ -70,10 +76,12 @@ export default interface PrismaTypes {
             Organization: {
                 Shape: Organization;
                 Name: "Organization";
+                Nullable: false;
             };
             VendorAuthToken: {
                 Shape: VendorAuthToken | null;
                 Name: "VendorAuthToken";
+                Nullable: true;
             };
         };
     };
@@ -93,22 +101,27 @@ export default interface PrismaTypes {
             Organization: {
                 Shape: Organization;
                 Name: "Organization";
+                Nullable: false;
             };
             User: {
                 Shape: User;
                 Name: "User";
+                Nullable: false;
             };
             AccessContext: {
                 Shape: ApplicationAccessContext;
                 Name: "ApplicationAccessContext";
+                Nullable: false;
             };
             Role: {
                 Shape: ApplicationRoleContext;
                 Name: "ApplicationRoleContext";
+                Nullable: false;
             };
             Projects: {
                 Shape: Project[];
                 Name: "Project";
+                Nullable: false;
             };
         };
     };
@@ -128,6 +141,7 @@ export default interface PrismaTypes {
             User: {
                 Shape: User;
                 Name: "User";
+                Nullable: false;
             };
         };
     };
@@ -161,26 +175,32 @@ export default interface PrismaTypes {
             Address: {
                 Shape: Address | null;
                 Name: "Address";
+                Nullable: true;
             };
             Account: {
                 Shape: Account | null;
                 Name: "Account";
+                Nullable: true;
             };
             Sessions: {
                 Shape: Session[];
                 Name: "Session";
+                Nullable: false;
             };
             Tickets: {
                 Shape: Ticket[];
                 Name: "Ticket";
+                Nullable: false;
             };
             ServiceReports: {
                 Shape: ServiceReport[];
                 Name: "ServiceReport";
+                Nullable: false;
             };
             ServiceLogs: {
                 Shape: ServiceLog[];
                 Name: "ServiceLog";
+                Nullable: false;
             };
         };
     };
@@ -200,22 +220,27 @@ export default interface PrismaTypes {
             PSM: {
                 Shape: Role | null;
                 Name: "Role";
+                Nullable: true;
             };
             LHT: {
                 Shape: Role | null;
                 Name: "Role";
+                Nullable: true;
             };
             HLO: {
                 Shape: Role | null;
                 Name: "Role";
+                Nullable: true;
             };
             FUS: {
                 Shape: Role | null;
                 Name: "Role";
+                Nullable: true;
             };
             Accounts: {
                 Shape: Account[];
                 Name: "Account";
+                Nullable: false;
             };
         };
     };
@@ -235,22 +260,27 @@ export default interface PrismaTypes {
             PSM: {
                 Shape: AccessContext | null;
                 Name: "AccessContext";
+                Nullable: true;
             };
             LHT: {
                 Shape: AccessContext | null;
                 Name: "AccessContext";
+                Nullable: true;
             };
             HLO: {
                 Shape: AccessContext | null;
                 Name: "AccessContext";
+                Nullable: true;
             };
             FUS: {
                 Shape: AccessContext | null;
                 Name: "AccessContext";
+                Nullable: true;
             };
             Account: {
                 Shape: Account | null;
                 Name: "Account";
+                Nullable: true;
             };
         };
     };
@@ -270,22 +300,27 @@ export default interface PrismaTypes {
             Roles: {
                 Shape: Role[];
                 Name: "Role";
+                Nullable: false;
             };
             PSMApplicationAccessContexts: {
                 Shape: ApplicationAccessContext[];
                 Name: "ApplicationAccessContext";
+                Nullable: false;
             };
             LHTApplicationAccessContexts: {
                 Shape: ApplicationAccessContext[];
                 Name: "ApplicationAccessContext";
+                Nullable: false;
             };
             HLOApplicationAccessContexts: {
                 Shape: ApplicationAccessContext[];
                 Name: "ApplicationAccessContext";
+                Nullable: false;
             };
             FUSApplicationAccessContexts: {
                 Shape: ApplicationAccessContext[];
                 Name: "ApplicationAccessContext";
+                Nullable: false;
             };
         };
     };
@@ -305,26 +340,32 @@ export default interface PrismaTypes {
             AccessContext: {
                 Shape: AccessContext;
                 Name: "AccessContext";
+                Nullable: false;
             };
             PSMApplicationRoleContexts: {
                 Shape: ApplicationRoleContext[];
                 Name: "ApplicationRoleContext";
+                Nullable: false;
             };
             LHTApplicationRoleContexts: {
                 Shape: ApplicationRoleContext[];
                 Name: "ApplicationRoleContext";
+                Nullable: false;
             };
             HLOApplicationRoleContexts: {
                 Shape: ApplicationRoleContext[];
                 Name: "ApplicationRoleContext";
+                Nullable: false;
             };
             FUSApplicationRoleContexts: {
                 Shape: ApplicationRoleContext[];
                 Name: "ApplicationRoleContext";
+                Nullable: false;
             };
             Organization: {
                 Shape: Organization;
                 Name: "Organization";
+                Nullable: false;
             };
         };
     };
@@ -344,14 +385,17 @@ export default interface PrismaTypes {
             Project: {
                 Shape: Project | null;
                 Name: "Project";
+                Nullable: true;
             };
             ServiceReports: {
                 Shape: ServiceReport[];
                 Name: "ServiceReport";
+                Nullable: false;
             };
             MaintenanceReports: {
                 Shape: MaintenanceReport[];
                 Name: "MaintenanceReport";
+                Nullable: false;
             };
         };
     };
@@ -371,10 +415,12 @@ export default interface PrismaTypes {
             Projects: {
                 Shape: Project[];
                 Name: "Project";
+                Nullable: false;
             };
             Organization: {
                 Shape: Organization;
                 Name: "Organization";
+                Nullable: false;
             };
         };
     };
@@ -394,42 +440,52 @@ export default interface PrismaTypes {
             ProjectType: {
                 Shape: ProjectType | null;
                 Name: "ProjectType";
+                Nullable: true;
             };
             PricingPolicy: {
                 Shape: PricingPolicy;
                 Name: "PricingPolicy";
+                Nullable: false;
             };
             OperatingUnits: {
                 Shape: OperatingUnit[];
                 Name: "OperatingUnit";
+                Nullable: false;
             };
             Accounts: {
                 Shape: Account[];
                 Name: "Account";
+                Nullable: false;
             };
             Address: {
                 Shape: Address | null;
                 Name: "Address";
+                Nullable: true;
             };
             Documents: {
                 Shape: Document[];
                 Name: "Document";
+                Nullable: false;
             };
             Organization: {
                 Shape: Organization;
                 Name: "Organization";
+                Nullable: false;
             };
             ServiceReports: {
                 Shape: ServiceReport[];
                 Name: "ServiceReport";
+                Nullable: false;
             };
             Tickets: {
                 Shape: Ticket[];
                 Name: "Ticket";
+                Nullable: false;
             };
             OperatingUnitTypes: {
                 Shape: OperatingUnitType[];
                 Name: "OperatingUnitType";
+                Nullable: false;
             };
         };
     };
@@ -449,10 +505,12 @@ export default interface PrismaTypes {
             OperatingUnits: {
                 Shape: OperatingUnit[];
                 Name: "OperatingUnit";
+                Nullable: false;
             };
             Project: {
                 Shape: Project;
                 Name: "Project";
+                Nullable: false;
             };
         };
     };
@@ -472,26 +530,32 @@ export default interface PrismaTypes {
             Project: {
                 Shape: Project;
                 Name: "Project";
+                Nullable: false;
             };
             Address: {
                 Shape: Address | null;
                 Name: "Address";
+                Nullable: true;
             };
             OperatingUnitType: {
                 Shape: OperatingUnitType | null;
                 Name: "OperatingUnitType";
+                Nullable: true;
             };
             Segments: {
                 Shape: Segment[];
                 Name: "Segment";
+                Nullable: false;
             };
             Triggers: {
                 Shape: Trigger[];
                 Name: "Trigger";
+                Nullable: false;
             };
             SegmentTypes: {
                 Shape: SegmentType[];
                 Name: "SegmentType";
+                Nullable: false;
             };
         };
     };
@@ -511,10 +575,12 @@ export default interface PrismaTypes {
             Segments: {
                 Shape: Segment[];
                 Name: "Segment";
+                Nullable: false;
             };
             OperatingUnit: {
                 Shape: OperatingUnit;
                 Name: "OperatingUnit";
+                Nullable: false;
             };
         };
     };
@@ -534,18 +600,22 @@ export default interface PrismaTypes {
             OperatingUnit: {
                 Shape: OperatingUnit;
                 Name: "OperatingUnit";
+                Nullable: false;
             };
             SegmentType: {
                 Shape: SegmentType | null;
                 Name: "SegmentType";
+                Nullable: true;
             };
             Routines: {
                 Shape: Routine[];
                 Name: "Routine";
+                Nullable: false;
             };
             Scenes: {
                 Shape: Scene[];
                 Name: "Scene";
+                Nullable: false;
             };
         };
     };
@@ -565,18 +635,22 @@ export default interface PrismaTypes {
             Segment: {
                 Shape: Segment;
                 Name: "Segment";
+                Nullable: false;
             };
             ActionSequences: {
                 Shape: ActionSequence[];
                 Name: "ActionSequence";
+                Nullable: false;
             };
             AutomationLogs: {
                 Shape: AutomationLog[];
                 Name: "AutomationLog";
+                Nullable: false;
             };
             Routines: {
                 Shape: Routine[];
                 Name: "Routine";
+                Nullable: false;
             };
         };
     };
@@ -596,18 +670,22 @@ export default interface PrismaTypes {
             Scene: {
                 Shape: Scene;
                 Name: "Scene";
+                Nullable: false;
             };
             Schedule: {
                 Shape: Schedule;
                 Name: "Schedule";
+                Nullable: false;
             };
             AutomationLogs: {
                 Shape: AutomationLog[];
                 Name: "AutomationLog";
+                Nullable: false;
             };
             Segment: {
                 Shape: Segment | null;
                 Name: "Segment";
+                Nullable: true;
             };
         };
     };
@@ -627,18 +705,22 @@ export default interface PrismaTypes {
             ActionSequences: {
                 Shape: ActionSequence[];
                 Name: "ActionSequence";
+                Nullable: false;
             };
             Event: {
                 Shape: Event;
                 Name: "Event";
+                Nullable: false;
             };
             AutomationLogs: {
                 Shape: AutomationLog[];
                 Name: "AutomationLog";
+                Nullable: false;
             };
             OperatingUnit: {
                 Shape: OperatingUnit | null;
                 Name: "OperatingUnit";
+                Nullable: true;
             };
         };
     };
@@ -658,18 +740,22 @@ export default interface PrismaTypes {
             ActionSequences: {
                 Shape: ActionSequence[];
                 Name: "ActionSequence";
+                Nullable: false;
             };
             Scene: {
                 Shape: Scene | null;
                 Name: "Scene";
+                Nullable: true;
             };
             Routine: {
                 Shape: Routine | null;
                 Name: "Routine";
+                Nullable: true;
             };
             Trigger: {
                 Shape: Trigger | null;
                 Name: "Trigger";
+                Nullable: true;
             };
         };
     };
@@ -689,6 +775,7 @@ export default interface PrismaTypes {
             Schedules: {
                 Shape: Schedule[];
                 Name: "Schedule";
+                Nullable: false;
             };
         };
     };
@@ -708,14 +795,17 @@ export default interface PrismaTypes {
             ActionSequences: {
                 Shape: ActionSequence[];
                 Name: "ActionSequence";
+                Nullable: false;
             };
             Cycle: {
                 Shape: Cycle;
                 Name: "Cycle";
+                Nullable: false;
             };
             Routines: {
                 Shape: Routine[];
                 Name: "Routine";
+                Nullable: false;
             };
         };
     };
@@ -735,6 +825,7 @@ export default interface PrismaTypes {
             Events: {
                 Shape: Event[];
                 Name: "Event";
+                Nullable: false;
             };
         };
     };
@@ -754,18 +845,22 @@ export default interface PrismaTypes {
             EventType: {
                 Shape: EventType;
                 Name: "EventType";
+                Nullable: false;
             };
             Condition: {
                 Shape: Condition | null;
                 Name: "Condition";
+                Nullable: true;
             };
             ActionSequence: {
                 Shape: ActionSequence;
                 Name: "ActionSequence";
+                Nullable: false;
             };
             Triggers: {
                 Shape: Trigger[];
                 Name: "Trigger";
+                Nullable: false;
             };
         };
     };
@@ -785,22 +880,27 @@ export default interface PrismaTypes {
             Scene: {
                 Shape: Scene | null;
                 Name: "Scene";
+                Nullable: true;
             };
             Trigger: {
                 Shape: Trigger | null;
                 Name: "Trigger";
+                Nullable: true;
             };
             AutomationLog: {
                 Shape: AutomationLog | null;
                 Name: "AutomationLog";
+                Nullable: true;
             };
             Schedule: {
                 Shape: Schedule | null;
                 Name: "Schedule";
+                Nullable: true;
             };
             Events: {
                 Shape: Event[];
                 Name: "Event";
+                Nullable: false;
             };
         };
     };
@@ -820,6 +920,7 @@ export default interface PrismaTypes {
             Events: {
                 Shape: Event[];
                 Name: "Event";
+                Nullable: false;
             };
         };
     };
@@ -839,18 +940,22 @@ export default interface PrismaTypes {
             Users: {
                 Shape: User[];
                 Name: "User";
+                Nullable: false;
             };
             Projects: {
                 Shape: Project[];
                 Name: "Project";
+                Nullable: false;
             };
             OperatingUnits: {
                 Shape: OperatingUnit[];
                 Name: "OperatingUnit";
+                Nullable: false;
             };
             Locations: {
                 Shape: Location[];
                 Name: "Location";
+                Nullable: false;
             };
         };
     };
@@ -870,6 +975,7 @@ export default interface PrismaTypes {
             Address: {
                 Shape: Address | null;
                 Name: "Address";
+                Nullable: true;
             };
         };
     };
@@ -889,22 +995,27 @@ export default interface PrismaTypes {
             MaintenanceReports: {
                 Shape: MaintenanceReport[];
                 Name: "MaintenanceReport";
+                Nullable: false;
             };
             Ticket: {
                 Shape: Ticket | null;
                 Name: "Ticket";
+                Nullable: true;
             };
             Project: {
                 Shape: Project;
                 Name: "Project";
+                Nullable: false;
             };
             Document: {
                 Shape: Document | null;
                 Name: "Document";
+                Nullable: true;
             };
             User: {
                 Shape: User;
                 Name: "User";
+                Nullable: false;
             };
         };
     };
@@ -924,14 +1035,17 @@ export default interface PrismaTypes {
             ServiceReports: {
                 Shape: ServiceReport[];
                 Name: "ServiceReport";
+                Nullable: false;
             };
             Project: {
                 Shape: Project | null;
                 Name: "Project";
+                Nullable: true;
             };
             User: {
                 Shape: User;
                 Name: "User";
+                Nullable: false;
             };
         };
     };
@@ -951,10 +1065,12 @@ export default interface PrismaTypes {
             ServiceStaff: {
                 Shape: User | null;
                 Name: "User";
+                Nullable: true;
             };
             MaintenanceReports: {
                 Shape: MaintenanceReport[];
                 Name: "MaintenanceReport";
+                Nullable: false;
             };
         };
     };
@@ -974,14 +1090,17 @@ export default interface PrismaTypes {
             Document: {
                 Shape: Document;
                 Name: "Document";
+                Nullable: false;
             };
             ServiceLog: {
                 Shape: ServiceLog | null;
                 Name: "ServiceLog";
+                Nullable: true;
             };
             ServiceReport: {
                 Shape: ServiceReport | null;
                 Name: "ServiceReport";
+                Nullable: true;
             };
         };
     };
@@ -1001,6 +1120,7 @@ export default interface PrismaTypes {
             Projects: {
                 Shape: Project[];
                 Name: "Project";
+                Nullable: false;
             };
         };
     };

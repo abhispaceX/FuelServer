@@ -19,7 +19,7 @@ export declare function srvcInteractionLogCreate(query: mongoPrisma.InteractionL
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -92,7 +92,7 @@ export declare function srvcInteractionLogCreateMany(query: mongoPrisma.Interact
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -165,7 +165,7 @@ export declare function srvcInteractionLogDelete(query: mongoPrisma.InteractionL
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -238,7 +238,7 @@ export declare function srvcInteractionLogDeleteMany(query: mongoPrisma.Interact
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -427,7 +427,7 @@ export declare function srvcInteractionLogUpdate(query: mongoPrisma.InteractionL
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -500,7 +500,7 @@ export declare function srvcInteractionLogUpdateMany(query: mongoPrisma.Interact
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;

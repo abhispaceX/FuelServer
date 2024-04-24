@@ -25,6 +25,7 @@ import {
 
 import AWS from "aws-sdk";
 import bodyParser from "body-parser";
+import cluster from "cluster";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -38,10 +39,9 @@ import rateLimit from "express-rate-limit";
 import readline from "readline";
 import { serverLogger } from "./middleware/logger/serverLogger";
 import setRoutes from "./routes/index";
-import toobusy from "toobusy-js";
-import cluster from "cluster";
-import { v4 as uuidv4 } from "uuid";
 import { srvcGatewayReadByIdType } from "./data/services/srvc-gateway";
+import toobusy from "toobusy-js";
+import { v4 as uuidv4 } from "uuid";
 
 dotenv.config();
 declare global {

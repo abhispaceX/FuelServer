@@ -16,26 +16,32 @@ export default interface PrismaTypes {
             Devices: {
                 Shape: Device[];
                 Name: "Device";
+                Nullable: false;
             };
             Dashboards: {
                 Shape: Dashboard[];
                 Name: "Dashboard";
+                Nullable: false;
             };
             ItemConfiguration: {
                 Shape: ItemConfiguration | null;
                 Name: "ItemConfiguration";
+                Nullable: true;
             };
             ItemType: {
                 Shape: ItemType;
                 Name: "ItemType";
+                Nullable: false;
             };
             CommunicationPolicy: {
                 Shape: CommunicationPolicy;
                 Name: "CommunicationPolicy";
+                Nullable: false;
             };
             Gateway: {
                 Shape: Gateway | null;
                 Name: "Gateway";
+                Nullable: true;
             };
         };
     };
@@ -55,14 +61,17 @@ export default interface PrismaTypes {
             Parameters: {
                 Shape: Parameter[];
                 Name: "Parameter";
+                Nullable: false;
             };
             Items: {
                 Shape: Item[];
                 Name: "Item";
+                Nullable: false;
             };
             CommunicationPolicies: {
                 Shape: CommunicationPolicy[];
                 Name: "CommunicationPolicy";
+                Nullable: false;
             };
         };
     };
@@ -82,10 +91,12 @@ export default interface PrismaTypes {
             ItemConfigParameters: {
                 Shape: ItemConfigParameter[];
                 Name: "ItemConfigParameter";
+                Nullable: false;
             };
             Item: {
                 Shape: Item;
                 Name: "Item";
+                Nullable: false;
             };
         };
     };
@@ -105,10 +116,12 @@ export default interface PrismaTypes {
             ItemConfiguration: {
                 Shape: ItemConfiguration;
                 Name: "ItemConfiguration";
+                Nullable: false;
             };
             Parameter: {
                 Shape: Parameter;
                 Name: "Parameter";
+                Nullable: false;
             };
         };
     };
@@ -128,38 +141,47 @@ export default interface PrismaTypes {
             Item: {
                 Shape: Item;
                 Name: "Item";
+                Nullable: false;
             };
             Components: {
                 Shape: Component[];
                 Name: "Component";
+                Nullable: false;
             };
             ConnectionPolicy: {
                 Shape: ConnectionPolicy | null;
                 Name: "ConnectionPolicy";
+                Nullable: true;
             };
             AccessPolicy: {
                 Shape: AccessPolicy | null;
                 Name: "AccessPolicy";
+                Nullable: true;
             };
             InteractionLogs: {
                 Shape: InteractionLog[];
                 Name: "InteractionLog";
+                Nullable: false;
             };
             Dashboards: {
                 Shape: Dashboard[];
                 Name: "Dashboard";
+                Nullable: false;
             };
             Sessions: {
                 Shape: Session[];
                 Name: "Session";
+                Nullable: false;
             };
             Transactions: {
                 Shape: Transaction[];
                 Name: "Transaction";
+                Nullable: false;
             };
             Actions: {
                 Shape: Action[];
                 Name: "Action";
+                Nullable: false;
             };
         };
     };
@@ -179,10 +201,12 @@ export default interface PrismaTypes {
             Transactions: {
                 Shape: Transaction[];
                 Name: "Transaction";
+                Nullable: false;
             };
             Device: {
                 Shape: Device;
                 Name: "Device";
+                Nullable: false;
             };
         };
     };
@@ -202,14 +226,17 @@ export default interface PrismaTypes {
             Device: {
                 Shape: Device;
                 Name: "Device";
+                Nullable: false;
             };
             Certificate: {
                 Shape: Certificate | null;
                 Name: "Certificate";
+                Nullable: true;
             };
             CommunicationPolicy: {
                 Shape: CommunicationPolicy;
                 Name: "CommunicationPolicy";
+                Nullable: false;
             };
         };
     };
@@ -229,6 +256,7 @@ export default interface PrismaTypes {
             Device: {
                 Shape: Device;
                 Name: "Device";
+                Nullable: false;
             };
         };
     };
@@ -248,14 +276,17 @@ export default interface PrismaTypes {
             MessagingPolicies: {
                 Shape: MessagingPolicy[];
                 Name: "MessagingPolicy";
+                Nullable: false;
             };
             ItemTypes: {
                 Shape: ItemType[];
                 Name: "ItemType";
+                Nullable: false;
             };
             ItemConfigParameters: {
                 Shape: ItemConfigParameter[];
                 Name: "ItemConfigParameter";
+                Nullable: false;
             };
         };
     };
@@ -275,22 +306,27 @@ export default interface PrismaTypes {
             Sessions: {
                 Shape: Session[];
                 Name: "Session";
+                Nullable: false;
             };
             Action: {
                 Shape: Action | null;
                 Name: "Action";
+                Nullable: true;
             };
             Components: {
                 Shape: Component[];
                 Name: "Component";
+                Nullable: false;
             };
             Device: {
                 Shape: Device;
                 Name: "Device";
+                Nullable: false;
             };
             MessagingPolicy: {
                 Shape: MessagingPolicy | null;
                 Name: "MessagingPolicy";
+                Nullable: true;
             };
         };
     };
@@ -310,18 +346,22 @@ export default interface PrismaTypes {
             Devices: {
                 Shape: Device[];
                 Name: "Device";
+                Nullable: false;
             };
             Transactions: {
                 Shape: Transaction[];
                 Name: "Transaction";
+                Nullable: false;
             };
             Notifications: {
                 Shape: Notification[];
                 Name: "Notification";
+                Nullable: false;
             };
             Sessions: {
                 Shape: Session[];
                 Name: "Session";
+                Nullable: false;
             };
         };
     };
@@ -341,6 +381,7 @@ export default interface PrismaTypes {
             ConnectionPolicy: {
                 Shape: ConnectionPolicy;
                 Name: "ConnectionPolicy";
+                Nullable: false;
             };
         };
     };
@@ -360,22 +401,27 @@ export default interface PrismaTypes {
             Gateways: {
                 Shape: Gateway[];
                 Name: "Gateway";
+                Nullable: false;
             };
             Messages: {
                 Shape: MessagingPolicy[];
                 Name: "MessagingPolicy";
+                Nullable: false;
             };
             ConnectionPolicies: {
                 Shape: ConnectionPolicy[];
                 Name: "ConnectionPolicy";
+                Nullable: false;
             };
             Items: {
                 Shape: Item[];
                 Name: "Item";
+                Nullable: false;
             };
             ItemType: {
                 Shape: ItemType;
                 Name: "ItemType";
+                Nullable: false;
             };
         };
     };
@@ -395,14 +441,17 @@ export default interface PrismaTypes {
             CommunicationPolicy: {
                 Shape: CommunicationPolicy;
                 Name: "CommunicationPolicy";
+                Nullable: false;
             };
             Parameters: {
                 Shape: Parameter[];
                 Name: "Parameter";
+                Nullable: false;
             };
             Transactions: {
                 Shape: Transaction[];
                 Name: "Transaction";
+                Nullable: false;
             };
         };
     };
@@ -422,10 +471,12 @@ export default interface PrismaTypes {
             Action: {
                 Shape: Action | null;
                 Name: "Action";
+                Nullable: true;
             };
             Reciepts: {
                 Shape: Reciept[];
                 Name: "Reciept";
+                Nullable: false;
             };
         };
     };
@@ -445,6 +496,7 @@ export default interface PrismaTypes {
             Notification: {
                 Shape: Notification;
                 Name: "Notification";
+                Nullable: false;
             };
         };
     };
@@ -478,14 +530,17 @@ export default interface PrismaTypes {
             HistoricActivityLogs: {
                 Shape: InteractionLog[];
                 Name: "InteractionLog";
+                Nullable: false;
             };
             SessionActivityLogs: {
                 Shape: InteractionLog[];
                 Name: "InteractionLog";
+                Nullable: false;
             };
             HighlightedActivities: {
                 Shape: InteractionLog[];
                 Name: "InteractionLog";
+                Nullable: false;
             };
         };
     };
@@ -505,14 +560,17 @@ export default interface PrismaTypes {
             HistoricViewLogs: {
                 Shape: InteractionLog[];
                 Name: "InteractionLog";
+                Nullable: false;
             };
             SessionViewLogs: {
                 Shape: InteractionLog[];
                 Name: "InteractionLog";
+                Nullable: false;
             };
             HighlightedViews: {
                 Shape: InteractionLog[];
                 Name: "InteractionLog";
+                Nullable: false;
             };
         };
     };
@@ -532,30 +590,37 @@ export default interface PrismaTypes {
             HistoricViewLog: {
                 Shape: ViewLog | null;
                 Name: "ViewLog";
+                Nullable: true;
             };
             SessionViewLog: {
                 Shape: ViewLog | null;
                 Name: "ViewLog";
+                Nullable: true;
             };
             HighlightedViewLog: {
                 Shape: ViewLog | null;
                 Name: "ViewLog";
+                Nullable: true;
             };
             HistoricActivityLog: {
                 Shape: ActivityLog | null;
                 Name: "ActivityLog";
+                Nullable: true;
             };
             SessionActivityLog: {
                 Shape: ActivityLog | null;
                 Name: "ActivityLog";
+                Nullable: true;
             };
             HighlightedActivityLog: {
                 Shape: ActivityLog | null;
                 Name: "ActivityLog";
+                Nullable: true;
             };
             Device: {
                 Shape: Device;
                 Name: "Device";
+                Nullable: false;
             };
         };
     };
@@ -575,14 +640,17 @@ export default interface PrismaTypes {
             Analytics: {
                 Shape: Analytic[];
                 Name: "Analytic";
+                Nullable: false;
             };
             Item: {
                 Shape: Item;
                 Name: "Item";
+                Nullable: false;
             };
             Device: {
                 Shape: Device;
                 Name: "Device";
+                Nullable: false;
             };
         };
     };
@@ -602,10 +670,12 @@ export default interface PrismaTypes {
             Dashboard: {
                 Shape: Dashboard | null;
                 Name: "Dashboard";
+                Nullable: true;
             };
             Queries: {
                 Shape: Queries[];
                 Name: "Queries";
+                Nullable: false;
             };
         };
     };
@@ -625,6 +695,7 @@ export default interface PrismaTypes {
             Analytic: {
                 Shape: Analytic | null;
                 Name: "Analytic";
+                Nullable: true;
             };
         };
     };
@@ -658,18 +729,22 @@ export default interface PrismaTypes {
             SessionConfig: {
                 Shape: SessionConfig;
                 Name: "SessionConfig";
+                Nullable: false;
             };
             Device: {
                 Shape: Device;
                 Name: "Device";
+                Nullable: false;
             };
             ActiveAction: {
                 Shape: Action;
                 Name: "Action";
+                Nullable: false;
             };
             Transactions: {
                 Shape: Transaction[];
                 Name: "Transaction";
+                Nullable: false;
             };
         };
     };
@@ -689,6 +764,7 @@ export default interface PrismaTypes {
             Sessions: {
                 Shape: Session[];
                 Name: "Session";
+                Nullable: false;
             };
         };
     };
@@ -708,10 +784,12 @@ export default interface PrismaTypes {
             Items: {
                 Shape: Item[];
                 Name: "Item";
+                Nullable: false;
             };
             CommunicationPolicy: {
                 Shape: CommunicationPolicy;
                 Name: "CommunicationPolicy";
+                Nullable: false;
             };
         };
     };

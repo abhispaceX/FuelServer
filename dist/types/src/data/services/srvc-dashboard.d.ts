@@ -25,7 +25,7 @@ export declare function srvcDashboardCreate(query: mongoPrisma.DashboardCreateAr
         description: string | null;
         tags: string[];
         isGateway: boolean;
-        isSecure: boolean | null;
+        isSecure: boolean;
         isDeleted: boolean;
         createdAt: Date;
         updatedAt: Date;
@@ -41,7 +41,7 @@ export declare function srvcDashboardCreate(query: mongoPrisma.DashboardCreateAr
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -95,7 +95,7 @@ export declare function srvcDashboardCreateMany(query: mongoPrisma.DashboardCrea
         description: string | null;
         tags: string[];
         isGateway: boolean;
-        isSecure: boolean | null;
+        isSecure: boolean;
         isDeleted: boolean;
         createdAt: Date;
         updatedAt: Date;
@@ -111,7 +111,7 @@ export declare function srvcDashboardCreateMany(query: mongoPrisma.DashboardCrea
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -165,7 +165,7 @@ export declare function srvcDashboardDelete(query: mongoPrisma.DashboardDeleteAr
         description: string | null;
         tags: string[];
         isGateway: boolean;
-        isSecure: boolean | null;
+        isSecure: boolean;
         isDeleted: boolean;
         createdAt: Date;
         updatedAt: Date;
@@ -181,7 +181,7 @@ export declare function srvcDashboardDelete(query: mongoPrisma.DashboardDeleteAr
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -235,7 +235,7 @@ export declare function srvcDashboardDeleteMany(query: mongoPrisma.DashboardDele
         description: string | null;
         tags: string[];
         isGateway: boolean;
-        isSecure: boolean | null;
+        isSecure: boolean;
         isDeleted: boolean;
         createdAt: Date;
         updatedAt: Date;
@@ -251,7 +251,7 @@ export declare function srvcDashboardDeleteMany(query: mongoPrisma.DashboardDele
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -389,7 +389,7 @@ export declare function srvcDashboardUpdate(query: mongoPrisma.DashboardUpdateAr
         description: string | null;
         tags: string[];
         isGateway: boolean;
-        isSecure: boolean | null;
+        isSecure: boolean;
         isDeleted: boolean;
         createdAt: Date;
         updatedAt: Date;
@@ -405,7 +405,7 @@ export declare function srvcDashboardUpdate(query: mongoPrisma.DashboardUpdateAr
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;
@@ -459,7 +459,7 @@ export declare function srvcDashboardUpdateMany(query: mongoPrisma.DashboardUpda
         description: string | null;
         tags: string[];
         isGateway: boolean;
-        isSecure: boolean | null;
+        isSecure: boolean;
         isDeleted: boolean;
         createdAt: Date;
         updatedAt: Date;
@@ -475,7 +475,7 @@ export declare function srvcDashboardUpdateMany(query: mongoPrisma.DashboardUpda
         deviceState: mongoPrisma.JsonValue;
         serialNumber: string;
         locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState | null;
+        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
         isDeleted: boolean;
         actionIds: string[];
         createdAt: Date;

@@ -159,7 +159,7 @@ const getParameterState = (l: string[], messagingPolicy: any) => {
 function parsePayload(payload: string, device: any, messagingPolicy: any) {
 	let payloadformat = bracketMatchingAlgorithm(payload);
 	let jsonPayload = payloadformat.stringList[0].split('"payload": ');
-	if (!jsonPayload[1]) {
+	if (!jsonPayload[1] && payloadformat.stringList[1]) {
 		jsonPayload = payloadformat.stringList[1].split('"payload": ');
 	}
 	let { stringList, isArray } = bracketMatchingAlgorithm(jsonPayload[1] ? jsonPayload[1].slice(0, -1) : "");
@@ -187,12 +187,12 @@ function parsePayload(payload: string, device: any, messagingPolicy: any) {
 					list3[k] = list3[k].trim();
 				}
 			}
-			if (list3[1].startsWith("@")) {
+			if (list3[1] && list3[1].startsWith("@")) {
 				let { componentType, componentName, componentValue } = getComponentState(list3, device);
 				d["componentType"] = componentType;
 				d["componentName"] = componentName;
 				d["componentValue"] = componentValue;
-			} else if (list3[1].startsWith("$")) {
+			} else if (list3[1] && list3[1].startsWith("$")) {
 				let { parameterType, parameterName, parameterActualName } = getParameterState(list3, messagingPolicy);
 				d["parameterType"] = parameterType;
 				d["parameterName"] = parameterName;

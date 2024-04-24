@@ -53,7 +53,7 @@ type handleMessagingPolicyData = {
 	topic: string;
 	parameterIds: string[];
 	communicationPolicyId: string;
-	thirdPartyTopic?: string;
+	payloadCentricTopic?: string;
 	payloadFormat?: string;
 	confPayloadFormat?: string;
 	QOS?: number;
@@ -72,7 +72,7 @@ type handleMessagingPolicyUpdateData = {
 	topic: string;
 	parameterIds: string[] | {push?: string[], pop?: string[]};
 	communicationPolicyId: string;
-	thirdPartyTopic?: string;
+	payloadCentricTopic?: string;
 	payloadFormat?: string;
 	confPayloadFormat?: string;
 	QOS?: number;
@@ -91,7 +91,7 @@ type handleSessionConfigData = {
 	update: string[];
 	start: string;
 	stop: string;
-	timeout: number | null;
+	timeout?: number;
 };
 
 /**
@@ -342,7 +342,7 @@ export async function handleMessagingPolicyCreate(
 ) {
 	data = {
 		topic: data.topic,
-		thirdPartyTopic: data.thirdPartyTopic,
+		payloadCentricTopic: data.payloadCentricTopic,
 		parameterIds: data.parameterIds,
 		communicationPolicyId: data.communicationPolicyId,
 		payloadFormat: data.payloadFormat,
@@ -571,7 +571,7 @@ export async function handleMessagingPolicyCreate(
 			{
 				data: {
 					topic: data.topic,
-					thirdPartyTopic: data.thirdPartyTopic,
+					payloadCentricTopic: data.payloadCentricTopic,
 					communicationPolicyId: data.communicationPolicyId,
 					payloadFormat: data.payloadFormat,
 					confPayloadFormat: data.confPayloadFormat,
@@ -627,7 +627,7 @@ export async function handleMessagingPolicyCreateMany(
 				data.map(async (e) => {
 					e = {
 						topic: e.topic,
-						thirdPartyTopic: e.thirdPartyTopic,
+						payloadCentricTopic: e.payloadCentricTopic,
 						parameterIds: e.parameterIds,
 						communicationPolicyId: e.communicationPolicyId,
 						payloadFormat: e.payloadFormat,
@@ -785,7 +785,7 @@ export async function handleMessagingPolicyCreateMany(
 							{
 								data: {
 									topic: e.topic,
-									thirdPartyTopic: e.thirdPartyTopic,
+									payloadCentricTopic: e.payloadCentricTopic,
 									communicationPolicyId: e.communicationPolicyId,
 									payloadFormat: e.payloadFormat,
 									confPayloadFormat: e.confPayloadFormat,
@@ -852,7 +852,7 @@ export async function handleMessagingPolicyUpdate(
 ) {
 	data = {
 		topic: data.topic,
-		thirdPartyTopic: data.thirdPartyTopic,
+		payloadCentricTopic: data.payloadCentricTopic,
 		parameterIds: data.parameterIds,
 		communicationPolicyId: data.communicationPolicyId,
 		payloadFormat: data.payloadFormat,
@@ -1038,7 +1038,7 @@ export async function handleMessagingPolicyUpdate(
 			where: { id: messagingPolicy.id },
 			data: {
 				topic: data.topic,
-				thirdPartyTopic: data.thirdPartyTopic,
+				payloadCentricTopic: data.payloadCentricTopic,
 				parameterIds: data.parameterIds,
 				communicationPolicyId: data.communicationPolicyId,
 				payloadFormat: data.payloadFormat,

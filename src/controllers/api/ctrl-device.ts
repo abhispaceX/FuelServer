@@ -479,7 +479,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 						if (e.commandType === "PUBLISH" && e.topic) {
 							let modifiedTopic = "";
 
-							if (e.thirdPartyTopic) modifiedTopic = fillPayloadTemplateValues(e.thirdPartyTopic, data).result;
+							if (e.payloadCentricTopic) modifiedTopic = fillPayloadTemplateValues(e.payloadCentricTopic, data).result;
 							else modifiedTopic = fillPayloadTemplateValues(e.topic, data).result;
 							modifiedTopic = modifiedTopic.replace("mqtt/device/", "$aws/things/");
 							let arn = await createIoTRuleWithHttpAction({

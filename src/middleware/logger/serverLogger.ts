@@ -3,7 +3,6 @@ import { logger } from "wavefuel-utils";
 import path from "path";
 
 const projectRoot = path.join(__dirname, `../../../logs/server/PID_${process.pid}`);
-const reqResRoot = path.join(__dirname, `../../../logs/server/PID_${process.pid}/api`);
 // Elasticsearch client configuration
 
 const esClient = new Client({
@@ -77,19 +76,10 @@ export const serverLogger = logger.initiateLogger(projectRoot, {
 		warn: { severity: 1, transport: false },
 		info: { severity: 2, transport: true },
 		debug: { severity: 3, transport: false },
+		response: { severity: 4, transport: false },
+		request: { severity: 5, transport: true },
 	},
 	// elastic: esTransportOpts,
-});
-
-export const reqResponseLogger = logger.initiateLogger(reqResRoot, {
-	isConsoleLog: false,
-	isStack: false,
-	rotate: false,
-	levels: {
-		error: { severity: 0, transport: true },
-		response: { severity: 0, transport: false },
-		request: { severity: 1, transport: true },
-	},
 });
 
 export function getFormattedDateForLogger() {

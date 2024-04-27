@@ -363,8 +363,8 @@ export async function handleMessagingPolicyCreate(
 
 	let protocol = communicationPolicy?.protocol.toLowerCase();
 	try {
-		if (communicationPolicy.isFirmwareControlled && !data.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !data.topic.startsWith(`${protocol}/group/@{groupName}/`)) {
-			data.topic = `${protocol}/device/@{deviceId}/` + data.topic;
+		if (!data.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !data.topic.startsWith(`${protocol}/group/@{groupName}/`) && !data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{deviceId})}/`) && !data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{groupName})}/`)) {
+			data.topic = `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/` + data.topic;
 		}
 		if (
 			communicationPolicy.Messages &&
@@ -648,8 +648,8 @@ export async function handleMessagingPolicyCreateMany(
 
 					let protocol = communicationPolicy?.protocol.toLowerCase();
 					try {
-						if (communicationPolicy.isFirmwareControlled && !e.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !e.topic.startsWith(`${protocol}/group/@{groupName}/`)) {
-							e.topic = `${protocol}/device/@{deviceId}/` + e.topic;
+						if (!e.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !e.topic.startsWith(`${protocol}/group/@{groupName}/`) && !e.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{deviceId})}/`) && !e.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{groupName})}/`)) {
+							e.topic = `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/` + e.topic;
 						}
 						if (
 							communicationPolicy.Messages &&
@@ -894,8 +894,8 @@ export async function handleMessagingPolicyUpdate(
 			parameterIds = data.parameterIds
 		}
 		let protocol = communicationPolicy?.protocol.toLowerCase();
-		if (communicationPolicy.isFirmwareControlled && data.topic && !data.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !data.topic.startsWith(`${protocol}/group/@{groupName}/`)) {
-			data.topic = `${protocol}/device/@{deviceId}/` + data.topic;
+		if (!data.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !data.topic.startsWith(`${protocol}/group/@{groupName}/`) && !data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{deviceId})}/`) && !data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{groupName})}/`)) {
+			data.topic = `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/` + data.topic;
 		}
 		if (
 			communicationPolicy.Messages &&

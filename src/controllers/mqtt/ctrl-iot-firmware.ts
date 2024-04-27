@@ -304,7 +304,12 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 					if (messagingPolicy.topic.includes("@{deviceId}") && messagingPolicy.commandType !== "PUBLISH") {
 						topicName = topicName === "" ? "device" : topicName;
 						if (device?.id) {
-							topics[topicName] = messagingPolicy.topic.replace("@{deviceId}", device.id);
+							if(messagingPolicy.topic.includes("@{operation.removeQuotes(@{deviceId})}")) {
+								topics[topicName] = messagingPolicy.topic.replace("@{operation.removeQuotes(@{deviceId})}", device.id)
+							}
+							else {
+								topics[topicName] = messagingPolicy.topic.replace("@{deviceId}", device.id);
+							}
 						}
 					}
 					if(messagingPolicy.policyType === "SYNC") {

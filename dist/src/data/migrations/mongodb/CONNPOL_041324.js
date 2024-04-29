@@ -1,4 +1,5 @@
-// Migration script for Connection Policy
+// 13/04/2024
+// Migration script for Connection Policy to modify authorize fields
 // Place this file in Services Folder in Halo project to ignore mongo import path errors
 
 const { mongo } = require("../../prisma");

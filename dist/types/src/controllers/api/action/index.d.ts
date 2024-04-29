@@ -201,8 +201,8 @@ export declare const processSubscribeData: (device: Device & {
         vendorId: string;
         version: number | null;
         messageFormat: $Enums.MessageFormat;
-        messageStructure: string;
-        confMessageStructure: string;
+        messageStructure: string | null;
+        confMessageStructure: string | null;
         defaultConfMessage: string | null;
         centric: $Enums.Centric;
         payloadCentricTopics: string[];

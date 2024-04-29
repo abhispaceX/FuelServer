@@ -510,8 +510,8 @@ model CommunicationPolicy {
   vendorId                           String
   version                            Float?
   messageFormat                      MessageFormat      @default(JSON)
-  messageStructure                   String
-  confMessageStructure               String
+  messageStructure                   String?
+  confMessageStructure               String?
   defaultConfMessage                 String?
   centric                            Centric            @default(TOPIC)
   payloadCentricTopics               String[]
@@ -534,7 +534,7 @@ model MessagingPolicy {
   id                    String              @id @default(auto()) @map("_id") @db.ObjectId
   parameterIds          String[]            @db.ObjectId
   topic                 String
-  isTopicUnique         Boolean             @default(false)
+  isTopicUnique         Boolean             @default(true)
   payloadCentricTopic   String?
   QOS                   Int                 @default(0) //TODO: Needs to be reviewed 
   retain                Boolean             @default(true)

@@ -5,15 +5,20 @@ type handleCommunicationPolicyData = {
     protocol: $Enums.ProtocolType;
     itemTypeId: string;
     isFirmwareControlled: boolean;
-    messageStructure: string;
+    messageStructure?: string;
     messageFormat?: $Enums.MessageFormat;
-    confMessageStructure: string;
+    confMessageStructure?: string;
+    payloadCentricMessageStructure?: string;
+    payloadCentricConfMessageStructure?: string;
+    payloadCentricTopics?: string[];
+    centric?: $Enums.Centric;
     defaultConfMessage?: string;
 };
 type handleMessagingPolicyData = {
     topic: string;
     parameterIds: string[];
     communicationPolicyId: string;
+    isTopicUnique?: boolean;
     payloadCentricTopic?: string;
     payloadFormat?: string;
     confPayloadFormat?: string;
@@ -35,6 +40,7 @@ type handleMessagingPolicyUpdateData = {
         pop?: string[];
     };
     communicationPolicyId: string;
+    isTopicUnique?: boolean;
     payloadCentricTopic?: string;
     payloadFormat?: string;
     confPayloadFormat?: string;
@@ -103,8 +109,8 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
             vendorId: string;
             version: number | null;
             messageFormat: $Enums.MessageFormat;
-            messageStructure: string;
-            confMessageStructure: string;
+            messageStructure: string | null;
+            confMessageStructure: string | null;
             defaultConfMessage: string | null;
             centric: $Enums.Centric;
             payloadCentricTopics: string[];
@@ -238,8 +244,8 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
         vendorId: string;
         version: number | null;
         messageFormat: $Enums.MessageFormat;
-        messageStructure: string;
-        confMessageStructure: string;
+        messageStructure: string | null;
+        confMessageStructure: string | null;
         defaultConfMessage: string | null;
         centric: $Enums.Centric;
         payloadCentricTopics: string[];

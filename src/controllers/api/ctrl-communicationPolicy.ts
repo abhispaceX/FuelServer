@@ -1,5 +1,16 @@
 import { $Enums, CommunicationPolicy, MessagingPolicy, Parameter, SessionConfig } from "../../data/prisma/generated/mongoClient";
 import {
+	deviceRegex,
+	deviceWithQuotesRegex,
+	extractData,
+	extractDataFromObjectTemplate,
+	extractNestedStrings,
+	fillPayloadTemplateValues,
+	paramRegex,
+	paramWithQuotesRegex,
+	processSpreadOfPayload,
+} from "./action";
+import {
 	srvcCommunicationPolicyCache,
 	srvcCommunicationPolicyCreate,
 	srvcCommunicationPolicyUpdate,
@@ -16,26 +27,15 @@ import {
 	srvcParameterReadManyById,
 	srvcParameterUpdate,
 } from "../../data/services";
-
-import { MongoPrismaTransaction } from "../../data/services/index";
-import { mongo } from "../../data/prisma";
-import {
-	deviceRegex,
-	deviceWithQuotesRegex,
-	extractData,
-	extractDataFromObjectTemplate,
-	extractNestedStrings,
-	fillPayloadTemplateValues,
-	paramRegex,
-	paramWithQuotesRegex,
-	processSpreadOfPayload,
-} from "./action";
 import {
 	srvcSessionConfigCreate,
 	srvcSessionConfigDelete,
 	srvcSessionConfigReadById,
 	srvcSessionConfigUpdate,
 } from "../../data/services/srvc-sessionConfig";
+
+import { MongoPrismaTransaction } from "../../data/services/index";
+import { mongo } from "../../data/prisma";
 import { srvcSessionDeleteMany } from "../../data/services/srvc-mgSession";
 
 type handleCommunicationPolicyData = {
@@ -1012,7 +1012,7 @@ export async function handleMessagingPolicyUpdate(
 		if (data.confPayloadFormat && (((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") && communicationPolicy.confMessageStructure !== "@{payload}") || ((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") && communicationPolicy.payloadCentricConfMessageStructure !== "@{payload}"))) {
 			let confMessageStructure = (communicationPolicy.confMessageStructure && (communicationPolicy.centric==="TOPIC" || (communicationPolicy.centric==="HYBRID" && data?.isTopicUnique)))?communicationPolicy.confMessageStructure:"";
 			confMessageStructure = (communicationPolicy.payloadCentricConfMessageStructure && (communicationPolicy.centric==="PAYLOAD" || (communicationPolicy.centric==="HYBRID" && !data?.isTopicUnique)))?communicationPolicy.payloadCentricConfMessageStructure:confMessageStructure;
-			let communicationPolicyTemplate = communicationPolicy.confMessageStructure.replace(deviceRegex, (match) => `"${match}"`);
+			let communicationPolicyTemplate = confMessageStructure.replace(deviceRegex, (match) => `"${match}"`);
 			let string = data.confPayloadFormat;
 			let matches = extractNestedStrings(string);
 

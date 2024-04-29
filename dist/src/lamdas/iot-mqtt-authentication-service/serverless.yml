@@ -21,11 +21,5 @@ functions:
         environment:
             MONGODB_URI: mongodb+srv://mrpurple:TXMGMH1OHDUmBrlG@wf-iot.pddojoy.mongodb.net/stg?retryWrites=true&w=majority&maxPoolSize=10&minPoolSize=2
             AUTH_SECRET: khye6+65XMk8pxgReZAqayPF+f4eFXLVjvSElTx8sRY=
-        events:
-            - http:
-                  path: /mqtt/authorize
-                  method: post
-                  integration: lambda
-                  cors: true
 plugins:
     - serverless-dotenv-plugin

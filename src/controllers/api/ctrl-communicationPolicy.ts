@@ -1282,7 +1282,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 				srvcMessagingPolicyCreate(
 					{
 						data: {
-							topic: `${protocol}/device/@{deviceId}/sync`,
+							topic: `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/sync`,
 							policyType: "SYNC",
 							commandType: "SUBSCRIBE",
 							messageType: "AUTHENTICATE",
@@ -1307,7 +1307,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 				srvcMessagingPolicyCreate(
 					{
 						data: {
-							topic: `${protocol}/device/@{deviceId}/bluetooth`,
+							topic: `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/bluetooth`,
 							policyType: "BLUETOOTH",
 							commandType: "SUBSCRIBE",
 							messageType: "UPDATE",
@@ -1332,7 +1332,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 				srvcMessagingPolicyCreate(
 					{
 						data: {
-							topic: `${protocol}/device/@{deviceId}/ota/request`,
+							topic: `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/ota/request`,
 							policyType: "OTA",
 							commandType: "SUBSCRIBE",
 							messageType: "UPDATE",
@@ -1355,7 +1355,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 				srvcMessagingPolicyCreate(
 					{
 						data: {
-							topic: `${protocol}/device/@{deviceId}/ota/validate`,
+							topic: `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/ota/validate`,
 							policyType: "OTA",
 							commandType: "PUBLISH",
 							messageType: "UPDATE",
@@ -1377,7 +1377,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 				srvcMessagingPolicyCreate(
 					{
 						data: {
-							topic: `${protocol}/device/@{deviceId}/ota/initialize`,
+							topic: `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/ota/initialize`,
 							policyType: "OTA",
 							commandType: "SUBSCRIBE",
 							messageType: "UPDATE",
@@ -1408,7 +1408,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 				srvcMessagingPolicyCreate(
 					{
 						data: {
-							topic: `${protocol}/device/@{deviceId}/publish`,
+							topic: `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/publish`,
 							policyType: "EXECUTE",
 							commandType: "PUBLISH",
 							messageType: "NOTIFICATION",
@@ -1431,7 +1431,7 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 				srvcMessagingPolicyCreate(
 					{
 						data: {
-							topic: `${protocol}/device/@{deviceId}/publish/boot`,
+							topic: `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/publish/boot`,
 							policyType: "BOOT",
 							commandType: "PUBLISH",
 							messageType: "CONNECTION",

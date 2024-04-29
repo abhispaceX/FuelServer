@@ -184,7 +184,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 							authorizerUrl: process.env.AWS_IOT_AUTH_URL,
 							authorizerClientId: device.deviceName,
 							authorizerPassword: passwordHash,
-							authorizerUsername: device.serialNumber + "?x-amz-customauthorizer-name=iot_authorizer",
+							authorizerUsername: device.serialNumber + "?x-amz-customauthorizer-name=iot-authorizer",
 						},
 					},
 					transaction
@@ -341,7 +341,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 									authorizerUrl: process.env.AWS_IOT_AUTH_URL,
 									authorizerClientId: device.deviceName,
 									authorizerPassword: passwordHash,
-									authorizerUsername: device.serialNumber + "?x-amz-customauthorizer-name=iot_authorizer",
+									authorizerUsername: device.serialNumber + "?x-amz-customauthorizer-name=iot-authorizer",
 								},
 							},
 							transaction
@@ -487,6 +487,23 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 								ruleName: `https_publish_${device.id}_${e.id}`,
 								sql: `SELECT * FROM '${modifiedTopic}'`,
 								url: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/${device.id}/${e.id}`,
+								confirmationUrl: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/${device.id}`,
+								roleArn: "",
+							});
+						}
+					})
+				);
+			}
+			if (communicationPolicy?.payloadCentricTopics && communicationPolicy?.payloadCentricTopics.length > 0) {
+				await Promise.all(
+					communicationPolicy?.payloadCentricTopics.map(async (payloadCentricTopic) => {
+						let modifiedTopic = fillPayloadTemplateValues(payloadCentricTopic, data).result;
+						if (communicationPolicy?.id) {
+							let arn = await createIoTRuleWithHttpAction({
+								ruleType: "url",
+								ruleName: `https_publish_${device.id}_${communicationPolicy.id}`,
+								sql: `SELECT * FROM '${modifiedTopic}'`,
+								url: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/communication/${device.id}/${communicationPolicy.id}`,
 								confirmationUrl: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/${device.id}`,
 								roleArn: "",
 							});

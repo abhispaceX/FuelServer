@@ -822,7 +822,10 @@ export async function processPublishData(
 		} else {
 			message = msg;
 		}
-		let communicationPolicyTemplate = communicationPolicy.messageStructure
+		//! add condition
+		let messageStructure = (communicationPolicy.messageStructure && (communicationPolicy.centric==="TOPIC" || (communicationPolicy.centric==="HYBRID" && messagingPolicy?.isTopicUnique)))?communicationPolicy.messageStructure:"";
+		messageStructure = (communicationPolicy.payloadCentricMessageStructure && (communicationPolicy.centric==="PAYLOAD" || (communicationPolicy.centric==="HYBRID" && !messagingPolicy?.isTopicUnique)))?communicationPolicy.payloadCentricMessageStructure:"";
+		let communicationPolicyTemplate = messageStructure
 			.replace(paramRegex, (match) => `"${match}"`)
 			.replace(deviceRegex, (match) => `"${match}"`);
 
@@ -983,6 +986,9 @@ export async function processPublishData(
 					removeQuotes: (string: any) => {
 						return string;
 					},
+					base64: (string: string) => {
+						return Buffer.from(string).toString('base64');
+					}
 				},
 			};
 			let extractedSearchableData: Record<string, [any, any]> = extractDataFromObjectTemplate(

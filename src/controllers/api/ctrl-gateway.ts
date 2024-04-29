@@ -32,6 +32,7 @@ import {
 	srvcItemReadById,
 	srvcItemReadByIdType,
 	srvcItemReadMany,
+	srvcItemReadManyType,
 	srvcItemTypeCacheByObject,
 	srvcItemUpdate,
 	srvcItemUpdateMany,
@@ -533,21 +534,36 @@ export async function handleGatewayDelete(
 	try {
 		const { deletedGateway } = await mongo.$transaction(
 			async (transaction) => {
-				let items = await srvcItemReadMany(
-					{
-						where: {
-							gatewayId: {
-								equals: gateway?.id,
-							},
-							id: {
-								not: {
-									equals: gateway?.primaryItemId || "",
+				let items: srvcItemReadManyType;
+				if(gateway?.primaryItemId){
+					items = await srvcItemReadMany(
+						{
+							where: {
+								gatewayId: {
+									equals: gateway?.id,
+								},
+								id: {
+									not: {
+										equals: gateway?.primaryItemId,
+									},
 								},
 							},
 						},
-					},
-					transaction
-				);
+						transaction
+					);
+				}
+				else {
+					items = await srvcItemReadMany(
+						{
+							where: {
+								gatewayId: {
+									equals: gateway?.id,
+								}
+							},
+						},
+						transaction
+					);
+				}
 				items.map(async (item) => {
 					await srvcItemUpdate(
 						{
@@ -566,17 +582,19 @@ export async function handleGatewayDelete(
 				if (gateway?.primaryItemId) {
 					let _item = await mongo.item.findFirstOrThrow({
 						where: { id: gateway?.primaryItemId },
-						select: { Devices: true },
+						include: { Devices: true },
 					});
 					if (_item.Devices.length > 0) {
 						throw new Error(
 							"This Item has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item."
 						);
 					}
-					let item = await srvcItemDelete({ where: { id: gateway?.primaryItemId } }, transaction);
-					if (item && organization) {
-						await srvcItemUpdateOrganization(organization);
-						await srvcItemUpdateVendor(item.vendorId);
+					if(_item.id) {
+						let item = await srvcItemDelete({ where: { id: gateway?.primaryItemId } }, transaction);
+						if (item && organization) {
+							await srvcItemUpdateOrganization(organization);
+							await srvcItemUpdateVendor(item.vendorId);
+						}
 					}
 				}
 				const deletedGateway = await srvcGatewayDelete(

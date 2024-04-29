@@ -17,9 +17,13 @@ export const validateCommunicationPolicyCreate = () => {
 			.custom(isItemTypeValid)
 			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Organization"),
 		body("isFirmwareControlled").optional().isBoolean().withMessage("Invalid isFirmwareControl Value"),
-		body("messageStructure").isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
-		body("confMessageStructure").isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("messageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("confMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("payloadCentricMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("payloadCentricConfMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("payloadCentricTopics").optional().isArray().notEmpty().withMessage("Topics needs to be an array and cannot be empty"),
+		body("centric").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.Centric)).withMessage("Invalid Centric Type"),
 		body("messageFormat")
 			.optional()
 			.isString()
@@ -44,9 +48,13 @@ export const validateCommunicationPoliciesCreateMany = () => {
 			.custom(isItemTypeValid)
 			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Organization"),
 		body("data.*.isFirmwareControlled").optional().isBoolean().withMessage("Invalid isFirmwareControl Value"),
-		body("data.*.messageStructure").isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
-		body("data.*.confMessageStructure").isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.messageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.confMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.payloadCentricMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.payloadCentricConfMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.payloadCentricTopics").optional().isArray().notEmpty().withMessage("Topics needs to be an array and cannot be empty"),
+		body("data.*.centric").isString().optional().trim().notEmpty().isIn(Object.keys($Enums.Centric)).withMessage("Invalid Centric Type"),
 		body("data.*.messageFormat")
 			.optional()
 			.isString()
@@ -140,6 +148,10 @@ export const validateCommunicationPolicyUpdate = () => {
 		body("messageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("confMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("payloadCentricMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("payloadCentricConfMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("payloadCentricTopics").optional().isArray().notEmpty().withMessage("Topics needs to be an array and cannot be empty"),
+		body("centric").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.Centric)).withMessage("Invalid Centric Type"),
 		body("messageFormat")
 			.optional()
 			.isString()
@@ -185,6 +197,10 @@ export const validateCommunicationPoliciesUpdateMany = () => {
 		body("data.*.messageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.confMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.payloadCentricMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.payloadCentricConfMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.payloadCentricTopics").optional().isArray().notEmpty().withMessage("Topics needs to be an array and cannot be empty"),
+		body("data.*.centric").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.Centric)).withMessage("Invalid Centric Type"),
 		body("data.*.messageFormat")
 			.optional()
 			.isString()
@@ -239,6 +255,7 @@ export const validateMessagingPolicyCreate = () => {
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
 		body("topic").isString().trim().notEmpty().withMessage("Topic Name is required"),
+		body("isTopicUnique").optional().isBoolean().withMessage("isTopicUnique must be Boolean"),
 		body("payloadCentricTopic").optional().isString().trim().withMessage("Third Party Topic cannot be empty"),
 		body("QOS").isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("messageType").isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
@@ -297,6 +314,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
 		body("data").isArray().notEmpty().withMessage("CommunicationPolicies Array must not be Empty"),
 		body("data.*.topic").isString().trim().notEmpty().withMessage("Topic Name is required"),
+		body("data.*.isTopicUnique").optional().isBoolean().withMessage("isTopicUnique must be Boolean"),
 		body("data.*.payloadCentricTopic").optional().isString().trim().withMessage("Third Party Topic cannot be empty"),
 		body("data.*.QOS").isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("data.*.messageType").isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
@@ -389,6 +407,7 @@ export const validateMessagingPolicyUpdate = () => {
 			.isMongoId()
 			.withMessage("MessagingPolicy Id needs to be a Database ID Key"),
 		body("topic").optional().isString().trim().notEmpty().withMessage("Topic Name is required"),
+		body("isTopicUnique").optional().isBoolean().withMessage("isTopicUnique must be Boolean"),
 		body("payloadCentricTopic").optional().isString().trim().withMessage("Third Party Topic cannot be empty"),
 		body("QOS").optional().isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("messageType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum

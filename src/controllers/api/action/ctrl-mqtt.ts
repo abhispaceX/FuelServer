@@ -31,7 +31,8 @@ export const handleMQTTAction = async (
 				actionSpec,
 				isPayloadValid.messagingPolicy
 			);
-			if (isPayloadValid.messagingPolicy.payloadCentricTopic) {
+			// it is better to modify before processing msg topic qwerty
+			if (!isPayloadValid.messagingPolicy.isTopicUnique && isPayloadValid.messagingPolicy.payloadCentricTopic) {
 				actionSpec.topic = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadCentricTopic, data).result;
 			}
 			if (!actionSpec.options?.isForwardPayload) {

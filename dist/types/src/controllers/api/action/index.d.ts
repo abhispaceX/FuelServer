@@ -445,6 +445,7 @@ export declare const findActiveSessionsAndActions: (messagingPolicy: MessagingPo
 }>;
 export declare const handleQueryValue: (p1: string, source: Record<string, any>) => string;
 export declare function extractNestedStrings(str: string): string[];
+export declare const bracketMatchingAlgorithm: (string: string) => string;
 /**
  * This function replaces values in a given input string with data obtained from a source object.
  *

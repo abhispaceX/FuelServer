@@ -501,7 +501,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 						if (communicationPolicy?.id) {
 							let arn = await createIoTRuleWithHttpAction({
 								ruleType: "url",
-								ruleName: `https_publish_${device.id}_${communicationPolicy.id}`,
+								ruleName: `https_publish_${device.id}_${communicationPolicy.id}_${communicationPolicy.payloadCentricTopics.indexOf(payloadCentricTopic)}}`,
 								sql: `SELECT * FROM '${modifiedTopic}'`,
 								url: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/communication/${device.id}/${communicationPolicy.id}`,
 								confirmationUrl: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/${device.id}`,

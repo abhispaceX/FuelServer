@@ -583,6 +583,7 @@ export const processSubscribeData = async (
 	const data: Record<string, any> = {
 		// Data to be used for replacing values in the payload template
 		device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata, serialNumber: device.serialNumber },
+		connectionPolicy: connectionPolicy,
 		action: { id: action.id, actionType: action.actionType, status: action.status },
 		actionSpec: { topic: actionSpec.topic },
 		item: item,
@@ -596,7 +597,6 @@ export const processSubscribeData = async (
 		apiKey: connectionPolicy?.apiKey,
 		accessToken: connectionPolicy?.Certificate?.accessToken,
 		connectionType: connectionPolicy?.connectionType,
-		connectionPolicy: connectionPolicy,
 		publicKey: connectionPolicy?.Certificate?.publicKey?.replace(/\n/g, "\\n"),
 		componentIds: device.Components?.map((e) => e.id),
 		components: device.Components,
@@ -803,6 +803,7 @@ export async function processPublishData(
 			serverLogger.error("Connection Policy is not available for device: " + device.id);
 			throw new Error("Connection Policy is not available for device: " + device.id);
 		}
+		let connectionPolicy = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
 		let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
 			device!.ConnectionPolicy!.communicationPolicyId
 		))!;
@@ -823,11 +824,17 @@ export async function processPublishData(
 			message = msg;
 		}
 		//! add condition
-		let messageStructure = (communicationPolicy.messageStructure && (communicationPolicy.centric==="TOPIC" || (communicationPolicy.centric==="HYBRID" && messagingPolicy?.isTopicUnique)))?communicationPolicy.messageStructure:"";
-		messageStructure = (communicationPolicy.payloadCentricMessageStructure && (communicationPolicy.centric==="PAYLOAD" || (communicationPolicy.centric==="HYBRID" && !messagingPolicy?.isTopicUnique)))?communicationPolicy.payloadCentricMessageStructure:"";
-		let communicationPolicyTemplate = messageStructure
-			.replace(paramRegex, (match) => `"${match}"`)
-			.replace(deviceRegex, (match) => `"${match}"`);
+		let messageStructure =
+			communicationPolicy.messageStructure &&
+			(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && messagingPolicy?.isTopicUnique))
+				? communicationPolicy.messageStructure
+				: "";
+		messageStructure =
+			communicationPolicy.payloadCentricMessageStructure &&
+			(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !messagingPolicy?.isTopicUnique))
+				? communicationPolicy.payloadCentricMessageStructure
+				: "";
+		let communicationPolicyTemplate = messageStructure.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`);
 
 		if (communicationPolicyTemplate.includes('..."@{payload}"')) {
 			extractedCommunicationPolicyData = processSpreadOfPayload(
@@ -935,6 +942,7 @@ export async function processPublishData(
 			const data: Record<string, any> = {
 				// Data to be used for replacing values in the payload template
 				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata },
+				connectionPolicy: connectionPolicy,
 				item: item,
 				itemConfig: itemConfig,
 				itemConfigParameters: itemConfig?.ItemConfigParameters || [],
@@ -987,8 +995,8 @@ export async function processPublishData(
 						return string;
 					},
 					base64: (string: string) => {
-						return Buffer.from(string).toString('base64');
-					}
+						return Buffer.from(string).toString("base64");
+					},
 				},
 			};
 			let extractedSearchableData: Record<string, [any, any]> = extractDataFromObjectTemplate(
@@ -1090,6 +1098,7 @@ export async function processPublishData(
 			const data: Record<string, any> = {
 				// Data to be used for replacing values in the payload template
 				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata, serialNumber: device.serialNumber },
+				connectionPolicy: connectionPolicy,
 				deviceId: device.id,
 				operation: {
 					removeQuotes: (string: any) => {

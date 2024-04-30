@@ -503,8 +503,8 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 								ruleType: "url",
 								ruleName: `https_publish_${device.id}_${communicationPolicy.id}_Topic${communicationPolicy.payloadCentricTopics.indexOf(payloadCentricTopic)}`,
 								sql: `SELECT * FROM '${modifiedTopic}'`,
-								url: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/communication/${device.id}/${communicationPolicy.id}`,
-								confirmationUrl: process.env.FUELSERVERURL + `/hooks/aws/rule/publish/communication/${device.id}`,
+								url: process.env.FUELSERVERURL + `/hooks/aws/rule/payloadCentric/publish/${device.id}/${communicationPolicy.id}`,
+								confirmationUrl: process.env.FUELSERVERURL + `/hooks/aws/rule/payloadCentric/publish/${device.id}`,
 								roleArn: "",
 							});
 						}

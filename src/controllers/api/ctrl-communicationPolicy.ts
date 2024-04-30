@@ -733,7 +733,7 @@ export async function handleMessagingPolicyCreateMany(
 							for (let i = 0; i < matches.length; ++i) {
 								if (
 									(matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) &&
-									matches[i].split("}").length === 2
+									matches[i].split("}").length >= 2
 								) {
 									let result = i + "";
 									for (let j = i + 1; j < matches.length; ++j) {
@@ -780,7 +780,7 @@ export async function handleMessagingPolicyCreateMany(
 							for (let i = 0; i < matches.length; ++i) {
 								if (
 									(matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) &&
-									matches[i].split("}").length === 2
+									matches[i].split("}").length >= 2
 								) {
 									let result = i + "";
 									for (let j = i + 1; j < matches.length; ++j) {

@@ -1546,6 +1546,38 @@ function parseStringifiedFunction(str: string) {
 	}
 }
 
+export const bracketMatchingAlgorithm = (string: string) => {
+	while (string.includes("...")) {
+		let index = string.indexOf("...");
+		let startIndex = index + 3;
+		let endIndex = index + 3;
+		let curly = 0;
+		let square = 0;
+		if (string[startIndex] === "{") {
+			curly++;
+		} else if (string[startIndex] === "[") {
+			square++;
+		}
+		while (endIndex < string.length && !(curly === 0 && square === 0)) {
+			endIndex++;	
+			if (string[endIndex] === "{") {
+				curly++;
+			} else if (string[endIndex] === "[") {
+				square++;
+			} else if (string[endIndex] === "}") {
+				curly--;
+			} else if (string[endIndex] === "]") {
+				square--;
+			}
+		}
+		if (curly === 0 && square === 0) {
+			let slicedString = string.slice(startIndex, endIndex + 1);
+			string = string.replace("..." + slicedString, slicedString.slice(1, -1));
+		}
+	}
+	return string;
+};
+
 /**
  * This function replaces values in a given input string with data obtained from a source object.
  *
@@ -1658,37 +1690,6 @@ export const fillPayloadTemplateValues = (
 		}
 		return requestedValue;
 	}
-	const bracketMatchingAlgorithm = (string: string) => {
-		while (string.includes("...")) {
-			let index = string.indexOf("...");
-			let startIndex = index + 3;
-			let endIndex = index + 3;
-			let curly = 0;
-			let square = 0;
-			if (string[startIndex] === "{") {
-				curly++;
-			} else if (string[startIndex] === "[") {
-				square++;
-			}
-			while (endIndex < string.length && !(curly === 0 && square === 0)) {
-				endIndex++;
-				if (string[endIndex] === "{") {
-					curly++;
-				} else if (string[endIndex] === "[") {
-					square++;
-				} else if (string[endIndex] === "}") {
-					curly--;
-				} else if (string[endIndex] === "]") {
-					square--;
-				}
-			}
-			if (curly === 0 && square === 0) {
-				let slicedString = string.slice(startIndex, endIndex + 1);
-				string = string.replace("..." + slicedString, slicedString.slice(1, -1));
-			}
-		}
-		return string;
-	};
 	let matches = extractNestedStrings(inputString);
 	matches.push(inputString);
 	if (options.isOnlyPayload) {

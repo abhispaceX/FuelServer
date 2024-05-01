@@ -101,6 +101,24 @@ router.post("/publish/:deviceId/:messagingPolicyId", async (req, res, next) => {
 	}
 });
 
+router.post("/payloadCentric/publish/:deviceId", async (req, res, next) => {
+	try {
+		if (req.body.confirmationToken) {
+			let resp = await confirmHTTPRule(req.body);
+			res.status(200).json({
+				message: `Shadow Successfully Confirmed`,
+				data: resp,
+			});
+		} else {
+			serverLogger.error("Invalid Body Parameters");
+			throw new Error("Invalid Body Parameters");
+		}
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ error: err, data: null });
+	}
+});
+
 router.post("/payloadCentric/publish/:deviceId/:communicationPolicyId", async (req, res, next) => {
 	try {
 		if (req.body.confirmationToken) {

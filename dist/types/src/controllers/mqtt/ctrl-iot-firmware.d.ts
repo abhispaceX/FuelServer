@@ -24,5 +24,9 @@ export declare function uploadFirmwareToS3(firmwares: {
     code: any;
 }[], deviceId: string): Promise<any>;
 export declare function uploadBinFirmwareToS3(filePath: string, deviceId: string): Promise<any>;
+export declare function uploadCertificatesToS3(firmwares: {
+    fileName: string;
+    code: any;
+}[], deviceId: string, type: string): Promise<any>;
 export declare const getFirmwareAuthToken: (deviceId: string) => Promise<any>;
 export {};

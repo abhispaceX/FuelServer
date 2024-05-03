@@ -674,6 +674,41 @@ export async function uploadBinFirmwareToS3(filePath: string, deviceId: string):
 	}
 }
 
+export async function uploadCertificatesToS3(firmwares: { fileName: string; code: any }[], deviceId: string, type: string): Promise<any> {
+	try {
+		const s3 = new S3({ region: "ap-south-1" });
+		let now = Date.now();
+		return Promise.all(
+			firmwares.map(async (firmware) => {
+				if (firmware.fileName && firmware.code) {
+					const firmwareKey = `${deviceId}/${type}/${firmware.fileName}`;
+					const bucketName = "test-certificates-zigbee";
+					// Convert the firmware code string to a Buffer
+					let firmwareBuffer = Buffer.from(firmware.code, "utf-8");
+					const params = {
+						Bucket: bucketName,
+						Key: firmwareKey,
+						Body: firmwareBuffer,
+						ContentType: "application/octet-stream", // Adjust the content type based on your firmware code
+					};
+					const uploadResult = await s3.upload(params).promise();
+					const s3ObjectUrl = `https://${bucketName}.s3.amazonaws.com/${firmwareKey}`;
+					return { fileName: firmware.fileName, url: s3ObjectUrl };
+				} else {
+					throw new Error("Invalid Filename or Data sent in payload.");
+				}
+			})
+		);
+	} catch (err) {
+		throw {
+			httpCode: 500,
+			contextCode: 1305,
+			error: new Error(`Failed to upload Firmware: ${err}`),
+			message: `Failed to upload Firmware: ${err}`,
+		};
+	}
+}
+
 export const getFirmwareAuthToken = async (deviceId: string) => {
 	try {
 		// Ensure that s3Bucket and s3Folder are provided in the request

@@ -46,6 +46,7 @@ import jwt from "jsonwebtoken";
 import { mongo } from "../../data/prisma";
 import * as crypto from "crypto";
 import { fillPayloadTemplateValues } from "./action";
+import { uploadCertificatesToS3 } from "../mqtt/ctrl-iot-firmware";
 
 type handleDeviceCreate = {
 	deviceName: string;
@@ -189,6 +190,25 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 					},
 					transaction
 				);
+				const certificates = [
+					{
+						fileName: "caCertificate.pem",
+						code: process.env.CACERT,
+					},
+					{
+						fileName: "clientCertificate.pem.crt",
+						code: certificate.certificatePEM,
+					},
+					{
+						fileName: "publicKey.pem.key",
+						code: certificate.publicKey,
+					},
+					{
+						fileName: "privateKey.pem.key",
+						code: certificate.privateKey,
+					},
+				];
+				await uploadCertificatesToS3(certificates, device.id, "file");
 				return { device, item, project, vendor, components, connectionPolicy, certificate };
 			},
 			{
@@ -346,6 +366,25 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							},
 							transaction
 						);
+						const certificates = [
+							{
+								fileName: "caCertificate.pem",
+								code: process.env.CACERT,
+							},
+							{
+								fileName: "clientCertificate.pem.crt",
+								code: certificate.certificatePEM,
+							},
+							{
+								fileName: "publicKey.pem.key",
+								code: certificate.publicKey,
+							},
+							{
+								fileName: "privateKey.pem.key",
+								code: certificate.privateKey,
+							},
+						];
+						await uploadCertificatesToS3(certificates, device.id, "file");
 						if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy)
 							throw new Error(
 								"Invalid Item, This Item is not structured appropriately to generate a Device. A Device Must be Associated with a Item."
@@ -476,11 +515,8 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 			if (communicationPolicy?.Messages && communicationPolicy?.Messages.length > 0) {
 				await Promise.all(
 					communicationPolicy?.Messages.map(async (e: MessagingPolicy) => {
-						if (e.commandType === "PUBLISH" && e.topic) {
-							let modifiedTopic = "";
-
-							if (e.payloadCentricTopic) modifiedTopic = fillPayloadTemplateValues(e.payloadCentricTopic, data).result;
-							else modifiedTopic = fillPayloadTemplateValues(e.topic, data).result;
+						if (e.commandType === "PUBLISH" && e.topic && (e.isTopicUnique && !e.payloadCentricTopic)) {
+							let modifiedTopic = fillPayloadTemplateValues(e.topic, data).result;
 							modifiedTopic = modifiedTopic.replace("mqtt/device/", "$aws/things/");
 							let arn = await createIoTRuleWithHttpAction({
 								ruleType: "url",
@@ -501,7 +537,9 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 						if (communicationPolicy?.id) {
 							let arn = await createIoTRuleWithHttpAction({
 								ruleType: "url",
-								ruleName: `https_publish_${device.id}_${communicationPolicy.id}_Topic${communicationPolicy.payloadCentricTopics.indexOf(payloadCentricTopic)}`,
+								ruleName: `https_publish_${device.id}_${
+									communicationPolicy.id
+								}_Topic${communicationPolicy.payloadCentricTopics.indexOf(payloadCentricTopic)}`,
 								sql: `SELECT * FROM '${modifiedTopic}'`,
 								url: process.env.FUELSERVERURL + `/hooks/aws/rule/payloadCentric/publish/${device.id}/${communicationPolicy.id}`,
 								confirmationUrl: process.env.FUELSERVERURL + `/hooks/aws/rule/payloadCentric/publish/${device.id}`,
@@ -550,17 +588,21 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 					})
 				);
 			}
-			const listRulesCommand = new ListTopicRuleDestinationsCommand({});
-			const listRulesResponse = await iotClient.send(listRulesCommand);
-			if (listRulesResponse.destinationSummaries) {
-				const rule = listRulesResponse.destinationSummaries.find(
-					(r) => r.httpUrlSummary?.confirmationUrl === process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id
-				);
-				if (rule && rule.arn) {
-					// If the rule is found, get its ARN using the DescribeRuleCommand
-					await iotClient.send(new DeleteTopicRuleDestinationCommand({ arn: rule.arn }));
+			let nextToken: any= undefined;
+			do {
+				const listRulesCommand = new ListTopicRuleDestinationsCommand({ nextToken: nextToken });
+				const listRulesResponse = await iotClient.send(listRulesCommand);
+				if (listRulesResponse.destinationSummaries) {
+					const rule = listRulesResponse.destinationSummaries.find(
+						(r) => r.httpUrlSummary?.confirmationUrl === process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id
+					);
+					if (rule && rule.arn) {
+						// If the rule is found, get its ARN using the DescribeRuleCommand
+						await iotClient.send(new DeleteTopicRuleDestinationCommand({ arn: rule.arn }));
+					}
 				}
-			}
+				nextToken = listRulesResponse.nextToken;
+			} while (nextToken);
 			let certificate = await srvcCertificateRead({
 				where: { connectionPolicyId: device.ConnectionPolicy?.id },
 				select: { certificateARN: true },

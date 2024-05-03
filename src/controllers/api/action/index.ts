@@ -614,6 +614,9 @@ export const processSubscribeData = async (
 			md5: (string: string) => {
 				return crypto.createHash("md5").update(string).digest("hex").toString();
 			},
+			base64: (string: string) => {
+				return Buffer.from(string).toString("base64");
+			},
 			rsaEncrypt: wfCrypto.rsaPublicEncrypt,
 			rsaDecrypt: wfCrypto.rsaPrivateDecrypt,
 		},
@@ -639,6 +642,24 @@ export const processSubscribeData = async (
 			},
 			removeQuotes: (string: any) => {
 				return string;
+			},
+			getCertificate: (certificateType: "ca"|"private"|"public"|"client", fileType: "string"|"file") => {
+				if(certificateType==="ca") {
+					if(fileType==="string") return process.env.CACERT
+					else if(fileType==="file") return `${device.id}/${fileType}/caCertificate.pem`
+				}
+				if(certificateType==="client") {
+					if(fileType==="string") return connectionPolicy?.Certificate?.certificatePEM
+					else if(fileType==="file") return `${device.id}/${fileType}/clientCertificate.pem.crt`
+				}
+				if(certificateType==="private") {
+					if(fileType==="string") return connectionPolicy?.Certificate?.privateKey
+					else if(fileType==="file") return `${device.id}/${fileType}/privateKey.pem.key`
+				}
+				if(certificateType==="public") {
+					if(fileType==="string") return connectionPolicy?.Certificate?.publicKey
+					else if(fileType==="file") return `${device.id}/${fileType}/publicKey.pem.key`
+				}
 			},
 		},
 		url: otaUrl,
@@ -968,6 +989,9 @@ export async function processPublishData(
 					md5: (string: string) => {
 						return crypto.createHash("md5").update(string).digest("hex").toString();
 					},
+					base64: (string: string) => {
+						return Buffer.from(string).toString("base64");
+					},
 					rsaEncrypt: wfCrypto.rsaPublicEncrypt,
 					rsaDecrypt: wfCrypto.rsaPrivateDecrypt,
 				},
@@ -994,8 +1018,23 @@ export async function processPublishData(
 					removeQuotes: (string: any) => {
 						return string;
 					},
-					base64: (string: string) => {
-						return Buffer.from(string).toString("base64");
+					getCertificate: (certificateType: "ca"|"private"|"public"|"client", fileType: "string"|"file") => {
+						if(certificateType==="ca") {
+							if(fileType==="string") return process.env.CACERT
+							else if(fileType==="file") return `${device.id}/${fileType}/caCertificate.pem`
+						}
+						if(certificateType==="client") {
+							if(fileType==="string") return connectionPolicy?.Certificate?.certificatePEM
+							else if(fileType==="file") return `${device.id}/${fileType}/clientCertificate.pem.crt`
+						}
+						if(certificateType==="private") {
+							if(fileType==="string") return connectionPolicy?.Certificate?.privateKey
+							else if(fileType==="file") return `${device.id}/${fileType}/privateKey.pem.key`
+						}
+						if(certificateType==="public") {
+							if(fileType==="string") return connectionPolicy?.Certificate?.publicKey
+							else if(fileType==="file") return `${device.id}/${fileType}/publicKey.pem.key`
+						}
 					},
 				},
 			};

@@ -8,7 +8,7 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 const router = express.Router();
 
 router.post("/alexa/skills/handler", async (req, res, next) => {
-	
+	res.json({ message: "Received Skill Request from Amazon", payload: req.body });
 });
 
 router.param("deviceId", async (req: Request, res: Response, next: NextFunction) => {

@@ -383,7 +383,6 @@ export async function handleCommunicationPolicyUpdate(
  *
  */
 
-//!CREATING MSGPOLICY VERIFY CAREFULLY
 export async function handleMessagingPolicyCreate(
 	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
 	data: handleMessagingPolicyData & { stopMessagingPolicy?: string; updateMessagingPolicies?: string[]; syncTimeout?: number },
@@ -391,7 +390,7 @@ export async function handleMessagingPolicyCreate(
 ) {
 	data = {
 		topic: data.topic,
-		isTopicUnique: (data.isTopicUnique===undefined || data.isTopicUnique===null)?true:data.isTopicUnique,
+		isTopicUnique: data.isTopicUnique,
 		payloadCentricTopic: data.payloadCentricTopic,
 		parameterIds: data.parameterIds,
 		communicationPolicyId: data.communicationPolicyId,
@@ -625,7 +624,7 @@ export async function handleMessagingPolicyCreate(
 			{
 				data: {
 					topic: data.topic,
-					isTopicUnique: (data.isTopicUnique===undefined || data.isTopicUnique===null)?true:data.isTopicUnique,
+					isTopicUnique: data.isTopicUnique,
 					payloadCentricTopic: data.payloadCentricTopic,
 					communicationPolicyId: data.communicationPolicyId,
 					payloadFormat: data.payloadFormat,
@@ -682,7 +681,7 @@ export async function handleMessagingPolicyCreateMany(
 				data.map(async (e) => {
 					e = {
 						topic: e.topic,
-						isTopicUnique: (e.isTopicUnique===undefined || e.isTopicUnique===null)?true:e.isTopicUnique,
+						isTopicUnique: e.isTopicUnique,
 						payloadCentricTopic: e.payloadCentricTopic,
 						parameterIds: e.parameterIds,
 						communicationPolicyId: e.communicationPolicyId,
@@ -845,6 +844,7 @@ export async function handleMessagingPolicyCreateMany(
 							{
 								data: {
 									topic: e.topic,
+									isTopicUnique: e.isTopicUnique,
 									payloadCentricTopic: e.payloadCentricTopic,
 									communicationPolicyId: e.communicationPolicyId,
 									payloadFormat: e.payloadFormat,

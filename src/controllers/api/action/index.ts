@@ -643,22 +643,22 @@ export const processSubscribeData = async (
 			removeQuotes: (string: any) => {
 				return string;
 			},
-			getCertificate: (certificateType: "ca"|"private"|"public"|"client", fileType: "string"|"file") => {
-				if(certificateType==="ca") {
-					if(fileType==="string") return process.env.CACERT
-					else if(fileType==="file") return `${device.id}/${fileType}/caCertificate.pem`
+			getCertificate: (certificateType: "ca" | "private" | "public" | "client", fileType: "string" | "file") => {
+				if (certificateType === "ca") {
+					if (fileType === "string") return process.env.CACERT;
+					else if (fileType === "file") return `${device.id}/${fileType}/caCertificate.pem`;
 				}
-				if(certificateType==="client") {
-					if(fileType==="string") return connectionPolicy?.Certificate?.certificatePEM
-					else if(fileType==="file") return `${device.id}/${fileType}/clientCertificate.pem.crt`
+				if (certificateType === "client") {
+					if (fileType === "string") return connectionPolicy?.Certificate?.certificatePEM;
+					else if (fileType === "file") return `${device.id}/${fileType}/clientCertificate.pem.crt`;
 				}
-				if(certificateType==="private") {
-					if(fileType==="string") return connectionPolicy?.Certificate?.privateKey
-					else if(fileType==="file") return `${device.id}/${fileType}/privateKey.pem.key`
+				if (certificateType === "private") {
+					if (fileType === "string") return connectionPolicy?.Certificate?.privateKey;
+					else if (fileType === "file") return `${device.id}/${fileType}/privateKey.pem.key`;
 				}
-				if(certificateType==="public") {
-					if(fileType==="string") return connectionPolicy?.Certificate?.publicKey
-					else if(fileType==="file") return `${device.id}/${fileType}/publicKey.pem.key`
+				if (certificateType === "public") {
+					if (fileType === "string") return connectionPolicy?.Certificate?.publicKey;
+					else if (fileType === "file") return `${device.id}/${fileType}/publicKey.pem.key`;
 				}
 			},
 		},
@@ -854,7 +854,7 @@ export async function processPublishData(
 			communicationPolicy.payloadCentricMessageStructure &&
 			(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !messagingPolicy?.isTopicUnique))
 				? communicationPolicy.payloadCentricMessageStructure
-				: "";
+				: messageStructure;
 		let communicationPolicyTemplate = messageStructure.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`);
 
 		if (communicationPolicyTemplate.includes('..."@{payload}"')) {
@@ -882,7 +882,11 @@ export async function processPublishData(
 				},
 			},
 		});
-		if (extractedCommunicationPolicyData["transactionId"][1] && isMongoId(extractedCommunicationPolicyData["transactionId"][1])) {
+		if (
+			extractedCommunicationPolicyData["transactionId"] &&
+			extractedCommunicationPolicyData["transactionId"][1] &&
+			isMongoId(extractedCommunicationPolicyData["transactionId"][1])
+		) {
 			commPolTransaction = await srvcTransactionReadById(extractedCommunicationPolicyData["transactionId"][1]);
 			if (commPolTransaction?.actionId) {
 				action = await srvcActionReadById(commPolTransaction.actionId);
@@ -1018,22 +1022,22 @@ export async function processPublishData(
 					removeQuotes: (string: any) => {
 						return string;
 					},
-					getCertificate: (certificateType: "ca"|"private"|"public"|"client", fileType: "string"|"file") => {
-						if(certificateType==="ca") {
-							if(fileType==="string") return process.env.CACERT
-							else if(fileType==="file") return `${device.id}/${fileType}/caCertificate.pem`
+					getCertificate: (certificateType: "ca" | "private" | "public" | "client", fileType: "string" | "file") => {
+						if (certificateType === "ca") {
+							if (fileType === "string") return process.env.CACERT;
+							else if (fileType === "file") return `${device.id}/${fileType}/caCertificate.pem`;
 						}
-						if(certificateType==="client") {
-							if(fileType==="string") return connectionPolicy?.Certificate?.certificatePEM
-							else if(fileType==="file") return `${device.id}/${fileType}/clientCertificate.pem.crt`
+						if (certificateType === "client") {
+							if (fileType === "string") return connectionPolicy?.Certificate?.certificatePEM;
+							else if (fileType === "file") return `${device.id}/${fileType}/clientCertificate.pem.crt`;
 						}
-						if(certificateType==="private") {
-							if(fileType==="string") return connectionPolicy?.Certificate?.privateKey
-							else if(fileType==="file") return `${device.id}/${fileType}/privateKey.pem.key`
+						if (certificateType === "private") {
+							if (fileType === "string") return connectionPolicy?.Certificate?.privateKey;
+							else if (fileType === "file") return `${device.id}/${fileType}/privateKey.pem.key`;
 						}
-						if(certificateType==="public") {
-							if(fileType==="string") return connectionPolicy?.Certificate?.publicKey
-							else if(fileType==="file") return `${device.id}/${fileType}/publicKey.pem.key`
+						if (certificateType === "public") {
+							if (fileType === "string") return connectionPolicy?.Certificate?.publicKey;
+							else if (fileType === "file") return `${device.id}/${fileType}/publicKey.pem.key`;
 						}
 					},
 				},
@@ -1103,6 +1107,7 @@ export async function processPublishData(
 				modMessagingPolicy,
 				communicationPolicy,
 				data,
+				dataToStoreInDevice,
 				extractedCommunicationPolicyData,
 				action,
 				device,
@@ -1156,11 +1161,12 @@ export async function processPublishData(
 				session,
 				globalSession
 			);
-			if (device?.ConnectionPolicy?.connectionString)
-				getDeviceLogger(device.ConnectionPolicy.connectionString).info(
-					"Enriched payload of Message Received to Server by " + device.id + ": " + message
-				);
 		}
+		serverLogger.info("Enriched payload of Message Received to Server by " + device.id + ": " + JSON.stringify(message));
+		if (device?.ConnectionPolicy?.connectionString)
+			getDeviceLogger(device.ConnectionPolicy.connectionString).info(
+				"Enriched payload of Message Received to Server by " + device.id + ": " + message
+			);
 		return { action, device, transaction, confTransaction, session, globalSession };
 	} catch (err) {
 		serverLogger.error(err);
@@ -1598,7 +1604,7 @@ export const bracketMatchingAlgorithm = (string: string) => {
 			square++;
 		}
 		while (endIndex < string.length && !(curly === 0 && square === 0)) {
-			endIndex++;	
+			endIndex++;
 			if (string[endIndex] === "{") {
 				curly++;
 			} else if (string[endIndex] === "[") {
@@ -1871,6 +1877,7 @@ async function processPublishConfirmation(
 	messagingPolicy: MessagingPolicy,
 	communicationPolicy: CommunicationPolicy,
 	data: Record<string, any>,
+	dataToStoreInDevice: Record<string, any>,
 	extractedCommunicationPolicyData: Record<string, any>,
 	action: Action,
 	device: Device & {
@@ -1914,7 +1921,7 @@ async function processPublishConfirmation(
 				.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 				.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
 
-			payloadMessage = fillPayloadTemplateValues(confMessage, data, {}, { isSecureMessage: device.Item.isSecure }).result;
+			payloadMessage = fillPayloadTemplateValues(confMessage, data, dataToStoreInDevice, { isSecureMessage: device.Item.isSecure }).result;
 
 			if (communicationPolicy.messageFormat === "JSON" || communicationPolicy.messageFormat === "ARRAY") {
 				messagingPolicyPayloadTemplate[extractedPayload["payload"][0]] = JSON.parse(payloadMessage);
@@ -1929,7 +1936,7 @@ async function processPublishConfirmation(
 					.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
 					.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1)),
 				communicationPolicyData,
-				{},
+				dataToStoreInDevice,
 				{ isSecureMessage: device.Item.isSecure }
 			).result;
 		} else {
@@ -1967,7 +1974,7 @@ async function processPublishConfirmation(
 		payloadMessage = fillPayloadTemplateValues(
 			communicationPolicy.defaultConfMessage,
 			data,
-			{},
+			dataToStoreInDevice,
 			{ isSecureMessage: device.Item.isSecure }
 		).result;
 

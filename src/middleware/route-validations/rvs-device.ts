@@ -26,6 +26,7 @@ export const validateDeviceCreate = () => {
 			.custom(isProjectValid)
 			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Organization"),
 		body("serialNumber").isString().trim().notEmpty().withMessage("SerialNumber must be a non-empty string"),
+		body("gatewaySerialNumber").optional().isString().trim().notEmpty().withMessage("GatewaySerialNumber must be a string"),
 		body("metadata").optional().isObject().notEmpty().withMessage("Metadata  Value needs to be a Object"),
 		body("locationId")
 			.optional()
@@ -64,6 +65,7 @@ export const validateDeviceUpdate = () => {
 			.custom(isDeviceValid)
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
 		body("deviceName").optional().isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
+		body("gatewaySerialNumber").optional().isString().trim().notEmpty().withMessage("GatewaySerialNumber must be a string"),
 		body("projectId")
 			.optional()
 			.isString()
@@ -137,6 +139,7 @@ export const validateDevicesCreateMany = () => {
 			.custom(isProjectValid)
 			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Organization"),
 		body("data.*.serialNumber").isString().trim().notEmpty().withMessage("SerialNumber must be a non-empty string"),
+		body("data.*.gatewaySerialNumber").optional().isString().trim().notEmpty().withMessage("GatewaySerialNumber must be a string"),
 		body("data.*.metadata").optional().isObject().notEmpty().withMessage("Metadata  Value needs to be a Object"),
 		body("data.*.locationId")
 			.optional()
@@ -203,6 +206,7 @@ export const validateDevicesUpdateMany = () => {
 			.custom(isDeviceValid)
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
 		body("data.*.deviceName").optional().isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
+		body("data.*.gatewaySerialNumber").optional().isString().trim().notEmpty().withMessage("GatewaySerialNumber must be a string"),
 		body("data.*.projectId")
 			.optional()
 			.isString()

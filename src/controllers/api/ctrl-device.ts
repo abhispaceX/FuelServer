@@ -53,6 +53,7 @@ type handleDeviceCreate = {
 	projectId: string;
 	itemId: string;
 	serialNumber: string;
+	gatewaySerialNumber?: string;
 	metadata?: Record<string, any>;
 	locationId: string;
 };
@@ -69,6 +70,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 			deviceName: data.deviceName,
 			projectId: data.projectId,
 			itemId: data.itemId,
+			gatewaySerialNumber: data.gatewaySerialNumber,
 			serialNumber: data.serialNumber,
 			metadata: data.metadata,
 			locationId: data.locationId,
@@ -78,6 +80,9 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 				let item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
 				if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
 					throw new Error("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.");
+				if (item.gatewayId && !data.gatewaySerialNumber) {
+					throw new Error("Device's Item contains Gateway, provide its Gateway Serial Number");
+				}
 				if (data.locationId) {
 					let location = await srvcLocationReadById(data.locationId);
 					if (!location) {
@@ -95,6 +100,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 							deviceName: data.deviceName,
 							projectId: data.projectId,
 							organizationId: organizationId,
+							gatewaySerialNumber: data.gatewaySerialNumber,
 							serialNumber: data.serialNumber,
 							metadata: data.metadata,
 							deviceStatus: "INACTIVE",
@@ -246,6 +252,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							deviceName: e.deviceName,
 							projectId: e.projectId,
 							itemId: e.itemId,
+							gatewaySerialNumber: e.gatewaySerialNumber,
 							serialNumber: e.serialNumber,
 							metadata: e.metadata,
 							locationId: e.locationId,
@@ -254,6 +261,9 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 						let item: srvcItemReadByIdType = await srvcItemReadById(e.itemId);
 						if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
 							throw new Error("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.");
+						if (item.gatewayId && !e.gatewaySerialNumber) {
+								throw new Error("Device's Item contains Gateway, provide its Gateway Serial Number");
+						}
 						if (e.locationId) {
 							let location = await srvcLocationReadById(e.locationId);
 							if (!location) {
@@ -270,6 +280,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 								data: {
 									deviceName: e.deviceName,
 									projectId: e.projectId,
+									gatewaySerialNumber: e.gatewaySerialNumber,
 									serialNumber: e.serialNumber,
 									metadata: e.metadata,
 									organizationId: organizationId,
@@ -635,6 +646,7 @@ export async function handleDeviceUpdate(params: {
 		provisionState: $Enums.ProvisionState;
 		deviceStatus: $Enums.DeviceState;
 		serialNumber: string;
+		gatewaySerialNumber: string;
 	};
 }) {
 	params.data = {
@@ -645,6 +657,7 @@ export async function handleDeviceUpdate(params: {
 		metadata: params.data.metadata,
 		locationId: params.data.locationId,
 		serialNumber: params.data.serialNumber,
+		gatewaySerialNumber: params.data.gatewaySerialNumber,
 	};
 
 	try {
@@ -661,6 +674,9 @@ export async function handleDeviceUpdate(params: {
 			await addThingToThingGroup(params.device.id, `${params.device.projectId}`);
 			let vendor = await srvcVendorReadById(params.device.Item.vendorId);
 			if (!vendor) throw new Error("Invalid Item, No Vendor Id. Error When linking New Project.");
+			if (params.device.Item.gatewayId && (!params.device.gatewaySerialNumber && !params.data.gatewaySerialNumber)){
+				throw new Error("Device's Item contains Gateway, provide its Gateway Serial Number");
+			}
 			await updateThing({
 				thingName: params.device.id,
 				attributes: {

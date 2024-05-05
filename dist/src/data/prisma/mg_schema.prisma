@@ -347,32 +347,33 @@ model ItemConfigParameter {
 }
 
 model Device {
-  id               String            @id @default(auto()) @map("_id") @db.ObjectId
-  deviceName       String
-  itemId           String            @db.ObjectId
-  organizationId   String //! Postgres ID - Organization Table
-  projectId        String //! Postgres ID - Project Table
-  deviceStatus     DeviceState       @default(INACTIVE)
+  id                  String            @id @default(auto()) @map("_id") @db.ObjectId
+  deviceName          String
+  itemId              String            @db.ObjectId
+  organizationId      String //! Postgres ID - Organization Table
+  projectId           String //! Postgres ID - Project Table
+  deviceStatus        DeviceState       @default(INACTIVE)
   //metrics        String            @default(uuid())
   //periodicData   String?           @default(uuid())
-  metadata         Json?
-  deviceState      Json?
-  serialNumber     String
-  locationId       String? //! Postgres ID - location Table
-  provisionState   ProvisionState    @default(PENDING)
-  Item             Item              @relation(fields: [itemId], references: [id])
-  Components       Component[]
-  isDeleted        Boolean           @default(false)
-  actionIds        String[]          @db.ObjectId
-  ConnectionPolicy ConnectionPolicy?
-  AccessPolicy     AccessPolicy?
-  InteractionLogs  InteractionLog[]
-  Dashboards       Dashboard[]
-  Sessions         Session[]
-  Transactions     Transaction[]
-  Actions          Action[]          @relation(fields: [actionIds], references: [id])
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  metadata            Json?
+  deviceState         Json?
+  gatewaySerialNumber String?
+  serialNumber        String
+  locationId          String? //! Postgres ID - location Table
+  provisionState      ProvisionState    @default(PENDING)
+  Item                Item              @relation(fields: [itemId], references: [id])
+  Components          Component[]
+  isDeleted           Boolean           @default(false)
+  actionIds           String[]          @db.ObjectId
+  ConnectionPolicy    ConnectionPolicy?
+  AccessPolicy        AccessPolicy?
+  InteractionLogs     InteractionLog[]
+  Dashboards          Dashboard[]
+  Sessions            Session[]
+  Transactions        Transaction[]
+  Actions             Action[]          @relation(fields: [actionIds], references: [id])
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
   @@unique([deviceName, serialNumber])
 }

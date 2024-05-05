@@ -18,6 +18,7 @@ export declare function srvcAccessPolicyCreate(query: mongoPrisma.AccessPolicyCr
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -54,6 +55,7 @@ export declare function srvcAccessPolicyCreateMany(query: mongoPrisma.AccessPoli
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -90,6 +92,7 @@ export declare function srvcAccessPolicyDelete(query: mongoPrisma.AccessPolicyDe
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -126,6 +129,7 @@ export declare function srvcAccessPolicyDeleteMany(query: mongoPrisma.AccessPoli
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -250,6 +254,7 @@ export declare function srvcAccessPolicyUpdate(query: mongoPrisma.AccessPolicyUp
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -286,6 +291,7 @@ export declare function srvcAccessPolicyUpdateMany(query: mongoPrisma.AccessPoli
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;

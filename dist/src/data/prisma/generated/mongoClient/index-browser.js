@@ -173,6 +173,7 @@ exports.Prisma.DeviceScalarFieldEnum = {
   deviceStatus: 'deviceStatus',
   metadata: 'metadata',
   deviceState: 'deviceState',
+  gatewaySerialNumber: 'gatewaySerialNumber',
   serialNumber: 'serialNumber',
   locationId: 'locationId',
   provisionState: 'provisionState',

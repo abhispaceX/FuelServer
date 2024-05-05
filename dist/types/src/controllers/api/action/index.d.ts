@@ -313,6 +313,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
         deviceStatus: $Enums.DeviceState;
         metadata: Prisma.JsonValue;
         deviceState: Prisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: $Enums.ProvisionState;

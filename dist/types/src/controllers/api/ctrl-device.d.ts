@@ -5,6 +5,7 @@ type handleDeviceCreate = {
     projectId: string;
     itemId: string;
     serialNumber: string;
+    gatewaySerialNumber?: string;
     metadata?: Record<string, any>;
     locationId: string;
 };
@@ -91,6 +92,7 @@ export declare function handleDeviceUpdate(params: {
         provisionState: $Enums.ProvisionState;
         deviceStatus: $Enums.DeviceState;
         serialNumber: string;
+        gatewaySerialNumber: string;
     };
 }): Promise<import("../../data/services").srvcDeviceUpdateType>;
 export {};

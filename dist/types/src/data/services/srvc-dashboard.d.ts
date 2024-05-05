@@ -39,6 +39,7 @@ export declare function srvcDashboardCreate(query: mongoPrisma.DashboardCreateAr
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -109,6 +110,7 @@ export declare function srvcDashboardCreateMany(query: mongoPrisma.DashboardCrea
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -179,6 +181,7 @@ export declare function srvcDashboardDelete(query: mongoPrisma.DashboardDeleteAr
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -249,6 +252,7 @@ export declare function srvcDashboardDeleteMany(query: mongoPrisma.DashboardDele
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -403,6 +407,7 @@ export declare function srvcDashboardUpdate(query: mongoPrisma.DashboardUpdateAr
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -473,6 +478,7 @@ export declare function srvcDashboardUpdateMany(query: mongoPrisma.DashboardUpda
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;

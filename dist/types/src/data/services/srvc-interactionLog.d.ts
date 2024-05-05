@@ -17,6 +17,7 @@ export declare function srvcInteractionLogCreate(query: mongoPrisma.InteractionL
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -90,6 +91,7 @@ export declare function srvcInteractionLogCreateMany(query: mongoPrisma.Interact
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -163,6 +165,7 @@ export declare function srvcInteractionLogDelete(query: mongoPrisma.InteractionL
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -236,6 +239,7 @@ export declare function srvcInteractionLogDeleteMany(query: mongoPrisma.Interact
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -425,6 +429,7 @@ export declare function srvcInteractionLogUpdate(query: mongoPrisma.InteractionL
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
@@ -498,6 +503,7 @@ export declare function srvcInteractionLogUpdateMany(query: mongoPrisma.Interact
         deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
         metadata: mongoPrisma.JsonValue;
         deviceState: mongoPrisma.JsonValue;
+        gatewaySerialNumber: string | null;
         serialNumber: string;
         locationId: string | null;
         provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;

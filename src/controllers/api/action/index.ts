@@ -582,7 +582,7 @@ export const processSubscribeData = async (
 	let connectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id!);
 	const data: Record<string, any> = {
 		// Data to be used for replacing values in the payload template
-		device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata, serialNumber: device.serialNumber },
+		device: device,
 		connectionPolicy: connectionPolicy,
 		action: { id: action.id, actionType: action.actionType, status: action.status },
 		actionSpec: { topic: actionSpec.topic },
@@ -1141,7 +1141,7 @@ export async function processPublishData(
 		} else {
 			const data: Record<string, any> = {
 				// Data to be used for replacing values in the payload template
-				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata, serialNumber: device.serialNumber },
+				device: device,
 				connectionPolicy: connectionPolicy,
 				deviceId: device.id,
 				operation: {

@@ -515,7 +515,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 			let communicationPolicy = await srvcCommunicationPolicyReadById(item.communicationPolicyId);
 			const data: Record<string, any> = {
 				// Data to be used for replacing values in the payload template
-				device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata, serialNumber: device.serialNumber },
+				device: device,
 				deviceId: device.id,
 				operation: {
 					removeQuotes: (string: any) => {

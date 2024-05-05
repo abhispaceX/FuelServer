@@ -16,7 +16,7 @@ export const handleMQTTAction = async (
 		});
 		const data: Record<string, any> = {
 			// Data to be used for replacing values in the payload template
-			device: { id: device.id, deviceName: device.deviceName, metadata: device.metadata, serialNumber: device.serialNumber },
+			device: device,
 			deviceId: device.id,
 			operation: {
 				removeQuotes: (string: any) => {

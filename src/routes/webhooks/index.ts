@@ -4,7 +4,7 @@
 
 import awsRulesRouter from './rtr-awsRules'
 import express from 'express';
-import intentRouter from './rtr-intent';
+import intentRouter from './rtr-alexaIntent';
 import onBoardingRouter from './rtr-onboarding'
 import vendorAuthRouter from './rtr-vendorAuth';
 

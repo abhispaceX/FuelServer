@@ -2,17 +2,29 @@ import { confirmHTTPRule, handleShadowUpdate, validateOta } from "../../controll
 import express, { NextFunction, Request, Response } from "express";
 import { srvcDeviceReadById, srvcDeviceReadFirstorThrow, srvcMessagingPolicyReadById } from "../../data/services";
 
+import { ExpressAdapter } from "ask-sdk-express-adapter";
+import { SkillBuilders } from "ask-sdk-core";
 // import { handleAlexaResponse } from "../../controllers/webhook/ctrl-alexa-intent";
 import { processPublishData } from "../../controllers/api/action";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
-router.post("/alexa/skills/handler", async (req, res, next) => {
-	serverLogger.info(`Received Alexa request: ${JSON.stringify(req.body)}`, req.body);
-	// let resp = handleAlexaResponse(req.body);
-	res.json(req.body);
-});
+// Define your skill's logic
+const skill = SkillBuilders.custom()
+	.addRequestHandlers({
+		canHandle(handlerInput) {
+			return handlerInput.requestEnvelope.request.type === "LaunchRequest";
+		},
+		handle(handlerInput) {
+			return handlerInput.responseBuilder.speak("Hello from your IoT server via the ASK SDK Express Adapter!").getResponse();
+		},
+	})
+	.create();
+
+const adapter = new ExpressAdapter(skill, true, true);
+
+router.post("/alexa/skills/handler", adapter.getRequestHandlers());
 
 router.param("deviceId", async (req: Request, res: Response, next: NextFunction) => {
 	try {

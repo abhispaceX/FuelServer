@@ -1,159 +1,220 @@
-// import { SmapiClientBuilder, StandardSmapiClientBuilder } from "ask-smapi-sdk";
+import { RequestHandler, SkillBuilders } from "ask-sdk-core";
 
-// import { Request } from "express";
-// import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ExpressAdapter } from "ask-sdk-express-adapter";
+import { IntentRequest } from "ask-sdk-model";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
-// // Amazon Developer Credentials
-// const clientId: string = "your-amazon-client-id";
-// const clientSecret: string = "your-amazon-client-secret";
-// const accessToken: string = "your-vendor-id";
+const LogRequestInterceptor = {
+	process(handlerInput) {
+		// Log Request
+		serverLogger.info(`ASK REQUEST: ${JSON.stringify(handlerInput.requestEnvelope, null, 2)}`);
+	},
+};
+/**
+ * Response Interceptor to log the response made to Alexa
+ */
+const LogResponseInterceptor = {
+	process(handlerInput, response) {
+		serverLogger.info(`ASK RESPONSE: ${JSON.stringify(response, null, 2)}`);
+	},
+};
 
-// // Skill and Model Info
-// const skillId: string = "your-skill-id";
-// const stage: string = "development";
-// const locale: string = "en-US";
+/**
+ * Handler to catch exceptions from RequestHandler
+ * and respond back to Alexa
+ */
+const GlobalErrorHandler = {
+	canHandle(handlerInput, error) {
+		// handle all type of exceptions
+		// Note : To filter on certain type of exceptions use error.type property
+		return true;
+	},
+	handle(handlerInput, error) {
+		// Log Error
+		serverLogger.error(`ASK ERROR: ${error}`);
+		// Respond back to Alexa
+		const speechText = "I'm sorry, I didn't catch that. Could you rephrase ?";
+		return handlerInput.responseBuilder.speak(speechText).reprompt(speechText).getResponse();
+	},
+};
 
-// // Initialize SMAPI Client
-// const smapiClient = new SmapiClientBuilder()
-// 	.withAccessTokenConfig({
-//         accessToken: accessToken,
-//         clientId: clientId,
-//         clientSecret: clientSecret,
-//     })
-// 	.client();
+// Generic function to check interface availability on calling device
+function supportsInterface(handlerInput, interfaceName) {
+	const interfaces = (((handlerInput.requestEnvelope.context || {}).System || {}).device || {}).supportedInterfaces || {};
+	return interfaces[interfaceName] !== null && interfaces[interfaceName] !== undefined;
+}
+// Check for AudioPlayer Interface availability on calling device
+function supportsAudioPlayer(handlerInput) {
+	return supportsInterface(handlerInput, "AudioPlayer");
+}
+// Check for APL Interface availability on calling device
+function supportsAPL(handlerInput) {
+	return supportsInterface(handlerInput, "Alexa.Presentation.APL");
+}
+// Check for Display Interface availability on calling device
+function supportsDisplay(handlerInput) {
+	return supportsInterface(handlerInput, "Display");
+}
+/**
+ * Sample LaunchRequest Handler to illustrate
+ * Interface support on calling device
+ */
 
-// async function updateInteractionModel(obj: any): Promise<void> {
-//     try {
-//         let model = await smapiClient.getInteractionModelV1(skillId, stage, locale);
-//         // Assuming model has a types array and we want to add a new type
-//         if(!model.interactionModel.languageModel.types) throw new Error('Could not find an interaction model, with this skillId.')
-// 		model.interactionModel.languageModel.types.push({
-//             name: "LIST_OF_COLORS",
-//             values: [
-//                 { name: { value: "red", synonyms: ["crimson", "cherry"] } },
-//                 { name: { value: "blue", synonyms: ["azure", "cobalt"] } }
-//             ]
-//         });
-//         await smapiClient.updateInteractionModelCatalogV1(cata);
-//         console.log("Interaction model updated successfully.");
-//     } catch (error) {
-//         console.error("Error updating interaction model:", error);
-//     }
-// }
+const LaunchRequestHandler = {
+	canHandle(handlerInput) {
+		return handlerInput.requestEnvelope.request.type === "LaunchRequest";
+	},
+	handle(handlerInput) {
+		// Typical voice response
+		const speechText = "...";
+		const repromptText = "...";
+		var builder = handlerInput.responseBuilder.speak(speechText).reprompt(repromptText);
+		// Is the device having a screen ?
+		if (supportsAPL(handlerInput)) {
+			// ok, I add my APL Directive then
+			builder.addDirective({
+				type: "Alexa.Presentation.APL.RenderDocument",
+				version: "1.0",
+				document: require("./documents/template.json"),
+				datasources: require("./datasources/datasource.json"),
+			});
+		}
+		return builder.speak("Hello from your IoT server via the ASK SDK Express Adapter!").getResponse();
+	},
+};
 
-// async function updateInteractionModel() {
-//     try {
-//         // 1. Get the current skill package
-//         const exportResponse = await smapiClient.createExportRequestForSkillV1(skillId, stage);
-//         const exportId = exportResponse;
-//         await smapiClient.waitForExportRequestStatusV1(skillId, exportId);
-//         const downloadResponse = await smapiClient.getExportResponseV1(skillId, exportId);
+const CardDebuggerResponseInterceptor = {
+	process(handlerInput, response) {
+		const { request } = handlerInput.requestEnvelope;
+		const { applicationId } = handlerInput.requestEnvelope.session.application;
+		// check whether card can be added
+		if (response && (request.type === "LaunchRequest" || request.type === "IntentRequest")) {
+			// clear previous card if any
+			response.card = undefined;
+			// generate new card data
+			const cardTitle = `Skill ID : ${applicationId}`;
+			let cardContent = `Locale : ${request.locale}\n`;
+			cardContent += `Request ID : ${request.requestId}\n`;
+			cardContent += `Request Type : ${request.type}\n`;
+			if (request.type === "IntentRequest") {
+				// add intent name
+				cardContent += `Intent Name : ${request.intent.name}\n`;
+				// add slots if any
+				const { slots } = request.intent;
+				if (slots) {
+					cardContent += "Slots : \n ***************\n";
+					Object.keys(slots).forEach((item) => {
+						cardContent += `* Name :  ${slots[item].name}\n`;
+						cardContent += `* Value : ${slots[item].value}\n`;
+						cardContent += `***************\n`;
+					});
+				}
+			}
+			// set new reponse card with request information
+			response.card = {
+				type: "Simple",
+				title: cardTitle,
+				content: cardContent,
+			};
+		}
+	},
+};
 
-//         // 2. Download the skill package (assuming the URL and method to handle download is known)
-//         const skillPackage = downloadResponse.downloadUrl; // Use this URL to download the package
+const SessionEndedRequestHandler = {
+	canHandle(handlerInput) {
+		return handlerInput.requestEnvelope.request.type === "SessionEndedRequest";
+	},
+	handle(handlerInput) {
+		// Log the reason why the session was ended
+		const reason = handlerInput.requestEnvelope.request.reason;
+		serverLogger.error(`ASK SESSION ENDED: ${reason}`);
+		// Respond back to Alexa (empty response)
+		return handlerInput.responseBuilder.getResponse();
+	},
+};
 
-//         // Modify the skill package (you would extract, modify, and repackage it here)
+export const ControlDeviceIntentHandler = {
+	canHandle(handlerInput) {
+		return handlerInput.requestEnvelope.request.type === "IntentRequest" && handlerInput.requestEnvelope.request.intent.name === "ControlDevice";
+	},
+	handle(handlerInput) {
+		const { request } = handlerInput.requestEnvelope;
+		const slots = request.intent.slots;
 
-//         // 3. Upload the updated skill package
-//         const importResponse = await smapiClient.createImportRequestForSkillPackageV1(skillId, {
-//             vendorId,
-//             location: skillPackage // This should be the URL to the updated package hosted by you
-//         });
-//         console.log('Import initiated, response:', importResponse);
-//     } catch (error) {
-//         console.error('Failed to update interaction model:', error);
-//     }
-// }
+		const deviceType = slots.DeviceType.value;
+		const action = slots.Action.value;
+		const location = slots.Location ? slots.Location.value : "the location";
 
-// async function getInteractionModel(): Promise<any> {
-//     try {
-//         const response = await smapiClient.getInteractionModelV1(skillId, stage, locale);
-//         console.log("Interaction model fetched successfully.");
-//         console.log(JSON.stringify(response, null, 2));
-//         return response; // Return the model for further processing if needed
-//     } catch (error) {
-//         console.error("Error fetching interaction model:", error);
-//         throw error;
-//     }
-// }
+		// Constructing the speech response
+		let speechText = `Attempting to ${action} the ${deviceType}`;
+		if (slots.Location) {
+			speechText += ` in the ${location}`;
+		}
 
+		return handlerInput.responseBuilder.speak(speechText).getResponse();
+	},
+};
 
-// async function deletePartOfInteractionModel(): Promise<void> {
-//     try {
-//         let model = await smapiClient.getInteractionModelV1(skillId, stage, locale);
-//         // Assume we want to remove a type named "LIST_OF_COLORS"
-//         model.interactionModel.languageModel.types = model.interactionModel.languageModel.types.filter(type => type.name !== "LIST_OF_COLORS");
-//         await smapiClient.updateInteractionModelV1(skillId, stage, locale, model);
-//         console.log("Part of the interaction model deleted successfully.");
-//     } catch (error) {
-//         console.error("Error deleting part of the interaction model:", error);
-//     }
-// }
+export const SetDeviceSettingsIntentHandler = {
+	canHandle(handlerInput): boolean {
+		return (
+			handlerInput.requestEnvelope.request.type === "IntentRequest" && handlerInput.requestEnvelope.request.intent.name === "SetDeviceSettings"
+		);
+	},
 
+	handle(handlerInput) {
+		const { request } = handlerInput.requestEnvelope;
+		const slots = request.intent.slots;
 
-// // Refresh Device Type Values in the Alexa Model
-// export async function refreshDeviceTypeValues(): Promise<void> {
-// 	const currentModel: InteractionModelData = await getInteractionModel();
-// 	const newDeviceTypes: DeviceType[] = await fetchDeviceTypesFromDatabase();
+		const deviceType = slots.DeviceType.value;
+		const settingValue = slots.SettingValue.value;
+		const location = slots.Location ? slots.Location.value : "the location";
 
-// 	let deviceTypeSlot = currentModel.interactionModel.languageModel.types.find((type) => type.name === "DeviceType");
-// 	if (deviceTypeSlot) {
-// 		deviceTypeSlot.values = newDeviceTypes.map((device) => ({
-// 			id: device.id.toString(),
-// 			name: {
-// 				value: device.name,
-// 				synonyms: device.synonyms,
-// 			},
-// 		}));
+		let speechText = `Setting the ${deviceType} to ${settingValue}`;
+		if (slots.Location) {
+			speechText += ` in the ${location}`;
+		}
 
-// 		await updateInteractionModel(currentModel);
-// 	} else {
-// 		throw new Error("DeviceType slot not found in the interaction model.");
-// 	}
-// }
+		return handlerInput.responseBuilder.speak(speechText).getResponse();
+	},
+};
 
-// export const handleAlexaResponse = (req: Request) => {
-// 	const intentName = req.body.request.intent.name;
-// 	const device = req.body.request.intent.slots.Device.value; // Assume a slot named 'Device'
-// 	serverLogger.info(intentName);
-// 	return sendAlexaResponse(`Turning on the ${device}`);
-// };
+export const CheckDeviceStatusIntentHandler = {
+	canHandle(handlerInput): boolean {
+		return (
+			handlerInput.requestEnvelope.request.type === "IntentRequest" && handlerInput.requestEnvelope.request.intent.name === "CheckDeviceStatus"
+		);
+	},
 
-// function handleTurnOnDevice(req, res) {
-// 	const device = req.body.request.intent.slots.Device.value; // Assume a slot named 'Device'
-// 	console.log(`Turning on ${device}`);
+	handle(handlerInput) {
+		const { request } = handlerInput.requestEnvelope;
+		const slots = request.intent.slots;
 
-// 	// Logic to turn on the device through your IoT middleware
-// 	// For example, send a message to your MQTT broker here
+		const deviceType = slots.DeviceType.value;
+		const location = slots.Location ? slots.Location.value : "the location";
 
-// 	// Respond to Alexa
-// 	sendAlexaResponse(`Turning on the ${device}`);
-// }
+		let speechText = `Checking the status of the ${deviceType}`;
+		if (slots.Location) {
+			speechText += ` in the ${location}`;
+		}
 
-// function handleTurnOffDevice(req, res) {
-// 	const device = req.body.request.intent.slots.Device.value; // Assume a slot named 'Device'
-// 	console.log(`Turning off ${device}`);
+		return handlerInput.responseBuilder.speak(speechText).getResponse();
+	},
+};
 
-// 	// Logic to turn off the device through your IoT middleware
-// 	// For example, send a message to your MQTT broker here
+// Define your skill's logic
+const skill = SkillBuilders.custom()
+	.addRequestHandlers(
+		LaunchRequestHandler,
+		SessionEndedRequestHandler,
+		ControlDeviceIntentHandler,
+		CheckDeviceStatusIntentHandler,
+		SetDeviceSettingsIntentHandler
+	)
+	.addErrorHandlers(GlobalErrorHandler)
+	.addRequestInterceptors(LogRequestInterceptor)
+	.addResponseInterceptors(CardDebuggerResponseInterceptor)
+	.addResponseInterceptors(LogResponseInterceptor)
+	.create();
 
-// 	// Respond to Alexa
-// 	sendAlexaResponse(`Turning off the ${device}`);
-// }
-
-// function handleUnknownIntent() {
-// 	sendAlexaResponse("I'm sorry, I didn't understand that command.");
-// }
-
-// function sendAlexaResponse(speechText) {
-// 	const response = {
-// 		version: "1.0",
-// 		response: {
-// 			outputSpeech: {
-// 				type: "PlainText",
-// 				text: speechText,
-// 			},
-// 			shouldEndSession: true,
-// 		},
-// 	};
-// }
+export const askAdapter = new ExpressAdapter(skill, true, true);

@@ -2,13 +2,16 @@ import { confirmHTTPRule, handleShadowUpdate, validateOta } from "../../controll
 import express, { NextFunction, Request, Response } from "express";
 import { srvcDeviceReadById, srvcDeviceReadFirstorThrow, srvcMessagingPolicyReadById } from "../../data/services";
 
+// import { handleAlexaResponse } from "../../controllers/webhook/ctrl-alexa-intent";
 import { processPublishData } from "../../controllers/api/action";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
 router.post("/alexa/skills/handler", async (req, res, next) => {
-	res.json({ message: "Received Skill Request from Amazon", payload: req.body });
+	serverLogger.info(`Received Alexa request: ${JSON.stringify(req.body)}`, req.body);
+	// let resp = handleAlexaResponse(req.body);
+	res.json(req.body);
 });
 
 router.param("deviceId", async (req: Request, res: Response, next: NextFunction) => {

@@ -12,7 +12,7 @@ const router = express.Router();
 
 router.use('/aws/rule', awsRulesRouter);
 router.use('/onboarding', onBoardingRouter);
-router.use('/intent/alexa', intentRouter);
+router.use('/intent', intentRouter);
 router.use('/vendor', vendorAuthRouter);
 
 export default router;

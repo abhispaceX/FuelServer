@@ -14,7 +14,7 @@
         "post-compile-win": "robocopy \"./src/\" \"./dist/src/\" /S /XF *.ts *.tsx",
         "bundle": "npm run compile && npm run post-compile",
         "bundle-win": "npm run compile-win && npm run post-compile-win",
-        "runDist": "NODE_ENV=production node dist/index",
+        "dist": "NODE_ENV=production node dist/index",
         "test": "echo \"Error: no test specified\" && exit 1",
         "start": "nodemon index.js",
         "compose": "docker-compose up --force-recreate --build -d",

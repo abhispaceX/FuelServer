@@ -1,7 +1,7 @@
-import { HandlerInput, RequestHandler, ResponseBuilder, ResponseInterceptor, SkillBuilders } from "ask-sdk-core";
+import { HandlerInput, ResponseBuilder, ResponseInterceptor, SkillBuilders } from "ask-sdk-core";
 import { NextFunction, Request, Response } from "express";
 
-import { ExpressAdapter } from "ask-sdk-express-adapter";
+import { ExpressAdapter } from './alexa/index';
 import { serverLogger } from "../logger/serverLogger";
 
 const LogRequestInterceptor = {
@@ -163,11 +163,9 @@ export const SetDeviceSettingsIntentHandler = {
 			handlerInput.requestEnvelope.request.type === "IntentRequest" && handlerInput.requestEnvelope.request.intent.name === "SetDeviceSettings"
 		);
 	},
-
 	handle(handlerInput) {
 		const { request } = handlerInput.requestEnvelope;
 		const slots = request.intent.slots;
-
 		const deviceType = slots.DeviceType.value;
 		const settingValue = slots.SettingValue.value;
 		const location = slots.Location ? slots.Location.value : "the location";
@@ -176,7 +174,6 @@ export const SetDeviceSettingsIntentHandler = {
 		if (slots.Location) {
 			speechText += ` in the ${location}`;
 		}
-
 		return handlerInput.responseBuilder.speak(speechText).getResponse();
 	},
 };
@@ -219,13 +216,4 @@ const skill = SkillBuilders.custom()
 	.addResponseInterceptors(LogResponseInterceptor)
 	.create();
 
-//!change to 'true, true' for production
-export const askAdapter = new ExpressAdapter(skill, true, true);
-
-export function askHandler(req: Request, res: Response, next: NextFunction) {
-	if (req.path === "/ask/skills/handler") {
-		return askAdapter.getRequestHandlers();
-	} else {
-		return next();
-	}
-}
+export const askAdapter = new ExpressAdapter(skill, false, false);

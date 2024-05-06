@@ -1,9 +1,11 @@
-import express, { NextFunction, Request, Response } from "express";
-
 import { askAdapter } from "../../middleware/intents/mw-alexa-intent";
+import bodyParser from "body-parser";
+import express from "express";
 
 const router = express.Router();
 
-// router.post("/alexa/skills/handler", askAdapter.getRequestHandlers());
+router.use("/skills/handler", bodyParser.text({ type: "*/*" }));
+
+router.post("/skills/handler", askAdapter.getRequestHandlers());
 
 export default router;

@@ -69,6 +69,9 @@ export const handleHTTPAction = async (
 			if (!actionSpec.options?.isForwardPayload) {
 				return { transaction, confMessage, actionSpec };
 			}
+			if(!isPayloadValid.messagingPolicy.isTopicUnique && isPayloadValid.messagingPolicy.payloadCentricTopic) {
+				actionSpec.topicName = isPayloadValid.messagingPolicy.payloadCentricTopic
+			}
 			if (transaction) {
 				transactions.push(transaction);
 			}

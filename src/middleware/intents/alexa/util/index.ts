@@ -19,14 +19,14 @@ export async function asyncVerifyRequestAndDispatch(httpRequestHeader: IncomingH
         await Promise.all(verifiers.map(async (verifier) => {
             await verifier.verify(httpRequestBody, httpRequestHeader);
         }));
-    } catch (err) {
+    } catch (err: any) {
         throw createAskSdkError('Request verification failed', err.message);
     }
 
     let responseEnvelope;
     try {
         responseEnvelope = await skill.invoke(JSON.parse(httpRequestBody));
-    } catch (err) {
+    } catch (err: any) {
         throw createAskSdkError('Skill dispatch failed', err.message);
     }
 

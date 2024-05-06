@@ -24,7 +24,6 @@ import {
 } from "./data/services";
 
 import AWS from "aws-sdk";
-import { askAdapter } from "./middleware/intents/mw-alexa-intent";
 import bodyParser from "body-parser";
 import cluster from "cluster";
 import compression from "compression";
@@ -188,20 +187,20 @@ export function startServer(): Application {
 	 * Middlewares
 	 */
 	server.use(express.static(path.join(__dirname, "../logs")));
-	server.use(helmet());
-	server.use(helmet.noSniff());
-	server.use(helmet.xssFilter());
-	server.use(helmet.frameguard());
+
 	server.use(compression());
 	server.use(limiter);
 	server.use(cors());
 	server.use(cookieParser());
 	server.use(express.json());
 	server.use(bodyParser.json());
-	server.use(bodyParser.text({type: '*/*'}));
 	server.use(bodyParser.urlencoded({ extended: true }));
 	server.use(extendResponseJSON);
 	server.use(logRequestsAndResponse);
+	server.use(helmet());
+	server.use(helmet.noSniff());
+	server.use(helmet.xssFilter());
+	server.use(helmet.frameguard());
 	/**
 	 * CORS Configuration
 	 */

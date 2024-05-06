@@ -4,7 +4,7 @@
 
 import awsRulesRouter from './rtr-awsRules'
 import express from 'express';
-import intentRouter from './rtr-alexaIntent';
+import intentRouter from './rtr-askIntent';
 import onBoardingRouter from './rtr-onboarding'
 import vendorAuthRouter from './rtr-vendorAuth';
 
@@ -12,7 +12,7 @@ const router = express.Router();
 
 router.use('/aws/rule', awsRulesRouter);
 router.use('/onboarding', onBoardingRouter);
-router.use('/intent', intentRouter);
+router.use('/ask', intentRouter);
 router.use('/vendor', vendorAuthRouter);
 
 export default router;

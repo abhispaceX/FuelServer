@@ -5,6 +5,7 @@
  */
 
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "./data/prisma/generated/postgresClient";
+import { askAdapter, askHandler } from "./middleware/intents/mw-alexa-intent";
 import { drainRedisPool, redisPool } from "./data/caching/redisConnectionHandler";
 import express, { Application } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
@@ -24,7 +25,6 @@ import {
 } from "./data/services";
 
 import AWS from "aws-sdk";
-import { askAdapter } from "./controllers/webhook/ctrl-alexa-intent";
 import bodyParser from "body-parser";
 import cluster from "cluster";
 import compression from "compression";
@@ -188,7 +188,8 @@ export function startServer(): Application {
 	 * Middlewares
 	 */
 	server.use(express.static(path.join(__dirname, "../logs")));
-	server.use('/ask/skills/handler', askAdapter.getRequestHandlers());
+	//! askHandler needs to be before any other parser to work properly.
+	server.use(askHandler);
 	server.use(compression());
 	server.use(cookieParser());
 	server.use(cors());

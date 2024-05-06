@@ -1,21 +1,26 @@
-import { RequestHandler, SkillBuilders } from "ask-sdk-core";
+import { HandlerInput, RequestHandler, ResponseBuilder, ResponseInterceptor, SkillBuilders } from "ask-sdk-core";
+import { NextFunction, Request, Response } from "express";
 
 import { ExpressAdapter } from "ask-sdk-express-adapter";
-import { IntentRequest } from "ask-sdk-model";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { serverLogger } from "../logger/serverLogger";
 
 const LogRequestInterceptor = {
-	process(handlerInput) {
+	process(handlerInput: HandlerInput) {
 		// Log Request
-		serverLogger.info(`ASK REQUEST: ${JSON.stringify(handlerInput.requestEnvelope, null, 2)}`);
+		serverLogger.info(
+			`ASK Request Recieved: {SessionId: ${handlerInput.requestEnvelope.session?.sessionId}, ApplicationId: ${
+				handlerInput.requestEnvelope.session?.application.applicationId
+			}, UserId: ${handlerInput.requestEnvelope.session?.user.userId}, Request: ${JSON.stringify(handlerInput.requestEnvelope.request)}}`,
+			handlerInput.requestEnvelope
+		);
 	},
 };
 /**
  * Response Interceptor to log the response made to Alexa
  */
-const LogResponseInterceptor = {
-	process(handlerInput, response) {
-		serverLogger.info(`ASK RESPONSE: ${JSON.stringify(response, null, 2)}`);
+const LogResponseInterceptor: ResponseInterceptor = {
+	process(handlerInput: HandlerInput, response) {
+		serverLogger.info(`ASK Request Sent for ${handlerInput.requestEnvelope.session?.sessionId}`, response);
 	},
 };
 
@@ -31,7 +36,7 @@ const GlobalErrorHandler = {
 	},
 	handle(handlerInput, error) {
 		// Log Error
-		serverLogger.error(`ASK ERROR: ${error}`);
+		serverLogger.error(`ASK Error Occured: ${error}`);
 		// Respond back to Alexa
 		const speechText = "I'm sorry, I didn't catch that. Could you rephrase ?";
 		return handlerInput.responseBuilder.speak(speechText).reprompt(speechText).getResponse();
@@ -61,25 +66,22 @@ function supportsDisplay(handlerInput) {
  */
 
 const LaunchRequestHandler = {
-	canHandle(handlerInput) {
+	canHandle(handlerInput: HandlerInput) {
 		return handlerInput.requestEnvelope.request.type === "LaunchRequest";
 	},
-	handle(handlerInput) {
+	handle(handlerInput: HandlerInput) {
 		// Typical voice response
-		const speechText = "...";
-		const repromptText = "...";
-		var builder = handlerInput.responseBuilder.speak(speechText).reprompt(repromptText);
+		const speechText = `Hello from ${process.env.COMPANY_NAME}`;
+		const rePromptText = "What do you want to do?";
+		var builder: ResponseBuilder = handlerInput.responseBuilder.speak(speechText).reprompt(rePromptText);
 		// Is the device having a screen ?
 		if (supportsAPL(handlerInput)) {
 			// ok, I add my APL Directive then
 			builder.addDirective({
 				type: "Alexa.Presentation.APL.RenderDocument",
-				version: "1.0",
-				document: require("./documents/template.json"),
-				datasources: require("./datasources/datasource.json"),
 			});
 		}
-		return builder.speak("Hello from your IoT server via the ASK SDK Express Adapter!").getResponse();
+		return builder.getResponse();
 	},
 };
 
@@ -127,7 +129,7 @@ const SessionEndedRequestHandler = {
 	handle(handlerInput) {
 		// Log the reason why the session was ended
 		const reason = handlerInput.requestEnvelope.request.reason;
-		serverLogger.error(`ASK SESSION ENDED: ${reason}`);
+		serverLogger.info(`ASK Session Ended: ${reason}`);
 		// Respond back to Alexa (empty response)
 		return handlerInput.responseBuilder.getResponse();
 	},
@@ -217,4 +219,13 @@ const skill = SkillBuilders.custom()
 	.addResponseInterceptors(LogResponseInterceptor)
 	.create();
 
-export const askAdapter = new ExpressAdapter(skill, false, false);
+//!change to 'true, true' for production
+export const askAdapter = new ExpressAdapter(skill, true, true);
+
+export function askHandler(req: Request, res: Response, next: NextFunction) {
+	if (req.path === "/ask/skills/handler") {
+		return askAdapter.getRequestHandlers();
+	} else {
+		return next();
+	}
+}

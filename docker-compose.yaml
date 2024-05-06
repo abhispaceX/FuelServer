@@ -81,6 +81,8 @@ services:
         depends_on:
             - fuel-server-development
     fuel-server-development:
+        stdin_open: true # docker run -i
+        tty: true        # docker run -t
         container_name: fuel-server-development
         restart: on-failure
         build:

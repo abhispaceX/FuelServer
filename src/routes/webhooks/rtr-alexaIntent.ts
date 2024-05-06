@@ -4,6 +4,6 @@ import { askAdapter } from "../../controllers/webhook/ctrl-alexa-intent";
 
 const router = express.Router();
 
-router.post("/alexa/skills/handler", askAdapter.getRequestHandlers());
+// router.post("/alexa/skills/handler", askAdapter.getRequestHandlers());
 
 export default router;

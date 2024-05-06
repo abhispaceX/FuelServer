@@ -217,4 +217,4 @@ const skill = SkillBuilders.custom()
 	.addResponseInterceptors(LogResponseInterceptor)
 	.create();
 
-export const askAdapter = new ExpressAdapter(skill, true, true);
+export const askAdapter = new ExpressAdapter(skill, false, false);

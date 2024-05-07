@@ -1651,6 +1651,9 @@ export const fillPayloadTemplateValues = (
 	function replacer(match: string, p1: string): string {
 		let requestedValue: any = "";
 		let source = match.startsWith("$") ? paramSource : deviceSource;
+		if(p1.endsWith(".optional()")) {
+			p1 = p1.replace(".optional()","");
+		}
 		p1 = handleQueryValue(p1, source);
 		let values: string[] = customSplit(p1);
 		let arrayValues: string[] = [];
@@ -1684,7 +1687,7 @@ export const fillPayloadTemplateValues = (
 				}
 			}
 			if (!requestedValue && requestedValue !== 0 && requestedValue !== false) {
-				if (!options.isSecureMessage) {
+				if (!options.isSecureMessage || match.endsWith(".optional()}")) {
 					return "null";
 				}
 				throw new Error(
@@ -1707,7 +1710,7 @@ export const fillPayloadTemplateValues = (
 							requestedValue = requestedValue[key];
 						}
 					} else {
-						if (!options.isSecureMessage) {
+						if (!options.isSecureMessage || match.endsWith(".optional()}")) {
 							return "null";
 						}
 						throw new Error(

@@ -27,6 +27,8 @@ export async function handleVendorOAuth(
 				refreshToken: true,
 				tokenType: true,
 				requestAccessBodyFormat: true,
+				tokenUrl: true,
+				redirectUri: true,
 			},
 		});
 		if (vendorAuthToken && vendorAuthToken?.clientId && vendorAuthToken.clientSecret && vendorAuthToken.clientId && vendorAuthToken.tokenUrl) {
@@ -57,7 +59,7 @@ export async function handleOauth2(
 		let isExpired = checkTokenExpiration(expirationTime, vendorAuthToken);
 		if (isExpired && vendorAuthToken.refreshToken) {
 			return await handleRefreshToken(vendorAuthToken);
-		} else if (!isExpired && authorizationCode) {
+		} else if (authorizationCode) {
 			return await handleAuthorizationCode(authorizationCode, vendorAuthToken);
 		} else {
 			serverLogger.error("Invalid Oauth Request, Vendor Auth Token may not be setup properly. Contact admin.");
@@ -90,7 +92,7 @@ async function handleAuthorizationCode(
 	let requestBody = {
 		grant_type: "authorization_code",
 		code: authorizationCode,
-		redirect_uri: process.env.FUELSERVERURL,
+		redirect_uri: vendorAuthToken.redirectUri,
 		client_id: vendorAuthToken?.clientId,
 		client_secret: vendorAuthToken?.clientSecret,
 	};

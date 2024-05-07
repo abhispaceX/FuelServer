@@ -1,14 +1,15 @@
-import { ExpressAdapter } from './alexa/index';
+import { HandlerInput } from "ask-sdk-core";
+import { ExpressAdapter } from "./alexa/index";
 export declare const ControlDeviceIntentHandler: {
-    canHandle(handlerInput: any): boolean;
+    canHandle(handlerInput: HandlerInput): boolean;
     handle(handlerInput: any): any;
 };
 export declare const SetDeviceSettingsIntentHandler: {
-    canHandle(handlerInput: any): boolean;
+    canHandle(handlerInput: HandlerInput): boolean;
     handle(handlerInput: any): any;
 };
 export declare const CheckDeviceStatusIntentHandler: {
-    canHandle(handlerInput: any): boolean;
+    canHandle(handlerInput: HandlerInput): boolean;
     handle(handlerInput: any): any;
 };
 export declare const askAdapter: ExpressAdapter;

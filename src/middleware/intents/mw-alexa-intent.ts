@@ -1,7 +1,6 @@
 import { HandlerInput, ResponseBuilder, ResponseInterceptor, SkillBuilders } from "ask-sdk-core";
-import { NextFunction, Request, Response } from "express";
 
-import { ExpressAdapter } from './alexa/index';
+import { ExpressAdapter } from "./alexa/index";
 import { serverLogger } from "../logger/serverLogger";
 
 const LogRequestInterceptor = {
@@ -29,12 +28,12 @@ const LogResponseInterceptor: ResponseInterceptor = {
  * and respond back to Alexa
  */
 const GlobalErrorHandler = {
-	canHandle(handlerInput, error) {
+	canHandle(handlerInput: HandlerInput, error: any) {
 		// handle all type of exceptions
 		// Note : To filter on certain type of exceptions use error.type property
 		return true;
 	},
-	handle(handlerInput, error) {
+	handle(handlerInput: HandlerInput, error: any) {
 		// Log Error
 		serverLogger.error(`ASK Error Occured: ${error}`);
 		// Respond back to Alexa
@@ -44,20 +43,20 @@ const GlobalErrorHandler = {
 };
 
 // Generic function to check interface availability on calling device
-function supportsInterface(handlerInput, interfaceName) {
-	const interfaces = (((handlerInput.requestEnvelope.context || {}).System || {}).device || {}).supportedInterfaces || {};
+function supportsInterface(handlerInput: HandlerInput, interfaceName: any) {
+	const interfaces: any = (((handlerInput.requestEnvelope.context || {}).System || {}).device || {}).supportedInterfaces || {};
 	return interfaces[interfaceName] !== null && interfaces[interfaceName] !== undefined;
 }
 // Check for AudioPlayer Interface availability on calling device
-function supportsAudioPlayer(handlerInput) {
+function supportsAudioPlayer(handlerInput: HandlerInput) {
 	return supportsInterface(handlerInput, "AudioPlayer");
 }
 // Check for APL Interface availability on calling device
-function supportsAPL(handlerInput) {
+function supportsAPL(handlerInput: HandlerInput) {
 	return supportsInterface(handlerInput, "Alexa.Presentation.APL");
 }
 // Check for Display Interface availability on calling device
-function supportsDisplay(handlerInput) {
+function supportsDisplay(handlerInput: HandlerInput) {
 	return supportsInterface(handlerInput, "Display");
 }
 /**
@@ -86,9 +85,9 @@ const LaunchRequestHandler = {
 };
 
 const CardDebuggerResponseInterceptor = {
-	process(handlerInput, response) {
-		const { request } = handlerInput.requestEnvelope;
-		const { applicationId } = handlerInput.requestEnvelope.session.application;
+	process(handlerInput: any, response: any) {
+		const { request } = handlerInput?.requestEnvelope;
+		const { applicationId } = handlerInput?.requestEnvelope.session.application;
 		// check whether card can be added
 		if (response && (request.type === "LaunchRequest" || request.type === "IntentRequest")) {
 			// clear previous card if any
@@ -123,10 +122,10 @@ const CardDebuggerResponseInterceptor = {
 };
 
 const SessionEndedRequestHandler = {
-	canHandle(handlerInput) {
+	canHandle(handlerInput: any) {
 		return handlerInput.requestEnvelope.request.type === "SessionEndedRequest";
 	},
-	handle(handlerInput) {
+	handle(handlerInput: any) {
 		// Log the reason why the session was ended
 		const reason = handlerInput.requestEnvelope.request.reason;
 		serverLogger.info(`ASK Session Ended: ${reason}`);
@@ -136,10 +135,10 @@ const SessionEndedRequestHandler = {
 };
 
 export const ControlDeviceIntentHandler = {
-	canHandle(handlerInput) {
+	canHandle(handlerInput: HandlerInput) {
 		return handlerInput.requestEnvelope.request.type === "IntentRequest" && handlerInput.requestEnvelope.request.intent.name === "ControlDevice";
 	},
-	handle(handlerInput) {
+	handle(handlerInput: any) {
 		const { request } = handlerInput.requestEnvelope;
 		const slots = request.intent.slots;
 
@@ -158,12 +157,12 @@ export const ControlDeviceIntentHandler = {
 };
 
 export const SetDeviceSettingsIntentHandler = {
-	canHandle(handlerInput): boolean {
+	canHandle(handlerInput: HandlerInput): boolean {
 		return (
 			handlerInput.requestEnvelope.request.type === "IntentRequest" && handlerInput.requestEnvelope.request.intent.name === "SetDeviceSettings"
 		);
 	},
-	handle(handlerInput) {
+	handle(handlerInput: any) {
 		const { request } = handlerInput.requestEnvelope;
 		const slots = request.intent.slots;
 		const deviceType = slots.DeviceType.value;
@@ -179,13 +178,13 @@ export const SetDeviceSettingsIntentHandler = {
 };
 
 export const CheckDeviceStatusIntentHandler = {
-	canHandle(handlerInput): boolean {
+	canHandle(handlerInput: HandlerInput): boolean {
 		return (
 			handlerInput.requestEnvelope.request.type === "IntentRequest" && handlerInput.requestEnvelope.request.intent.name === "CheckDeviceStatus"
 		);
 	},
 
-	handle(handlerInput) {
+	handle(handlerInput: any) {
 		const { request } = handlerInput.requestEnvelope;
 		const slots = request.intent.slots;
 
@@ -212,8 +211,7 @@ const skill = SkillBuilders.custom()
 	)
 	.addErrorHandlers(GlobalErrorHandler)
 	.addRequestInterceptors(LogRequestInterceptor)
-	.addResponseInterceptors(CardDebuggerResponseInterceptor)
-	.addResponseInterceptors(LogResponseInterceptor)
+	.addResponseInterceptors(CardDebuggerResponseInterceptor, LogResponseInterceptor)
 	.create();
 
 export const askAdapter = new ExpressAdapter(skill, false, false);

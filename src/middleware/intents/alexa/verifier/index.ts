@@ -242,9 +242,9 @@ export class SkillRequestSignatureVerifier implements Verifier {
 		}
 
 		// verify Echo API's hostname is specified as one of subject alternative names on the signing certificate
-		const subjectAltNameExtension = cert.getExtension("subjectAltName");
+		const subjectAltNameExtension: any = cert.getExtension("subjectAltName");
 		const keyName = "altNames";
-		const domainExist = (domain) => domain.value === CERT_CHAIN_DOMAIN;
+		const domainExist = (domain: any) => domain.value === CERT_CHAIN_DOMAIN;
 		if (subjectAltNameExtension && !subjectAltNameExtension[keyName].some(domainExist)) {
 			throw createAskSdkError(this.constructor.name, `${CERT_CHAIN_DOMAIN} domain missing in Signature Certificate Chain.`);
 		}

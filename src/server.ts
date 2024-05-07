@@ -24,6 +24,7 @@ import {
 } from "./data/services";
 
 import AWS from "aws-sdk";
+import { askAdapter } from "./middleware/intents/mw-alexa-intent";
 import bodyParser from "body-parser";
 import cluster from "cluster";
 import compression from "compression";
@@ -187,7 +188,7 @@ export function startServer(): Application {
 	 * Middlewares
 	 */
 	server.use(express.static(path.join(__dirname, "../logs")));
-
+	server.post('/ask/skills/handler', askAdapter.getRequestHandlers())
 	server.use(compression());
 	server.use(limiter);
 	server.use(cors());

@@ -26,8 +26,10 @@ import {
 import AWS from "aws-sdk";
 import cluster from "cluster";
 import compression from "compression";
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import dotenv from "dotenv";
+import { extendResponseJSON } from "./middleware/communication/mw-response";
 import helmet from "helmet";
 import { initiateWebsocketServer } from "./controllers/event/ctrl-connection";
 import logRequestsAndResponse from "./middleware/logger/requestResponseLogger";
@@ -183,6 +185,10 @@ export function startServer(): Application {
 	/**
 	 * Middlewares
 	 */
+	server.use(cookieParser());
+	server.use(express.json());
+	server.use(express.urlencoded({ extended: true }));
+	server.use(extendResponseJSON);
 	server.use(helmet());
 	server.use(helmet.noSniff());
 	server.use(helmet.xssFilter());

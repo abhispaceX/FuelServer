@@ -20,11 +20,6 @@ import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
-router.use(cookieParser());
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
-router.use(extendResponseJSON);
-
 router.use("/:organizationId/protected", protectedRouter);
 router.use("/:organizationId/firmware", firmwareRouter);
 router.use("/:organizationId/action", actionRouter);

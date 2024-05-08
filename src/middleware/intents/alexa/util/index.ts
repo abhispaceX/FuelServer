@@ -1,8 +1,9 @@
+import { RequestEnvelope, ResponseEnvelope } from 'ask-sdk-model';
 import { Skill, createAskSdkError } from 'ask-sdk-core';
 
 import { IncomingHttpHeaders } from 'http';
-import { ResponseEnvelope } from 'ask-sdk-model';
 import { Verifier } from '../verifier';
+import { serverLogger } from '../../../logger/serverLogger';
 
 /**
  * Verify request and dispatch
@@ -14,19 +15,21 @@ import { Verifier } from '../verifier';
  * @param {Skill} skill ask-sdk-core custom skill instance
  * @param {Verifier[]} verifiers Array of user customized Verifier instances
  */
-export async function asyncVerifyRequestAndDispatch(httpRequestHeader: IncomingHttpHeaders, httpRequestBody: string, skill: Skill, verifiers: Verifier[]): Promise<ResponseEnvelope> {
+export async function asyncVerifyRequestAndDispatch(httpRequestHeader: IncomingHttpHeaders, httpRequestBody: RequestEnvelope, skill: Skill, verifiers: Verifier[]): Promise<ResponseEnvelope> {
     try {
         await Promise.all(verifiers.map(async (verifier) => {
-            await verifier.verify(httpRequestBody, httpRequestHeader);
+            await verifier.verify(JSON.stringify(httpRequestBody), httpRequestHeader);
         }));
     } catch (err: any) {
+        serverLogger.error('Request verification failed', err.message);
         throw createAskSdkError('Request verification failed', err.message);
     }
 
     let responseEnvelope;
     try {
-        responseEnvelope = await skill.invoke(JSON.parse(httpRequestBody));
+        responseEnvelope = await skill.invoke(httpRequestBody);
     } catch (err: any) {
+        serverLogger.error('Skill dispatch failed', err.message);
         throw createAskSdkError('Skill dispatch failed', err.message);
     }
 

@@ -14,13 +14,6 @@ const router = express.Router();
 
 //!Place before any other parsers for the alexa adapter to function accordingly
 router.use('/ask', askIntentRouter);
-
-//Initiate other body and cookie parsers.
-router.use(cookieParser());
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
-router.use(extendResponseJSON);
-
 router.use('/aws/rule', awsRulesRouter);
 router.use('/onboarding', onBoardingRouter);
 router.use('/vendor', vendorAuthRouter);

@@ -4,6 +4,7 @@ import { SkillRequestSignatureVerifier, TimestampVerifier, Verifier } from "../v
 
 import { ResponseEnvelope } from "ask-sdk-model";
 import { asyncVerifyRequestAndDispatch } from "../util";
+import { serverLogger } from "../../../logger/serverLogger";
 
 export class ExpressAdapter {
 	protected skill: Skill;
@@ -12,6 +13,7 @@ export class ExpressAdapter {
 		this.skill = skill;
 		this.verifiers = verifiers;
 		if (!this.skill) {
+			serverLogger.error(this.constructor.name, "The input skill cannot be empty");
 			throw createAskSdkError(this.constructor.name, "The input skill cannot be empty");
 		}
 		skill.appendAdditionalUserAgent("ask-express-adapter");

@@ -1,6 +1,6 @@
 import { HandlerInput, ResponseBuilder, ResponseInterceptor, SkillBuilders } from "ask-sdk-core";
 
-import { ExpressAdapter } from 'ask-sdk-express-adapter';
+import { ExpressAdapter } from "./alexa/adapter";
 import { serverLogger } from "../logger/serverLogger";
 
 const LogRequestInterceptor = {
@@ -70,7 +70,7 @@ const LaunchRequestHandler = {
 	},
 	handle(handlerInput: HandlerInput) {
 		// Typical voice response
-		const speechText = `Hello from ${process.env.COMPANY_NAME}`;
+		const speechText = `Hello from ${process.env.COMPANY_NAME}, what do you want to do?`;
 		const rePromptText = "What do you want to do?";
 		var builder: ResponseBuilder = handlerInput.responseBuilder.speak(speechText).reprompt(rePromptText);
 		// Is the device having a screen ?
@@ -214,5 +214,5 @@ const skill = SkillBuilders.custom()
 	.addResponseInterceptors(CardDebuggerResponseInterceptor, LogResponseInterceptor)
 	.create();
 
-export const askAdapter = new ExpressAdapter(skill, false, false);
+export const askAdapter = new ExpressAdapter(skill, true, true);
 

@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.asyncVerifyRequestAndDispatch = void 0;
 const ask_sdk_core_1 = require("ask-sdk-core");
+const serverLogger_1 = require("../../../logger/serverLogger");
 /**
  * Verify request and dispatch
  *
@@ -15,20 +16,22 @@ const ask_sdk_core_1 = require("ask-sdk-core");
 async function asyncVerifyRequestAndDispatch(httpRequestHeader, httpRequestBody, skill, verifiers) {
     try {
         await Promise.all(verifiers.map(async (verifier) => {
-            await verifier.verify(httpRequestBody, httpRequestHeader);
+            await verifier.verify(JSON.stringify(httpRequestBody), httpRequestHeader);
         }));
     }
     catch (err) {
+        serverLogger_1.serverLogger.error('Request verification failed', err.message);
         throw (0, ask_sdk_core_1.createAskSdkError)('Request verification failed', err.message);
     }
     let responseEnvelope;
     try {
-        responseEnvelope = await skill.invoke(JSON.parse(httpRequestBody));
+        responseEnvelope = await skill.invoke(httpRequestBody);
     }
     catch (err) {
+        serverLogger_1.serverLogger.error('Skill dispatch failed', err.message);
         throw (0, ask_sdk_core_1.createAskSdkError)('Skill dispatch failed', err.message);
     }
     return responseEnvelope;
 }
 exports.asyncVerifyRequestAndDispatch = asyncVerifyRequestAndDispatch;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiaW5kZXguanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi8uLi8uLi9zcmMvbWlkZGxld2FyZS9pbnRlbnRzL2FsZXhhL3V0aWwvaW5kZXgudHMiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6Ijs7O0FBQUEsK0NBQXdEO0FBTXhEOzs7Ozs7Ozs7R0FTRztBQUNJLEtBQUssVUFBVSw2QkFBNkIsQ0FBQyxpQkFBc0MsRUFBRSxlQUF1QixFQUFFLEtBQVksRUFBRSxTQUFxQjtJQUNwSixJQUFJLENBQUM7UUFDRCxNQUFNLE9BQU8sQ0FBQyxHQUFHLENBQUMsU0FBUyxDQUFDLEdBQUcsQ0FBQyxLQUFLLEVBQUUsUUFBUSxFQUFFLEVBQUU7WUFDL0MsTUFBTSxRQUFRLENBQUMsTUFBTSxDQUFDLGVBQWUsRUFBRSxpQkFBaUIsQ0FBQyxDQUFDO1FBQzlELENBQUMsQ0FBQyxDQUFDLENBQUM7SUFDUixDQUFDO0lBQUMsT0FBTyxHQUFRLEVBQUUsQ0FBQztRQUNoQixNQUFNLElBQUEsZ0NBQWlCLEVBQUMsNkJBQTZCLEVBQUUsR0FBRyxDQUFDLE9BQU8sQ0FBQyxDQUFDO0lBQ3hFLENBQUM7SUFFRCxJQUFJLGdCQUFnQixDQUFDO0lBQ3JCLElBQUksQ0FBQztRQUNELGdCQUFnQixHQUFHLE1BQU0sS0FBSyxDQUFDLE1BQU0sQ0FBQyxJQUFJLENBQUMsS0FBSyxDQUFDLGVBQWUsQ0FBQyxDQUFDLENBQUM7SUFDdkUsQ0FBQztJQUFDLE9BQU8sR0FBUSxFQUFFLENBQUM7UUFDaEIsTUFBTSxJQUFBLGdDQUFpQixFQUFDLHVCQUF1QixFQUFFLEdBQUcsQ0FBQyxPQUFPLENBQUMsQ0FBQztJQUNsRSxDQUFDO0lBRUQsT0FBTyxnQkFBZ0IsQ0FBQztBQUM1QixDQUFDO0FBakJELHNFQWlCQyJ9
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiaW5kZXguanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi8uLi8uLi9zcmMvbWlkZGxld2FyZS9pbnRlbnRzL2FsZXhhL3V0aWwvaW5kZXgudHMiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6Ijs7O0FBQ0EsK0NBQXdEO0FBSXhELCtEQUE0RDtBQUU1RDs7Ozs7Ozs7O0dBU0c7QUFDSSxLQUFLLFVBQVUsNkJBQTZCLENBQUMsaUJBQXNDLEVBQUUsZUFBZ0MsRUFBRSxLQUFZLEVBQUUsU0FBcUI7SUFDN0osSUFBSSxDQUFDO1FBQ0QsTUFBTSxPQUFPLENBQUMsR0FBRyxDQUFDLFNBQVMsQ0FBQyxHQUFHLENBQUMsS0FBSyxFQUFFLFFBQVEsRUFBRSxFQUFFO1lBQy9DLE1BQU0sUUFBUSxDQUFDLE1BQU0sQ0FBQyxJQUFJLENBQUMsU0FBUyxDQUFDLGVBQWUsQ0FBQyxFQUFFLGlCQUFpQixDQUFDLENBQUM7UUFDOUUsQ0FBQyxDQUFDLENBQUMsQ0FBQztJQUNSLENBQUM7SUFBQyxPQUFPLEdBQVEsRUFBRSxDQUFDO1FBQ2hCLDJCQUFZLENBQUMsS0FBSyxDQUFDLDZCQUE2QixFQUFFLEdBQUcsQ0FBQyxPQUFPLENBQUMsQ0FBQztRQUMvRCxNQUFNLElBQUEsZ0NBQWlCLEVBQUMsNkJBQTZCLEVBQUUsR0FBRyxDQUFDLE9BQU8sQ0FBQyxDQUFDO0lBQ3hFLENBQUM7SUFFRCxJQUFJLGdCQUFnQixDQUFDO0lBQ3JCLElBQUksQ0FBQztRQUNELGdCQUFnQixHQUFHLE1BQU0sS0FBSyxDQUFDLE1BQU0sQ0FBQyxlQUFlLENBQUMsQ0FBQztJQUMzRCxDQUFDO0lBQUMsT0FBTyxHQUFRLEVBQUUsQ0FBQztRQUNoQiwyQkFBWSxDQUFDLEtBQUssQ0FBQyx1QkFBdUIsRUFBRSxHQUFHLENBQUMsT0FBTyxDQUFDLENBQUM7UUFDekQsTUFBTSxJQUFBLGdDQUFpQixFQUFDLHVCQUF1QixFQUFFLEdBQUcsQ0FBQyxPQUFPLENBQUMsQ0FBQztJQUNsRSxDQUFDO0lBRUQsT0FBTyxnQkFBZ0IsQ0FBQztBQUM1QixDQUFDO0FBbkJELHNFQW1CQyJ9

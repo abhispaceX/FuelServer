@@ -1,7 +1,7 @@
 /// <reference types="node" />
+import { RequestEnvelope, ResponseEnvelope } from 'ask-sdk-model';
 import { Skill } from 'ask-sdk-core';
 import { IncomingHttpHeaders } from 'http';
-import { ResponseEnvelope } from 'ask-sdk-model';
 import { Verifier } from '../verifier';
 /**
  * Verify request and dispatch
@@ -13,4 +13,4 @@ import { Verifier } from '../verifier';
  * @param {Skill} skill ask-sdk-core custom skill instance
  * @param {Verifier[]} verifiers Array of user customized Verifier instances
  */
-export declare function asyncVerifyRequestAndDispatch(httpRequestHeader: IncomingHttpHeaders, httpRequestBody: string, skill: Skill, verifiers: Verifier[]): Promise<ResponseEnvelope>;
+export declare function asyncVerifyRequestAndDispatch(httpRequestHeader: IncomingHttpHeaders, httpRequestBody: RequestEnvelope, skill: Skill, verifiers: Verifier[]): Promise<ResponseEnvelope>;

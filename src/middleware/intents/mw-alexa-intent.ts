@@ -1,8 +1,6 @@
-import * as ExpressAdapterDev from "ask-sdk-express-adapter";
-
 import { HandlerInput, ResponseBuilder, ResponseInterceptor, SkillBuilders } from "ask-sdk-core";
 
-import { ExpressAdapter } from "./alexa/index";
+import { ExpressAdapter } from 'ask-sdk-express-adapter';
 import { serverLogger } from "../logger/serverLogger";
 
 const LogRequestInterceptor = {
@@ -218,4 +216,3 @@ const skill = SkillBuilders.custom()
 
 export const askAdapter = new ExpressAdapter(skill, false, false);
 
-export const devAskAdapter = new ExpressAdapterDev.ExpressAdapter(skill, false, false);

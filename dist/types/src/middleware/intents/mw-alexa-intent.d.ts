@@ -1,6 +1,5 @@
-import * as ExpressAdapterDev from "ask-sdk-express-adapter";
 import { HandlerInput } from "ask-sdk-core";
-import { ExpressAdapter } from "./alexa/index";
+import { ExpressAdapter } from 'ask-sdk-express-adapter';
 export declare const ControlDeviceIntentHandler: {
     canHandle(handlerInput: HandlerInput): boolean;
     handle(handlerInput: any): any;
@@ -14,4 +13,3 @@ export declare const CheckDeviceStatusIntentHandler: {
     handle(handlerInput: any): any;
 };
 export declare const askAdapter: ExpressAdapter;
-export declare const devAskAdapter: ExpressAdapterDev.ExpressAdapter;

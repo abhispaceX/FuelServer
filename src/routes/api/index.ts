@@ -7,16 +7,23 @@ import { srvcOrganizationReadById, srvcOrganizationReadByIdType } from "../../da
 
 import actionRouter from "./rtr-action";
 import communicationPolicyRouter from "./rtr-communicationPolicy";
+import cookieParser from "cookie-parser";
 import deviceRouter from "./rtr-device";
+import { extendResponseJSON } from "../../middleware/communication/mw-response";
 import firmwareRouter from "./rtr-firmware";
+import gatewayRouter from "./rtr-gateway";
 import itemRouter from "./rtr-item";
 import itemTypeRouter from "./rtr-itemType";
 import parameterRouter from "./rtr-parameter";
 import protectedRouter from "./protected";
-import gatewayRouter from "./rtr-gateway";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
+
+router.use(cookieParser());
+router.use(express.json());
+router.use(express.urlencoded({ extended: true }));
+router.use(extendResponseJSON);
 
 router.use("/:organizationId/protected", protectedRouter);
 router.use("/:organizationId/firmware", firmwareRouter);

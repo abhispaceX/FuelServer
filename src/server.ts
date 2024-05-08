@@ -24,14 +24,10 @@ import {
 } from "./data/services";
 
 import AWS from "aws-sdk";
-import bodyParser from "body-parser";
 import cluster from "cluster";
 import compression from "compression";
-import cookieParser from "cookie-parser";
 import cors from "cors";
-import { devAskAdapter } from "./middleware/intents/mw-alexa-intent";
 import dotenv from "dotenv";
-import { extendResponseJSON } from "./middleware/communication/mw-response";
 import helmet from "helmet";
 import { initiateWebsocketServer } from "./controllers/event/ctrl-connection";
 import logRequestsAndResponse from "./middleware/logger/requestResponseLogger";
@@ -187,21 +183,17 @@ export function startServer(): Application {
 	/**
 	 * Middlewares
 	 */
-	server.use(express.static(path.join(__dirname, "../logs")));
-	server.post('/ask/skills/handler', devAskAdapter.getRequestHandlers())
-	server.use(compression());
-	server.use(limiter);
-	server.use(cors());
-	server.use(cookieParser());
-	server.use(express.json());
-	server.use(bodyParser.json());
-	server.use(bodyParser.urlencoded({ extended: true }));
-	server.use(extendResponseJSON);
-	server.use(logRequestsAndResponse);
 	server.use(helmet());
 	server.use(helmet.noSniff());
 	server.use(helmet.xssFilter());
 	server.use(helmet.frameguard());
+	server.use(logRequestsAndResponse);
+	server.use(compression());
+	server.use(limiter);
+	server.use(cors());
+
+	server.use(express.static(path.join(__dirname, "../logs")));
+
 	/**
 	 * CORS Configuration
 	 */

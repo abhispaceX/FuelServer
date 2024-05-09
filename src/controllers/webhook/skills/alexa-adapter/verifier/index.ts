@@ -9,7 +9,7 @@ import { IncomingHttpHeaders } from "http";
 import { RequestEnvelope } from "ask-sdk-model";
 import { gte } from "semver";
 import { pki } from "node-forge";
-import { serverLogger } from "../../../logger/serverLogger";
+import { serverLogger } from "../../../../../middleware/logger/serverLogger";
 
 /**
  * Provide constant value

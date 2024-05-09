@@ -1,7 +1,7 @@
 import { HandlerInput, ResponseBuilder, ResponseInterceptor, SkillBuilders } from "ask-sdk-core";
 
-import { ExpressAdapter } from "./alexa/adapter";
-import { serverLogger } from "../logger/serverLogger";
+import { ExpressAdapter } from "./alexa-adapter/adapter";
+import { serverLogger } from "../../../middleware/logger/serverLogger";
 
 const LogRequestInterceptor = {
 	process(handlerInput: HandlerInput) {

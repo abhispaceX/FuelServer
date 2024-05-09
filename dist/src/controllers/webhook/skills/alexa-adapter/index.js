@@ -6,4 +6,4 @@ Object.defineProperty(exports, "ExpressAdapter", { enumerable: true, get: functi
 var verifier_1 = require("./verifier");
 Object.defineProperty(exports, "SkillRequestSignatureVerifier", { enumerable: true, get: function () { return verifier_1.SkillRequestSignatureVerifier; } });
 Object.defineProperty(exports, "TimestampVerifier", { enumerable: true, get: function () { return verifier_1.TimestampVerifier; } });
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiaW5kZXguanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi8uLi9zcmMvbWlkZGxld2FyZS9pbnRlbnRzL2FsZXhhL2luZGV4LnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7OztBQUFBLHFDQUEyQztBQUFsQyx5R0FBQSxjQUFjLE9BQUE7QUFDdkIsdUNBSW9CO0FBSGhCLHlIQUFBLDZCQUE2QixPQUFBO0FBQzdCLDZHQUFBLGlCQUFpQixPQUFBIn0=
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiaW5kZXguanMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuLi8uLi8uLi8uLi8uLi8uLi9zcmMvY29udHJvbGxlcnMvd2ViaG9vay9za2lsbHMvYWxleGEtYWRhcHRlci9pbmRleC50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiOzs7QUFBQSxxQ0FBMkM7QUFBbEMseUdBQUEsY0FBYyxPQUFBO0FBQ3ZCLHVDQUlvQjtBQUhoQix5SEFBQSw2QkFBNkIsT0FBQTtBQUM3Qiw2R0FBQSxpQkFBaUIsT0FBQSJ9

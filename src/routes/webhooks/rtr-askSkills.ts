@@ -1,4 +1,4 @@
-import { askAdapter } from "../../middleware/intents/mw-alexa-intent";
+import { askAdapter } from "../../controllers/webhook/skills/ctrl-alexa-skills";
 import express from "express";
 
 const router = express.Router();

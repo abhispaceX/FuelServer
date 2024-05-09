@@ -4,7 +4,7 @@ import { SkillRequestSignatureVerifier, TimestampVerifier, Verifier } from "../v
 
 import { ResponseEnvelope } from "ask-sdk-model";
 import { asyncVerifyRequestAndDispatch } from "../util";
-import { serverLogger } from "../../../logger/serverLogger";
+import { serverLogger } from "../../../../../middleware/logger/serverLogger";
 
 export class ExpressAdapter {
 	protected skill: Skill;

@@ -15,6 +15,7 @@ import gatewayRouter from "./rtr-gateway";
 import itemRouter from "./rtr-item";
 import itemTypeRouter from "./rtr-itemType";
 import parameterRouter from "./rtr-parameter";
+import actionTemplateRouter from "./rtr-actionTemplate";
 import protectedRouter from "./protected";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -29,6 +30,7 @@ router.use("/:organizationId/item", itemRouter);
 router.use("/:organizationId/communicationPolicy", communicationPolicyRouter);
 router.use("/:organizationId/device", deviceRouter);
 router.use("/:organizationId/gateway", gatewayRouter);
+router.use("/:organizationId/actionTemplate", actionTemplateRouter);
 
 router.param("organizationId", async (req, res, next) => {
 	try {

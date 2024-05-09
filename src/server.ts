@@ -41,6 +41,7 @@ import setRoutes from "./routes/index";
 import { srvcGatewayReadByIdType } from "./data/services/srvc-gateway";
 import toobusy from "toobusy-js";
 import { v4 as uuidv4 } from "uuid";
+import { srvcActionTemplateReadByIdType } from "./data/services/srvc-actionTemplate";
 
 dotenv.config();
 declare global {
@@ -55,6 +56,7 @@ declare global {
 			organization?: srvcOrganizationReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[] };
 			device?: srvcDeviceReadByIdType;
 			item?: srvcItemReadByIdType;
+			actionTemplate?: srvcActionTemplateReadByIdType;
 			itemType?: srvcItemTypeReadByIdType;
 			gateway?: srvcGatewayReadByIdType;
 			parameter?: srvcParameterReadByIdType;

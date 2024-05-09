@@ -29,6 +29,7 @@ export async function handleVendorOAuth(
 				requestAccessBodyFormat: true,
 				tokenUrl: true,
 				redirectUri: true,
+				accessToken: true
 			},
 		});
 		if (vendorAuthToken && vendorAuthToken?.clientId && vendorAuthToken.clientSecret && vendorAuthToken.clientId && vendorAuthToken.tokenUrl) {

@@ -1,0 +1,436 @@
+import {
+	$Enums
+} from "../../data/prisma/generated/mongoClient";
+import {
+	srvcItemReadById,
+	srvcItemReadByIdType,
+	srvcMessagingPolicyReadById,
+	srvcMessagingPolicyReadByIdType,
+	srvcOrganizationReadByIdType,
+	srvcParameterReadById,
+	srvcParameterReadByIdType,
+} from "../../data/services";
+
+import { mongo } from "../../data/prisma";
+import { serverLogger } from "../../middleware/logger/serverLogger";
+import {
+	srvcActionTemplateCache,
+	srvcActionTemplateCreate,
+	srvcActionTemplateDelete,
+	srvcActionTemplateReadById,
+	srvcActionTemplateReadByIdType,
+	srvcActionTemplateReadFirstorThrowType,
+	srvcActionTemplateUpdate,
+} from "../../data/services/srvc-actionTemplate";
+import { srvcActionTemplateParameterCreate } from "../../data/services/srvc-actionTemplateParameter";
+
+export async function isParameterTypeCheck(parameter: srvcParameterReadByIdType, value: any) {
+	if (
+		!parameter ||
+		!(
+			(parameter.type === "STRING" && typeof value === "string") ||
+			(parameter.type === "BOOLEAN" && typeof value === "boolean") ||
+			(parameter.type === "FLOAT" && typeof value === "number") ||
+			(parameter.type === "INTEGER" && typeof value === "number" && value % 1 === 0) ||
+			(parameter.type === "JSON" && typeof value === "object") ||
+			(parameter.type === "ENUM" && (parameter.value as Record<string, any[]>)[parameter.type]?.includes(value)) ||
+			(parameter.type === "FLOAT_RANGE" &&
+				typeof value === "number" &&
+				(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= value &&
+				(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= value) ||
+			(parameter.type === "INTEGER_RANGE" &&
+				typeof value === "number" &&
+				value % 1 === 0 &&
+				(parameter.value as Record<string, any>)[parameter.type]?.minimumValue <= value &&
+				(parameter.value as Record<string, any>)[parameter.type]?.maximumValue >= value) ||
+			(parameter.type === "ARRAY" && Array.isArray(value))
+		)
+	) {
+		return false;
+	} else {
+		return true;
+	}
+}
+
+export async function handleActionTemplateCreate(
+	data: {
+		name: string;
+		utterences: string[];
+		messagingPolicyId: string;
+		itemId: string;
+		actionTemplateParameters?: {
+			parameterId: string;
+			name?: string;
+			value?: any;
+			isParamsPredefined: boolean;
+		}[];
+		actionTemplateType?: $Enums.ActionTemplateType;
+	},
+	organizationId: string
+) {
+	try {
+		data = {
+			name: data.name,
+			utterences: data.utterences,
+			messagingPolicyId: data.messagingPolicyId,
+			itemId: data.itemId,
+			actionTemplateParameters: data.actionTemplateParameters,
+			actionTemplateType: data.actionTemplateType,
+		};
+		const { actionTemplate } = await mongo.$transaction(
+			async (transaction) => {
+				const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId);
+				if (!messagingPolicy) throw new Error("Invalid Messaging Policy Id.");
+				const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
+				if (!item) throw new Error("Invalid Item Id.");
+                if(messagingPolicy.communicationPolicyId !== item.communicationPolicyId) throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+				if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
+					data.actionTemplateParameters.map((actionTemplateParameter) => {
+						if (!messagingPolicy.parameterIds.includes(actionTemplateParameter.parameterId)) {
+							throw new Error("Parameter Ids are not in Messaging Policy's Parameters");
+						}
+					});
+				}
+				let actionTemplateData = {
+					name: data.name,
+					utterences: data.utterences,
+					messagingPolicyId: data.messagingPolicyId,
+					itemId: data.itemId,
+					actionTemplateType: data.actionTemplateType,
+				};
+				let actionTemplate = await srvcActionTemplateCreate(
+					{
+						data: actionTemplateData,
+					},
+					transaction
+				);
+				if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
+					await data.actionTemplateParameters.map(async (actionTemplateParameter) => {
+						let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId);
+						if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
+						if (actionTemplateParameter.isParamsPredefined && !actionTemplateParameter.value) throw new Error("Provide Parameter Value");
+						let value: Record<string, any> = {};
+						if (actionTemplateParameter.isParamsPredefined && actionTemplateParameter.value) {
+							if (!isParameterTypeCheck(parameter, value)) throw new Error("Invalid Parameter Value Sent");
+							value[parameter.type] = actionTemplateParameter.value;
+						}
+						await srvcActionTemplateParameterCreate(
+							{
+								data: {
+									name: actionTemplateParameter.name || parameter.name,
+									type: parameter.type,
+									value: actionTemplateParameter.isParamsPredefined && actionTemplateParameter.value ? value : !parameter.value,
+									actionTemplateId: actionTemplate.id,
+									parameterId: parameter.id,
+									isParamsPredefined: actionTemplateParameter.isParamsPredefined,
+								},
+							},
+							transaction
+						);
+					});
+				}
+				return { actionTemplate };
+			},
+			{
+				maxWait: 3000,
+				timeout: 10000,
+			}
+		);
+		serverLogger.info("ActionTemplate Successfully Generated: " + actionTemplate.id);
+
+		srvcActionTemplateCache(
+			{ item: actionTemplate.Item, actionTemplate: actionTemplate, messagingPolicy: actionTemplate.MessagingPolicy },
+			"CREATE"
+		);
+
+		return { actionTemplate };
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleActionTemplateCreateMany(
+	data: {
+		name: string;
+		utterences: string[];
+		messagingPolicyId: string;
+		itemId: string;
+		actionTemplateParameters?: {
+			parameterId: string;
+			name?: string;
+			value?: any;
+			isParamsPredefined: boolean;
+		}[];
+		actionTemplateType?: $Enums.ActionTemplateType;
+	}[],
+	organizationId: string
+) {
+	try {
+		let actionTemplates = await mongo.$transaction(
+			async (transaction) => {
+				let resp = await Promise.allSettled(
+					data.map(
+						async (data: {
+							name: string;
+							utterences: string[];
+							messagingPolicyId: string;
+							itemId: string;
+							actionTemplateParameters?: {
+								parameterId: string;
+								name?: string;
+								value?: any;
+								isParamsPredefined: boolean;
+							}[];
+							actionTemplateType?: $Enums.ActionTemplateType;
+						}) => {
+							data = {
+								name: data.name,
+								utterences: data.utterences,
+								messagingPolicyId: data.messagingPolicyId,
+								itemId: data.itemId,
+								actionTemplateParameters: data.actionTemplateParameters,
+								actionTemplateType: data.actionTemplateType,
+							};
+							const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId);
+							if (!messagingPolicy) throw new Error("Invalid Messaging Policy Id.");
+							const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
+							if (!item) throw new Error("Invalid Item Id.");
+                            if(messagingPolicy.communicationPolicyId !== item.communicationPolicyId) throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+							if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
+								data.actionTemplateParameters.map((actionTemplateParameter) => {
+									if (!messagingPolicy.parameterIds.includes(actionTemplateParameter.parameterId)) {
+										throw new Error("Parameter Ids are not in Messaging Policy's Parameters");
+									}
+								});
+							}
+                            let actionTemplateData = {
+                                name: data.name,
+                                utterences: data.utterences,
+                                messagingPolicyId: data.messagingPolicyId,
+                                itemId: data.itemId,
+                                actionTemplateType: data.actionTemplateType,
+                            };
+							let actionTemplate = await srvcActionTemplateCreate(
+								{
+									data: actionTemplateData,
+								},
+								transaction
+							);
+                            if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
+                                await data.actionTemplateParameters.map(async (actionTemplateParameter) => {
+                                    let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId);
+                                    if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
+                                    if (actionTemplateParameter.isParamsPredefined && !actionTemplateParameter.value) throw new Error("Provide Parameter Value");
+                                    let value: Record<string, any> = {};
+                                    if (actionTemplateParameter.isParamsPredefined && actionTemplateParameter.value) {
+                                        if (!isParameterTypeCheck(parameter, value)) throw new Error("Invalid Parameter Value Sent");
+                                        value[parameter.type] = actionTemplateParameter.value;
+                                    }
+                                    await srvcActionTemplateParameterCreate(
+                                        {
+                                            data: {
+                                                name: actionTemplateParameter.name || parameter.name,
+                                                type: parameter.type,
+                                                value: actionTemplateParameter.isParamsPredefined && actionTemplateParameter.value ? value : !parameter.value,
+                                                actionTemplateId: actionTemplate.id,
+                                                parameterId: parameter.id,
+                                                isParamsPredefined: actionTemplateParameter.isParamsPredefined,
+                                            },
+                                        },
+                                        transaction
+                                    );
+                                });
+                            }
+							return { actionTemplate };
+						}
+					)
+				);
+				return resp.map((actionTemplate) => {
+					if (actionTemplate.status === "rejected" && actionTemplate.reason) {
+						actionTemplate.reason = { message: actionTemplate.reason.message, stack: actionTemplate.reason.stack };
+					}
+					return actionTemplate;
+				});
+			},
+			{ maxWait: 3000, timeout: 10000 }
+		);
+
+		actionTemplates.map((actionTemplate) => {
+			if (actionTemplate.status === "fulfilled") {
+				srvcActionTemplateCache(
+					{
+						item: actionTemplate.value.actionTemplate.Item,
+						actionTemplate: actionTemplate.value.actionTemplate,
+						messagingPolicy: actionTemplate.value.actionTemplate.MessagingPolicy,
+					},
+					"CREATE_MANY"
+				);
+			}
+		});
+
+		return actionTemplates;
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleActionTemplateUpdate(params: {
+	actionTemplate: srvcActionTemplateReadByIdType;
+	data: {
+		name?: string;
+		utterences?: string[];
+		messagingPolicyId?: string;
+		itemId?: string;
+		actionTemplateType?: $Enums.ActionTemplateType;
+	};
+}) {
+	try {
+		params.data = {
+			name: params.data.name,
+			utterences: params.data.utterences,
+			messagingPolicyId: params.data.messagingPolicyId,
+			itemId: params.data.itemId,
+			actionTemplateType: params.data.actionTemplateType,
+		};
+		const { updatedActionTemplate } = await mongo.$transaction(
+			async (transaction) => {
+                if (!params.actionTemplate) throw new Error("Invalid Action Template Id.");
+                let messagingPolicy = params.actionTemplate.MessagingPolicy
+                let item = params.actionTemplate.Item
+				if (params?.data?.messagingPolicyId && params?.data?.messagingPolicyId !== params?.actionTemplate?.messagingPolicyId) {
+					const messagingPolicyInput: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(params.data.messagingPolicyId);
+					if (!messagingPolicyInput) throw new Error("Invalid Messaging Policy Id.");
+                    messagingPolicy = messagingPolicyInput
+				}
+				if (params?.data?.itemId && params?.data?.itemId !== params?.actionTemplate?.itemId) {
+					const itemInput: srvcItemReadByIdType = await srvcItemReadById(params.data.itemId);
+					if (!itemInput) throw new Error("Invalid Item Id.");
+                    item = itemInput
+				}
+                if(messagingPolicy.communicationPolicyId !== item.communicationPolicyId) throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+				const updatedActionTemplate = await srvcActionTemplateUpdate(
+					{
+						where: { id: params.actionTemplate!.id },
+						data: params.data,
+					},
+					transaction
+				);
+				return { updatedActionTemplate };
+			},
+			{
+				maxWait: 3000,
+				timeout: 10000,
+			}
+		);
+
+		srvcActionTemplateCache(
+			{ item: updatedActionTemplate.Item, actionTemplate: updatedActionTemplate, messagingPolicy: updatedActionTemplate.MessagingPolicy },
+			"UPDATE"
+		);
+
+		return { updatedActionTemplate };
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleActionTemplateUpdateMany(params: {
+	data: {
+		id: string;
+		name?: string;
+		utterences?: string[];
+		messagingPolicyId?: string;
+		itemId?: string;
+		actionTemplateType?: $Enums.ActionTemplateType;
+	}[];
+}) {
+	try {
+		let documentStore: any[] = [];
+		let actionTemplates = await mongo.$transaction(
+			async (transaction) => {
+				let resp = await Promise.allSettled(
+					params.data.map(
+						async (data: {
+							id: string;
+							name?: string;
+							utterences?: string[];
+							messagingPolicyId?: string;
+							itemId?: string;
+							actionTemplateType?: $Enums.ActionTemplateType;
+						}) => {
+							let actionTemplate = await srvcActionTemplateReadById(data.id);
+							if (!actionTemplate) throw new Error("Invalid Action Template Id.");
+                            let messagingPolicy = actionTemplate.MessagingPolicy
+                            let item = actionTemplate.Item
+							if (data?.messagingPolicyId && data?.messagingPolicyId !== actionTemplate?.messagingPolicyId) {
+								const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId);
+								if (!messagingPolicy) throw new Error("Invalid Messaging Policy Id.");
+							}
+							if (data?.itemId && data?.itemId !== actionTemplate?.itemId) {
+								const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
+								if (!item) throw new Error("Invalid Item Id.");
+							}
+                            if(messagingPolicy.communicationPolicyId !== item.communicationPolicyId) throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+							const updatedActionTemplate = await srvcActionTemplateUpdate(
+								{
+									where: { id: actionTemplate.id },
+									data: data,
+								},
+								transaction
+							);
+							return { updatedActionTemplate };
+						}
+					)
+				);
+				return resp;
+			},
+			{ maxWait: 3000, timeout: 10000 }
+		);
+		actionTemplates.map((actionTemplate) => {
+			if (actionTemplate.status === "fulfilled") {
+				srvcActionTemplateCache(
+					{
+						item: actionTemplate.value.updatedActionTemplate.Item,
+						actionTemplate: actionTemplate.value.updatedActionTemplate,
+						messagingPolicy: actionTemplate.value.updatedActionTemplate.MessagingPolicy,
+					},
+					"UPDATE_MANY"
+				);
+			}
+			if (actionTemplate.status === "rejected" && actionTemplate.reason) {
+				actionTemplate.reason = { message: actionTemplate.reason.message, stack: actionTemplate.reason.stack };
+			}
+			return actionTemplate;
+		});
+		return { actionTemplates, documentStore };
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleActionTemplateDelete(
+	actionTemplate: srvcActionTemplateReadFirstorThrowType,
+	organization: srvcOrganizationReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[] }
+) {
+	try {
+		const { deletedActionTemplate } = await mongo.$transaction(
+			async (transaction) => {
+				const deletedActionTemplate = await srvcActionTemplateDelete(
+					{
+						where: { id: actionTemplate?.id },
+					},
+					transaction
+				);
+				return { deletedActionTemplate };
+			},
+			{
+				maxWait: 3000,
+				timeout: 10000,
+			}
+		);
+
+		return deletedActionTemplate;
+	} catch (err) {
+		throw err;
+	}
+}

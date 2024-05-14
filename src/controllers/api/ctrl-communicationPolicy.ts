@@ -1089,7 +1089,7 @@ export async function handleMessagingPolicyUpdate(
 					if (
 						sessionConfig.start === messagingPolicy.id ||
 						sessionConfig.stop === messagingPolicy.id ||
-						sessionConfig.update.includes(messagingPolicy.id)
+						sessionConfig.updates.includes(messagingPolicy.id)
 					) {
 						//! If update logic for sessionConfig is incorrect, implement transaction and then remove id from session config update using that Id.
 						throw new Error(
@@ -1142,7 +1142,7 @@ export async function handleMessagingPolicyDelete(messagingPolicy: MessagingPoli
 						id: sessionConfig.id,
 					},
 					data: {
-						update: sessionConfig.update.filter((e) => e !== messagingPolicy.id),
+						updates: sessionConfig.updates.filter((e) => e !== messagingPolicy.id),
 					},
 				});
 			}
@@ -1213,7 +1213,7 @@ export async function handleSessionConfigDelete(sessionConfig: SessionConfig) {
 					{
 						where: {
 							id: {
-								in: [...sessionConfig.update, sessionConfig.start, sessionConfig.stop],
+								in: [...sessionConfig.updates, sessionConfig.start, sessionConfig.stop],
 							},
 						},
 						data: {

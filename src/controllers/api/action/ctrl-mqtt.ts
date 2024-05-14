@@ -59,7 +59,20 @@ export const handleMQTTAction = async (
 				updateThingShadow(device.id, desiredPayload);
 			}
 			const publishResponse = await publishMessage(actionSpec.topic, modPayload, actionSpec.options);
-			return { transaction, publishResponse: { status: true, payload: modPayload, ...publishResponse }, actionSpec };
+			
+			let modTransaction = {
+				...transaction,
+				Action: {
+					...transaction?.Action,
+					metadata: undefined
+				},
+				Components: undefined,
+				Device: undefined,
+				MessagingPolicy: undefined,
+				QOS: undefined,
+				Sessions: undefined,
+			}
+			return { modTransaction, publishResponse: { status: true, payload: modPayload, ...publishResponse }, actionSpec };
 		} else {
 			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 			if (device.ConnectionPolicy?.connectionString)

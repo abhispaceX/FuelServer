@@ -1357,7 +1357,7 @@ export const findActiveSessionsAndActions = async (
 			({ action: action, session: session } = await handleStartSession(action, components, device, sessionConfig, uniqueKey, messagingPolicy));
 		} else if (messagingPolicy.id === sessionConfig.stop) {
 			({ action: action, session: session } = await handleStopSession(action, device, sessionConfig, uniqueKey));
-		} else if (sessionConfig.update.includes(messagingPolicy.id) && (uniqueKey || uniqueKey === 0)) {
+		} else if (sessionConfig.updates.includes(messagingPolicy.id) && (uniqueKey || uniqueKey === 0)) {
 			({ action: action, session: session } = await handleUpdateSession(action, device, sessionConfig, uniqueKey));
 		}
 		if (session && sessionConfig && Date.now() - (session.updatedAt.valueOf() || 0) > (sessionConfig.timeout || 0) * 1000) {

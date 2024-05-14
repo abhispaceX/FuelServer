@@ -42,6 +42,7 @@ import { srvcGatewayReadByIdType } from "./data/services/srvc-gateway";
 import toobusy from "toobusy-js";
 import { v4 as uuidv4 } from "uuid";
 import { srvcActionTemplateReadByIdType } from "./data/services/srvc-actionTemplate";
+import { srvcActionTemplateParameterReadByIdType } from "./data/services/srvc-actionTemplateParameter";
 
 dotenv.config();
 declare global {
@@ -57,6 +58,7 @@ declare global {
 			device?: srvcDeviceReadByIdType;
 			item?: srvcItemReadByIdType;
 			actionTemplate?: srvcActionTemplateReadByIdType;
+			actionTemplateParameter?: srvcActionTemplateParameterReadByIdType;
 			itemType?: srvcItemTypeReadByIdType;
 			gateway?: srvcGatewayReadByIdType;
 			parameter?: srvcParameterReadByIdType;

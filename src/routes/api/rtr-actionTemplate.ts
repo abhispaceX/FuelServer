@@ -3,10 +3,15 @@ import {
 	handleActionTemplateCreate,
 	handleActionTemplateCreateMany,
 	handleActionTemplateDelete,
+	handleActionTemplateParameterCreate,
+	handleActionTemplateParameterCreateMany,
+	handleActionTemplateParameterUpdate,
+	handleActionTemplateTrigger,
 	handleActionTemplateUpdate,
 	handleActionTemplateUpdateMany,
 } from "../../controllers/api/ctrl-actionTemplate";
 import {
+	srvcDeviceReadById,
 	srvcItemUpdateOrganization,
 	srvcItemUpdateVendor,
 	srvcOrganizationUpdate,
@@ -17,7 +22,16 @@ import {
 import {
 	validateActionTemplateCreate,
 	validateActionTemplateDelete,
+	validateActionTemplateParameterCreate,
+	validateActionTemplateParameterDelete,
+	validateActionTemplateParameterRead,
+	validateActionTemplateParameterUpdate,
+	validateActionTemplateParametersCreateMany,
+	validateActionTemplateParametersDeleteMany,
+	validateActionTemplateParametersReadMany,
+	validateActionTemplateParametersUpdateMany,
 	validateActionTemplateRead,
+	validateActionTemplateTrigger,
 	validateActionTemplateUpdate,
 	validateActionTemplatesCreateMany,
 	validateActionTemplatesDeleteMany,
@@ -39,6 +53,11 @@ import {
 	srvcActionTemplateReadByIdType,
 	srvcActionTemplateReadMany,
 } from "../../data/services/srvc-actionTemplate";
+import {
+	srvcActionTemplateParameterDelete,
+	srvcActionTemplateParameterReadById,
+	srvcActionTemplateParameterReadMany,
+} from "../../data/services/srvc-actionTemplateParameter";
 
 /**
  * This file contains routes related to ActionTemplate API router
@@ -46,47 +65,13 @@ import {
 
 const router = express.Router({ mergeParams: true });
 
-/**
- * @typedef {Object} ItemAndItemThingGroupResult
- * @property {ActionTemplate} ItemThingGroup - The Parameter object.
- * @property {ItemThingGroup} ItemThingGroup - The Vendor object.
- */
-
-/**
- * This is a router which is used to perform a create operation on ActionTemplate and return ActionTemplate and ActionTemplate Thing Group in response.
- *
- * @function
- * @name POST /api/actionTemplate/create/one
- *
- * @property {string} name - The name of the actionTemplate. Must be a non-empty string.
- * @property {string} communicationPolicyId - The communication policy ID. Must be a non-empty string.
- * @property {string | undefined} [description] - (Optional) The description of the actionTemplate. Must be a string.
- * @property {string | undefined} [itemCode] - (Optional) The actionTemplate code name. Must be a non-empty string.
- * @property {string | undefined} [image] - (Optional) The image URL. Must be a non-empty S3 URL provided by Lighthouse.
- * @property {boolean | undefined} [isSecure] - (Optional) The isSecure flag. Must be a boolean.
- * @property {object | undefined} [metadata] - (Optional) The metadata. Must be an object.
- * @property {object[] | undefined} [tags] - (Optional) The tags. Must be an array of objects with { key: string, value: string } format.
- * @property {string | undefined} [tags.key] - (Optional) Tag key. Must be a non-empty string.
- * @property {string | undefined} [tags.value] - (Optional) Tag value. Must be a non-empty string.
- * @property {number | undefined} [componentCount] - (Optional) The component count. Must be a number between 1 and 20.
- * @property {object[] | undefined} [parameterConfiguration] - (Optional) The parameter configuration. Must be an array of objects.
- * @property {string} [parameterConfiguration.parameterId] - The parameter ID. Must be a string.
- * @property {number[] | undefined} [parameterConfiguration.pins] - (Optional) The pins. Must be an array of numbers.
- * @property {"DEVICE" | "COMPONENT"} [parameterConfiguration.type] - (Optional) The type. Must be a non-empty string and one of the valid parameter types.
- * @property {number | undefined} [parameterConfiguration.componentNumber] - (Optional) The component number. Must be a number between 1 and 20.
- *
- * @return {ItemAndItemThingGroupResult} - Express Response object includes ActionTemplate and ActionTemplate Thing Group for sending the server response.
- *
- * @throws {Error} If there is an error while handling the action routing.
- */
-
 router.post(
 	"/create/one",
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
-			let actionTemplate = await handleActionTemplateCreate(req.body, req.organization.id);
+			let actionTemplate = await handleActionTemplateCreate(req.body);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Created Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -94,19 +79,6 @@ router.post(
 		}
 	}
 );
-
-/**
- * This is a router which is used to perform a read operation on ActionTemplate and return it in response.
- *
- * :actionTemplateId should be replaced with the Id of the ActionTemplate.
- *
- * @function
- * @name GET /api/actionTemplate/read/one/:actionTemplateId
- *
- * @return {ActionTemplate} - Express Response object includes ActionTemplate for sending the server response.
- *
- * @throws {Error} If there is an error while handling the action routing.
- */
 
 router.get(
 	"/read/one/:actionTemplateId",
@@ -120,36 +92,6 @@ router.get(
 		}
 	}
 );
-
-/**
- * This is a router which is used to perform a update operation on ActionTemplate and return it in response.
- *
- * :actionTemplateId should be replaced with the Id of the ActionTemplate.
- *
- * @function
- * @name PATCH /api/actionTemplate/update/one/:actionTemplateId
- *
- * @property {string | undefined} [name] - (Optional) The name of the actionTemplate. Must be a non-empty string.
- * @property {string | undefined} [communicationPolicyId] - (Optional) The communication policy ID. Must be a non-empty string.
- * @property {string | undefined} [description] - (Optional) The description of the actionTemplate. Must be a string.
- * @property {string | undefined} [itemCode] - (Optional) The actionTemplate code name. Must be a non-empty string.
- * @property {string | undefined} [image] - (Optional) The image URL. Must be a non-empty S3 URL provided by Lighthouse.
- * @property {boolean | undefined} [isSecure] - (Optional) The isSecure flag. Must be a boolean.
- * @property {object | undefined} [metadata] - (Optional) The metadata. Must be an object.
- * @property {object[] | undefined} [tags] - (Optional) The tags. Must be an array of objects with { key: string, value: string } format.
- * @property {string | undefined} [tags.key] - (Optional) Tag key. Must be a non-empty string.
- * @property {string | undefined} [tags.value] - (Optional) Tag value. Must be a non-empty string.
- * @property {number | undefined} [componentCount] - (Optional) The component count. Must be a number between 1 and 20.
- * @property {object[] | undefined} [parameterConfiguration] - (Optional) The parameter configuration. Must be an array of objects.
- * @property {string | undefined} [parameterConfiguration.parameterId] - (Optional) The parameter ID. Must be a string.
- * @property {number[] | undefined} [parameterConfiguration.pins] - (Optional) The pins. Must be an array of numbers.
- * @property {"DEVICE" | "COMPONENT"} [parameterConfiguration.type] - (Optional) The type. Must be a non-empty string and one of the valid parameter types.
- * @property {number | undefined} [parameterConfiguration.componentNumber] - (Optional) The component number. Must be a number between 1 and 20.
- *
- * @return {ActionTemplate} - Express Response object includes ActionTemplate for sending the server response.
- *
- * @throws {Error} If there is an error while handling the action routing.
- */
 
 router.patch(
 	"/update/one/:actionTemplateId",
@@ -176,27 +118,6 @@ router.patch(
 	}
 );
 
-/*
- * Protected Delete Route
- */
-
-/*
- * Protected Delete Route
- */
-
-/**
- * This is a router which is used to perform a delete operation on ActionTemplate and return it in response.
- *
- * ":actionTemplateId" should be replaced with the Id of the ActionTemplate.
- *
- * @function
- * @name DELETE /api/actionTemplate/delete/one/:actionTemplateId
- *
- * @return {ActionTemplate} - Express Response object includes ActionTemplate for sending the server response.
- *
- * @throws {Error} If there is an error while handling the action routing.
- */
-
 router.delete(
 	"/delete/one/:actionTemplateId",
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateDelete())],
@@ -206,7 +127,7 @@ router.delete(
 			let _actionTemplate = await mongo.actionTemplate.findFirstOrThrow({
 				where: { id: req.actionTemplate!.id },
 			});
-			let actionTemplate = await handleActionTemplateDelete(_actionTemplate, req.organization!);
+			let actionTemplate = await handleActionTemplateDelete(_actionTemplate);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Type Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -215,34 +136,22 @@ router.delete(
 	}
 );
 
-/**
- * This is a router which is used to perform a create operation on multiple ActionTemplates and return array of ActionTemplate and ActionTemplate Thing Group in response.
- *
- * @function
- * @name POST /api/actionTemplate/create/many
- *
- * @property {object[]} data - The array of actionTemplate input object.
- * @property {string} data[].name - The name of the actionTemplate. Must be a non-empty string.
- * @property {string} data[].communicationPolicyId - The communication policy ID. Must be a non-empty string.
- * @property {string | undefined} [data[].description] - (Optional) The description of the actionTemplate. Must be a string.
- * @property {string | undefined} [data[].itemCode] - (Optional) The actionTemplate code name. Must be a non-empty string.
- * @property {string | undefined} [data[].image] - (Optional) The image URL. Must be a non-empty S3 URL provided by Lighthouse.
- * @property {boolean | undefined} [data[].isSecure] - (Optional) The isSecure flag. Must be a boolean.
- * @property {object | undefined} [data[].metadata] - (Optional) The metadata. Must be an object.
- * @property {object[] | undefined} [data[].tags] - (Optional) The tags. Must be an array of objects with { key: string, value: string } format.
- * @property {string | undefined} [data[].tags.key] - (Optional) Tag key. Must be a non-empty string.
- * @property {string | undefined} [data[].tags.value] - (Optional) Tag value. Must be a non-empty string.
- * @property {number | undefined} [data[].componentCount] - (Optional) The component count. Must be a number between 1 and 20.
- * @property {object[] | undefined} [data[].parameterConfiguration] - (Optional) The parameter configuration. Must be an array of objects.
- * @property {string} [data[].parameterConfiguration.parameterId] - The parameter ID. Must be a string.
- * @property {number[] | undefined} [data[].parameterConfiguration.pins] - (Optional) The pins. Must be an array of numbers.
- * @property {"DEVICE" | "COMPONENT"} [data[].parameterConfiguration.type] - (Optional) The type. Must be a non-empty string and one of the valid parameter types.
- * @property {number | undefined} [data[].parameterConfiguration.componentNumber] - (Optional) The component number. Must be a number between 1 and 20.
- *
- * @return {ItemAndItemThingGroupResult[]} - Express Response array of objects includes ActionTemplate and ActionTemplate Thing Group for sending the server response.
- *
- * @throws {Error} If there is an error while handling the action routing.
- */
+router.post(
+	"/trigger/one/:deviceId/:actionTemplateId",
+	[authMiddleware, sanitizeAndValidate(validateActionTemplateTrigger())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+			if (!req.device) throw new Error("Could not find Device. Invalid Read operation");
+			if (!req.actionTemplate) throw new Error("Could not find ActionTemplate. Invalid Read operation");
+			let actionTemplate = await handleActionTemplateTrigger(req.body, req.actionTemplate, req.device, req.auth);
+			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Triggered Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
 
 router.post(
 	"/create/many",
@@ -253,7 +162,7 @@ router.post(
 				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
 			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
-			let resp = await handleActionTemplateCreateMany(req.body.data, req.organization.id);
+			let resp = await handleActionTemplateCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						actionTemplate: srvcActionTemplateCreateType;
@@ -272,23 +181,6 @@ router.post(
 		}
 	}
 );
-
-/**
- * This is a router which is used to perform a read operation on multiple ActionTemplate and return it in response.
- *
- * @function
- * @name POST /api/actionTemplate/read/many
- *
- * @property {object} where - The condition object for querying records with actionTemplate fields.
- * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
- * @property {object} [select] - Use select to return specific fields by assigning true to it.
- * @property {number} [skip] - uses skip to skip a certain number of results.
- * @property {number} [take] - uses take to  select a limited range.
- *
- * @return {ActionTemplate[]} - Express Response array of objects includes ActionTemplate for sending the server response.
- *
- * @throws {Error} If there is an error while handling the action routing.
- */
 
 router.post(
 	"/read/many",
@@ -311,36 +203,6 @@ router.post(
 	}
 );
 
-/**
- * This is a router which is used to perform a update operation on multiple ActionTemplates and return array of ActionTemplates in response.
- *
- * @function
- * @name PATCH /api/actionTemplate/update/many
- *
- * @property {object[]} data - The array of actionTemplate input object.
- * @property {string} data[].id - The Id of the actionTemplate. Must be a non-empty string.
- * @property {string} [data[].name] - The name of the actionTemplate. Must be a non-empty string.
- * @property {string} [data[].communicationPolicyId] - The communication policy ID. Must be a non-empty string.
- * @property {string | undefined} [data[].description] - (Optional) The description of the actionTemplate. Must be a string.
- * @property {string | undefined} [data[].itemCode] - (Optional) The actionTemplate code name. Must be a non-empty string.
- * @property {string | undefined} [data[].image] - (Optional) The image URL. Must be a non-empty S3 URL provided by Lighthouse.
- * @property {boolean | undefined} [data[].isSecure] - (Optional) The isSecure flag. Must be a boolean.
- * @property {object | undefined} [data[].metadata] - (Optional) The metadata. Must be an object.
- * @property {object[] | undefined} [data[].tags] - (Optional) The tags. Must be an array of objects with { key: string, value: string } format.
- * @property {string | undefined} [data[].tags.key] - (Optional) Tag key. Must be a non-empty string.
- * @property {string | undefined} [data[].tags.value] - (Optional) Tag value. Must be a non-empty string.
- * @property {number | undefined} [data[].componentCount] - (Optional) The component count. Must be a number between 1 and 20.
- * @property {object[] | undefined} [data[].parameterConfiguration] - (Optional) The parameter configuration. Must be an array of objects.
- * @property {string} [data[].parameterConfiguration.parameterId] - The parameter ID. Must be a string.
- * @property {number[] | undefined} [data[].parameterConfiguration.pins] - (Optional) The pins. Must be an array of numbers.
- * @property {"DEVICE" | "COMPONENT"} [data[].parameterConfiguration.type] - (Optional) The type. Must be a non-empty string and one of the valid parameter types.
- * @property {number | undefined} [data[].parameterConfiguration.componentNumber] - (Optional) The component number. Must be a number between 1 and 20.
- *
- * @return {ActionTemplate[]} - Express Response array of objects includes ActionTemplate for sending the server response.
- *
- * @throws {Error} If there is an error while handling the action routing.
- */
-
 router.patch(
 	"/update/many",
 	[authMiddleware, sanitizeAndValidate(validateActionTemplatesUpdateMany())],
@@ -350,7 +212,6 @@ router.patch(
 				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
 			let updatedActionTemplates = await handleActionTemplateUpdateMany({ data: req.body.data });
-			await srvcRevisionCreateMany({ data: updatedActionTemplates.documentStore });
 			res.status(200).json({ data: updatedActionTemplates.actionTemplates, message: "ActionTemplates Updated Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -358,19 +219,6 @@ router.patch(
 		}
 	}
 );
-
-/**
- * This is a router which is used to perform a delete operation on multiple ActionTemplates and return array of ActionTemplates in response.
- *
- * @function
- * @name DELETE /api/actionTemplate/delete/many
- *
- * @property {string[]} ids - Array of ActionTemplate Ids to be deleted.
- *
- * @return {ActionTemplate[]} - Express Response array of objects includes ActionTemplate for sending the server response.
- *
- * @throws {Error} If there is an error while handling the action routing.
- */
 
 router.delete(
 	"/delete/many",
@@ -382,7 +230,7 @@ router.delete(
 			});
 			if (actionTemplates && actionTemplates.length > 0) {
 				actionTemplates.forEach(async (e) => {
-					await handleActionTemplateDelete(e, req.organization!);
+					await handleActionTemplateDelete(e);
 				});
 			}
 			res.status(200).json({ data: actionTemplates, message: "ActionTemplates Deleted Successfully" });
@@ -393,19 +241,208 @@ router.delete(
 	}
 );
 
-/**
- * This is a middleware to retrieve a ActionTemplate by ID and attach it to the request object.
- *
- * @function
- * @name itemIdMiddleware
- * @memberof router
- * @property {Request} req - Express Request object containing client request information.
- * @property {Response} res - Express Response object for sending the server response.
- * @property {NextFunction} next - Express NextFunction to pass control to the next middleware.
- *
- * @throws {Error} If the specified ActionTemplate is not found.
- *
- */
+router.post(
+	"/create/one/:actionTemplateId/actionTemplateParameter",
+	[authMiddleware, sanitizeAndValidate(validateActionTemplateParameterCreate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let actionTemplateParameter;
+			if (req.actionTemplate) {
+				actionTemplateParameter = await handleActionTemplateParameterCreate(req.actionTemplate, req.body);
+				res.status(200).json({
+					data: { actionTemplate: req.actionTemplate, actionTemplateParameter },
+					message: "Action Template Parameter Created Successfully",
+				});
+			} else {
+				throw new Error("Could not find the specified ActionTemplate. Check your url parameters.");
+			}
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.get(
+	"/read/one/:actionTemplateId/:actionTemplateParameterId",
+	[authMiddleware, sanitizeAndValidate(validateActionTemplateParameterRead())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			res.status(200).json({
+				data: { actionTemplateParameter: req.actionTemplateParameter },
+				message: "MessagingPolicy Retrieved Successfully",
+				cache: true,
+			});
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.patch(
+	"/update/one/:actionTemplateId/:actionTemplateParameterId",
+	[authMiddleware, sanitizeAndValidate(validateActionTemplateParameterUpdate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (req.actionTemplate && req.actionTemplateParameter) {
+				let actionTemplateParameter = await handleActionTemplateParameterUpdate(req.actionTemplateParameter!, req.body);
+				//! add ACTIONTEMPLATE and ACTIONTEMPLATEPARAMETER in revision model
+				// await srvcRevisionCreate({
+				// 	data: {
+				// 		documentId: actionTemplateParameter.id,
+				// 		newDocument: actionTemplateParameter,
+				// 		oldDocument: req.actionTemplateParameter,
+				// 		requestedUpdate: req.body,
+				// 		documentName: "MESSAGINGPOLICY",
+				// 		accountId: req.account?.id,
+				// 	},
+				// });
+				res.status(200).json({
+					data: { actionTemplate: req.actionTemplate, actionTemplateParameter },
+					message: "MessagingPolicy Updated Successfully",
+					cache: true,
+				});
+			}
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.delete(
+	"/delete/one/:actionTemplateId/:actionTemplateParameterId",
+	[authMiddleware, sanitizeAndValidate(validateActionTemplateParameterDelete())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let actionTemplateParameter = await srvcActionTemplateParameterDelete({
+				where: {
+					id: req.actionTemplateParameter!.id,
+				},
+			});
+			res.status(200).json({ data: actionTemplateParameter, message: "ActionTemplateParameter Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.post(
+	"/create/many/:actionTemplateId/actionTemplateParameter",
+	[authMiddleware, sanitizeAndValidate(validateActionTemplateParametersCreateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			// if (req.body.data.length > 20) {
+			// 	throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+			// }
+			if (!req.actionTemplate) {
+				throw new Error("Invalid Communication Policy was sent!");
+			}
+			let actionTemplateParameters = await handleActionTemplateParameterCreateMany(req.actionTemplate, req.body.data);
+			res.status(200).json({
+				data: { actionTemplateParameters },
+				message: "MessagingPolicy Created Successfully",
+			});
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.patch(
+	"/update/many/:actionTemplateId/actionTemplateParameter",
+	[authMiddleware, sanitizeAndValidate(validateActionTemplateParametersUpdateMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let documentStore: any[] = [];
+			let actionTemplateParameters = (
+				await Promise.allSettled(
+					req.body.data.map(async (e: any) => {
+						if (req.actionTemplate) {
+							let actionTemplateParameter = await srvcActionTemplateParameterReadById(e.id);
+							if (!actionTemplateParameter)
+								throw new Error("Could not find the specified actionTemplateParameter. Check your url parameters.");
+							let updatedMessagingPolicy = await handleActionTemplateParameterUpdate(actionTemplateParameter, e);
+							// documentStore.push({
+							// 	documentId: updatedMessagingPolicy.id,
+							// 	newDocument: updatedMessagingPolicy,
+							// 	oldDocument: actionTemplateParameter,
+							// 	requestedUpdate: e,
+							// 	documentName: "MESSAGINGPOLICY",
+							// 	accountId: req.account?.id,
+							// });
+							return updatedMessagingPolicy;
+						}
+					})
+				)
+			).map((actionTemplateParameter) => {
+				if (actionTemplateParameter.status === "rejected" && actionTemplateParameter.reason) {
+					actionTemplateParameter.reason = { message: actionTemplateParameter.reason.message, stack: actionTemplateParameter.reason.stack };
+				}
+				return actionTemplateParameter;
+			});
+			// await srvcRevisionCreateMany({ data: documentStore });
+			// let actionTemplateParameters = await srvcMessagingPolicyUpdateMany({ where: {actionTemplateId: req.actionTemplate, ...req.body.where}, data: req.body.data });
+			res.status(200).json({ data: actionTemplateParameters, message: "MessagingPolicies Updated Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.post(
+	"/read/many/:actionTemplateId/actionTemplateParameter",
+	[authMiddleware, sanitizeAndValidate(validateActionTemplateParametersReadMany()), cacheRoute()],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.actionTemplate) throw new Error("Could not find the specified actionTemplate. Check your url parameters.");
+			let actionTemplates = await srvcActionTemplateParameterReadMany({
+				where: { ...req.body.where, actionTemplateId: req.actionTemplate?.id },
+				select: req.body.select,
+				orderBy: req.body.orderBy,
+				skip: req.body.skip,
+				take: req.body.take,
+			});
+			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actionTemplates), 90);
+			res.status(200).json({ data: actionTemplates, message: "ActionTemplates Read Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
+
+router.delete(
+	"/delete/many/:actionTemplateId/actionTemplateParameter",
+	[authMiddleware, sanitizeAndValidate(validateActionTemplateParametersDeleteMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let actionTemplateParameters = await mongo.actionTemplateParameter.findMany({
+				where: { id: { in: req.body.data.ids } },
+			});
+			let response: any[] = [];
+			if (actionTemplateParameters && actionTemplateParameters.length > 0) {
+				response = await Promise.allSettled(
+					actionTemplateParameters.map((e) =>
+						srvcActionTemplateParameterDelete({
+							where: {
+								id: e.id,
+							},
+						})
+					)
+				);
+			}
+			res.status(200).json({ data: actionTemplateParameters, message: "MessagingPolicies Deleted Successfully" });
+		} catch (err) {
+			serverLogger.error(err);
+			res.status(400).json({ error: err, data: null });
+		}
+	}
+);
 
 router.param("actionTemplateId", async (req, res, next) => {
 	try {
@@ -418,6 +455,34 @@ router.param("actionTemplateId", async (req, res, next) => {
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ err: err, message: "Could not find the specified ActionTemplate. Check your url parameters." });
+	}
+});
+
+router.param("actionTemplateParameterId", async (req, res, next) => {
+	try {
+		let actionTemplateParameter = await srvcActionTemplateParameterReadById(req.params.actionTemplateParameterId);
+		if (!actionTemplateParameter) throw new Error("Could not find the specified MessagingPolicy. Check your url parameters.");
+		else {
+			req.actionTemplateParameter = actionTemplateParameter;
+			next();
+		}
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ err: err, message: "Could not find the specified MessagingPolicy. Check your url parameters." });
+	}
+});
+
+router.param("deviceId", async (req, res, next) => {
+	try {
+		let device = await srvcDeviceReadById(req.params.deviceId);
+		if (!device) throw new Error("Could not find the specified Device. Check your url parameters.");
+		else {
+			req.device = device;
+			next();
+		}
+	} catch (err) {
+		serverLogger.error(err);
+		res.status(400).json({ err: err, message: "Could not find the specified MessagingPolicy. Check your url parameters." });
 	}
 });
 

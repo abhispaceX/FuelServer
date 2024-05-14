@@ -1,7 +1,7 @@
+import { $Enums, ActionTemplate, ActionTemplateParameter } from "../../data/prisma/generated/mongoClient";
 import {
-	$Enums
-} from "../../data/prisma/generated/mongoClient";
-import {
+	srvcDeviceReadById,
+	srvcDeviceReadByIdType,
 	srvcItemReadById,
 	srvcItemReadByIdType,
 	srvcMessagingPolicyReadById,
@@ -22,9 +22,11 @@ import {
 	srvcActionTemplateReadFirstorThrowType,
 	srvcActionTemplateUpdate,
 } from "../../data/services/srvc-actionTemplate";
-import { srvcActionTemplateParameterCreate } from "../../data/services/srvc-actionTemplateParameter";
+import { srvcActionTemplateParameterCreate, srvcActionTemplateParameterUpdate } from "../../data/services/srvc-actionTemplateParameter";
+import { CreateActionRequest, fillPayloadTemplateValues, handleActionRouting } from "./action";
+import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../data/prisma/generated/postgresClient";
 
-export async function isParameterTypeCheck(parameter: srvcParameterReadByIdType, value: any) {
+export function isParameterTypeCheck(parameter: srvcParameterReadByIdType, value: any) {
 	if (
 		!parameter ||
 		!(
@@ -52,22 +54,19 @@ export async function isParameterTypeCheck(parameter: srvcParameterReadByIdType,
 	}
 }
 
-export async function handleActionTemplateCreate(
-	data: {
-		name: string;
-		utterences: string[];
-		messagingPolicyId: string;
-		itemId: string;
-		actionTemplateParameters?: {
-			parameterId: string;
-			name?: string;
-			value?: any;
-			isParamsPredefined: boolean;
-		}[];
-		actionTemplateType?: $Enums.ActionTemplateType;
-	},
-	organizationId: string
-) {
+export async function handleActionTemplateCreate(data: {
+	name: string;
+	utterences: string[];
+	messagingPolicyId: string;
+	itemId: string;
+	actionTemplateParameters?: {
+		parameterId: string;
+		name?: string;
+		value?: any;
+		isParamsPredefined: boolean;
+	}[];
+	actionTemplateType?: $Enums.ActionTemplateType;
+}) {
 	try {
 		data = {
 			name: data.name,
@@ -79,11 +78,12 @@ export async function handleActionTemplateCreate(
 		};
 		const { actionTemplate } = await mongo.$transaction(
 			async (transaction) => {
-				const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId);
+				const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId, transaction);
 				if (!messagingPolicy) throw new Error("Invalid Messaging Policy Id.");
-				const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
+				const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId, transaction);
 				if (!item) throw new Error("Invalid Item Id.");
-                if(messagingPolicy.communicationPolicyId !== item.communicationPolicyId) throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+				if (messagingPolicy.communicationPolicyId !== item.communicationPolicyId)
+					throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
 				if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
 					data.actionTemplateParameters.map((actionTemplateParameter) => {
 						if (!messagingPolicy.parameterIds.includes(actionTemplateParameter.parameterId)) {
@@ -105,29 +105,45 @@ export async function handleActionTemplateCreate(
 					transaction
 				);
 				if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
-					await data.actionTemplateParameters.map(async (actionTemplateParameter) => {
-						let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId);
-						if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
-						if (actionTemplateParameter.isParamsPredefined && !actionTemplateParameter.value) throw new Error("Provide Parameter Value");
-						let value: Record<string, any> = {};
-						if (actionTemplateParameter.isParamsPredefined && actionTemplateParameter.value) {
-							if (!isParameterTypeCheck(parameter, value)) throw new Error("Invalid Parameter Value Sent");
-							value[parameter.type] = actionTemplateParameter.value;
-						}
-						await srvcActionTemplateParameterCreate(
-							{
-								data: {
-									name: actionTemplateParameter.name || parameter.name,
-									type: parameter.type,
-									value: actionTemplateParameter.isParamsPredefined && actionTemplateParameter.value ? value : !parameter.value,
-									actionTemplateId: actionTemplate.id,
-									parameterId: parameter.id,
-									isParamsPredefined: actionTemplateParameter.isParamsPredefined,
+					await Promise.all(
+						data.actionTemplateParameters.map(async (actionTemplateParameter) => {
+							let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId, transaction);
+							if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
+							if (
+								actionTemplateParameter.isParamsPredefined &&
+								(actionTemplateParameter.value === undefined || actionTemplateParameter.value === null)
+							)
+								throw new Error("Provide Parameter Value");
+							let value: Record<string, any> = {};
+							if (
+								actionTemplateParameter.isParamsPredefined &&
+								actionTemplateParameter.value !== undefined &&
+								actionTemplateParameter.value !== null
+							) {
+								if (!isParameterTypeCheck(parameter, actionTemplateParameter.value)) throw new Error("Invalid Parameter Value Sent");
+								value[parameter.type] = actionTemplateParameter.value;
+							}
+							let parameterValue: any = parameter.value;
+							await srvcActionTemplateParameterCreate(
+								{
+									data: {
+										name: actionTemplateParameter.name || parameter.name,
+										type: parameter.type,
+										value:
+											actionTemplateParameter.isParamsPredefined &&
+											actionTemplateParameter.value !== undefined &&
+											actionTemplateParameter.value !== null
+												? value
+												: parameterValue,
+										actionTemplateId: actionTemplate.id,
+										parameterId: parameter.id,
+										isParamsPredefined: actionTemplateParameter.isParamsPredefined,
+									},
 								},
-							},
-							transaction
-						);
-					});
+								transaction
+							);
+						})
+					);
 				}
 				return { actionTemplate };
 			},
@@ -162,8 +178,7 @@ export async function handleActionTemplateCreateMany(
 			isParamsPredefined: boolean;
 		}[];
 		actionTemplateType?: $Enums.ActionTemplateType;
-	}[],
-	organizationId: string
+	}[]
 ) {
 	try {
 		let actionTemplates = await mongo.$transaction(
@@ -195,7 +210,8 @@ export async function handleActionTemplateCreateMany(
 							if (!messagingPolicy) throw new Error("Invalid Messaging Policy Id.");
 							const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
 							if (!item) throw new Error("Invalid Item Id.");
-                            if(messagingPolicy.communicationPolicyId !== item.communicationPolicyId) throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+							if (messagingPolicy.communicationPolicyId !== item.communicationPolicyId)
+								throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
 							if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
 								data.actionTemplateParameters.map((actionTemplateParameter) => {
 									if (!messagingPolicy.parameterIds.includes(actionTemplateParameter.parameterId)) {
@@ -203,44 +219,62 @@ export async function handleActionTemplateCreateMany(
 									}
 								});
 							}
-                            let actionTemplateData = {
-                                name: data.name,
-                                utterences: data.utterences,
-                                messagingPolicyId: data.messagingPolicyId,
-                                itemId: data.itemId,
-                                actionTemplateType: data.actionTemplateType,
-                            };
+							let actionTemplateData = {
+								name: data.name,
+								utterences: data.utterences,
+								messagingPolicyId: data.messagingPolicyId,
+								itemId: data.itemId,
+								actionTemplateType: data.actionTemplateType,
+							};
 							let actionTemplate = await srvcActionTemplateCreate(
 								{
 									data: actionTemplateData,
 								},
 								transaction
 							);
-                            if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
-                                await data.actionTemplateParameters.map(async (actionTemplateParameter) => {
-                                    let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId);
-                                    if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
-                                    if (actionTemplateParameter.isParamsPredefined && !actionTemplateParameter.value) throw new Error("Provide Parameter Value");
-                                    let value: Record<string, any> = {};
-                                    if (actionTemplateParameter.isParamsPredefined && actionTemplateParameter.value) {
-                                        if (!isParameterTypeCheck(parameter, value)) throw new Error("Invalid Parameter Value Sent");
-                                        value[parameter.type] = actionTemplateParameter.value;
-                                    }
-                                    await srvcActionTemplateParameterCreate(
-                                        {
-                                            data: {
-                                                name: actionTemplateParameter.name || parameter.name,
-                                                type: parameter.type,
-                                                value: actionTemplateParameter.isParamsPredefined && actionTemplateParameter.value ? value : !parameter.value,
-                                                actionTemplateId: actionTemplate.id,
-                                                parameterId: parameter.id,
-                                                isParamsPredefined: actionTemplateParameter.isParamsPredefined,
-                                            },
-                                        },
-                                        transaction
-                                    );
-                                });
-                            }
+							if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
+								await Promise.allSettled(
+									data.actionTemplateParameters.map(async (actionTemplateParameter) => {
+										let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId);
+										if (!parameter)
+											throw new Error("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
+										if (
+											actionTemplateParameter.isParamsPredefined &&
+											(actionTemplateParameter.value === undefined || actionTemplateParameter.value === null)
+										)
+											throw new Error("Provide Parameter Value");
+										let value: Record<string, any> = {};
+										if (
+											actionTemplateParameter.isParamsPredefined &&
+											actionTemplateParameter.value !== undefined &&
+											actionTemplateParameter.value !== null
+										) {
+											if (!isParameterTypeCheck(parameter, actionTemplateParameter.value))
+												throw new Error("Invalid Parameter Value Sent");
+											value[parameter.type] = actionTemplateParameter.value;
+										}
+										let parameterValue: any = parameter.value;
+										await srvcActionTemplateParameterCreate(
+											{
+												data: {
+													name: actionTemplateParameter.name || parameter.name,
+													type: parameter.type,
+													value:
+														actionTemplateParameter.isParamsPredefined &&
+														actionTemplateParameter.value !== undefined &&
+														actionTemplateParameter.value !== null
+															? value
+															: parameterValue,
+													actionTemplateId: actionTemplate.id,
+													parameterId: parameter.id,
+													isParamsPredefined: actionTemplateParameter.isParamsPredefined,
+												},
+											},
+											transaction
+										);
+									})
+								);
+							}
 							return { actionTemplate };
 						}
 					)
@@ -294,20 +328,21 @@ export async function handleActionTemplateUpdate(params: {
 		};
 		const { updatedActionTemplate } = await mongo.$transaction(
 			async (transaction) => {
-                if (!params.actionTemplate) throw new Error("Invalid Action Template Id.");
-                let messagingPolicy = params.actionTemplate.MessagingPolicy
-                let item = params.actionTemplate.Item
+				if (!params.actionTemplate) throw new Error("Invalid Action Template Id.");
+				let messagingPolicy = params.actionTemplate.MessagingPolicy;
+				let item = params.actionTemplate.Item;
 				if (params?.data?.messagingPolicyId && params?.data?.messagingPolicyId !== params?.actionTemplate?.messagingPolicyId) {
 					const messagingPolicyInput: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(params.data.messagingPolicyId);
 					if (!messagingPolicyInput) throw new Error("Invalid Messaging Policy Id.");
-                    messagingPolicy = messagingPolicyInput
+					messagingPolicy = messagingPolicyInput;
 				}
 				if (params?.data?.itemId && params?.data?.itemId !== params?.actionTemplate?.itemId) {
 					const itemInput: srvcItemReadByIdType = await srvcItemReadById(params.data.itemId);
 					if (!itemInput) throw new Error("Invalid Item Id.");
-                    item = itemInput
+					item = itemInput;
 				}
-                if(messagingPolicy.communicationPolicyId !== item.communicationPolicyId) throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+				if (messagingPolicy.communicationPolicyId !== item.communicationPolicyId)
+					throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
 				const updatedActionTemplate = await srvcActionTemplateUpdate(
 					{
 						where: { id: params.actionTemplate!.id },
@@ -360,8 +395,8 @@ export async function handleActionTemplateUpdateMany(params: {
 						}) => {
 							let actionTemplate = await srvcActionTemplateReadById(data.id);
 							if (!actionTemplate) throw new Error("Invalid Action Template Id.");
-                            let messagingPolicy = actionTemplate.MessagingPolicy
-                            let item = actionTemplate.Item
+							let messagingPolicy = actionTemplate.MessagingPolicy;
+							let item = actionTemplate.Item;
 							if (data?.messagingPolicyId && data?.messagingPolicyId !== actionTemplate?.messagingPolicyId) {
 								const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId);
 								if (!messagingPolicy) throw new Error("Invalid Messaging Policy Id.");
@@ -370,11 +405,19 @@ export async function handleActionTemplateUpdateMany(params: {
 								const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
 								if (!item) throw new Error("Invalid Item Id.");
 							}
-                            if(messagingPolicy.communicationPolicyId !== item.communicationPolicyId) throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+							if (messagingPolicy.communicationPolicyId !== item.communicationPolicyId)
+								throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+							let updateData = {
+								name: data.name,
+								utterences: data.utterences,
+								messagingPolicyId: data.messagingPolicyId,
+								itemId: data.itemId,
+								actionTemplateType: data.actionTemplateType,
+							};
 							const updatedActionTemplate = await srvcActionTemplateUpdate(
 								{
 									where: { id: actionTemplate.id },
-									data: data,
+									data: updateData,
 								},
 								transaction
 							);
@@ -408,10 +451,7 @@ export async function handleActionTemplateUpdateMany(params: {
 	}
 }
 
-export async function handleActionTemplateDelete(
-	actionTemplate: srvcActionTemplateReadFirstorThrowType,
-	organization: srvcOrganizationReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[] }
-) {
+export async function handleActionTemplateDelete(actionTemplate: srvcActionTemplateReadFirstorThrowType) {
 	try {
 		const { deletedActionTemplate } = await mongo.$transaction(
 			async (transaction) => {
@@ -430,6 +470,221 @@ export async function handleActionTemplateDelete(
 		);
 
 		return deletedActionTemplate;
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleActionTemplateTrigger(
+	data: Record<string, any>,
+	actionTemplate: srvcActionTemplateReadByIdType,
+	device: srvcDeviceReadByIdType,
+	auth?: ApplicationAccessContext & {
+		FUS: AccessContext;
+		Account: Account & { Organization: Organization; Role: Role; Projects: Project[] };
+	}
+) {
+	try {
+		if (!actionTemplate) throw new Error("No Action Template found");
+		if (!device) throw new Error("No Device Template found");
+		if (device.itemId !== actionTemplate.itemId) throw new Error("Provided Device is not belongs to the actionTemplate's Item");
+		const deviceData: Record<string, any> = {
+			// Data to be used for replacing values in the payload template
+			device: device,
+			deviceId: device.id,
+			operation: {
+				removeQuotes: (string: any) => {
+					return string;
+				},
+			},
+		};
+		let actionBody: CreateActionRequest;
+		actionBody = {
+			action: [
+				{
+					topic: fillPayloadTemplateValues(actionTemplate.MessagingPolicy!.topic, deviceData).result,
+					payload: {},
+					options: {
+						qos: actionTemplate.MessagingPolicy?.QOS,
+						retain: actionTemplate.MessagingPolicy?.retain,
+					},
+				},
+			],
+			isUserGenerated: true,
+			isAutomated: false,
+			accountId: auth?.Account.id,
+			actionType: actionTemplate.MessagingPolicy?.messageType,
+		};
+		actionTemplate.ActionTemplateParameters?.map((actionTemplateParameter) => {
+			if (actionTemplateParameter.isParamsPredefined && actionTemplateParameter.value) {
+				let value: any = actionTemplateParameter.value;
+				actionBody.action[0].payload[actionTemplateParameter.name] = value[actionTemplateParameter.type];
+			} else {
+				if (data && data[actionTemplateParameter.name]) {
+					actionBody.action[0].payload[actionTemplateParameter.name] = data[actionTemplateParameter.name];
+				}
+			}
+		});
+		const triggerActionTemplate = await handleActionRouting(actionBody, auth);
+		return triggerActionTemplate;
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleActionTemplateParameterCreate(
+	actionTemplate: ActionTemplate & { ActionTemplateParameter?: ActionTemplateParameter[] },
+	data: { parameterId: string; name?: string; value?: any; isParamsPredefined: boolean }
+) {
+	try {
+		data = {
+			name: data.name,
+			value: data.value,
+			parameterId: data.parameterId,
+			isParamsPredefined: data.isParamsPredefined,
+		};
+		const { actionTemplateParameter } = await mongo.$transaction(
+			async (transaction) => {
+				let parameter = await srvcParameterReadById(data.parameterId);
+				if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + data.parameterId);
+				if (data.isParamsPredefined && (data.value === undefined || data.value === null)) throw new Error("Provide Parameter Value");
+				let value: Record<string, any> = {};
+				if (data.isParamsPredefined && data.value !== undefined && data.value !== null) {
+					if (!isParameterTypeCheck(parameter, data.value)) throw new Error("Invalid Parameter Value Sent");
+					value[parameter.type] = data.value;
+				}
+				let parameterValue: any = parameter.value;
+				let actionTemplateParameterData = {
+					name: data.name || parameter.name,
+					type: parameter.type,
+					value: data.isParamsPredefined && data.value !== undefined && data.value !== null ? value : parameterValue,
+					actionTemplateId: actionTemplate.id,
+					parameterId: parameter.id,
+					isParamsPredefined: data.isParamsPredefined,
+				};
+				const actionTemplateParameter = await srvcActionTemplateParameterCreate(
+					{
+						data: actionTemplateParameterData,
+					},
+					transaction
+				);
+				return { actionTemplateParameter };
+			},
+			{
+				maxWait: 3000,
+				timeout: 10000,
+			}
+		);
+		serverLogger.info("ActionTemplate Successfully Generated: " + actionTemplate.id);
+
+		return { actionTemplateParameter };
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleActionTemplateParameterCreateMany(
+	actionTemplate: ActionTemplate & { ActionTemplateParameter?: ActionTemplateParameter[] },
+	data: { parameterId: string; name?: string; value?: any; isParamsPredefined: boolean }[]
+) {
+	try {
+		let actionTemplateParameters = await mongo.$transaction(
+			async (transaction) => {
+				let resp = await Promise.allSettled(
+					data.map(async (data: { parameterId: string; name?: string; value?: any; isParamsPredefined: boolean }) => {
+						data = {
+							name: data.name,
+							value: data.value,
+							parameterId: data.parameterId,
+							isParamsPredefined: data.isParamsPredefined,
+						};
+						let parameter = await srvcParameterReadById(data.parameterId);
+						if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + data.parameterId);
+						if (data.isParamsPredefined && (data.value === undefined || data.value === null)) throw new Error("Provide Parameter Value");
+						let value: Record<string, any> = {};
+						if (data.isParamsPredefined && data.value !== undefined && data.value !== null) {
+							if (!isParameterTypeCheck(parameter, data.value)) throw new Error("Invalid Parameter Value Sent");
+							value[parameter.type] = data.value;
+						}
+						let parameterValue: any = parameter.value;
+						let actionTemplateParameterData = {
+							name: data.name || parameter.name,
+							type: parameter.type,
+							value: data.isParamsPredefined && data.value !== undefined && data.value !== null ? value : parameterValue,
+							actionTemplateId: actionTemplate.id,
+							parameterId: parameter.id,
+							isParamsPredefined: data.isParamsPredefined,
+						};
+						const actionTemplateParameter = await srvcActionTemplateParameterCreate(
+							{
+								data: actionTemplateParameterData,
+							},
+							transaction
+						);
+						return { actionTemplateParameter };
+					})
+				);
+				return resp.map((actionTemplateParameter) => {
+					if (actionTemplateParameter.status === "rejected" && actionTemplateParameter.reason) {
+						actionTemplateParameter.reason = {
+							message: actionTemplateParameter.reason.message,
+							stack: actionTemplateParameter.reason.stack,
+						};
+					}
+					return actionTemplateParameter;
+				});
+			},
+			{ maxWait: 3000, timeout: 10000 }
+		);
+
+		return actionTemplateParameters;
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleActionTemplateParameterUpdate(
+	actionTemplateParameter: ActionTemplateParameter,
+	data: { parameterId?: string; name?: string; value?: any; isParamsPredefined?: boolean }
+) {
+	data = {
+		name: data.name,
+		value: data.value,
+		parameterId: data.parameterId,
+		isParamsPredefined: data.isParamsPredefined,
+	};
+
+	try {
+		let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId);
+		if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + data.parameterId);
+		if (data.parameterId && data.parameterId !== actionTemplateParameter.parameterId) {
+			parameter = await srvcParameterReadById(data.parameterId);
+			if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + data.parameterId);
+		}
+		if (data.isParamsPredefined && (data.value === undefined || data.value === null)) throw new Error("Provide Parameter Value");
+		let value: Record<string, any> = {};
+		if (data.isParamsPredefined && data.value !== undefined && data.value !== null) {
+			if (!isParameterTypeCheck(parameter, data.value)) throw new Error("Invalid Parameter Value Sent");
+			value[parameter.type] = data.value;
+		}
+		if (data.isParamsPredefined === false) {
+			actionTemplateParameter.value = parameter.value;
+		}
+		let parameterValue: any = actionTemplateParameter.value;
+		let actionTemplateParameterData = {
+			name: data.name,
+			type: actionTemplateParameter.type,
+			value: data.isParamsPredefined && data.value !== undefined && data.value !== null ? value : parameterValue,
+			parameterId: data.parameterId,
+			isParamsPredefined: data.isParamsPredefined,
+		};
+		const actionTemplateParameterUpdate = await srvcActionTemplateParameterUpdate({
+			where: {
+				id: actionTemplateParameter.id,
+			},
+			data: actionTemplateParameterData,
+		});
+		return actionTemplateParameterUpdate;
 	} catch (err) {
 		throw err;
 	}

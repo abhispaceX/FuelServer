@@ -20,17 +20,14 @@ import {
 	srvcCommunicationPolicyDeleteMany,
 	srvcCommunicationPolicyReadById,
 	srvcCommunicationPolicyReadMany,
+	srvcCommunicationPolicyReadManyById,
 	srvcCommunicationPolicyUpdateOrganization,
 	srvcCommunicationPolicyUpdateVendor,
-	srvcItemTypeReadById,
-	srvcItemTypeReadByIdType,
-	srvcMessagingPolicyDelete,
-	srvcMessagingPolicyDeleteMany,
+	srvcDeviceSessionConfigReadById,
 	srvcMessagingPolicyReadById,
+	srvcMessagingPolicyReadManyById,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
-	srvcVendorReadById,
-	srvcVendorReadMany,
 } from "../../data/services";
 import {
 	validateCommunicationPoliciesCreateMany,
@@ -53,13 +50,10 @@ import {
 	validateSessionConfigRead,
 } from "../../middleware/route-validations/rvs-communicationPolicy";
 
-import { $Enums } from "../../data/prisma/generated/mongoClient";
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
-import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { srvcSessionConfigReadById, srvcSessionConfigUpdate } from "../../data/services/srvc-sessionConfig";
 
 const router = express.Router({ mergeParams: true });
 
@@ -104,7 +98,7 @@ router.post(
 				await srvcCommunicationPolicyUpdateOrganization(req.organization);
 				await srvcCommunicationPolicyUpdateVendor(communicationPolicy.vendorId);
 			}
-			res.status(200).json({ data: { communicationPolicy, baseMessagingPolicies }, message: "Communication Policy Created Successfully" });
+			res.status(200).json({ data: { communicationPolicy }, message: "Communication Policy Created Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });
@@ -275,8 +269,9 @@ router.post(
 			let messagingPolicy;
 			if (req.communicationPolicy) {
 				messagingPolicy = await handleMessagingPolicyCreate(req.communicationPolicy, req.body);
+				messagingPolicy = { ...messagingPolicy, Parameters: undefined };
 				res.status(200).json({
-					data: { communicationPolicy: req.communicationPolicy, messagingPolicy },
+					data: { messagingPolicy },
 					message: "MessagingPolicy Created Successfully",
 				});
 			} else {
@@ -309,8 +304,9 @@ router.get(
 	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			let messagingPolicy = { ...req.messagingPolicy, Parameters: undefined };
 			res.status(200).json({
-				data: { messagingPolicy: req.messagingPolicy },
+				data: { messagingPolicy: messagingPolicy },
 				message: "MessagingPolicy Retrieved Successfully",
 				cache: true,
 			});
@@ -358,19 +354,20 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.communicationPolicy && req.messagingPolicy) {
-				let messagingPolicy = await handleMessagingPolicyUpdate(req.messagingPolicy!, req.communicationPolicy, req.body);
+				let updatedMessagingPolicy = await handleMessagingPolicyUpdate(req.messagingPolicy!, req.communicationPolicy, req.body);
 				await srvcRevisionCreate({
 					data: {
-						documentId: messagingPolicy.id,
-						newDocument: messagingPolicy,
+						documentId: updatedMessagingPolicy.id,
+						newDocument: updatedMessagingPolicy,
 						oldDocument: req.messagingPolicy,
 						requestedUpdate: req.body,
 						documentName: "MESSAGINGPOLICY",
 						accountId: req.account?.id,
 					},
 				});
+				let messagingPolicy = { ...updatedMessagingPolicy, Parameters: undefined };
 				res.status(200).json({
-					data: { communicationPolicy: req.communicationPolicy, messagingPolicy },
+					data: { messagingPolicy },
 					message: "MessagingPolicy Updated Successfully",
 					cache: true,
 				});
@@ -401,8 +398,9 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let communicationPolicy = await handleMessagingPolicyDelete(req.messagingPolicy!);
-			res.status(200).json({ data: communicationPolicy, message: "MessagingPolicy Deleted Successfully" });
+			let deletedMessagingPolicy = await handleMessagingPolicyDelete(req.messagingPolicy!);
+			let messagingPolicy = { ...deletedMessagingPolicy, Parameters: undefined };
+			res.status(200).json({ data: messagingPolicy, message: "MessagingPolicy Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
 			res.status(400).json({ error: err, data: null });
@@ -540,7 +538,7 @@ router.delete(
  * @property {string} data[].confMessageStructure - The confirmation message structure of communication Policy. Must be a non-empty string.
  * @property {string} [data[].defaultConfMessage] - (Optional) The default confirmation message structure of communication Policy.
  * @property {string} [data[].messageFormat] - (Optional) The message format of communication Policy.
- * 
+ *
  * @return {communicationPolicyAndBaseMessagingPoliciesResult[]} - Express Response array of objects includes Communication Policy and Messaging Policies for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -558,7 +556,6 @@ router.post(
 			let resp = await handleCommunicationPolicyCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						itemType: srvcItemTypeReadByIdType;
 						communicationPolicy: srvcCommunicationPolicyCreateType;
 				  }>[]
 				| undefined;
@@ -680,7 +677,7 @@ router.patch(
 				}
 				return communicationPolicy;
 			});
-			await srvcRevisionCreateMany({ data: documentStore });
+			// await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Updated Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -707,13 +704,10 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let communicationPolicies = await mongo.communicationPolicy.findMany({
-				where: { id: { in: req.body.data.ids } },
-				include: { Items: true },
-			});
+			let communicationPolicies = await srvcCommunicationPolicyReadManyById(req.body.data.ids);
 			if (communicationPolicies && communicationPolicies.length > 0) {
 				communicationPolicies.map((e) => {
-					if (e.Items.length !== 0) {
+					if (e && e.Items.length !== 0) {
 						throw new Error(
 							`Communication Policy: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Items associated with this Communication Policy.`
 						);
@@ -834,7 +828,7 @@ router.patch(
 						if (req.communicationPolicy) {
 							let messagingPolicy = await srvcMessagingPolicyReadById(e.id);
 							if (!messagingPolicy) throw new Error("Could not find the specified MessagingPolicy. Check your url parameters.");
-							let updatedMessagingPolicy = await handleMessagingPolicyUpdate(e, req.communicationPolicy, e);
+							let updatedMessagingPolicy = await handleMessagingPolicyUpdate(messagingPolicy, req.communicationPolicy, e);
 							documentStore.push({
 								documentId: updatedMessagingPolicy.id,
 								newDocument: updatedMessagingPolicy,
@@ -854,7 +848,6 @@ router.patch(
 				return messagingPolicy;
 			});
 			await srvcRevisionCreateMany({ data: documentStore });
-			// let messagingPolicies = await srvcMessagingPolicyUpdateMany({ where: {communicationPolicyId: req.communicationPolicy, ...req.body.where}, data: req.body.data });
 			res.status(200).json({ data: messagingPolicies, message: "MessagingPolicies Updated Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -883,12 +876,10 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateMessagingPoliciesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let messagingPolicies = await mongo.messagingPolicy.findMany({
-				where: { id: { in: req.body.data.ids } },
-			});
+			let messagingPolicies = await srvcMessagingPolicyReadManyById(req.body.data.ids);
 			let response: any[] = [];
 			if (messagingPolicies && messagingPolicies.length > 0) {
-				response = await Promise.allSettled(messagingPolicies.map(e => handleMessagingPolicyDelete(e)))
+				response = await Promise.allSettled(messagingPolicies.map((e) => {if(e) handleMessagingPolicyDelete(e)}));
 			}
 			res.status(200).json({ data: messagingPolicies, message: "MessagingPolicies Deleted Successfully" });
 		} catch (err) {
@@ -961,11 +952,7 @@ router.param("messagingPolicyId", async (req, res, next) => {
 
 router.param("sessionConfigId", async (req, res, next) => {
 	try {
-		let sessionConfig = await mongo.sessionConfig.findFirst({
-			where: {
-				id: req.params.sessionConfigId,
-			},
-		});
+		let sessionConfig = await srvcDeviceSessionConfigReadById(req.params.sessionConfigId);
 		if (!sessionConfig) throw new Error("Could not find the specified sessionConfig. Check your url parameters.");
 		else {
 			req.sessionConfig = sessionConfig;

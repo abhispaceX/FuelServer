@@ -10,30 +10,23 @@ import {
 	Parameter,
 } from "../../data/prisma/generated/mongoClient";
 import {
+	CommunicationPolicyRelation,
 	MongoPrismaTransaction,
-	srvcCommunicationPolicyCacheByObject,
 	srvcCommunicationPolicyReadById,
+	srvcCommunicationPolicyReadByIdType,
 	srvcCommunicationPolicyReadFirst,
-	srvcComponentCacheByObject,
+	srvcCommunicationPolicyReadFirstType,
 	srvcComponentCreateMany,
 	srvcComponentDeleteMany,
-	srvcDeviceCacheByObject,
 	srvcItemCache,
-	srvcItemCacheByObject,
-	srvcItemConfigParameterCacheByObject,
 	srvcItemConfigParameterCreate,
-	srvcItemConfigurationCacheByObject,
 	srvcItemConfigurationCreate,
 	srvcItemConfigurationDelete,
 	srvcItemConfigurationReadById,
 	srvcItemCreate,
 	srvcItemReadById,
 	srvcItemReadByIdType,
-	srvcItemTypeCacheByObject,
 	srvcItemUpdate,
-	srvcParameterCacheById,
-	srvcParameterCacheByObject,
-	srvcTransactionCacheByObject,
 	srvcVendorReadById,
 } from "../../data/services";
 import { createThingGroup, deleteThingGroup } from "../mqtt/ctrl-iot-thing";
@@ -84,11 +77,7 @@ export async function handleItemCreate(
 					if (data.isGateway && gateway.primaryItemId) throw new Error("Provided Gateway already has a Primary Item.");
 				}
 				if (data.isGateway && !data.gatewayId) throw new Error("This is Primary Item of a Gateway. Provide Its Gateway Id");
-				const communicationPolicy:
-					| (CommunicationPolicy & { ItemType?: ItemType | null } & { Messages?: MessagingPolicy[] } & {
-							ConnectionPolicies?: ConnectionPolicy[];
-					  } & { Items?: Item[] })
-					| null = await srvcCommunicationPolicyReadFirst(
+				const communicationPolicy: srvcCommunicationPolicyReadFirstType = await srvcCommunicationPolicyReadFirst(
 					{
 						where: { id: data.communicationPolicyId },
 						include: { ItemType: true, Messages: true },
@@ -223,11 +212,7 @@ export async function handleItemCreateMany(
 								if (_item.isGateway && gateway.primaryItemId) throw new Error("Provided Gateway already has a Primary Item.");
 							}
 							if (_item.isGateway && !_item.gatewayId) throw new Error("This is Primary Item of a Gateway. Provide Its Gateway Id");
-							const communicationPolicy:
-								| (CommunicationPolicy & { ItemType?: ItemType | null } & { Messages?: MessagingPolicy[] } & {
-										ConnectionPolicies?: ConnectionPolicy[];
-								  } & { Items?: Item[] })
-								| null = await srvcCommunicationPolicyReadFirst(
+							const communicationPolicy: srvcCommunicationPolicyReadFirstType = await srvcCommunicationPolicyReadFirst(
 								{
 									where: { id: _item.communicationPolicyId },
 									include: { ItemType: true, Messages: true },
@@ -328,7 +313,7 @@ export async function handleItemCreateMany(
 
 export async function handleItemConfigCreate(params: {
 	item: Item;
-	communicationPolicy: CommunicationPolicy & { ItemType?: ItemType | null; Messages?: MessagingPolicy[] };
+	communicationPolicy: CommunicationPolicyRelation;
 	data: {
 		componentCount?: number;
 		parameterConfiguration?: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
@@ -344,12 +329,14 @@ export async function handleItemConfigCreate(params: {
 		params.transaction
 	);
 	let itemParamConfigurations;
-	if (itemConfiguration && params.communicationPolicy.isFirmwareControlled && params.data.parameterConfiguration) {
+	if (!params.communicationPolicy) throw new Error("No Communication Policy Found");
+	const communicationPolicy = await srvcCommunicationPolicyReadById(params.communicationPolicy.id);
+	if (itemConfiguration && communicationPolicy && communicationPolicy.isFirmwareControlled && params.data.parameterConfiguration) {
 		itemParamConfigurations = await Promise.all(
 			params.data.parameterConfiguration.map(async (e) => {
-				if (e.parameterId && params.communicationPolicy.Messages && params.communicationPolicy.Messages.length > 0) {
+				if (e.parameterId && params.communicationPolicy && communicationPolicy.Messages && communicationPolicy.Messages.length > 0) {
 					let communicationPolicyParameterIds: string[] = [];
-					params.communicationPolicy?.Messages.forEach((e) => {
+					communicationPolicy?.Messages.forEach((e) => {
 						if (e.parameterIds) communicationPolicyParameterIds = [...communicationPolicyParameterIds, ...e.parameterIds];
 					});
 					communicationPolicyParameterIds = [...new Set(communicationPolicyParameterIds)];
@@ -410,6 +397,7 @@ export async function handleItemUpdate(params: {
 		};
 		const { updatedItem, newThingGroup, components, itemConfiguration, newItemConfig } = await mongo.$transaction(
 			async (transaction) => {
+				if (!params.item) throw new Error("No Item Found");
 				if (params.data.gatewayId) {
 					let gateway = await srvcGatewayReadById(params.data.gatewayId);
 					if (gateway) params.data.communicationPolicyId = gateway.communicationPolicyId;
@@ -425,14 +413,14 @@ export async function handleItemUpdate(params: {
 				}
 				let newThingGroup: any, components: any;
 				let itemConfiguration: (ItemConfiguration & { ItemConfigParameters: ItemConfigParameter[] }) | null =
-					await srvcItemConfigurationReadById(params.item!.ItemConfiguration!.id);
+					await srvcItemConfigurationReadById(params.item.ItemConfiguration!.id);
 				let newItemConfig: any = null;
 				if (!itemConfiguration) throw new Error("Invalid Item Configuration, Something went wrong when creating Item.");
 				const modTags = params.data.tags
 					? params.data.tags.map((e) => {
 							return e.value;
 					  })
-					: params!.item!.tags;
+					: params.item.tags;
 				let modData: any = {
 					...params.data,
 					tags: modTags,
@@ -447,7 +435,7 @@ export async function handleItemUpdate(params: {
 					let newItemConfiguration = await handleItemParameterConfigurationUpdate({
 						item: params.item,
 						itemConfiguration,
-						communicationPolicy: params.item!.CommunicationPolicy,
+						communicationPolicy: params.item.CommunicationPolicy,
 						data: contextData,
 						transaction: transaction,
 					});
@@ -456,7 +444,7 @@ export async function handleItemUpdate(params: {
 				if (
 					params.data.communicationPolicyId &&
 					params.data.parameterConfiguration &&
-					params.data.communicationPolicyId !== params.item!.communicationPolicyId
+					params.data.communicationPolicyId !== params.item.communicationPolicyId
 				) {
 					let contextData = {
 						communicationPolicyId: params.data.communicationPolicyId,
@@ -477,7 +465,7 @@ export async function handleItemUpdate(params: {
 						componentCount: params.data.componentCount,
 						parameterConfiguration: params.data.parameterConfiguration,
 					};
-					components = await handleItemComponentCountUpdate({ item: params.item!, itemConfiguration, data: contextData, transaction });
+					components = await handleItemComponentCountUpdate({ item: params.item, itemConfiguration, data: contextData, transaction });
 				}
 				if (params?.item?.metadata && modData?.metadata?.action === "APPEND") {
 					modData.metadata = { ...(params.item.metadata as Record<string, any>), ...modData.metadata.data };
@@ -486,7 +474,7 @@ export async function handleItemUpdate(params: {
 				}
 				const updatedItem = await srvcItemUpdate(
 					{
-						where: { id: params.item!.id },
+						where: { id: params.item.id },
 						data: modData,
 					},
 					transaction
@@ -586,14 +574,14 @@ export async function handleItemUpdateMany(params: {
 							}
 							let newThingGroup: any, components: any;
 							let itemConfiguration: (ItemConfiguration & { ItemConfigParameters: ItemConfigParameter[] }) | null =
-								await srvcItemConfigurationReadById(item!.ItemConfiguration!.id);
+								await srvcItemConfigurationReadById(item.ItemConfiguration!.id);
 							let newItemConfig: any = null;
 							if (!itemConfiguration) throw new Error("Invalid Item Configuration, Something went wrong when creating Item.");
 							const modTags = _item.tags
 								? _item.tags.map((e) => {
 										return e.value;
 								  })
-								: item!.tags;
+								: item.tags;
 							let modData: any = {
 								..._item,
 								tags: modTags,
@@ -610,7 +598,7 @@ export async function handleItemUpdateMany(params: {
 								let newItemConfiguration = await handleItemParameterConfigurationUpdate({
 									item: item,
 									itemConfiguration,
-									communicationPolicy: item!.CommunicationPolicy,
+									communicationPolicy: item.CommunicationPolicy,
 									data: contextData,
 									transaction: transaction,
 								});
@@ -619,7 +607,7 @@ export async function handleItemUpdateMany(params: {
 							if (
 								_item.communicationPolicyId &&
 								_item.parameterConfiguration &&
-								_item.communicationPolicyId !== item!.communicationPolicyId
+								_item.communicationPolicyId !== item.communicationPolicyId
 							) {
 								let contextData = {
 									communicationPolicyId: _item.communicationPolicyId,
@@ -641,7 +629,7 @@ export async function handleItemUpdateMany(params: {
 									parameterConfiguration: _item.parameterConfiguration,
 								};
 								components = await handleItemComponentCountUpdate({
-									item: item!,
+									item: item,
 									itemConfiguration,
 									data: contextData,
 									transaction: transaction,
@@ -654,7 +642,7 @@ export async function handleItemUpdateMany(params: {
 							}
 							const updatedItem = await srvcItemUpdate(
 								{
-									where: { id: item!.id },
+									where: { id: item.id },
 									data: modData,
 								},
 								transaction
@@ -725,7 +713,8 @@ async function handleItemCommunicationPolicyUpdate(params: {
 			parameterConfiguration: params.data.parameterConfiguration,
 			componentCount: params.data.componentCount,
 		};
-		if (params.item!.Devices && params.item!.Devices.length > 0)
+		if (!params.item) throw new Error("No Item Found");
+		if (params.item.Devices && params.item.Devices.length > 0)
 			throw new Error(
 				"Item has Devices associated with it, cannot update the Communication Policy. Delete these devices or Create a new Item for the required specifications."
 			);
@@ -747,17 +736,17 @@ async function handleItemCommunicationPolicyUpdate(params: {
 			data: params.data,
 		});
 		let newVendor = await srvcVendorReadById(newVendorId);
-		let oldVendor = await srvcVendorReadById(params.item!.ItemType.vendorId);
+		let oldVendor = await srvcVendorReadById(params.item.ItemType.vendorId);
 		if (!oldVendor || !newVendor) throw new Error("Invalid Vendor Id Found, Problem When Updating Items Communication Policy");
 		await deleteThingGroup(`${params.item?.id}`);
 		const itemThingGroup = await createThingGroup({
 			thingGroupName: `${params.item?.id}`,
 			description: params.item?.description || "",
-			tags: params.tags ? params.tags : [{ Key: "name", Value: params.item!.name }],
+			tags: params.tags ? params.tags : [{ Key: "name", Value: params.item.name }],
 			attributes: {
-				communicationPolicyId: params.item!.communicationPolicyId,
-				itemTypeId: params.item!.itemTypeId,
-				vendorId: params.item!.ItemType.vendorId,
+				communicationPolicyId: params.item.communicationPolicyId,
+				itemTypeId: params.item.itemTypeId,
+				vendorId: params.item.ItemType.vendorId,
 			},
 		});
 		return { communicationPolicy, newItemConfiguration, itemThingGroup };
@@ -769,7 +758,7 @@ async function handleItemCommunicationPolicyUpdate(params: {
 async function handleItemParameterConfigurationUpdate(params: {
 	item: srvcItemReadByIdType;
 	itemConfiguration: ItemConfiguration;
-	communicationPolicy: CommunicationPolicy;
+	communicationPolicy: CommunicationPolicyRelation;
 	data: {
 		componentCount?: number;
 		parameterConfiguration: { parameterId: string; pins: string[]; type: $Enums.ParameterType; componentNumber?: number }[];
@@ -781,7 +770,8 @@ async function handleItemParameterConfigurationUpdate(params: {
 			parameterConfiguration: params.data.parameterConfiguration,
 			componentCount: params.data.componentCount,
 		};
-		if (params.item!.Devices && params.item!.Devices.length > 0)
+		if (!params.item) throw new Error("No Item Found");
+		if (params.item.Devices && params.item.Devices.length > 0)
 			throw new Error(
 				"Item has Devices associated with it, cannot update the Communication Policy. Delete these devices or Create a new Item for the required specifications."
 			);
@@ -793,7 +783,7 @@ async function handleItemParameterConfigurationUpdate(params: {
 		if (params.itemConfiguration && params.itemConfiguration.id)
 			await srvcItemConfigurationDelete({ where: { id: params.itemConfiguration.id } }, params.transaction);
 		const newItemConfig = await handleItemConfigCreate({
-			item: params.item!,
+			item: params.item,
 			communicationPolicy: params.communicationPolicy,
 			data: newItemConfigData,
 			transaction: params.transaction,
@@ -818,15 +808,16 @@ async function handleItemComponentCountUpdate(params: {
 		parameterConfiguration: params.data.parameterConfiguration,
 	};
 	let components;
+	if (!params.item) throw new Error("No Item Found");
 	if (!params.data.componentCount || !params.data.parameterConfiguration)
 		throw new Error("Invalid Request, No Component Count or Parameter Configuration Field Provided.");
 	if (params.data.componentCount < 1 || params.data.componentCount > 10)
 		throw new Error("Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten.");
-	if (params.item!.Devices && params.item!.Devices.length > 0) {
+	if (params.item.Devices && params.item.Devices.length > 0) {
 		const itemConfigurationComponentCount: number = params.itemConfiguration.componentCount ? params.itemConfiguration.componentCount : 1;
 		if (params.data.componentCount > itemConfigurationComponentCount) {
 			let newComponentData: { deviceId: string; componentNumber: number }[] = [];
-			params.item!.Devices.forEach((e) => {
+			params.item.Devices.forEach((e) => {
 				if (params.itemConfiguration && params.data.componentCount) {
 					for (let i = itemConfigurationComponentCount + 1; i <= params.data.componentCount; i++) {
 						newComponentData.push({ deviceId: e.id, componentNumber: i });
@@ -843,7 +834,7 @@ async function handleItemComponentCountUpdate(params: {
 					return false;
 				}
 			});
-			const deviceIds = params.item!.Devices.map((e) => {
+			const deviceIds = params.item.Devices.map((e) => {
 				return e.id;
 			});
 			if (!itemConfigParamIncluded) {

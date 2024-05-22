@@ -1,51 +1,18 @@
 import {
-	$Enums,
-	CommunicationPolicy,
-	ConnectionPolicy,
-	Item,
-	ItemConfigParameter,
-	ItemConfiguration,
-	ItemType,
-	MessagingPolicy,
-	Parameter,
+	$Enums
 } from "../../data/prisma/generated/mongoClient";
 import {
-	MongoPrismaTransaction,
-	srvcCommunicationPolicyCacheByObject,
-	srvcCommunicationPolicyReadById,
 	srvcCommunicationPolicyReadFirst,
 	srvcCommunicationPolicyReadFirstType,
-	srvcComponentCacheByObject,
-	srvcComponentCreateMany,
-	srvcComponentDeleteMany,
-	srvcDeviceCacheByObject,
 	srvcItemCache,
-	srvcItemCacheByObject,
-	srvcItemConfigParameterCacheByObject,
-	srvcItemConfigParameterCreate,
-	srvcItemConfigurationCacheByObject,
-	srvcItemConfigurationCreate,
-	srvcItemConfigurationDelete,
-	srvcItemConfigurationReadById,
-	srvcItemCreate,
 	srvcItemDelete,
-	srvcItemReadById,
-	srvcItemReadByIdType,
 	srvcItemReadMany,
 	srvcItemReadManyType,
-	srvcItemTypeCacheByObject,
 	srvcItemUpdate,
-	srvcItemUpdateMany,
 	srvcItemUpdateOrganization,
 	srvcItemUpdateVendor,
 	srvcOrganizationReadByIdType,
-	srvcOrganizationUpdate,
-	srvcParameterCacheById,
-	srvcParameterCacheByObject,
-	srvcTransactionCacheByObject,
-	srvcVendorReadById,
 } from "../../data/services";
-import { createThingGroup, deleteThingGroup } from "../mqtt/ctrl-iot-thing";
 
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
@@ -183,11 +150,7 @@ export async function handleGatewayCreateMany(
 								metadata: data.metadata,
 								tags: data.tags,
 							};
-							const communicationPolicy:
-								| (CommunicationPolicy & { ItemType?: ItemType | null } & { Messages?: MessagingPolicy[] } & {
-										ConnectionPolicies?: ConnectionPolicy[];
-								  } & { Items?: Item[] })
-								| null = await srvcCommunicationPolicyReadFirst(
+							const communicationPolicy: srvcCommunicationPolicyReadFirstType = await srvcCommunicationPolicyReadFirst(
 								{
 									where: { id: data.communicationPolicyId },
 									include: { ItemType: true, Messages: true },

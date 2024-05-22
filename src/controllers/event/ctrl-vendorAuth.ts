@@ -1,8 +1,7 @@
 import { AuthType, VendorAuthToken } from "../../data/prisma/generated/postgresClient";
 import QueryString, { ParsedQs } from "qs";
-import { srvcVendorAuthTokenRead, srvcVendorAuthTokenReadByIdType, srvcVendorAuthTokenUpdate } from "../../data/services/srvc-vendorAuthToken";
+import { srvcVendorAuthTokenRead, srvcVendorAuthTokenUpdate } from "../../data/services/srvc-vendorAuthToken";
 
-import { Request } from "express";
 import axios from "axios";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcVendorReadByIdType } from "../../data/services";

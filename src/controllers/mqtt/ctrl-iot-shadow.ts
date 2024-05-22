@@ -1,4 +1,3 @@
-import { Action, Component, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
 import {
 	GetRetainedMessageCommand,
 	GetThingShadowCommand,

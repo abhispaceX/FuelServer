@@ -1,12 +1,10 @@
 import { $Enums, ActionTemplate, ActionTemplateParameter } from "../../data/prisma/generated/mongoClient";
 import {
-	srvcDeviceReadById,
 	srvcDeviceReadByIdType,
 	srvcItemReadById,
 	srvcItemReadByIdType,
 	srvcMessagingPolicyReadById,
 	srvcMessagingPolicyReadByIdType,
-	srvcOrganizationReadByIdType,
 	srvcParameterReadById,
 	srvcParameterReadByIdType,
 } from "../../data/services";
@@ -19,7 +17,6 @@ import {
 	srvcActionTemplateDelete,
 	srvcActionTemplateReadById,
 	srvcActionTemplateReadByIdType,
-	srvcActionTemplateReadFirstorThrowType,
 	srvcActionTemplateUpdate,
 } from "../../data/services/srvc-actionTemplate";
 import { srvcActionTemplateParameterCreate, srvcActionTemplateParameterUpdate } from "../../data/services/srvc-actionTemplateParameter";
@@ -451,7 +448,7 @@ export async function handleActionTemplateUpdateMany(params: {
 	}
 }
 
-export async function handleActionTemplateDelete(actionTemplate: srvcActionTemplateReadFirstorThrowType) {
+export async function handleActionTemplateDelete(actionTemplate: srvcActionTemplateReadByIdType) {
 	try {
 		const { deletedActionTemplate } = await mongo.$transaction(
 			async (transaction) => {
@@ -488,6 +485,7 @@ export async function handleActionTemplateTrigger(
 		if (!actionTemplate) throw new Error("No Action Template found");
 		if (!device) throw new Error("No Device Template found");
 		if (device.itemId !== actionTemplate.itemId) throw new Error("Provided Device is not belongs to the actionTemplate's Item");
+		const messagingPolicy = await srvcMessagingPolicyReadById(actionTemplate.MessagingPolicy.id);
 		const deviceData: Record<string, any> = {
 			// Data to be used for replacing values in the payload template
 			device: device,
@@ -502,18 +500,18 @@ export async function handleActionTemplateTrigger(
 		actionBody = {
 			action: [
 				{
-					topic: fillPayloadTemplateValues(actionTemplate.MessagingPolicy!.topic, deviceData).result,
+					topic: fillPayloadTemplateValues(messagingPolicy!.topic, deviceData).result,
 					payload: {},
 					options: {
-						qos: actionTemplate.MessagingPolicy?.QOS,
-						retain: actionTemplate.MessagingPolicy?.retain,
+						qos: messagingPolicy?.QOS,
+						retain: messagingPolicy?.retain,
 					},
 				},
 			],
 			isUserGenerated: true,
 			isAutomated: false,
 			accountId: auth?.Account.id,
-			actionType: actionTemplate.MessagingPolicy?.messageType,
+			actionType: messagingPolicy?.messageType,
 		};
 		actionTemplate.ActionTemplateParameters?.map((actionTemplateParameter) => {
 			if (actionTemplateParameter.isParamsPredefined && actionTemplateParameter.value) {

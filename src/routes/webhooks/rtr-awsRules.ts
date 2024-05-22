@@ -1,8 +1,7 @@
 import { confirmHTTPRule, handleShadowUpdate, validateOta } from "../../controllers/webhook/ctrl-awsRule";
 import express, { NextFunction, Request, Response } from "express";
-import { srvcCommunicationPolicyReadById, srvcDeviceReadById, srvcDeviceReadFirstorThrow, srvcMessagingPolicyReadById, srvcMessagingPolicyReadByIdType } from "../../data/services";
+import { srvcCommunicationPolicyReadById, srvcDeviceReadById, srvcMessagingPolicyReadById } from "../../data/services";
 
-import { mongo } from "../../data/prisma";
 import { extractData, extractDataFromObjectTemplate, paramRegex, processPublishData, processSpreadOfPayload } from "../../controllers/api/action";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -88,7 +87,9 @@ router.post("/publish/:deviceId/:messagingPolicyId", async (req, res, next) => {
 				});
 			}
 			else {
-				let resp = await processPublishData(req.body, req.device!, req.messagingPolicy!); //!
+				if (!req.device) throw new Error("Could not find Device");
+				if (!req.messagingPolicy) throw new Error("Could not find MessagingPolicy");
+				let resp = await processPublishData(req.body, req.device, req.messagingPolicy); //!
 				res.status(200).json({
 					message: `Shadow Successfully Confirmed`,
 					data: resp,

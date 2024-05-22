@@ -1,7 +1,6 @@
 import { body, param } from "express-validator";
 
 import { isDeviceValid } from ".";
-import { query } from "express";
 
 export const validateGenerate = () => {
 	return [

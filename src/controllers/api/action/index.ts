@@ -6,23 +6,35 @@ import {
 	Component,
 	ConnectionPolicy,
 	Device,
+	DeviceSession,
+	DeviceSessionConfig,
 	InteractionLog,
 	Item,
 	ItemConfigParameter,
 	MessagingPolicy,
 	Parameter,
 	Prisma,
-	Session,
-	SessionConfig,
 	Transaction,
 } from "../../../data/prisma/generated/mongoClient";
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../../data/prisma/generated/postgresClient";
 import { getDeviceLogger, serverLogger } from "../../../middleware/logger/serverLogger";
-import { logger, array as wfArray, math as wfMath, string as wfString, crypto as wfCrypto } from "wavefuel-utils";
+import { array as wfArray, math as wfMath, string as wfString, crypto as wfCrypto } from "wavefuel-utils";
 import {
+	AccessPolicyRelation,
+	CommunicationPolicyRelation,
+	ComponentRelation,
+	ConnectionPolicyRelation,
+	DeviceSessionConfigRelation,
+	InteractionLogRelation,
+	ItemRelation,
+	MessagingPolicyRelation,
+	ParameterRelation,
+	TransactionRelation,
 	srvcActionCreate,
 	srvcActionReadById,
 	srvcActionUpdate,
+	srvcCertificateReadById,
+	srvcCertificateReadByIdType,
 	srvcCommunicationPolicyReadById,
 	srvcCommunicationPolicyReadByIdType,
 	srvcComponentRead,
@@ -33,6 +45,13 @@ import {
 	srvcConnectionPolicyReadByIdType,
 	srvcDeviceReadManyById,
 	srvcDeviceReadManyByIdType,
+	srvcDeviceSessionConfigReadById,
+	srvcDeviceSessionConfigReadFirst,
+	srvcDeviceSessionCreate,
+	srvcDeviceSessionReadFirst,
+	srvcDeviceSessionReadMany,
+	srvcDeviceSessionUpdate,
+	srvcDeviceSessionUpdateMany,
 	srvcDeviceUpdate,
 	srvcItemConfigurationReadById,
 	srvcItemReadById,
@@ -44,16 +63,8 @@ import {
 	srvcTransactionReadById,
 	srvcTransactionUpdate,
 } from "../../../data/services";
-import {
-	srvcSessionCreate,
-	srvcSessionReadFirst,
-	srvcSessionReadMany,
-	srvcSessionUpdate,
-	srvcSessionUpdateMany,
-} from "../../../data/services/srvc-mgSession";
 
 import crypto from "crypto";
-import { getFirmwareAuthToken } from "../../mqtt/ctrl-iot-firmware";
 import { handleHTTPAction } from "./ctrl-http";
 import { handleMQTTAction } from "./ctrl-mqtt";
 import { handleWEBSOCKETAction } from "./ctrl-websocket";
@@ -61,8 +72,6 @@ import { isActionAllowedByAccount } from "../../../middleware/authentication/mw-
 import { isMongoId } from "../../../middleware/route-validations";
 import { listThingsInThingGroup } from "../../mqtt/ctrl-iot-thing";
 import { mongo } from "../../../data/prisma";
-import path from "path";
-import { srvcSessionConfigReadFirst } from "../../../data/services/srvc-sessionConfig";
 
 export type CreateActionRequest = {
 	action: {
@@ -111,9 +120,9 @@ export type ActionSpec = {
 };
 
 export type PayloadValidation = {
-	messagingPolicy: MessagingPolicy & { Parameters?: Parameter[] };
+	messagingPolicy: srvcMessagingPolicyReadFirstType;
 	payload: Record<string, any>;
-	parameters: Parameter[];
+	parameters: ParameterRelation[];
 	status: boolean;
 };
 
@@ -177,7 +186,8 @@ export async function handleActionRouting(
 				});
 				const publishResponses = devices.map(async (device) => {
 					if (device) {
-						const communicationType = device.ConnectionPolicy?.communicationType;
+						const connectionPolicy = device.ConnectionPolicy?.id ? await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id) : undefined
+						const communicationType = connectionPolicy?.communicationType;
 						const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device.id));
 						if (actionSpecs.length > 0) {
 							const protocolHandler = actionSpecs.map(async (e, i) => {
@@ -228,7 +238,7 @@ export async function handleActionRouting(
 
 export async function handleMultipleActionRouting(
 	actions: CreateActionRequest[],
-	auth: ApplicationAccessContext & {
+	auth?: ApplicationAccessContext & {
 		FUS: AccessContext;
 		Account: Account & { Organization: Organization; Role: Role; Projects: Project[] };
 	}
@@ -267,13 +277,14 @@ export async function handleMultipleActionRouting(
  */
 
 export async function isValidMessage(
-	device: Device & { Components?: Component[]; ConnectionPolicy?: ConnectionPolicy | null; Item: Item },
+	device: Device & { Components?: ComponentRelation[]; ConnectionPolicy?: ConnectionPolicyRelation | null; Item: ItemRelation },
 	message: { topic: string; payload: Record<string, any> }
 ): Promise<PayloadValidation> {
 	try {
+
 		const messagingPolicy: srvcMessagingPolicyReadFirstType = await srvcMessagingPolicyReadFirst({
 			where: {
-				communicationPolicyId: device?.ConnectionPolicy?.communicationPolicyId,
+				communicationPolicyId: device?.Item?.communicationPolicyId,
 				topic: message.topic,
 			},
 			include: {
@@ -378,7 +389,7 @@ export async function isValidMessage(
  * @throws {Error} If there is an error during body generation, data validation, etc.
  */
 
-export const isValidParam = (parameter: Parameter, value: any) => {
+export const isValidParam = (parameter: ParameterRelation, value: any) => {
 	if (
 		(parameter.type === "STRING" && typeof value === "string") ||
 		(parameter.type === "BOOLEAN" && typeof value === "boolean") ||
@@ -433,7 +444,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 			});
 		}
 		let devices: srvcDeviceReadManyByIdType = [],
-			connectionPolicies: (ConnectionPolicy | null | undefined)[] = [];
+			connectionPolicies: ConnectionPolicyRelation[] = [];
 		const actionContext = data.action.map((e, i) => {
 			const id = i;
 			const payload = e.payload;
@@ -506,12 +517,12 @@ export const createTransaction = async (
 	componentIds: string[],
 	deviceId: string,
 	qos?: number | undefined,
-	globalSession?: Session | null,
-	session?: Session | null,
+	globalSession?: DeviceSession | null,
+	session?: DeviceSession | null,
 	isConfirmation?: boolean
 ): Promise<any> => {
 	try {
-		let sessionIds: Prisma.SessionWhereUniqueInput[] = [];
+		let sessionIds: Prisma.DeviceSessionWhereUniqueInput[] = [];
 		if (session) {
 			sessionIds.push({
 				id: session.id,
@@ -537,7 +548,7 @@ export const createTransaction = async (
 						};
 					}),
 				},
-				Sessions: {
+				DeviceSessions: {
 					connect: sessionIds,
 				},
 				isConfirmation: isConfirmation || false,
@@ -552,10 +563,10 @@ export const createTransaction = async (
 
 export const processSubscribeData = async (
 	device: Device & {
-		Components?: Component[];
-		ConnectionPolicy?: ConnectionPolicy | null;
-		CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicy[] };
-		Item: Item;
+		Components?: ComponentRelation[];
+		ConnectionPolicy?: ConnectionPolicyRelation | null;
+		CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicyRelation[] };
+		Item: ItemRelation;
 	},
 	action: Action,
 	actionSpec: ActionSpec,
@@ -576,10 +587,11 @@ export const processSubscribeData = async (
 	if (item && item.ItemConfiguration) {
 		itemConfig = await srvcItemConfigurationReadById(item.ItemConfiguration.id);
 	}
-	let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
-		device!.ConnectionPolicy!.communicationPolicyId
+	const communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
+		device!.Item!.communicationPolicyId
 	))!;
-	let connectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id!);
+	const connectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id!);
+	const certificate: srvcCertificateReadByIdType = await srvcCertificateReadById(connectionPolicy?.Certificate?.id!)
 	const data: Record<string, any> = {
 		// Data to be used for replacing values in the payload template
 		device: device,
@@ -595,9 +607,9 @@ export const processSubscribeData = async (
 		deviceId: device.id,
 		connectionString: connectionPolicy?.connectionString,
 		apiKey: connectionPolicy?.apiKey,
-		accessToken: connectionPolicy?.Certificate?.accessToken,
+		accessToken: certificate?.accessToken,
 		connectionType: connectionPolicy?.connectionType,
-		publicKey: connectionPolicy?.Certificate?.publicKey?.replace(/\n/g, "\\n"),
+		publicKey: certificate?.publicKey?.replace(/\n/g, "\\n"),
 		componentIds: device.Components?.map((e) => e.id),
 		components: device.Components,
 		component: {},
@@ -649,15 +661,15 @@ export const processSubscribeData = async (
 					else if (fileType === "file") return `${device.id}/${fileType}/caCertificate.pem`;
 				}
 				if (certificateType === "client") {
-					if (fileType === "string") return connectionPolicy?.Certificate?.certificatePEM;
+					if (fileType === "string") return certificate?.certificatePEM;
 					else if (fileType === "file") return `${device.id}/${fileType}/clientCertificate.pem.crt`;
 				}
 				if (certificateType === "private") {
-					if (fileType === "string") return connectionPolicy?.Certificate?.privateKey;
+					if (fileType === "string") return certificate?.privateKey;
 					else if (fileType === "file") return `${device.id}/${fileType}/privateKey.pem.key`;
 				}
 				if (certificateType === "public") {
-					if (fileType === "string") return connectionPolicy?.Certificate?.publicKey;
+					if (fileType === "string") return certificate?.publicKey;
 					else if (fileType === "file") return `${device.id}/${fileType}/publicKey.pem.key`;
 				}
 			},
@@ -726,7 +738,7 @@ export const processSubscribeData = async (
 			...parameters,
 		};
 		if (messagingPolicy.retain && transaction?.id) {
-			let sessionIds: Prisma.SessionWhereUniqueInput[] = [];
+			let sessionIds: Prisma.DeviceSessionWhereUniqueInput[] = [];
 			if (session) {
 				sessionIds.push({
 					id: session.id,
@@ -740,7 +752,7 @@ export const processSubscribeData = async (
 			srvcTransactionUpdate({
 				data: {
 					payload: data.payload,
-					Sessions: {
+					DeviceSessions: {
 						connect: sessionIds,
 					},
 				},
@@ -792,13 +804,13 @@ export const processSubscribeData = async (
 export async function processPublishData(
 	msg: string | Record<string, any>,
 	device: Device & {
-		Components: Component[];
-		ConnectionPolicy: ConnectionPolicy | null;
-		InteractionLogs: InteractionLog[];
-		Item: Item;
-		AccessPolicy: AccessPolicy | null;
+		Components: ComponentRelation[];
+		ConnectionPolicy: ConnectionPolicyRelation | null;
+		InteractionLogs: InteractionLogRelation[];
+		Item: ItemRelation;
+		AccessPolicy: AccessPolicyRelation | null;
 	},
-	messagingPolicy?: MessagingPolicy & { CommunicationPolicy: CommunicationPolicy; Parameters: Parameter[]; Transactions: Transaction[] }
+	messagingPolicy?: MessagingPolicy & { CommunicationPolicy: CommunicationPolicyRelation; Parameters: ParameterRelation[]; Transactions: TransactionRelation[] }
 ) {
 	try {
 		if (device?.ConnectionPolicy?.connectionString)
@@ -807,7 +819,7 @@ export async function processPublishData(
 			topic: string = "",
 			payload: Record<string, any> = {};
 		let modMessagingPolicy:
-			| (MessagingPolicy & { CommunicationPolicy: CommunicationPolicy; Parameters: Parameter[]; Transactions: Transaction[] })
+			| (MessagingPolicy & { CommunicationPolicy: CommunicationPolicyRelation; Parameters: ParameterRelation[]; Transactions: TransactionRelation[] })
 			| null
 			| undefined;
 		let action;
@@ -817,16 +829,17 @@ export async function processPublishData(
 		let components: (Component | null | undefined)[] = [];
 		let transaction: Transaction | undefined;
 		let confTransaction: Transaction | undefined;
-		let session: Session | undefined | null = undefined;
+		let session: DeviceSession | undefined | null = undefined;
 		let uniqueKey;
 
 		if (!device.ConnectionPolicy) {
 			serverLogger.error("Connection Policy is not available for device: " + device.id);
 			throw new Error("Connection Policy is not available for device: " + device.id);
 		}
-		let connectionPolicy = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
-		let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
-			device!.ConnectionPolicy!.communicationPolicyId
+		const connectionPolicy = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
+		const certificate = await srvcCertificateReadById(connectionPolicy?.Certificate?.id!)
+		const communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
+			device.Item.communicationPolicyId
 		))!;
 		if (!communicationPolicy) {
 			if (device?.ConnectionPolicy?.connectionString)
@@ -871,7 +884,7 @@ export async function processPublishData(
 				extractData
 			);
 		}
-		let globalSession: Session | undefined | null = await srvcSessionReadFirst({
+		let globalSession: DeviceSession | undefined | null = await srvcDeviceSessionReadFirst({
 			where: {
 				deviceId: device.id,
 				isActive: true,
@@ -891,7 +904,7 @@ export async function processPublishData(
 			if (commPolTransaction?.actionId) {
 				action = await srvcActionReadById(commPolTransaction.actionId);
 				if (action) {
-					session = await srvcSessionReadFirst({
+					session = await srvcDeviceSessionReadFirst({
 						where: {
 							activeActionId: action.id,
 							deviceId: device.id,
@@ -954,7 +967,7 @@ export async function processPublishData(
 				paramRegex,
 				extractData
 			);
-			modMessagingPolicy.Parameters.filter((e) => e || e === false).forEach((parameter: Parameter) => {
+			modMessagingPolicy.Parameters.filter((e) => e || e === false).forEach((parameter: ParameterRelation) => {
 				if (extractedParameterData[parameter.name] && isValidParam(parameter, extractedParameterData[parameter.name][1])) {
 					dataToStoreInDevice[extractedParameterData[parameter.name][0]] = extractedParameterData[parameter.name][1];
 				}
@@ -1028,15 +1041,15 @@ export async function processPublishData(
 							else if (fileType === "file") return `${device.id}/${fileType}/caCertificate.pem`;
 						}
 						if (certificateType === "client") {
-							if (fileType === "string") return connectionPolicy?.Certificate?.certificatePEM;
+							if (fileType === "string") return certificate?.certificatePEM;
 							else if (fileType === "file") return `${device.id}/${fileType}/clientCertificate.pem.crt`;
 						}
 						if (certificateType === "private") {
-							if (fileType === "string") return connectionPolicy?.Certificate?.privateKey;
+							if (fileType === "string") return certificate?.privateKey;
 							else if (fileType === "file") return `${device.id}/${fileType}/privateKey.pem.key`;
 						}
 						if (certificateType === "public") {
-							if (fileType === "string") return connectionPolicy?.Certificate?.publicKey;
+							if (fileType === "string") return certificate?.publicKey;
 							else if (fileType === "file") return `${device.id}/${fileType}/publicKey.pem.key`;
 						}
 					},
@@ -1179,11 +1192,11 @@ async function handleStartSession(
 	action: Action | null | undefined,
 	components: Component[] | srvcComponentReadByIdType[] | undefined | null,
 	device: Device,
-	sessionConfig: SessionConfig,
+	sessionConfig: DeviceSessionConfig,
 	uniqueKey: any,
 	messagingPolicy: MessagingPolicy
 ) {
-	let session: Session | null | undefined = null;
+	let session: DeviceSession | null | undefined = null;
 	if (!action) {
 		action = await srvcActionCreate({
 			data: {
@@ -1201,13 +1214,13 @@ async function handleStartSession(
 		});
 	}
 
-	await srvcSessionUpdateMany({
+	await srvcDeviceSessionUpdateMany({
 		data: {
 			isActive: false,
 		},
 		where: {
 			isActive: true,
-			sessionConfigId: sessionConfig.id,
+			deviceSessionConfigId: sessionConfig.id,
 			deviceId: device.id,
 			uniqueKey: {
 				equals: {
@@ -1217,9 +1230,9 @@ async function handleStartSession(
 		},
 	});
 
-	session = await mongo.session.create({
+	session = await srvcDeviceSessionCreate({
 		data: {
-			sessionConfigId: sessionConfig.id,
+			deviceSessionConfigId: sessionConfig.id,
 			deviceId: device.id,
 			activeActionId: action.id,
 			isActive: true,
@@ -1233,12 +1246,12 @@ async function handleStartSession(
 	return { action, session };
 }
 
-async function handleStopSession(action: Action | null | undefined, device: Device, sessionConfig: SessionConfig, uniqueKey: any) {
-	let session: Session | null | undefined = null;
-	session = await srvcSessionReadFirst({
+async function handleStopSession(action: Action | null | undefined, device: Device, sessionConfig: DeviceSessionConfig, uniqueKey: any) {
+	let session: DeviceSession | null | undefined = null;
+	session = await srvcDeviceSessionReadFirst({
 		where: {
 			deviceId: device.id,
-			sessionConfigId: sessionConfig.id,
+			deviceSessionConfigId: sessionConfig.id,
 			uniqueKey: {
 				equals: {
 					value: !uniqueKey && uniqueKey !== 0 ? null : uniqueKey,
@@ -1252,7 +1265,7 @@ async function handleStopSession(action: Action | null | undefined, device: Devi
 			action = await srvcActionReadById(session.activeActionId);
 		}
 		if (action) {
-			await srvcSessionUpdate({
+			await srvcDeviceSessionUpdate({
 				//! After implementation, check if you can directly update insead of finding and updating seperately
 				data: {
 					isActive: false,
@@ -1261,7 +1274,7 @@ async function handleStopSession(action: Action | null | undefined, device: Devi
 					id: session.id,
 				},
 			});
-			let sessions = await srvcSessionReadMany({
+			let sessions = await srvcDeviceSessionReadMany({
 				where: {
 					isActive: true,
 					activeActionId: action.id,
@@ -1284,12 +1297,12 @@ async function handleStopSession(action: Action | null | undefined, device: Devi
 	return { action, session };
 }
 
-async function handleUpdateSession(action: Action | null | undefined, device: Device, sessionConfig: SessionConfig, uniqueKey: any) {
-	let session: Session | null | undefined = null;
-	session = await srvcSessionReadFirst({
+async function handleUpdateSession(action: Action | null | undefined, device: Device, sessionConfig: DeviceSessionConfig, uniqueKey: any) {
+	let session: DeviceSession | null | undefined = null;
+	session = await srvcDeviceSessionReadFirst({
 		where: {
 			deviceId: device.id,
-			sessionConfigId: sessionConfig.id,
+			deviceSessionConfigId: sessionConfig.id,
 			uniqueKey: {
 				equals: {
 					value: uniqueKey,
@@ -1312,19 +1325,19 @@ export const findActiveSessionsAndActions = async (
 	components?: Component[] | srvcComponentReadByIdType[] | null,
 	action?: Action | null
 ) => {
-	let session: Session | null | undefined;
-	let globalSession: (Session & { SessionConfig?: SessionConfig }) | null | undefined;
-	let sessionConfig: SessionConfig | null | undefined;
+	let session: DeviceSession | null | undefined;
+	let globalSession: (DeviceSession & { DeviceSessionConfig?: DeviceSessionConfigRelation }) | null | undefined;
+	let sessionConfig: DeviceSessionConfig | null | undefined;
 	if (messagingPolicy.sessionConfigId) {
 		//! Or, change the if condition to if there is a sessionId, then check for sessionConfig.
 		// Create a session, create an action, get the unique sessionId from the data and store it in the session.
-		sessionConfig = await srvcSessionConfigReadFirst({
+		sessionConfig = await srvcDeviceSessionConfigReadFirst({
 			where: {
 				id: messagingPolicy.sessionConfigId, //! Either this, or if you are not confident about sessionConfigId value present in messagingpolicy, change this code to search all sessionConfigs that might contain this messaging policy Id
 			},
 		});
 
-		globalSession = await srvcSessionReadFirst({
+		globalSession = await srvcDeviceSessionReadFirst({
 			where: {
 				deviceId: device.id,
 				isActive: true,
@@ -1335,11 +1348,12 @@ export const findActiveSessionsAndActions = async (
 				},
 			},
 			include: {
-				SessionConfig: true,
+				DeviceSessionConfig: true,
 			},
 		});
-		if (globalSession && Date.now() - (globalSession.updatedAt.valueOf() || 0) > (globalSession.SessionConfig?.timeout || 0) * 1000) {
-			srvcSessionUpdate({
+		const globalSessionConfig = globalSession?.DeviceSessionConfig?.id ? await srvcDeviceSessionConfigReadById(globalSession?.DeviceSessionConfig?.id) : null
+		if (globalSession && Date.now() - (globalSession.updatedAt.valueOf() || 0) > (globalSessionConfig?.timeout || 0) * 1000) {
+			srvcDeviceSessionUpdate({
 				data: {
 					isActive: false,
 				},
@@ -1361,7 +1375,7 @@ export const findActiveSessionsAndActions = async (
 			({ action: action, session: session } = await handleUpdateSession(action, device, sessionConfig, uniqueKey));
 		}
 		if (session && sessionConfig && Date.now() - (session.updatedAt.valueOf() || 0) > (sessionConfig.timeout || 0) * 1000) {
-			srvcSessionUpdate({
+			srvcDeviceSessionUpdate({
 				data: {
 					isActive: false,
 				},
@@ -1884,15 +1898,15 @@ async function processPublishConfirmation(
 	extractedCommunicationPolicyData: Record<string, any>,
 	action: Action,
 	device: Device & {
-		Components: Component[];
-		ConnectionPolicy: ConnectionPolicy | null;
-		InteractionLogs: InteractionLog[];
-		Item: Item;
-		AccessPolicy: AccessPolicy | null;
+		Components: ComponentRelation[];
+		ConnectionPolicy: ConnectionPolicyRelation | null;
+		InteractionLogs: InteractionLogRelation[];
+		Item: ItemRelation;
+		AccessPolicy: AccessPolicyRelation | null;
 	},
 	components: (Component | null | undefined)[],
-	session: Session | null | undefined,
-	globalSession: Session | null | undefined
+	session: DeviceSession | null | undefined,
+	globalSession: DeviceSession | null | undefined
 ) {
 	let confTransaction: Transaction | undefined;
 	let payloadMessage: string = "";

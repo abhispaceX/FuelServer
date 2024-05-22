@@ -5,16 +5,12 @@ import {
 	bluetoothTemplate,
 	bluetoothUtilsFunctionsTemplate,
 	bootTemplate,
-	componentReadFunction,
 	conditionTemplate,
-	deviceReadFunction,
-	lockTemplate,
 	otaInitializeConditionTemplate,
 	otaInitializeFunctionTemplate,
 	otaRequestConditionTemplate,
 	otaRequestFunctionTemplate,
 	otaUtilsFunctionsTemplate,
-	parameterType,
 	readTemplate,
 	syncConditionTemplate,
 	syncTemplate,
@@ -34,14 +30,12 @@ import {
 	utilsMqttFileTemplate,
 	utilsWebSocketFileTemplate,
 } from "./ctrl-iot-fileTemplate";
-import { mongo, postgres } from "../../data/prisma";
+import { mongo } from "../../data/prisma";
 
-import { Device } from "../../data/prisma/generated/mongoClient";
 import Handlebars from "handlebars";
 import { S3 } from "aws-sdk";
 import { Stream } from "stream";
 import { fillPayloadTemplateValues } from "../api/action";
-import { listThingGroupsForThing } from "./ctrl-iot-thing";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcDeviceReadFirst } from "../../data/services";
 
@@ -62,17 +56,6 @@ type handleGenerateArduinoFirmware = {
 	serverUrl?: string;
 };
 
-type handleCompiledTemplate = {
-	privateKey: string;
-	certification: string;
-	caCertificate: string;
-	awsEndPoint: string;
-	wifiPassword: string;
-	ssid: string;
-	thingGroupName: string;
-	thingTypeName: string;
-	thingId: string;
-};
 
 const bracketMatchingAlgorithm = (str: string) => {
 	let stringList: string[] = [];

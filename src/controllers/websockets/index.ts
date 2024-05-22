@@ -3,17 +3,13 @@
 export {};
 
 import {
-	Certificate,
-	CommunicationPolicy,
-	Component,
-	ConnectionPolicy,
 	Device,
-	MessagingPolicy,
-	Parameter,
 } from "../../data/prisma/generated/mongoClient";
 import { fillPayloadTemplateValues, handleActionRouting, processPublishData } from "../api/action";
 import {
+	ConnectionPolicyRelation,
 	srvcCertificateReadById,
+	srvcCertificateReadByIdType,
 	srvcCommunicationPolicyReadById,
 	srvcCommunicationPolicyReadByIdType,
 	srvcConnectionPolicyReadById,
@@ -21,13 +17,10 @@ import {
 	srvcDeviceReadById,
 	srvcDeviceUpdate,
 	srvcDeviceUpdateMany,
-	srvcMessagingPolicyReadById,
 } from "../../data/services";
 
 import { IncomingMessage } from "http";
 import WebSocket from "ws";
-import { logger } from "wavefuel-utils";
-import path from "path";
 import { sendUISocketMessage } from "./ctrl-socketCommunication";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import tls from "tls";
@@ -73,13 +66,16 @@ export function setWebsocketClientState(station: Device, state: boolean) {
 
 export async function spawnWebsocketClient(
 	endpoint: string,
-	device: Device & { ConnectionPolicy: ConnectionPolicy },
+	device: Device & { ConnectionPolicy: ConnectionPolicyRelation },
 	pushWebsocketClient: Function,
 	popWebsocketClient: Function,
 	logger: any
 ) {
 	const connectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
-	if (!(connectionPolicy?.Certificate?.certificatePEM && process.env.CACERT && connectionPolicy?.Certificate.privateKey)) throw new Error("");
+	if(!connectionPolicy) throw new Error("No ConnectionPolicy Found");
+	if(!connectionPolicy?.Certificate) throw new Error("No Certificate Found")
+	const certificate: srvcCertificateReadByIdType = await srvcCertificateReadById(connectionPolicy.Certificate.id);
+	if (!(certificate?.certificatePEM && process.env.CACERT && certificate.privateKey)) throw new Error("");
 	const wss = new WebSocket.Server({
 		noServer: true,
 	});
@@ -149,7 +145,7 @@ export async function spawnWebsocketClient(
 					}
 					handleCacheData("Write", [
 						{
-							key: device.ConnectionPolicy.connectionString,
+							key: "connectionPolicy_" + device.ConnectionPolicy.connectionString,
 							data: {
 								processID: process.pid,
 								clusterID: process.ppid,
@@ -252,7 +248,7 @@ export async function spawnWebsocketClient(
 						}
 						handleCacheData("Write", [
 							{
-								key: device.ConnectionPolicy.connectionString,
+								key: "connectionPolicy_" + device.ConnectionPolicy.connectionString,
 								data: {
 									processID: process.pid,
 									clusterID: process.ppid,
@@ -268,7 +264,7 @@ export async function spawnWebsocketClient(
 				logger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
 				let freshDevice = await srvcDeviceReadById(device.id);
 				let communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
-					freshDevice!.ConnectionPolicy!.communicationPolicyId
+					freshDevice!.Item!.communicationPolicyId
 				))!;
 
 				let syncMessage = communicationPolicy.Messages.find((e) => e.policyType === "SYNC");
@@ -296,7 +292,7 @@ export async function spawnWebsocketClient(
 				clearTimeout(disconnectTimeout.value);
 				handleCacheData("Write", [
 					{
-						key: device.ConnectionPolicy.connectionString,
+						key: "connectionPolicy_" + device.ConnectionPolicy.connectionString,
 						data: {
 							processID: process.pid,
 							clusterID: process.ppid,

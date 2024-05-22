@@ -2,22 +2,18 @@ import { Application, Request } from "express";
 import { Certificate, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
 import { WebSocket, WebSocketServer } from "ws";
 import { getDeviceLogger, serverLogger } from "../../middleware/logger/serverLogger";
-import jwt, { JwtPayload } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
 import {
-	srvcCertificateRead,
-	srvcCertificateReadById,
+	ConnectionPolicyRelation,
 	srvcCertificateReadFirstorThrow,
 	srvcDeviceReadById,
 	srvcDeviceReadMany,
-	srvcDeviceUpdate,
 	srvcDeviceUpdateMany,
 } from "../../data/services";
 
 import { Server } from "http";
-import { logger } from "wavefuel-utils";
 import { mongo } from "../../data/prisma";
-import path from "path";
 import { isMongoId } from "../../middleware/route-validations";
 
 type decodedWSToken = {
@@ -143,7 +139,7 @@ export function initiateWebsocketServer(server: Application) {
 				const logger = getDeviceLogger(device.ConnectionPolicy!.connectionString);
 				let wss: WebSocketServer = await spawnWebsocketClient(
 					device.ConnectionPolicy!.connectionString,
-					device as Device & { ConnectionPolicy: ConnectionPolicy },
+					device as Device & { ConnectionPolicy: ConnectionPolicyRelation },
 					pushWebsocketClient,
 					popWebsocketClient,
 					logger

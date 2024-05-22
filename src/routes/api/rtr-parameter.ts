@@ -29,7 +29,6 @@ import {
 } from "../../middleware/route-validations/rvs-parameter";
 
 import { Parameter } from "../../data/prisma/generated/mongoClient";
-import { Vendor } from "../../data/prisma/generated/postgresClient";
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
@@ -255,7 +254,7 @@ router.post(
 					})
 				);
 			}
-			res.status(200).json({ data: resp, message: "Parameters Created Successfully" });
+			res.status(200).json({ data: _parameters, message: "Parameters Created Successfully" });
 		} catch (err: any) {
 			serverLogger.error(err);
 			res.status(err.status ? err.status : 400).json({ error: err, data: err.data ? err.data : null });
@@ -380,12 +379,12 @@ router.delete(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
-			let parameters = await mongo.parameter.findMany({
+			let deleteParameters = await mongo.parameter.findMany({
 				where: { id: { in: req.body.data.ids }, organizationId: req.organization.id },
 				include: { ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
 			});
-			if (parameters && parameters.length > 0) {
-				parameters.map(async (e) => {
+			if (deleteParameters && deleteParameters.length > 0) {
+				deleteParameters.map(async (e) => {
 					if (e.ItemConfigParameters.length > 0 || e.ItemTypes.length > 0 || e.MessagingPolicies.length > 0) {
 						throw new Error(
 							`Parameter: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter.`
@@ -394,11 +393,11 @@ router.delete(
 						return e;
 					}
 				});
-				let deletedParameters = await srvcParameterDeleteMany({ where: { id: { in: req.body.data.ids } } });
-				let _vendorIds = deletedParameters.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined);
+				let parameters = await srvcParameterDeleteMany({ where: { id: { in: req.body.data.ids } } });
+				let _vendorIds = parameters.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined);
 				let vendorIds = [...new Set(_vendorIds)];
 				let vendors = await srvcVendorReadManyById(vendorIds);
-				if (req.organization && vendors.length !== 0 && deletedParameters.length !== 0) {
+				if (req.organization && vendors.length !== 0 && parameters.length !== 0) {
 					await srvcParameterUpdateOrganization(req.organization);
 					await Promise.all(
 						vendors.map(async (e) => {

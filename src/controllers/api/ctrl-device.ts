@@ -1,4 +1,4 @@
-import { $Enums, ConnectionPolicy, Device, MessagingPolicy } from "../../data/prisma/generated/mongoClient";
+import { $Enums } from "../../data/prisma/generated/mongoClient";
 import {
 	DeleteTopicRuleDestinationCommand,
 	DetachThingPrincipalCommand,
@@ -6,7 +6,7 @@ import {
 	ListTopicRuleDestinationsCommand,
 	RemoveThingFromThingGroupCommand,
 } from "@aws-sdk/client-iot";
-import { Organization, Vendor } from "../../data/prisma/generated/postgresClient";
+import { Vendor } from "../../data/prisma/generated/postgresClient";
 import {
 	addThingToThingGroup,
 	attachThingPrincipal,
@@ -18,8 +18,9 @@ import {
 } from "../mqtt/ctrl-iot-thing";
 import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctrl-iot-rule";
 import { getDeviceLogger, serverLogger } from "../../middleware/logger/serverLogger";
-import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
 import {
+	MessagingPolicyRelation,
+	OrganizationRelation,
 	srvcCertificateCreate,
 	srvcCertificateRead,
 	srvcCommunicationPolicyReadById,
@@ -77,7 +78,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 			metadata: data.metadata,
 			locationId: data.locationId,
 		};
-		const { device, item, project, vendor, components, connectionPolicy, certificate } = await mongo.$transaction(
+		const { device, item, project, vendor, components, connectionPolicy } = await mongo.$transaction(
 			async (transaction) => {
 				let item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
 				if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
@@ -91,7 +92,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 						throw new Error("Invalid Location id, This Location Does not exist. Create one.");
 					}
 				}
-				let vendor: (Vendor & { Organization: Organization }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
+				let vendor: (Vendor & { Organization: OrganizationRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
 				let project: srvcProjectReadByIdType = await srvcProjectReadById(data.projectId);
 				if (!project) {
 					throw new Error("Invalid Project Id, No Project Found. A Device Must be Associated with a Project");
@@ -218,7 +219,11 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 					},
 				];
 				await uploadCertificatesToS3(certificates, device.id, "file");
-				return { device, item, project, vendor, components, connectionPolicy, certificate };
+				let createdComponents = components.map((component) => {
+					return {...component, Device: undefined}
+				})
+				let createdConnectionPolicy = {...connectionPolicy, Device: undefined }
+				return { device, item, project, vendor, components: createdComponents, connectionPolicy: createdConnectionPolicy };
 			},
 			{
 				maxWait: 3000,
@@ -237,9 +242,8 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 				srvcTransactionCacheByObject(component.Transactions);
 			});
 		}
-
 		serverLogger.info("Device Successfully Generated: " + device.id);
-		return { device, components, connectionPolicy, certificate };
+		return { device, components, connectionPolicy };
 	} catch (err) {
 		throw err;
 	}
@@ -265,7 +269,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 						let item: srvcItemReadByIdType = await srvcItemReadById(e.itemId);
 						if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
 							throw new Error("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.");
-						if (item.gatewayId && !e.gatewaySerialNumber) {
+						if (item.gatewayId && e.gatewayForeignId) {
 								throw new Error("Device's Item contains Gateway, provide its Gateway Serial Number");
 						}
 						if (e.locationId) {
@@ -274,7 +278,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 								throw new Error("Invalid Location id, This Location Does not exist. Create one.");
 							}
 						}
-						let vendor: (Vendor & { Organization: Organization }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
+						let vendor: (Vendor & { Organization: OrganizationRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
 						let project: srvcProjectReadByIdType = await srvcProjectReadById(e.projectId);
 						if (!project) {
 							throw new Error("Invalid Project Id, No Project Found. A Device Must be Associated with a Project");
@@ -409,7 +413,8 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							throw new Error("Problem Occured when creating a Device, Try again.");
 						}
 						serverLogger.info("Device Successfully Generated: " + device.id);
-						return { device, components, connectionPolicy, certificate };
+						let createdConnectionPolicy = {...connectionPolicy, Device: undefined }
+						return { device, components, connectionPolicy: createdConnectionPolicy };
 					})
 				);
 				return resp;
@@ -530,7 +535,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 			};
 			if (communicationPolicy?.Messages && communicationPolicy?.Messages.length > 0) {
 				await Promise.all(
-					communicationPolicy?.Messages.map(async (e: MessagingPolicy) => {
+					communicationPolicy?.Messages.map(async (e: MessagingPolicyRelation) => {
 						if (e.commandType === "PUBLISH" && e.topic && (e.isTopicUnique && !e.payloadCentricTopic)) {
 							let modifiedTopic = fillPayloadTemplateValues(e.topic, data).result;
 							modifiedTopic = modifiedTopic.replace("mqtt/device/", "$aws/things/");
@@ -597,7 +602,7 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 			let communicationPolicy = await srvcCommunicationPolicyReadById(device.Item.communicationPolicyId);
 			if (communicationPolicy?.Messages && communicationPolicy?.Messages.length > 0) {
 				await Promise.all(
-					communicationPolicy?.Messages.map(async (e: MessagingPolicy) => {
+					communicationPolicy?.Messages.map(async (e: MessagingPolicyRelation) => {
 						if (e.commandType === "PUBLISH" && e.topic) {
 							await deleteIoTRule(`https_publish_${device.id}_${e.id}`);
 						}

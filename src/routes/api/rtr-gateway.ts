@@ -18,19 +18,16 @@ import {
 	validateGatewaysUpdateMany,
 } from "../../middleware/route-validations/rvs-gateway";
 
-import { Iot } from "aws-sdk";
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
-import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import {
 	srvcGatewayCreateType,
-	srvcGatewayDelete,
-	srvcGatewayDeleteMany,
 	srvcGatewayReadById,
 	srvcGatewayReadByIdType,
 	srvcGatewayReadMany,
+	srvcGatewayReadManyById,
 } from "../../data/services/srvc-gateway";
 
 /**
@@ -216,11 +213,8 @@ router.delete(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
-			let _gateway = await mongo.gateway.findFirstOrThrow({
-				where: { id: req.gateway!.id },
-				include: { Items: true },
-			});
-			let gateway = await handleGatewayDelete(_gateway, req.organization!);
+			if (!req.gateway) throw new Error("Could not find Greway. Invalid Read operation");
+			let gateway = await handleGatewayDelete(req.gateway, req.organization!);
 			res.status(200).json({ data: gateway, message: "Gateway Type Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -402,13 +396,10 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateGatewaysDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let gateways = await mongo.gateway.findMany({
-				where: { id: { in: req.body.data.ids } },
-				include: { Items: true },
-			});
+			let gateways = await srvcGatewayReadManyById(req.body.data.ids);
 			if (gateways && gateways.length > 0) {
 				gateways.forEach(async (e) => {
-					await handleGatewayDelete(e, req.organization!);
+					if(e) await handleGatewayDelete(e, req.organization!);
 				});
 			}
 			res.status(200).json({ data: gateways, message: "Gateways Deleted Successfully" });

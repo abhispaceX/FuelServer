@@ -2,7 +2,6 @@
  * This file contains routes related to Action API router
  */
 
-import * as controller from "../../controllers/mqtt/ctrl-iot-firmware";
 
 import express, { NextFunction, Request, Response } from "express";
 import { handleActionRouting, handleMultipleActionRouting } from "../../controllers/api/action";
@@ -12,7 +11,6 @@ import {
 	srvcActionReadById,
 	srvcActionReadMany,
 	srvcActionUpdate,
-	srvcActionUpdateMany,
 } from "../../data/services";
 import {
 	validateActionCreate,
@@ -27,7 +25,6 @@ import {
 
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
-import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -73,8 +70,8 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCr
 		if(!req.auth){ //! Change this error message later!
 			throw new Error("No authentication was sent!");
 		}
-		let action = await handleActionRouting(req.body, req.auth);
-		res.status(200).json({ data: action, message: "Action Created Successfully" });
+		let action: any = await handleActionRouting(req.body, req.auth);
+		res.status(200).json({ data: action[0].value, message: "Action Created Successfully" });
 	} catch (err) {
 		serverLogger.error(err);
 		res.status(400).json({ error: err, data: null });

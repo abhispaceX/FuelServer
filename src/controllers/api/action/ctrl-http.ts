@@ -1,13 +1,7 @@
 import {
 	Action,
 	CommunicationPolicy,
-	Component,
-	ConnectionPolicy,
 	Device,
-	Item,
-	MessagingPolicy,
-	Prisma,
-	Session,
 } from "../../../data/prisma/generated/mongoClient";
 import {
 	ActionSpec,
@@ -20,7 +14,7 @@ import {
 	isValidParam,
 	processSubscribeData,
 } from ".";
-import { srvcDeviceUpdate, srvcTransactionCreateType, srvcVendorReadById } from "../../../data/services";
+import { ComponentRelation, ConnectionPolicyRelation, ItemRelation, MessagingPolicyRelation, srvcDeviceUpdate, srvcTransactionCreateType, srvcVendorAuthTokenReadById, srvcVendorReadById } from "../../../data/services";
 
 import axios from "axios";
 import { handleVendorOAuth } from "../../event/ctrl-vendorAuth";
@@ -44,10 +38,10 @@ import { serverLogger } from "../../../middleware/logger/serverLogger";
 
 export const handleHTTPAction = async (
 	device: Device & {
-		Components?: Component[];
-		ConnectionPolicy?: ConnectionPolicy | null;
-		CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicy[] };
-		Item: Item;
+		Components?: ComponentRelation[];
+		ConnectionPolicy?: ConnectionPolicyRelation | null;
+		CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicyRelation[] };
+		Item: ItemRelation;
 	},
 	actionSpec: ActionSpec,
 	action: Action
@@ -60,6 +54,7 @@ export const handleHTTPAction = async (
 		});
 		let transactions: srvcTransactionCreateType[] = [];
 		if (isPayloadValid.status) {
+			// const messagingPolicy = await srvcMessagingPolicyReadById(isPayloadValid.messagingPolicy.id)
 			const { message, globalSession, session, components, communicationPolicy, transaction, confMessage } = await processSubscribeData(
 				device,
 				action,
@@ -69,8 +64,8 @@ export const handleHTTPAction = async (
 			if (!actionSpec.options?.isForwardPayload) {
 				return { transaction, confMessage, actionSpec };
 			}
-			if(!isPayloadValid.messagingPolicy.isTopicUnique && isPayloadValid.messagingPolicy.payloadCentricTopic) {
-				actionSpec.topicName = isPayloadValid.messagingPolicy.payloadCentricTopic
+			if (isPayloadValid.messagingPolicy && !isPayloadValid.messagingPolicy.isTopicUnique && isPayloadValid.messagingPolicy.payloadCentricTopic) {
+				actionSpec.topicName = isPayloadValid.messagingPolicy.payloadCentricTopic;
 			}
 			if (transaction) {
 				transactions.push(transaction);
@@ -79,7 +74,8 @@ export const handleHTTPAction = async (
 			let response: Record<string, any> | null = null;
 
 			let vendor = await srvcVendorReadById(communicationPolicy.vendorId);
-			let vendorAuth = vendor?.VendorAuthToken ? await handleVendorOAuth(vendor, vendor.VendorAuthToken.authType) : undefined;
+			let vendorAuthToken = vendor?.VendorAuthToken?.id ? await srvcVendorAuthTokenReadById(vendor?.VendorAuthToken?.id) : undefined;
+			let vendorAuth = vendorAuthToken ? await handleVendorOAuth(vendor, vendorAuthToken.authType) : undefined;
 			const defaultHeaders = {
 				"Content-Type": "application/json",
 				Accept: "application/json",
@@ -94,7 +90,7 @@ export const handleHTTPAction = async (
 				Authorization: vendorAuth?.accessToken ? "Bearer " + vendorAuth.accessToken : undefined,
 			};
 			// Sending HTTP request
-			if (isPayloadValid.messagingPolicy.commandType === "POST") {
+			if (isPayloadValid.messagingPolicy && isPayloadValid.messagingPolicy.commandType === "POST") {
 				serverLogger.info(`HTTP POST Request sent to ${device.id} to the URL: ${actionSpec.topicName}, with the payload: ${message}.`);
 				response = await axios.post(actionSpec.topicName, parsedMessage, {
 					headers: { ...defaultHeaders },
@@ -104,7 +100,7 @@ export const handleHTTPAction = async (
 						return status >= 200 && status < 300; // Reject only if the status code is outside this range
 					},
 				});
-			} else if (isPayloadValid.messagingPolicy.commandType === "GET") {
+			} else if (isPayloadValid.messagingPolicy && isPayloadValid.messagingPolicy.commandType === "GET") {
 				serverLogger.info(`HTTP GET Request sent to ${device.id} to the URL: ${actionSpec.topicName}.`);
 				response = await axios.get(actionSpec.topicName, {
 					headers: defaultHeaders,
@@ -140,7 +136,7 @@ export const handleHTTPAction = async (
 				if (isPayloadValid.messagingPolicy.retain) {
 					confTransaction = await createTransaction(
 						action.id,
-						fillPayloadTemplateValues(actionSpec.topic, data).result,//actionspec.topic
+						fillPayloadTemplateValues(actionSpec.topic, data).result, //actionspec.topic
 						response.data,
 						isPayloadValid.messagingPolicy.id,
 						components.map((e) => e.id),

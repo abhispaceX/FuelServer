@@ -1,11 +1,9 @@
 import * as shadowController from "../mqtt/ctrl-iot-shadow";
 
 import { ConfirmTopicRuleDestinationCommand, IoTClient } from "@aws-sdk/client-iot";
-import { Hash, createHash } from "crypto";
-import { srvcActionCreate, srvcComponentUpdate, srvcDeviceUpdate, srvcTransactionReadById } from "../../data/services";
+import { createHash } from "crypto";
+import { srvcActionCreate, srvcDeviceUpdate, srvcTransactionReadById } from "../../data/services";
 
-import { S3 } from "aws-sdk";
-import { Transaction } from "../../data/prisma/generated/mongoClient/index";
 import { handleActionRouting } from "../api/action";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";

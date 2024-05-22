@@ -5,7 +5,6 @@
 import express, { NextFunction, Request, Response } from "express";
 import { handleItemTypeCreate, handleItemTypeCreateMany, handleItemTypeUpdate } from "../../controllers/api/ctrl-itemType";
 import {
-	srvcItemTypeCreateType,
 	srvcItemTypeDelete,
 	srvcItemTypeDeleteMany,
 	srvcItemTypeReadById,
@@ -35,6 +34,7 @@ import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ItemType } from "../../data/prisma/generated/mongoClient";
 
 const router = express.Router();
 
@@ -167,22 +167,18 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let _itemType = await mongo.itemType.findFirstOrThrow({
-				where: { id: req.itemType!.id },
-				select: { vendorId: true, CommunicationPolicies: true, Items: true },
-			});
-			if (_itemType.CommunicationPolicies.length > 0 || _itemType.Items.length > 0) {
+			if (!req.itemType) throw new Error("Could not find ItemType. Invalid Read operation");
+			if (req.itemType.CommunicationPolicies.length > 0 || req.itemType.Items.length > 0) {
 				throw new Error(
 					"This ItemType has Dependencies that need to be removed before it can be deleted. Delete or update the Communication Policies or Items associated with this ItemType."
 				);
 			}
-			let vendor = await srvcVendorReadById(_itemType.vendorId);
+			let vendor = await srvcVendorReadById(req.itemType.vendorId);
 			let itemType = await srvcItemTypeDelete({ where: { id: req.itemType?.id } });
 			if (vendor && itemType && req.organization) {
 				await srvcItemTypeUpdateOrganization(req.organization);
 				await srvcItemTypeUpdateVendor(vendor);
 			}
-
 			res.status(200).json({ data: itemType, message: "Item Type Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -221,7 +217,7 @@ router.post(
 			let resp = await handleItemTypeCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						itemType: srvcItemTypeCreateType;
+						itemType: ItemType;
 						vendor: srvcVendorReadByIdType;
 						thingType: Iot.CreateThingTypeResponse;
 				  }>[]

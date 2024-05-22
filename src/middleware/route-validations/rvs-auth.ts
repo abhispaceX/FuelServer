@@ -1,5 +1,4 @@
-import { NextFunction, Request, Response } from "express";
-import { ValidationChain, body, matchedData, validationResult } from "express-validator";
+import { body } from "express-validator";
 
 import { postgres } from "../../data/prisma";
 

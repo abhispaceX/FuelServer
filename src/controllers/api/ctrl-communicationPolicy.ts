@@ -1,24 +1,27 @@
-import { $Enums, CommunicationPolicy, MessagingPolicy, Parameter, SessionConfig } from "../../data/prisma/generated/mongoClient";
+import { $Enums, CommunicationPolicy, DeviceSessionConfig, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
 import {
 	deviceRegex,
-	deviceWithQuotesRegex,
 	extractData,
 	extractDataFromObjectTemplate,
 	extractNestedStrings,
-	fillPayloadTemplateValues,
-	paramRegex,
-	paramWithQuotesRegex,
 	processSpreadOfPayload,
 } from "./action";
 import {
+	MessagingPolicyRelation,
 	srvcCommunicationPolicyCache,
 	srvcCommunicationPolicyCreate,
+	srvcCommunicationPolicyReadById,
 	srvcCommunicationPolicyUpdate,
+	srvcDeviceSessionConfigCreate,
+	srvcDeviceSessionConfigDelete,
+	srvcDeviceSessionConfigReadById,
+	srvcDeviceSessionConfigUpdate,
+	srvcDeviceSessionDeleteMany,
+	srvcDeviceSessionReadMany,
 	srvcItemTypeReadById,
 	srvcMessagingPolicyCache,
 	srvcMessagingPolicyCreate,
 	srvcMessagingPolicyDelete,
-	srvcMessagingPolicyReadMany,
 	srvcMessagingPolicyReadManyById,
 	srvcMessagingPolicyUpdate,
 	srvcMessagingPolicyUpdateMany,
@@ -27,16 +30,9 @@ import {
 	srvcParameterReadManyById,
 	srvcParameterUpdate,
 } from "../../data/services";
-import {
-	srvcSessionConfigCreate,
-	srvcSessionConfigDelete,
-	srvcSessionConfigReadById,
-	srvcSessionConfigUpdate,
-} from "../../data/services/srvc-sessionConfig";
 
 import { MongoPrismaTransaction } from "../../data/services/index";
 import { mongo } from "../../data/prisma";
-import { srvcSessionDeleteMany } from "../../data/services/srvc-mgSession";
 
 type handleCommunicationPolicyData = {
 	name: string;
@@ -75,7 +71,7 @@ type handleMessagingPolicyData = {
 
 type handleMessagingPolicyUpdateData = {
 	topic: string;
-	parameterIds: string[] | {push?: string[], pop?: string[]};
+	parameterIds: string[] | { push?: string[]; pop?: string[] };
 	communicationPolicyId: string;
 	isTopicUnique?: boolean;
 	payloadCentricTopic?: string;
@@ -137,20 +133,26 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 					throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 				}
 
-				if((!data.centric || data.centric==="TOPIC" || data.centric==="HYBRID")) {
-					if(!data.messageStructure) throw new Error(`Provide message structure for centric type ${data.centric?data.centric:"TOPIC"}.`);
-					if(!data.confMessageStructure) throw new Error(`Provide confirmation message structure for centric type ${data.centric?data.centric:"TOPIC"}.`);
+				if (!data.centric || data.centric === "TOPIC" || data.centric === "HYBRID") {
+					if (!data.messageStructure)
+						throw new Error(`Provide message structure for centric type ${data.centric ? data.centric : "TOPIC"}.`);
+					if (!data.confMessageStructure)
+						throw new Error(`Provide confirmation message structure for centric type ${data.centric ? data.centric : "TOPIC"}.`);
 				}
 
-				if((data.centric==="PAYLOAD" || data.centric==="HYBRID")) {
-					if(!data.payloadCentricMessageStructure) throw new Error(`Provide message structure for centric type ${data.centric}.`);
-					if(!data.payloadCentricConfMessageStructure) throw new Error(`Provide confirmation message structure for centric type ${data.centric}.`);
+				if (data.centric === "PAYLOAD" || data.centric === "HYBRID") {
+					if (!data.payloadCentricMessageStructure) throw new Error(`Provide message structure for centric type ${data.centric}.`);
+					if (!data.payloadCentricConfMessageStructure)
+						throw new Error(`Provide confirmation message structure for centric type ${data.centric}.`);
 				}
 
 				if (data.protocol === "HTTP") {
 					data.messageStructure = "@{payload}";
 					data.confMessageStructure = "@{payload}";
-				} else if ((data.confMessageStructure && !data.confMessageStructure.match("@{transactionId}")) || (data.payloadCentricConfMessageStructure && !data.payloadCentricConfMessageStructure.match("@{transactionId}"))) {
+				} else if (
+					(data.confMessageStructure && !data.confMessageStructure.match("@{transactionId}")) ||
+					(data.payloadCentricConfMessageStructure && !data.payloadCentricConfMessageStructure.match("@{transactionId}"))
+				) {
 					throw new Error("There is no @{transactionId} kept in confirmation message structure.");
 				}
 
@@ -162,8 +164,9 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				if (communicationPolicy.isFirmwareControlled) {
 					baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
 				}
+				let createdCommunicationPolicy = await srvcCommunicationPolicyReadById(communicationPolicy.id, transaction);
 				return {
-					communicationPolicy,
+					communicationPolicy: createdCommunicationPolicy,
 					baseMessagingPolicies,
 					itemType,
 				};
@@ -173,7 +176,6 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				timeout: 10000,
 			}
 		);
-
 		srvcCommunicationPolicyCache({ communicationPolicy: communicationPolicy, baseMessagingPolicies: baseMessagingPolicies }, "CREATE");
 
 		return { communicationPolicy, baseMessagingPolicies, itemType };
@@ -187,7 +189,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
  *
  * @async
  * @function
- * @name handleCommunicationPolicyCreate
+ * @name handleCommunicationPolicyCreateMany
  * @param {handleCommunicationPolicyData} data - The data needed to create the communication policy.
  * @returns {Promise<Object>} - A promise that resolves to an object containing the created communication policy and base messaging policies.
  *
@@ -220,20 +222,26 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 							throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 						}
 
-						if((!e.centric || e.centric==="TOPIC" || e.centric==="HYBRID")) {
-							if(!e.messageStructure) throw new Error(`Provide message structure for centric type ${e.centric?e.centric:"TOPIC"}.`);
-							if(!e.confMessageStructure) throw new Error(`Provide confirmation message structure for centric type ${e.centric?e.centric:"TOPIC"}.`);
+						if (!e.centric || e.centric === "TOPIC" || e.centric === "HYBRID") {
+							if (!e.messageStructure)
+								throw new Error(`Provide message structure for centric type ${e.centric ? e.centric : "TOPIC"}.`);
+							if (!e.confMessageStructure)
+								throw new Error(`Provide confirmation message structure for centric type ${e.centric ? e.centric : "TOPIC"}.`);
 						}
-		
-						if((e.centric==="PAYLOAD" || e.centric==="HYBRID")) {
-							if(!e.payloadCentricMessageStructure) throw new Error(`Provide message structure for centric type ${e.centric}.`);
-							if(!e.payloadCentricConfMessageStructure) throw new Error(`Provide confirmation message structure for centric type ${e.centric}.`);
+
+						if (e.centric === "PAYLOAD" || e.centric === "HYBRID") {
+							if (!e.payloadCentricMessageStructure) throw new Error(`Provide message structure for centric type ${e.centric}.`);
+							if (!e.payloadCentricConfMessageStructure)
+								throw new Error(`Provide confirmation message structure for centric type ${e.centric}.`);
 						}
 
 						if (e.protocol === "HTTP") {
 							e.messageStructure = "@{payload}";
 							e.confMessageStructure = "@{payload}";
-						} else if ((e.confMessageStructure && !e.confMessageStructure.match("@{transactionId}")) || (e.payloadCentricConfMessageStructure && !e.payloadCentricConfMessageStructure.match("@{transactionId}"))) {
+						} else if (
+							(e.confMessageStructure && !e.confMessageStructure.match("@{transactionId}")) ||
+							(e.payloadCentricConfMessageStructure && !e.payloadCentricConfMessageStructure.match("@{transactionId}"))
+						) {
 							throw new Error("There is no @{transactionId} kept in confirmation message structure.");
 						}
 
@@ -245,8 +253,9 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 						if (communicationPolicy.isFirmwareControlled) {
 							baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
 						}
+						let createdCommunicationPolicy = await srvcCommunicationPolicyReadById(communicationPolicy.id, transaction);
 						return {
-							communicationPolicy,
+							communicationPolicy: createdCommunicationPolicy,
 							baseMessagingPolicies,
 							itemType,
 						};
@@ -259,8 +268,10 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 					return itemType;
 				});
 			},
-			{ maxWait: 3000, timeout: 10000 }
+			{ maxWait: 3000, timeout: 100000 }
 		);
+
+		let createdCommunicationPolicies: any[] = [];
 
 		communicationPolicies.map((communicationPolicy: any) => {
 			if (communicationPolicy.status === "fulfilled") {
@@ -271,9 +282,12 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 					},
 					"CREATE_MANY"
 				);
+				createdCommunicationPolicies.push({ status: "fulfilled", value: communicationPolicy.value.communicationPolicy });
+			} else {
+				createdCommunicationPolicies.push(communicationPolicy);
 			}
 		});
-		return communicationPolicies;
+		return createdCommunicationPolicies;
 	} catch (err) {
 		throw err;
 	}
@@ -294,7 +308,7 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
  */
 
 export async function handleCommunicationPolicyUpdate(
-	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
+	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicyRelation[] },
 	data: handleCommunicationPolicyData
 ) {
 	data = {
@@ -318,21 +332,25 @@ export async function handleCommunicationPolicyUpdate(
 			throw new Error("Invalid Item Type Id, This Item Type does not exist.");
 		}
 
-		if((!data.centric || data.centric==="TOPIC" || data.centric==="HYBRID")) {
-			if(!data.messageStructure) throw new Error(`Provide message structure for centric type ${data.centric?data.centric:"TOPIC"}.`);
-			if(!data.confMessageStructure) throw new Error(`Provide confirmation message structure for centric type ${data.centric?data.centric:"TOPIC"}.`);
+		if (!data.centric || data.centric === "TOPIC" || data.centric === "HYBRID") {
+			if (!data.messageStructure) throw new Error(`Provide message structure for centric type ${data.centric ? data.centric : "TOPIC"}.`);
+			if (!data.confMessageStructure)
+				throw new Error(`Provide confirmation message structure for centric type ${data.centric ? data.centric : "TOPIC"}.`);
 		}
 
-		if((data.centric==="PAYLOAD" || data.centric==="HYBRID")) {
-			if(!data.payloadCentricMessageStructure) throw new Error(`Provide message structure for centric type ${data.centric}.`);
-			if(!data.payloadCentricConfMessageStructure) throw new Error(`Provide confirmation message structure for centric type ${data.centric}.`);
+		if (data.centric === "PAYLOAD" || data.centric === "HYBRID") {
+			if (!data.payloadCentricMessageStructure) throw new Error(`Provide message structure for centric type ${data.centric}.`);
+			if (!data.payloadCentricConfMessageStructure) throw new Error(`Provide confirmation message structure for centric type ${data.centric}.`);
 		}
 
 		if (communicationPolicy) {
 			//! change
 			data.messageStructure = "@{payload}";
 			data.confMessageStructure = "@{payload}";
-		} else if ((data.confMessageStructure && !data.confMessageStructure.match("@{transactionId}")) || (data.payloadCentricConfMessageStructure && !data.payloadCentricConfMessageStructure.match("@{transactionId}"))) {
+		} else if (
+			(data.confMessageStructure && !data.confMessageStructure.match("@{transactionId}")) ||
+			(data.payloadCentricConfMessageStructure && !data.payloadCentricConfMessageStructure.match("@{transactionId}"))
+		) {
 			throw new Error("There is no @{transactionId} kept in confirmation message structure.");
 		}
 
@@ -384,7 +402,7 @@ export async function handleCommunicationPolicyUpdate(
  */
 
 export async function handleMessagingPolicyCreate(
-	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
+	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicyRelation[] },
 	data: handleMessagingPolicyData & { stopMessagingPolicy?: string; updateMessagingPolicies?: string[]; syncTimeout?: number },
 	transaction?: MongoPrismaTransaction
 ) {
@@ -412,7 +430,12 @@ export async function handleMessagingPolicyCreate(
 
 	let protocol = communicationPolicy?.protocol.toLowerCase();
 	try {
-		if (!data.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !data.topic.startsWith(`${protocol}/group/@{groupName}/`) && !data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{deviceId})}/`) && !data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{groupName})}/`)) {
+		if (
+			!data.topic.startsWith(`${protocol}/device/@{deviceId}/`) &&
+			!data.topic.startsWith(`${protocol}/group/@{groupName}/`) &&
+			!data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{deviceId})}/`) &&
+			!data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{groupName})}/`)
+		) {
 			data.topic = `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/` + data.topic;
 		}
 		if (
@@ -431,9 +454,23 @@ export async function handleMessagingPolicyCreate(
 		}
 		let parameters: string[] = [];
 
-		if (data.payloadFormat && (((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") && communicationPolicy.messageStructure !== "@{payload}") || ((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") && communicationPolicy.payloadCentricMessageStructure !== "@{payload}"))) {
-			let messageStructure = (communicationPolicy.messageStructure && (communicationPolicy.centric==="TOPIC" || (communicationPolicy.centric==="HYBRID" && data?.isTopicUnique)))?communicationPolicy.messageStructure:"";
-			messageStructure = (communicationPolicy.payloadCentricMessageStructure && (communicationPolicy.centric==="PAYLOAD" || (communicationPolicy.centric==="HYBRID" && !data?.isTopicUnique)))?communicationPolicy.payloadCentricMessageStructure:messageStructure;
+		if (
+			data.payloadFormat &&
+			(((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") &&
+				communicationPolicy.messageStructure !== "@{payload}") ||
+				((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") &&
+					communicationPolicy.payloadCentricMessageStructure !== "@{payload}"))
+		) {
+			let messageStructure =
+				communicationPolicy.messageStructure &&
+				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
+					? communicationPolicy.messageStructure
+					: "";
+			messageStructure =
+				communicationPolicy.payloadCentricMessageStructure &&
+				(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !data?.isTopicUnique))
+					? communicationPolicy.payloadCentricMessageStructure
+					: messageStructure;
 			let communicationPolicyTemplate = messageStructure.replace(deviceRegex, (match) => `"${match}"`);
 			let string = data.payloadFormat;
 			let matches = extractNestedStrings(string);
@@ -466,9 +503,23 @@ export async function handleMessagingPolicyCreate(
 			}
 		}
 
-		if (data.confPayloadFormat && (((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") && communicationPolicy.confMessageStructure !== "@{payload}") || ((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") && communicationPolicy.payloadCentricConfMessageStructure !== "@{payload}"))) {
-			let confMessageStructure = (communicationPolicy.confMessageStructure && (communicationPolicy.centric==="TOPIC" || (communicationPolicy.centric==="HYBRID" && data?.isTopicUnique)))?communicationPolicy.confMessageStructure:"";
-			confMessageStructure = (communicationPolicy.payloadCentricConfMessageStructure && (communicationPolicy.centric==="PAYLOAD" || (communicationPolicy.centric==="HYBRID" && !data?.isTopicUnique)))?communicationPolicy.payloadCentricConfMessageStructure:confMessageStructure;
+		if (
+			data.confPayloadFormat &&
+			(((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") &&
+				communicationPolicy.confMessageStructure !== "@{payload}") ||
+				((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") &&
+					communicationPolicy.payloadCentricConfMessageStructure !== "@{payload}"))
+		) {
+			let confMessageStructure =
+				communicationPolicy.confMessageStructure &&
+				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
+					? communicationPolicy.confMessageStructure
+					: "";
+			confMessageStructure =
+				communicationPolicy.payloadCentricConfMessageStructure &&
+				(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !data?.isTopicUnique))
+					? communicationPolicy.payloadCentricConfMessageStructure
+					: confMessageStructure;
 			let communicationPolicyTemplate = confMessageStructure.replace(deviceRegex, (match) => `"${match}"`);
 			let string = data.confPayloadFormat;
 			let matches = extractNestedStrings(string);
@@ -667,7 +718,7 @@ export async function handleMessagingPolicyCreate(
  */
 
 export async function handleMessagingPolicyCreateMany(
-	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
+	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicyRelation[] },
 	data: (handleMessagingPolicyData & { stopMessagingPolicy?: string; updateMessagingPolicies?: string[]; syncTimeout?: number })[]
 ) {
 	if (data.filter((e) => e.policyType === "SYNC").length > 1) {
@@ -703,7 +754,12 @@ export async function handleMessagingPolicyCreateMany(
 
 					let protocol = communicationPolicy?.protocol.toLowerCase();
 					try {
-						if (!e.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !e.topic.startsWith(`${protocol}/group/@{groupName}/`) && !e.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{deviceId})}/`) && !e.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{groupName})}/`)) {
+						if (
+							!e.topic.startsWith(`${protocol}/device/@{deviceId}/`) &&
+							!e.topic.startsWith(`${protocol}/group/@{groupName}/`) &&
+							!e.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{deviceId})}/`) &&
+							!e.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{groupName})}/`)
+						) {
 							e.topic = `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/` + e.topic;
 						}
 						if (
@@ -722,9 +778,23 @@ export async function handleMessagingPolicyCreateMany(
 						}
 						let parameters: string[] = [];
 
-						if (e.payloadFormat && (((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") && communicationPolicy.messageStructure !== "@{payload}") || ((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") && communicationPolicy.payloadCentricMessageStructure !== "@{payload}"))) {
-							let messageStructure = (communicationPolicy.messageStructure && (communicationPolicy.centric==="TOPIC" || (communicationPolicy.centric==="HYBRID" && e?.isTopicUnique)))?communicationPolicy.messageStructure:"";
-							messageStructure = (communicationPolicy.payloadCentricMessageStructure && (communicationPolicy.centric==="PAYLOAD" || (communicationPolicy.centric==="HYBRID" && !e?.isTopicUnique)))?communicationPolicy.payloadCentricMessageStructure:messageStructure;
+						if (
+							e.payloadFormat &&
+							(((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") &&
+								communicationPolicy.messageStructure !== "@{payload}") ||
+								((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") &&
+									communicationPolicy.payloadCentricMessageStructure !== "@{payload}"))
+						) {
+							let messageStructure =
+								communicationPolicy.messageStructure &&
+								(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && e?.isTopicUnique))
+									? communicationPolicy.messageStructure
+									: "";
+							messageStructure =
+								communicationPolicy.payloadCentricMessageStructure &&
+								(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !e?.isTopicUnique))
+									? communicationPolicy.payloadCentricMessageStructure
+									: messageStructure;
 							let communicationPolicyTemplate = messageStructure.replace(deviceRegex, (match) => `"${match}"`);
 							let string = e.payloadFormat;
 							let matches = extractNestedStrings(string);
@@ -769,9 +839,23 @@ export async function handleMessagingPolicyCreateMany(
 							}
 						}
 
-						if (e.confPayloadFormat && (((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") && communicationPolicy.confMessageStructure !== "@{payload}") || ((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") && communicationPolicy.payloadCentricConfMessageStructure !== "@{payload}"))) {
-							let confMessageStructure = (communicationPolicy.confMessageStructure && (communicationPolicy.centric==="TOPIC" || (communicationPolicy.centric==="HYBRID" && e?.isTopicUnique)))?communicationPolicy.confMessageStructure:"";
-							confMessageStructure = (communicationPolicy.payloadCentricConfMessageStructure && (communicationPolicy.centric==="PAYLOAD" || (communicationPolicy.centric==="HYBRID" && !e?.isTopicUnique)))?communicationPolicy.payloadCentricConfMessageStructure:confMessageStructure;
+						if (
+							e.confPayloadFormat &&
+							(((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") &&
+								communicationPolicy.confMessageStructure !== "@{payload}") ||
+								((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") &&
+									communicationPolicy.payloadCentricConfMessageStructure !== "@{payload}"))
+						) {
+							let confMessageStructure =
+								communicationPolicy.confMessageStructure &&
+								(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && e?.isTopicUnique))
+									? communicationPolicy.confMessageStructure
+									: "";
+							confMessageStructure =
+								communicationPolicy.payloadCentricConfMessageStructure &&
+								(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !e?.isTopicUnique))
+									? communicationPolicy.payloadCentricConfMessageStructure
+									: confMessageStructure;
 							let communicationPolicyTemplate = confMessageStructure.replace(deviceRegex, (match) => `"${match}"`);
 							let string = e.confPayloadFormat;
 							let matches = extractNestedStrings(string);
@@ -907,12 +991,12 @@ export async function handleMessagingPolicyCreateMany(
 
 export async function handleMessagingPolicyUpdate(
 	messagingPolicy: MessagingPolicy,
-	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicy[] },
+	communicationPolicy: CommunicationPolicy & { Messages?: MessagingPolicyRelation[] },
 	data: handleMessagingPolicyUpdateData & { stopMessagingPolicy?: string; updateMessagingPolicies?: string[]; syncTimeout?: number }
 ) {
 	data = {
 		topic: data.topic,
-		isTopicUnique: (data.isTopicUnique===undefined || data.isTopicUnique===null)?true:data.isTopicUnique,
+		isTopicUnique: data.isTopicUnique === undefined || data.isTopicUnique === null ? true : data.isTopicUnique,
 		payloadCentricTopic: data.payloadCentricTopic,
 		parameterIds: data.parameterIds,
 		communicationPolicyId: data.communicationPolicyId,
@@ -935,27 +1019,33 @@ export async function handleMessagingPolicyUpdate(
 
 	try {
 		let parameterIds: string[] = [...messagingPolicy?.parameterIds];
-		if(!(data.parameterIds instanceof Array)) {
-			if(data.parameterIds && data.parameterIds.push) {
+		if (!(data.parameterIds instanceof Array)) {
+			if (data.parameterIds && data.parameterIds.push) {
 				data.parameterIds.push.forEach((e: string) => {
-					if(!parameterIds.includes(e)) {
+					if (!parameterIds.includes(e)) {
 						parameterIds.push(e);
 					}
-				});	
+				});
 			}
-			if(data?.parameterIds?.pop) {
+			if (data?.parameterIds?.pop) {
 				data.parameterIds.pop.forEach((e: string) => {
-					if(parameterIds.includes(e)) {
+					if (parameterIds.includes(e)) {
 						let index = parameterIds.indexOf(e);
-						parameterIds.splice(index,1);
+						parameterIds.splice(index, 1);
 					}
 				});
 			}
 		} else {
-			parameterIds = data.parameterIds
+			parameterIds = data.parameterIds;
 		}
 		let protocol = communicationPolicy?.protocol.toLowerCase();
-		if (!data.topic.startsWith(`${protocol}/device/@{deviceId}/`) && !data.topic.startsWith(`${protocol}/group/@{groupName}/`) && !data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{deviceId})}/`) && !data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{groupName})}/`)) {
+		if (
+			data.topic && 
+			!data.topic.startsWith(`${protocol}/device/@{deviceId}/`) &&
+			!data.topic.startsWith(`${protocol}/group/@{groupName}/`) &&
+			!data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{deviceId})}/`) &&
+			!data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{groupName})}/`)
+		) {
 			data.topic = `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/` + data.topic;
 		}
 		if (
@@ -974,9 +1064,23 @@ export async function handleMessagingPolicyUpdate(
 		}
 
 		let parameters: string[] = [];
-		if (data.payloadFormat && (((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") && communicationPolicy.messageStructure !== "@{payload}") || ((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") && communicationPolicy.payloadCentricMessageStructure !== "@{payload}"))) {
-			let messageStructure = (communicationPolicy.messageStructure && (communicationPolicy.centric==="TOPIC" || (communicationPolicy.centric==="HYBRID" && data?.isTopicUnique)))?communicationPolicy.messageStructure:"";
-			messageStructure = (communicationPolicy.payloadCentricMessageStructure && (communicationPolicy.centric==="PAYLOAD" || (communicationPolicy.centric==="HYBRID" && !data?.isTopicUnique)))?communicationPolicy.payloadCentricMessageStructure:messageStructure;
+		if (
+			data.payloadFormat &&
+			(((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") &&
+				communicationPolicy.messageStructure !== "@{payload}") ||
+				((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") &&
+					communicationPolicy.payloadCentricMessageStructure !== "@{payload}"))
+		) {
+			let messageStructure =
+				communicationPolicy.messageStructure &&
+				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
+					? communicationPolicy.messageStructure
+					: "";
+			messageStructure =
+				communicationPolicy.payloadCentricMessageStructure &&
+				(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !data?.isTopicUnique))
+					? communicationPolicy.payloadCentricMessageStructure
+					: messageStructure;
 			let communicationPolicyTemplate = messageStructure.replace(deviceRegex, (match) => `"${match}"`);
 			let string = data.payloadFormat;
 			let matches = extractNestedStrings(string);
@@ -1009,9 +1113,23 @@ export async function handleMessagingPolicyUpdate(
 			}
 		}
 
-		if (data.confPayloadFormat && (((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") && communicationPolicy.confMessageStructure !== "@{payload}") || ((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") && communicationPolicy.payloadCentricConfMessageStructure !== "@{payload}"))) {
-			let confMessageStructure = (communicationPolicy.confMessageStructure && (communicationPolicy.centric==="TOPIC" || (communicationPolicy.centric==="HYBRID" && data?.isTopicUnique)))?communicationPolicy.confMessageStructure:"";
-			confMessageStructure = (communicationPolicy.payloadCentricConfMessageStructure && (communicationPolicy.centric==="PAYLOAD" || (communicationPolicy.centric==="HYBRID" && !data?.isTopicUnique)))?communicationPolicy.payloadCentricConfMessageStructure:confMessageStructure;
+		if (
+			data.confPayloadFormat &&
+			(((communicationPolicy.centric === "TOPIC" || communicationPolicy.centric === "HYBRID") &&
+				communicationPolicy.confMessageStructure !== "@{payload}") ||
+				((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") &&
+					communicationPolicy.payloadCentricConfMessageStructure !== "@{payload}"))
+		) {
+			let confMessageStructure =
+				communicationPolicy.confMessageStructure &&
+				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
+					? communicationPolicy.confMessageStructure
+					: "";
+			confMessageStructure =
+				communicationPolicy.payloadCentricConfMessageStructure &&
+				(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !data?.isTopicUnique))
+					? communicationPolicy.payloadCentricConfMessageStructure
+					: confMessageStructure;
 			let communicationPolicyTemplate = confMessageStructure.replace(deviceRegex, (match) => `"${match}"`);
 			let string = data.confPayloadFormat;
 			let matches = extractNestedStrings(string);
@@ -1044,7 +1162,7 @@ export async function handleMessagingPolicyUpdate(
 			}
 		}
 
-		if (parameterIds && parameterIds.length>0) {
+		if (parameterIds && parameterIds.length > 0) {
 			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
 			if (!itemType) throw new Error("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
 			const allIncluded = parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
@@ -1061,7 +1179,7 @@ export async function handleMessagingPolicyUpdate(
 			throw new Error("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
 		}
 		parameters = [...new Set(parameters)];
-		if (parameterIds && parameterIds.length>0) {
+		if (parameterIds && parameterIds.length > 0) {
 			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
 			if (!itemType) throw new Error("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
 			const allIncluded = parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
@@ -1083,7 +1201,7 @@ export async function handleMessagingPolicyUpdate(
 
 		if (data.sessionConfigId && data.sessionConfigId !== messagingPolicy.sessionConfigId) {
 			if (messagingPolicy.sessionConfigId) {
-				let sessionConfig = await srvcSessionConfigReadById(messagingPolicy.sessionConfigId);
+				let sessionConfig = await srvcDeviceSessionConfigReadById(messagingPolicy.sessionConfigId);
 				if (sessionConfig) {
 					//! This check is to see if the messaging policy actually belongs to the sessionConfig or not.
 					if (
@@ -1128,7 +1246,7 @@ export async function handleMessagingPolicyUpdate(
 
 export async function handleMessagingPolicyDelete(messagingPolicy: MessagingPolicy) {
 	if (messagingPolicy.sessionConfigId) {
-		let sessionConfig = await srvcSessionConfigReadById(messagingPolicy.sessionConfigId);
+		let sessionConfig = await srvcDeviceSessionConfigReadById(messagingPolicy.sessionConfigId);
 		if (sessionConfig) {
 			if (sessionConfig.start === messagingPolicy.id || sessionConfig.stop === messagingPolicy.id) {
 				throw new Error(
@@ -1137,7 +1255,7 @@ export async function handleMessagingPolicyDelete(messagingPolicy: MessagingPoli
 						"] belongs to a Start/Stop message of a sessionConfig. To delete this messaging policy, remove the messaging policy from the sessionConfig it belongs to."
 				);
 			} else {
-				await srvcSessionConfigUpdate({
+				await srvcDeviceSessionConfigUpdate({
 					where: {
 						id: sessionConfig.id,
 					},
@@ -1170,7 +1288,7 @@ export async function handleSessionConfigCreate(data: handleSessionConfigData) {
 				"Session Config: There are one or more messaging policies that belong to a sessionConfig. Either change the messaging policy or delete the session config document."
 			);
 		}
-		let sessionConfig = await srvcSessionConfigCreate({
+		let sessionConfig = await srvcDeviceSessionConfigCreate({
 			data: {
 				...data,
 			},
@@ -1192,13 +1310,13 @@ export async function handleSessionConfigCreate(data: handleSessionConfigData) {
 	}
 }
 
-export async function handleSessionConfigDelete(sessionConfig: SessionConfig) {
+export async function handleSessionConfigDelete(sessionConfig: DeviceSessionConfig) {
 	try {
 		const { sessionConfig: deletedSessionConfig } = await mongo.$transaction(
 			async (transaction) => {
-				let sessions = await transaction.session.findMany({
+				let sessions = await srvcDeviceSessionReadMany({
 					where: {
-						sessionConfigId: sessionConfig.id,
+						deviceSessionConfigId: sessionConfig.id,
 						isActive: true,
 					},
 				});
@@ -1223,17 +1341,17 @@ export async function handleSessionConfigDelete(sessionConfig: SessionConfig) {
 					transaction
 				);
 
-				await srvcSessionDeleteMany(
+				await srvcDeviceSessionDeleteMany(
 					{
 						where: {
-							sessionConfigId: sessionConfig.id,
+							deviceSessionConfigId: sessionConfig.id,
 							isActive: false,
 						},
 					},
 					transaction
 				);
 
-				await srvcSessionConfigDelete(
+				await srvcDeviceSessionConfigDelete(
 					{
 						//! If all sessions are not deleted, prisma will throw an error when I try deleting sessionConfig. Later try processing that error into another message.
 						where: {

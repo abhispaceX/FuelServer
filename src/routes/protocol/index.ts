@@ -3,9 +3,7 @@
  */
 
 import MQTTRouter from './rtr-mqtt';
-import cookieParser from 'cookie-parser';
 import express from 'express'
-import { extendResponseJSON } from '../../middleware/communication/mw-response';
 
 const router = express.Router();
 

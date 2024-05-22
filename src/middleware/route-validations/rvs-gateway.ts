@@ -1,5 +1,5 @@
 import { body, param } from "express-validator";
-import { isCommunicationPolicyValid, isItemValid, isParameterValid, isS3Url, objectFieldCheck } from ".";
+import { isCommunicationPolicyValid, isItemValid, objectFieldCheck } from ".";
 
 import { $Enums } from "../../data/prisma/generated/mongoClient";
 import { mongo } from "../../data/prisma";

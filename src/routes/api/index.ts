@@ -2,14 +2,12 @@
  * This file contains routes related to API router
  */
 
-import express, { NextFunction, Request, Response } from "express";
+import express from "express";
 import { srvcOrganizationReadById, srvcOrganizationReadByIdType } from "../../data/services";
 
 import actionRouter from "./rtr-action";
 import communicationPolicyRouter from "./rtr-communicationPolicy";
-import cookieParser from "cookie-parser";
 import deviceRouter from "./rtr-device";
-import { extendResponseJSON } from "../../middleware/communication/mw-response";
 import firmwareRouter from "./rtr-firmware";
 import gatewayRouter from "./rtr-gateway";
 import itemRouter from "./rtr-item";

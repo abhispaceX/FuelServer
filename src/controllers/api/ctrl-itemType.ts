@@ -1,21 +1,14 @@
 import { CommunicationPolicy, ItemType, Parameter } from "../../data/prisma/generated/mongoClient";
 import {
-	srvcCommunicationPolicyCacheByObject,
-	srvcItemCacheByObject,
+	CommunicationPolicyRelation,
 	srvcItemTypeCache,
-	srvcItemTypeCacheByObject,
 	srvcItemTypeCreate,
 	srvcItemTypeUpdate,
-	srvcItemTypeUpdateOrganization,
 	srvcMessagingPolicyReadMany,
-	srvcOrganizationCacheByObject,
-	srvcOrganizationReadById,
-	srvcParameterCacheByObject,
 	srvcParameterCreate,
 	srvcParameterReadById,
 	srvcParameterReadFirst,
 	srvcParameterReadManyById,
-	srvcVendorCacheByObject,
 	srvcVendorReadById,
 } from "../../data/services";
 
@@ -201,7 +194,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], organ
  */
 
 export async function handleItemTypeUpdate(params: {
-	itemType: ItemType & { CommunicationPolicies?: CommunicationPolicy[] };
+	itemType: ItemType & { CommunicationPolicies?: CommunicationPolicyRelation[] };
 	data: handleItemTypeUpdateData & { Parameters?: { connect: { id: string }[]; disconnect: { id: string }[] } };
 }, organizationId: string) {
 	params.data = {

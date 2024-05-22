@@ -33,7 +33,6 @@ import {
 
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
-import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 
@@ -73,13 +72,13 @@ const router = express.Router({ mergeParams: true });
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
-		let { device, components, connectionPolicy, certificate } = await handleDeviceCreate(req.body, req.organization.id);
+		let { device, components, connectionPolicy } = await handleDeviceCreate(req.body, req.organization.id);
 		if (req.organization && device) {
 			await srvcDeviceUpdateOrganization(req.organization);
 			await srvcDeviceUpdateProject(device.projectId);
 		}
 		res.status(200).json({
-			data: { device, components, connectionPolicy, certificate },
+			data: { device, components, connectionPolicy },
 			message: "Device Created Successfully",
 		});
 	} catch (err) {
@@ -422,7 +421,7 @@ router.patch(
 				}
 				return device;
 			});
-			await srvcRevisionCreateMany({ data: documentStore });
+			// await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: devices, message: "Devices Updated Successfully" });
 		} catch (err) {
 			serverLogger.error(err);

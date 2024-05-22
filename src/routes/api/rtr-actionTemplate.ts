@@ -12,12 +12,8 @@ import {
 } from "../../controllers/api/ctrl-actionTemplate";
 import {
 	srvcDeviceReadById,
-	srvcItemUpdateOrganization,
-	srvcItemUpdateVendor,
-	srvcOrganizationUpdate,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
-	srvcVendorUpdate,
 } from "../../data/services";
 import {
 	validateActionTemplateCreate,
@@ -39,19 +35,17 @@ import {
 	validateActionTemplatesUpdateMany,
 } from "../../middleware/route-validations/rvs-actionTemplate";
 
-import { Iot } from "aws-sdk";
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
-import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { srvcActionTemplateParameterReadManyById } from '../../data/services/srvc-actionTemplateParameter';
 import {
 	srvcActionTemplateCreateType,
-	srvcActionTemplateDelete,
-	srvcActionTemplateDeleteMany,
 	srvcActionTemplateReadById,
 	srvcActionTemplateReadByIdType,
 	srvcActionTemplateReadMany,
+	srvcActionTemplateReadManyById,
 } from "../../data/services/srvc-actionTemplate";
 import {
 	srvcActionTemplateParameterDelete,
@@ -124,10 +118,8 @@ router.delete(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
-			let _actionTemplate = await mongo.actionTemplate.findFirstOrThrow({
-				where: { id: req.actionTemplate!.id },
-			});
-			let actionTemplate = await handleActionTemplateDelete(_actionTemplate);
+			if (!req.actionTemplate) throw new Error("Invalid Action Template was sent!");
+			let actionTemplate = await handleActionTemplateDelete(req.actionTemplate);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Type Deleted Successfully" });
 		} catch (err) {
 			serverLogger.error(err);
@@ -225,9 +217,7 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplatesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let actionTemplates = await mongo.actionTemplate.findMany({
-				where: { id: { in: req.body.data.ids } },
-			});
+			let actionTemplates = await srvcActionTemplateReadManyById(req.body.data.ids);
 			if (actionTemplates && actionTemplates.length > 0) {
 				actionTemplates.forEach(async (e) => {
 					await handleActionTemplateDelete(e);
@@ -288,16 +278,16 @@ router.patch(
 			if (req.actionTemplate && req.actionTemplateParameter) {
 				let actionTemplateParameter = await handleActionTemplateParameterUpdate(req.actionTemplateParameter!, req.body);
 				//! add ACTIONTEMPLATE and ACTIONTEMPLATEPARAMETER in revision model
-				// await srvcRevisionCreate({
-				// 	data: {
-				// 		documentId: actionTemplateParameter.id,
-				// 		newDocument: actionTemplateParameter,
-				// 		oldDocument: req.actionTemplateParameter,
-				// 		requestedUpdate: req.body,
-				// 		documentName: "MESSAGINGPOLICY",
-				// 		accountId: req.account?.id,
-				// 	},
-				// });
+				await srvcRevisionCreate({
+					data: {
+						documentId: actionTemplateParameter.id,
+						newDocument: actionTemplateParameter,
+						oldDocument: req.actionTemplateParameter,
+						requestedUpdate: req.body,
+						documentName: "ACTIONTEMPLATE",
+						accountId: req.account?.id,
+					},
+				});
 				res.status(200).json({
 					data: { actionTemplate: req.actionTemplate, actionTemplateParameter },
 					message: "MessagingPolicy Updated Successfully",
@@ -421,19 +411,17 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateParametersDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let actionTemplateParameters = await mongo.actionTemplateParameter.findMany({
-				where: { id: { in: req.body.data.ids } },
-			});
+			let actionTemplateParameters = await srvcActionTemplateParameterReadManyById(req.body.data.ids);
 			let response: any[] = [];
 			if (actionTemplateParameters && actionTemplateParameters.length > 0) {
 				response = await Promise.allSettled(
-					actionTemplateParameters.map((e) =>
-						srvcActionTemplateParameterDelete({
+					actionTemplateParameters.map((e) => {
+						if(e) srvcActionTemplateParameterDelete({
 							where: {
 								id: e.id,
 							},
 						})
-					)
+					})
 				);
 			}
 			res.status(200).json({ data: actionTemplateParameters, message: "MessagingPolicies Deleted Successfully" });

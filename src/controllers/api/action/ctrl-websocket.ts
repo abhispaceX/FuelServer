@@ -1,17 +1,18 @@
-import { Action, CommunicationPolicy, Component, ConnectionPolicy, Device, Item, MessagingPolicy } from "../../../data/prisma/generated/mongoClient";
+import { Action, CommunicationPolicy, Device } from "../../../data/prisma/generated/mongoClient";
 import { ActionSpec, PayloadValidation, isValidMessage, processSubscribeData } from ".";
 import { findWebsocketClient, sendWEBSOCKETMessage } from "../../websockets";
-import { sendAndAwaitForResponseFromAllProcesses, sendAndAwaitForResponseFromSingleProcess } from "../../../server";
+import { sendAndAwaitForResponseFromSingleProcess } from "../../../server";
 
 import { handleCacheData } from "../../../data/caching/mw-cache";
 import { getDeviceLogger, serverLogger } from "../../../middleware/logger/serverLogger";
+import { ComponentRelation, ConnectionPolicyRelation, ItemRelation, MessagingPolicyRelation } from "../../../data/services";
 
 export const handleWEBSOCKETAction = async (
 	device: Device & {
-		Item: Item;
-		Components?: Component[];
-		ConnectionPolicy?: ConnectionPolicy | null;
-		CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicy[] };
+		Item: ItemRelation;
+		Components?: ComponentRelation[];
+		ConnectionPolicy?: ConnectionPolicyRelation | null;
+		CommunicationPolicy?: CommunicationPolicy & { Messages: MessagingPolicyRelation[] };
 	},
 	actionSpec: ActionSpec,
 	action: Action
@@ -36,7 +37,7 @@ export const handleWEBSOCKETAction = async (
 			if (!wsClient) {
 				let deviceConnection = await handleCacheData("Read", [
 					{
-						key: device.ConnectionPolicy!.connectionString,
+						key: "connectionPolicy_" + device.ConnectionPolicy!.connectionString,
 					},
 				]);
 				if (!(deviceConnection && deviceConnection[0]?.processID)) {

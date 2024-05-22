@@ -1,11 +1,12 @@
-import { Action, Component, ConnectionPolicy, Device, Item } from "../../../data/prisma/generated/mongoClient";
+import { Action, Device } from "../../../data/prisma/generated/mongoClient";
 import { ActionSpec, PayloadValidation, fillPayloadTemplateValues, isValidMessage, processSubscribeData } from ".";
-import { getThingShadow, publishMessage, updateThingShadow } from "../../mqtt/ctrl-iot-shadow";
+import { publishMessage, updateThingShadow } from "../../mqtt/ctrl-iot-shadow";
 
 import { getDeviceLogger, serverLogger } from "../../../middleware/logger/serverLogger";
+import { ComponentRelation, ConnectionPolicyRelation, ItemRelation } from "../../../data/services";
 
 export const handleMQTTAction = async (
-	device: Device & { Components?: Component[]; ConnectionPolicy?: ConnectionPolicy | null; Item: Item },
+	device: Device & { Components?: ComponentRelation[]; ConnectionPolicy?: ConnectionPolicyRelation | null; Item: ItemRelation },
 	actionSpec: ActionSpec,
 	action: Action
 ) => {
@@ -32,7 +33,7 @@ export const handleMQTTAction = async (
 				isPayloadValid.messagingPolicy
 			);
 			// it is better to modify before processing msg topic qwerty
-			if (!isPayloadValid.messagingPolicy.isTopicUnique && isPayloadValid.messagingPolicy.payloadCentricTopic) {
+			if (isPayloadValid.messagingPolicy && !isPayloadValid.messagingPolicy.isTopicUnique && isPayloadValid.messagingPolicy.payloadCentricTopic) {
 				actionSpec.topic = fillPayloadTemplateValues(isPayloadValid.messagingPolicy.payloadCentricTopic, data).result;
 			}
 			if (!actionSpec.options?.isForwardPayload) {

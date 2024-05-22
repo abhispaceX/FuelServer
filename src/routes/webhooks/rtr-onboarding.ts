@@ -2,7 +2,6 @@ import { CreateActionRequest, handleActionRouting } from "../../controllers/api/
 import express, { NextFunction, Request, Response } from "express";
 import { srvcDeviceReadById, srvcMessagingPolicyReadFirst } from "../../data/services";
 
-import { MessageType } from "../../data/prisma/generated/mongoClient";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { fillPayloadTemplateValues } from '../../controllers/api/action/index';
 
@@ -16,7 +15,7 @@ router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 		serverLogger.info('Gate Registration Request Initiated by device: ' + req.device.id)
 		let connectionString = req.device?.ConnectionPolicy?.connectionString;
 		let messagingPolicy = await srvcMessagingPolicyReadFirst({
-			where: { communicationPolicyId: req.device?.ConnectionPolicy?.communicationPolicyId, policyType: "REGISTER" },
+			where: { communicationPolicyId: req.device?.Item?.communicationPolicyId, policyType: "REGISTER" },
 			select: {
 				topic: true,
 			},
@@ -24,7 +23,7 @@ router.post("/gateway/registration/:deviceId", async (req, res, next) => {
 		if (!messagingPolicy) throw new Error('Invalid Device Configuration, Could not find Appropriate Messaging Policy of type "Register".');
 		const payloadData: Record<string, any> = {
 			// Data to be used for replacing values in the payload template
-			device: { id: req.device.id, deviceName: req.device.deviceName, metadata: req.device.metadata, serialNumber: req.device.serialNumber },
+			device: req.device.id,
 			deviceId: req.device.id,
 			operation: {
 				removeQuotes: (string: any) => {

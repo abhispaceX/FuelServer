@@ -7,6 +7,7 @@ import {
 	srvcItemReadById,
 	srvcItemReadByIdType,
 	srvcItemReadMany,
+	srvcItemReadManyById,
 	srvcItemUpdateOrganization,
 	srvcItemUpdateVendor,
 	srvcRevisionCreate,
@@ -26,7 +27,6 @@ import {
 import { Iot } from "aws-sdk";
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
-import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcGatewayUpdate } from "../../data/services/srvc-gateway";
@@ -193,11 +193,8 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateItemDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let _item = await mongo.item.findFirstOrThrow({
-				where: { id: req.item!.id },
-				select: { Devices: true },
-			});
-			if (_item.Devices.length > 0) {
+			if (!req.item) throw new Error("Could not find Item. Invalid Read operation");
+			if (req.item.Devices.length > 0) {
 				throw new Error(
 					"This Item has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item."
 				);
@@ -399,13 +396,10 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateItemsDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			let items = await mongo.item.findMany({
-				where: { id: { in: req.body.data.ids } },
-				include: { Devices: true },
-			});
+			let items = await srvcItemReadManyById(req.body.data.ids);
 			if (items && items.length > 0) {
 				items.forEach((e) => {
-					if (e.Devices.length > 0) {
+					if (e && e.Devices.length > 0) {
 						throw new Error(
 							`Item: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item.`
 						);

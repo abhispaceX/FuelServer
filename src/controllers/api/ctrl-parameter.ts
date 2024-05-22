@@ -1,17 +1,10 @@
 import { $Enums, Parameter } from "../../data/prisma/generated/mongoClient";
-import { mongo, postgres } from "../../data/prisma";
+import { mongo } from "../../data/prisma";
 import {
-	srvcItemTypeCacheById,
-	srvcMessagingPolicyCacheById,
-	srvcOrganizationReadById,
-	srvcOrganizationUpdate,
 	srvcParameterCache,
-	srvcParameterCacheByObject,
 	srvcParameterCreate,
 	srvcParameterReadFirst,
 	srvcParameterUpdate,
-	srvcParameterUpdateOrganization,
-	srvcParameterUpdateVendor,
 	srvcVendorReadById,
 } from "../../data/services";
 

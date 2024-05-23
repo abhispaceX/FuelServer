@@ -1,46 +1,51 @@
-import { Organization, Vendor, VendorAuthToken, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PostgresPrismaTransaction } from "./index";
+import { Vendor, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { OrganizationRelation, PostgresPrismaTransaction, VendorAuthTokenRelation } from "./index";
+export type VendorRelation = {
+    id: string;
+    name: string;
+    organizationId: string;
+};
 export type srvcVendorCreateType = Vendor & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
-    VendorAuthToken: VendorAuthToken | null;
+    VendorAuthToken: VendorAuthTokenRelation | null;
 };
 export type srvcVendorCreateManyType = srvcVendorCreateType[];
 export type srvcVendorUpdateType = Vendor & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
-    VendorAuthToken: VendorAuthToken | null;
+    VendorAuthToken: VendorAuthTokenRelation | null;
 };
 export type srvcVendorUpdateManyType = srvcVendorUpdateType[];
 export type srvcVendorDeleteType = Vendor & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
-    VendorAuthToken: VendorAuthToken | null;
+    VendorAuthToken: VendorAuthTokenRelation | null;
 };
 export type srvcVendorDeleteManyType = srvcVendorDeleteType[];
 export type srvcVendorReadByIdType = (Vendor & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
-    VendorAuthToken: VendorAuthToken | null;
+    VendorAuthToken: VendorAuthTokenRelation | null;
 }) | null;
 export type srvcVendorReadManyByIdType = srvcVendorReadByIdType[];
 export type srvcVendorReadType = (Vendor & {
-    Organization?: Organization;
+    Organization?: OrganizationRelation;
 } & {
-    VendorAuthToken?: VendorAuthToken | null;
+    VendorAuthToken?: VendorAuthTokenRelation | null;
 }) | null;
 export type srvcVendorReadManyType = (Vendor & {
-    Organization?: Organization;
+    Organization?: OrganizationRelation;
 } & {
-    VendorAuthToken?: VendorAuthToken | null;
+    VendorAuthToken?: VendorAuthTokenRelation | null;
 })[];
 export type srvcVendorReadFirstorThrowType = Vendor & {
-    Organization?: Organization;
+    Organization?: OrganizationRelation;
 } & {
-    VendorAuthToken?: VendorAuthToken | null;
+    VendorAuthToken?: VendorAuthTokenRelation | null;
 };
 export type srvcVendorReadFirstType = srvcVendorReadFirstorThrowType | null;
-export declare function srvcVendorCacheByObject(vendors: srvcVendorReadType[]): void;
+export declare function srvcVendorCacheByObject(vendors: any[]): void;
 /**
  * Creates an vendor and an associated account in a database.
  *

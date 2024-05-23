@@ -1,71 +1,94 @@
-import { CommunicationPolicy, ConnectionPolicy, Item, ItemType, MessagingPolicy, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType } from ".";
+import { $Enums, CommunicationPolicy, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { ConnectionPolicyRelation, GatewayRelation, ItemRelation, ItemTypeRelation, MessagingPolicyRelation, MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType } from "./index";
+export type CommunicationPolicyRelation = {
+    id: string;
+    name: string;
+    protocol: $Enums.ProtocolType;
+    centric: $Enums.Centric;
+    organizationId: string;
+    vendorId: string;
+    itemTypeId: string;
+};
 export type srvcCommunicationPolicyCreateType = CommunicationPolicy & {
-    ItemType: ItemType;
+    ItemType: ItemTypeRelation;
 } & {
-    Messages: MessagingPolicy[];
+    Messages: MessagingPolicyRelation[];
 } & {
-    ConnectionPolicies: ConnectionPolicy[];
+    ConnectionPolicies: ConnectionPolicyRelation[];
 } & {
-    Items: Item[];
+    Items: ItemRelation[];
+} & {
+    Gateways: GatewayRelation[];
 };
 export type srvcCommunicationPolicyCreateManyType = srvcCommunicationPolicyCreateType[];
 export type srvcCommunicationPolicyUpdateType = CommunicationPolicy & {
-    ItemType: ItemType;
+    ItemType: ItemTypeRelation;
 } & {
-    Messages: MessagingPolicy[];
+    Messages: MessagingPolicyRelation[];
 } & {
-    ConnectionPolicies: ConnectionPolicy[];
+    ConnectionPolicies: ConnectionPolicyRelation[];
 } & {
-    Items: Item[];
+    Items: ItemRelation[];
+} & {
+    Gateways: GatewayRelation[];
 };
 export type srvcCommunicationPolicyUpdateManyType = srvcCommunicationPolicyUpdateType[];
 export type srvcCommunicationPolicyDeleteType = CommunicationPolicy & {
-    ItemType: ItemType;
+    ItemType: ItemTypeRelation;
 } & {
-    Messages: MessagingPolicy[];
+    Messages: MessagingPolicyRelation[];
 } & {
-    ConnectionPolicies: ConnectionPolicy[];
+    ConnectionPolicies: ConnectionPolicyRelation[];
 } & {
-    Items: Item[];
+    Items: ItemRelation[];
+} & {
+    Gateways: GatewayRelation[];
 };
 export type srvcCommunicationPolicyDeleteManyType = srvcCommunicationPolicyDeleteType[];
 export type srvcCommunicationPolicyReadByIdType = (CommunicationPolicy & {
-    ItemType: ItemType;
+    ItemType: ItemTypeRelation;
 } & {
-    Messages: MessagingPolicy[];
+    Messages: MessagingPolicyRelation[];
 } & {
-    ConnectionPolicies: ConnectionPolicy[];
+    ConnectionPolicies: ConnectionPolicyRelation[];
 } & {
-    Items: Item[];
+    Items: ItemRelation[];
+} & {
+    Gateways: GatewayRelation[];
 }) | null;
 export type srvcCommunicationPolicyReadManyByIdType = srvcCommunicationPolicyReadByIdType[];
 export type srvcCommunicationPolicyReadType = (CommunicationPolicy & {
-    ItemType?: ItemType;
+    ItemType?: ItemTypeRelation;
 } & {
-    Messages?: MessagingPolicy[];
+    Messages?: MessagingPolicyRelation[];
 } & {
-    ConnectionPolicies?: ConnectionPolicy[];
+    ConnectionPolicies?: ConnectionPolicyRelation[];
 } & {
-    Items?: Item[];
+    Items?: ItemRelation[];
+} & {
+    Gateways?: GatewayRelation[];
 }) | null;
 export type srvcCommunicationPolicyReadManyType = (CommunicationPolicy & {
-    ItemType?: ItemType;
+    ItemType?: ItemTypeRelation;
 } & {
-    Messages?: MessagingPolicy[];
+    Messages?: MessagingPolicyRelation[];
 } & {
-    ConnectionPolicies?: ConnectionPolicy[];
+    ConnectionPolicies?: ConnectionPolicyRelation[];
 } & {
-    Items?: Item[];
+    Items?: ItemRelation[];
+} & {
+    Gateways?: GatewayRelation[];
 })[];
 export type srvcCommunicationPolicyReadFirstorThrowType = CommunicationPolicy & {
-    ItemType?: ItemType;
+    ItemType?: ItemTypeRelation;
 } & {
-    Messages?: MessagingPolicy[];
+    Messages?: MessagingPolicyRelation[];
 } & {
-    ConnectionPolicies?: ConnectionPolicy[];
+    ConnectionPolicies?: ConnectionPolicyRelation[];
 } & {
-    Items?: Item[];
+    Items?: ItemRelation[];
+} & {
+    Gateways?: GatewayRelation[];
 };
 export type srvcCommunicationPolicyReadFirstType = srvcCommunicationPolicyReadFirstorThrowType | null;
 export declare function srvcCommunicationPolicyUpdateOrganization(organization: srvcOrganizationReadByIdType & {
@@ -75,7 +98,7 @@ export declare function srvcCommunicationPolicyUpdateOrganization(organization: 
 }): Promise<import("./srvc-organization").srvcOrganizationUpdateType>;
 export declare function srvcCommunicationPolicyUpdateVendor(vendorId: string): Promise<import("./srvc-vendor").srvcVendorUpdateType>;
 export declare function srvcCommunicationPolicyCache(data: any, operation: operationType): void;
-export declare function srvcCommunicationPolicyCacheByObject(communicationPolicies: srvcCommunicationPolicyReadType[]): void;
+export declare function srvcCommunicationPolicyCacheByObject(communicationPolicies: any[]): void;
 /**
  * Creates an communicationPolicy and an associated account in a database.
  *

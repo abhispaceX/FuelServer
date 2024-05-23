@@ -1,4 +1,4 @@
-import type { Prisma, Item, ItemType, ItemConfiguration, ItemConfigParameter, Device, Component, ConnectionPolicy, AccessPolicy, Parameter, Transaction, Action, Certificate, CommunicationPolicy, MessagingPolicy, Notification, Reciept, Silhouette, ActivityLog, ViewLog, InteractionLog, Dashboard, Analytic, Queries, Revision, Session, SessionConfig, Gateway } from "../generated/mongoClient";
+import type { Prisma, Item, ItemType, ItemConfiguration, ItemConfigParameter, Device, UserDefinedDevice, Component, ConnectionPolicy, AccessPolicy, Parameter, Transaction, Action, ActionTemplate, ActionTemplateParameter, AlexaConfig, GoogleConfig, HomekitConfig, Certificate, CommunicationPolicy, MessagingPolicy, Notification, Reciept, Silhouette, ActivityLog, ViewLog, InteractionLog, Dashboard, Analytic, Queries, Revision, DeviceSession, DeviceSessionConfig, Gateway } from "../generated/mongoClient";
 export default interface PrismaTypes {
     Item: {
         Name: "Item";
@@ -10,8 +10,8 @@ export default interface PrismaTypes {
         Where: Prisma.ItemWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Devices" | "Dashboards" | "ItemConfiguration" | "ItemType" | "CommunicationPolicy" | "Gateway";
-        ListRelations: "Devices" | "Dashboards";
+        RelationName: "Devices" | "Dashboards" | "ActionTemplates" | "AlexaConfigs" | "GoogleConfigs" | "HomekitConfigs" | "ItemConfiguration" | "ItemType" | "CommunicationPolicy" | "Gateway";
+        ListRelations: "Devices" | "Dashboards" | "ActionTemplates" | "AlexaConfigs" | "GoogleConfigs" | "HomekitConfigs";
         Relations: {
             Devices: {
                 Shape: Device[];
@@ -21,6 +21,26 @@ export default interface PrismaTypes {
             Dashboards: {
                 Shape: Dashboard[];
                 Name: "Dashboard";
+                Nullable: false;
+            };
+            ActionTemplates: {
+                Shape: ActionTemplate[];
+                Name: "ActionTemplate";
+                Nullable: false;
+            };
+            AlexaConfigs: {
+                Shape: AlexaConfig[];
+                Name: "AlexaConfig";
+                Nullable: false;
+            };
+            GoogleConfigs: {
+                Shape: GoogleConfig[];
+                Name: "GoogleConfig";
+                Nullable: false;
+            };
+            HomekitConfigs: {
+                Shape: HomekitConfig[];
+                Name: "HomekitConfig";
                 Nullable: false;
             };
             ItemConfiguration: {
@@ -135,8 +155,8 @@ export default interface PrismaTypes {
         Where: Prisma.DeviceWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Item" | "Components" | "ConnectionPolicy" | "AccessPolicy" | "InteractionLogs" | "Dashboards" | "Sessions" | "Transactions" | "Actions";
-        ListRelations: "Components" | "InteractionLogs" | "Dashboards" | "Sessions" | "Transactions" | "Actions";
+        RelationName: "Item" | "Components" | "UserDefinedDevice" | "ConnectionPolicy" | "AccessPolicy" | "InteractionLogs" | "Dashboards" | "DeviceSessions" | "Transactions" | "Actions";
+        ListRelations: "Components" | "InteractionLogs" | "Dashboards" | "DeviceSessions" | "Transactions" | "Actions";
         Relations: {
             Item: {
                 Shape: Item;
@@ -147,6 +167,11 @@ export default interface PrismaTypes {
                 Shape: Component[];
                 Name: "Component";
                 Nullable: false;
+            };
+            UserDefinedDevice: {
+                Shape: UserDefinedDevice | null;
+                Name: "UserDefinedDevice";
+                Nullable: true;
             };
             ConnectionPolicy: {
                 Shape: ConnectionPolicy | null;
@@ -168,9 +193,9 @@ export default interface PrismaTypes {
                 Name: "Dashboard";
                 Nullable: false;
             };
-            Sessions: {
-                Shape: Session[];
-                Name: "Session";
+            DeviceSessions: {
+                Shape: DeviceSession[];
+                Name: "DeviceSession";
                 Nullable: false;
             };
             Transactions: {
@@ -181,6 +206,26 @@ export default interface PrismaTypes {
             Actions: {
                 Shape: Action[];
                 Name: "Action";
+                Nullable: false;
+            };
+        };
+    };
+    UserDefinedDevice: {
+        Name: "UserDefinedDevice";
+        Shape: UserDefinedDevice;
+        Include: Prisma.UserDefinedDeviceInclude;
+        Select: Prisma.UserDefinedDeviceSelect;
+        OrderBy: Prisma.UserDefinedDeviceOrderByWithRelationInput;
+        WhereUnique: Prisma.UserDefinedDeviceWhereUniqueInput;
+        Where: Prisma.UserDefinedDeviceWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: "Device";
+        ListRelations: never;
+        Relations: {
+            Device: {
+                Shape: Device;
+                Name: "Device";
                 Nullable: false;
             };
         };
@@ -270,8 +315,8 @@ export default interface PrismaTypes {
         Where: Prisma.ParameterWhereInput;
         Create: {};
         Update: {};
-        RelationName: "MessagingPolicies" | "ItemTypes" | "ItemConfigParameters";
-        ListRelations: "MessagingPolicies" | "ItemTypes" | "ItemConfigParameters";
+        RelationName: "MessagingPolicies" | "ItemTypes" | "ItemConfigParameters" | "ActionTemplateParameters";
+        ListRelations: "MessagingPolicies" | "ItemTypes" | "ItemConfigParameters" | "ActionTemplateParameters";
         Relations: {
             MessagingPolicies: {
                 Shape: MessagingPolicy[];
@@ -288,6 +333,11 @@ export default interface PrismaTypes {
                 Name: "ItemConfigParameter";
                 Nullable: false;
             };
+            ActionTemplateParameters: {
+                Shape: ActionTemplateParameter[];
+                Name: "ActionTemplateParameter";
+                Nullable: false;
+            };
         };
     };
     Transaction: {
@@ -300,12 +350,12 @@ export default interface PrismaTypes {
         Where: Prisma.TransactionWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Sessions" | "Action" | "Components" | "Device" | "MessagingPolicy";
-        ListRelations: "Sessions" | "Components";
+        RelationName: "DeviceSessions" | "Action" | "Components" | "Device" | "MessagingPolicy";
+        ListRelations: "DeviceSessions" | "Components";
         Relations: {
-            Sessions: {
-                Shape: Session[];
-                Name: "Session";
+            DeviceSessions: {
+                Shape: DeviceSession[];
+                Name: "DeviceSession";
                 Nullable: false;
             };
             Action: {
@@ -340,8 +390,8 @@ export default interface PrismaTypes {
         Where: Prisma.ActionWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Devices" | "Transactions" | "Notifications" | "Sessions";
-        ListRelations: "Devices" | "Transactions" | "Notifications" | "Sessions";
+        RelationName: "Devices" | "Transactions" | "Notifications" | "DeviceSessions";
+        ListRelations: "Devices" | "Transactions" | "Notifications" | "DeviceSessions";
         Relations: {
             Devices: {
                 Shape: Device[];
@@ -358,9 +408,124 @@ export default interface PrismaTypes {
                 Name: "Notification";
                 Nullable: false;
             };
-            Sessions: {
-                Shape: Session[];
-                Name: "Session";
+            DeviceSessions: {
+                Shape: DeviceSession[];
+                Name: "DeviceSession";
+                Nullable: false;
+            };
+        };
+    };
+    ActionTemplate: {
+        Name: "ActionTemplate";
+        Shape: ActionTemplate;
+        Include: Prisma.ActionTemplateInclude;
+        Select: Prisma.ActionTemplateSelect;
+        OrderBy: Prisma.ActionTemplateOrderByWithRelationInput;
+        WhereUnique: Prisma.ActionTemplateWhereUniqueInput;
+        Where: Prisma.ActionTemplateWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: "ActionTemplateParameters" | "Item" | "MessagingPolicy";
+        ListRelations: "ActionTemplateParameters";
+        Relations: {
+            ActionTemplateParameters: {
+                Shape: ActionTemplateParameter[];
+                Name: "ActionTemplateParameter";
+                Nullable: false;
+            };
+            Item: {
+                Shape: Item;
+                Name: "Item";
+                Nullable: false;
+            };
+            MessagingPolicy: {
+                Shape: MessagingPolicy;
+                Name: "MessagingPolicy";
+                Nullable: false;
+            };
+        };
+    };
+    ActionTemplateParameter: {
+        Name: "ActionTemplateParameter";
+        Shape: ActionTemplateParameter;
+        Include: Prisma.ActionTemplateParameterInclude;
+        Select: Prisma.ActionTemplateParameterSelect;
+        OrderBy: Prisma.ActionTemplateParameterOrderByWithRelationInput;
+        WhereUnique: Prisma.ActionTemplateParameterWhereUniqueInput;
+        Where: Prisma.ActionTemplateParameterWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: "Parameter" | "ActionTemplate";
+        ListRelations: never;
+        Relations: {
+            Parameter: {
+                Shape: Parameter;
+                Name: "Parameter";
+                Nullable: false;
+            };
+            ActionTemplate: {
+                Shape: ActionTemplate;
+                Name: "ActionTemplate";
+                Nullable: false;
+            };
+        };
+    };
+    AlexaConfig: {
+        Name: "AlexaConfig";
+        Shape: AlexaConfig;
+        Include: Prisma.AlexaConfigInclude;
+        Select: Prisma.AlexaConfigSelect;
+        OrderBy: Prisma.AlexaConfigOrderByWithRelationInput;
+        WhereUnique: Prisma.AlexaConfigWhereUniqueInput;
+        Where: Prisma.AlexaConfigWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: "Item";
+        ListRelations: never;
+        Relations: {
+            Item: {
+                Shape: Item;
+                Name: "Item";
+                Nullable: false;
+            };
+        };
+    };
+    GoogleConfig: {
+        Name: "GoogleConfig";
+        Shape: GoogleConfig;
+        Include: Prisma.GoogleConfigInclude;
+        Select: Prisma.GoogleConfigSelect;
+        OrderBy: Prisma.GoogleConfigOrderByWithRelationInput;
+        WhereUnique: Prisma.GoogleConfigWhereUniqueInput;
+        Where: Prisma.GoogleConfigWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: "Item";
+        ListRelations: never;
+        Relations: {
+            Item: {
+                Shape: Item;
+                Name: "Item";
+                Nullable: false;
+            };
+        };
+    };
+    HomekitConfig: {
+        Name: "HomekitConfig";
+        Shape: HomekitConfig;
+        Include: Prisma.HomekitConfigInclude;
+        Select: Prisma.HomekitConfigSelect;
+        OrderBy: Prisma.HomekitConfigOrderByWithRelationInput;
+        WhereUnique: Prisma.HomekitConfigWhereUniqueInput;
+        Where: Prisma.HomekitConfigWhereInput;
+        Create: {};
+        Update: {};
+        RelationName: "Item";
+        ListRelations: never;
+        Relations: {
+            Item: {
+                Shape: Item;
+                Name: "Item";
                 Nullable: false;
             };
         };
@@ -435,8 +600,8 @@ export default interface PrismaTypes {
         Where: Prisma.MessagingPolicyWhereInput;
         Create: {};
         Update: {};
-        RelationName: "CommunicationPolicy" | "Parameters" | "Transactions";
-        ListRelations: "Parameters" | "Transactions";
+        RelationName: "CommunicationPolicy" | "Parameters" | "Transactions" | "ActionTemplates";
+        ListRelations: "Parameters" | "Transactions" | "ActionTemplates";
         Relations: {
             CommunicationPolicy: {
                 Shape: CommunicationPolicy;
@@ -451,6 +616,11 @@ export default interface PrismaTypes {
             Transactions: {
                 Shape: Transaction[];
                 Name: "Transaction";
+                Nullable: false;
+            };
+            ActionTemplates: {
+                Shape: ActionTemplate[];
+                Name: "ActionTemplate";
                 Nullable: false;
             };
         };
@@ -713,22 +883,22 @@ export default interface PrismaTypes {
         ListRelations: never;
         Relations: {};
     };
-    Session: {
-        Name: "Session";
-        Shape: Session;
-        Include: Prisma.SessionInclude;
-        Select: Prisma.SessionSelect;
-        OrderBy: Prisma.SessionOrderByWithRelationInput;
-        WhereUnique: Prisma.SessionWhereUniqueInput;
-        Where: Prisma.SessionWhereInput;
+    DeviceSession: {
+        Name: "DeviceSession";
+        Shape: DeviceSession;
+        Include: Prisma.DeviceSessionInclude;
+        Select: Prisma.DeviceSessionSelect;
+        OrderBy: Prisma.DeviceSessionOrderByWithRelationInput;
+        WhereUnique: Prisma.DeviceSessionWhereUniqueInput;
+        Where: Prisma.DeviceSessionWhereInput;
         Create: {};
         Update: {};
-        RelationName: "SessionConfig" | "Device" | "ActiveAction" | "Transactions";
+        RelationName: "DeviceSessionConfig" | "Device" | "ActiveAction" | "Transactions";
         ListRelations: "Transactions";
         Relations: {
-            SessionConfig: {
-                Shape: SessionConfig;
-                Name: "SessionConfig";
+            DeviceSessionConfig: {
+                Shape: DeviceSessionConfig;
+                Name: "DeviceSessionConfig";
                 Nullable: false;
             };
             Device: {
@@ -748,22 +918,22 @@ export default interface PrismaTypes {
             };
         };
     };
-    SessionConfig: {
-        Name: "SessionConfig";
-        Shape: SessionConfig;
-        Include: Prisma.SessionConfigInclude;
-        Select: Prisma.SessionConfigSelect;
-        OrderBy: Prisma.SessionConfigOrderByWithRelationInput;
-        WhereUnique: Prisma.SessionConfigWhereUniqueInput;
-        Where: Prisma.SessionConfigWhereInput;
+    DeviceSessionConfig: {
+        Name: "DeviceSessionConfig";
+        Shape: DeviceSessionConfig;
+        Include: Prisma.DeviceSessionConfigInclude;
+        Select: Prisma.DeviceSessionConfigSelect;
+        OrderBy: Prisma.DeviceSessionConfigOrderByWithRelationInput;
+        WhereUnique: Prisma.DeviceSessionConfigWhereUniqueInput;
+        Where: Prisma.DeviceSessionConfigWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Sessions";
-        ListRelations: "Sessions";
+        RelationName: "DeviceSessions";
+        ListRelations: "DeviceSessions";
         Relations: {
-            Sessions: {
-                Shape: Session[];
-                Name: "Session";
+            DeviceSessions: {
+                Shape: DeviceSession[];
+                Name: "DeviceSession";
                 Nullable: false;
             };
         };

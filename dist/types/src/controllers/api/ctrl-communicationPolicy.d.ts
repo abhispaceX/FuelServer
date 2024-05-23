@@ -1,4 +1,5 @@
-import { $Enums, CommunicationPolicy, MessagingPolicy, SessionConfig } from "../../data/prisma/generated/mongoClient";
+import { $Enums, CommunicationPolicy, DeviceSessionConfig, MessagingPolicy } from "../../data/prisma/generated/mongoClient";
+import { MessagingPolicyRelation } from "../../data/services";
 import { MongoPrismaTransaction } from "../../data/services/index";
 type handleCommunicationPolicyData = {
     name: string;
@@ -74,7 +75,7 @@ type handleSessionConfigData = {
  *
  */
 export declare function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData, organizationId: string): Promise<{
-    communicationPolicy: import("../../data/services").srvcCommunicationPolicyCreateType;
+    communicationPolicy: import("../../data/services").srvcCommunicationPolicyReadByIdType;
     baseMessagingPolicies: any;
     itemType: {
         id: string;
@@ -86,63 +87,11 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
         createdAt: Date;
         updatedAt: Date;
     } & {
-        Parameters: {
-            id: string;
-            name: string;
-            value: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
-            type: $Enums.VariableType;
-            pinCount: number | null;
-            pinType: $Enums.PinType | null;
-            vendorId: string;
-            organizationId: string;
-            itemTypeIds: string[];
-            messagingPolicyIds: string[];
-            createdAt: Date;
-            updatedAt: Date;
-        }[];
+        Parameters: import("../../data/services").ParameterRelation[];
     } & {
-        CommunicationPolicies: {
-            id: string;
-            name: string;
-            itemTypeId: string;
-            organizationId: string;
-            vendorId: string;
-            version: number | null;
-            messageFormat: $Enums.MessageFormat;
-            messageStructure: string | null;
-            confMessageStructure: string | null;
-            defaultConfMessage: string | null;
-            centric: $Enums.Centric;
-            payloadCentricTopics: string[];
-            payloadCentricMessageStructure: string | null;
-            payloadCentricConfMessageStructure: string | null;
-            protocol: $Enums.ProtocolType;
-            isFirmwareControlled: boolean;
-            createdAt: Date;
-            updatedAt: Date;
-        }[];
+        CommunicationPolicies: import("../../data/services").CommunicationPolicyRelation[];
     } & {
-        Items: {
-            id: string;
-            name: string;
-            image: string | null;
-            vendorId: string;
-            organizationId: string;
-            itemCode: string | null;
-            itemTypeId: string;
-            metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
-            communicationPolicyId: string;
-            gatewayId: string | null;
-            firmware: string | null;
-            itemVersion: number | null;
-            description: string | null;
-            tags: string[];
-            isGateway: boolean;
-            isSecure: boolean;
-            isDeleted: boolean;
-            createdAt: Date;
-            updatedAt: Date;
-        }[];
+        Items: import("../../data/services").ItemRelation[];
     };
 }>;
 /**
@@ -150,7 +99,7 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
  *
  * @async
  * @function
- * @name handleCommunicationPolicyCreate
+ * @name handleCommunicationPolicyCreateMany
  * @param {handleCommunicationPolicyData} data - The data needed to create the communication policy.
  * @returns {Promise<Object>} - A promise that resolves to an object containing the created communication policy and base messaging policies.
  *
@@ -172,7 +121,7 @@ export declare function handleCommunicationPolicyCreateMany(data: handleCommunic
  *
  */
 export declare function handleCommunicationPolicyUpdate(communicationPolicy: CommunicationPolicy & {
-    Messages?: MessagingPolicy[];
+    Messages?: MessagingPolicyRelation[];
 }, data: handleCommunicationPolicyData): Promise<import("../../data/services").srvcCommunicationPolicyUpdateType>;
 /**
  * Handles the creation of a messaging policy for a communication policy with the provided data.
@@ -188,7 +137,7 @@ export declare function handleCommunicationPolicyUpdate(communicationPolicy: Com
  *
  */
 export declare function handleMessagingPolicyCreate(communicationPolicy: CommunicationPolicy & {
-    Messages?: MessagingPolicy[];
+    Messages?: MessagingPolicyRelation[];
 }, data: handleMessagingPolicyData & {
     stopMessagingPolicy?: string;
     updateMessagingPolicies?: string[];
@@ -208,7 +157,7 @@ export declare function handleMessagingPolicyCreate(communicationPolicy: Communi
  *
  */
 export declare function handleMessagingPolicyCreateMany(communicationPolicy: CommunicationPolicy & {
-    Messages?: MessagingPolicy[];
+    Messages?: MessagingPolicyRelation[];
 }, data: (handleMessagingPolicyData & {
     stopMessagingPolicy?: string;
     updateMessagingPolicies?: string[];
@@ -236,58 +185,13 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
     createdAt: Date;
     updatedAt: Date;
 } & {
-    CommunicationPolicy: {
-        id: string;
-        name: string;
-        itemTypeId: string;
-        organizationId: string;
-        vendorId: string;
-        version: number | null;
-        messageFormat: $Enums.MessageFormat;
-        messageStructure: string | null;
-        confMessageStructure: string | null;
-        defaultConfMessage: string | null;
-        centric: $Enums.Centric;
-        payloadCentricTopics: string[];
-        payloadCentricMessageStructure: string | null;
-        payloadCentricConfMessageStructure: string | null;
-        protocol: $Enums.ProtocolType;
-        isFirmwareControlled: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
+    CommunicationPolicy: import("../../data/services").CommunicationPolicyRelation;
 } & {
-    Parameters: {
-        id: string;
-        name: string;
-        value: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
-        type: $Enums.VariableType;
-        pinCount: number | null;
-        pinType: $Enums.PinType | null;
-        vendorId: string;
-        organizationId: string;
-        itemTypeIds: string[];
-        messagingPolicyIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
+    Parameters: import("../../data/services").ParameterRelation[];
 } & {
-    Transactions: {
-        id: string;
-        topic: string | null;
-        QOS: number;
-        payload: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
-        isConfirmation: boolean;
-        messagingPolicyId: string | null;
-        actionId: string | null;
-        componentIds: string[];
-        deviceId: string;
-        expiryDate: Date | null;
-        sessionIds: string[];
-        metadata: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
+    Transactions: import("../../data/services").TransactionRelation[];
+} & {
+    ActionTemplates: import("../../data/services").ActionTemplateRelation[];
 }>[]>;
 /**
  * Handles the update of a messaging policy for a communication policy with the provided data.
@@ -304,17 +208,17 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
  *
  */
 export declare function handleMessagingPolicyUpdate(messagingPolicy: MessagingPolicy, communicationPolicy: CommunicationPolicy & {
-    Messages?: MessagingPolicy[];
+    Messages?: MessagingPolicyRelation[];
 }, data: handleMessagingPolicyUpdateData & {
     stopMessagingPolicy?: string;
     updateMessagingPolicies?: string[];
     syncTimeout?: number;
 }): Promise<import("../../data/services").srvcMessagingPolicyUpdateType>;
 export declare function handleMessagingPolicyDelete(messagingPolicy: MessagingPolicy): Promise<import("../../data/services").srvcMessagingPolicyDeleteType>;
-export declare function handleSessionConfigCreate(data: handleSessionConfigData): Promise<import("../../data/services/srvc-sessionConfig").srvcSessionConfigCreateType>;
-export declare function handleSessionConfigDelete(sessionConfig: SessionConfig): Promise<{
+export declare function handleSessionConfigCreate(data: handleSessionConfigData): Promise<import("../../data/services").srvcDeviceSessionConfigCreateType>;
+export declare function handleSessionConfigDelete(sessionConfig: DeviceSessionConfig): Promise<{
     id: string;
-    update: string[];
+    updates: string[];
     start: string;
     stop: string;
     timeout: number;

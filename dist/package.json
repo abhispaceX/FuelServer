@@ -68,7 +68,7 @@
         "toobusy-js": "^0.5.1",
         "util": "^0.12.4",
         "uuid": "^9.0.1",
-        "wavefuel-utils": "^1.0.14",
+        "wavefuel-utils": "^1.0.15",
         "winston": "^3.8.1",
         "winston-mongodb": "^5.0.7",
         "ws": "^8.8.0"

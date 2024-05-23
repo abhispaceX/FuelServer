@@ -1,41 +1,41 @@
-import { MongoPrismaTransaction } from "./index";
-import { Item, ItemConfigParameter, ItemConfiguration, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { ItemRelation, MongoPrismaTransaction } from "./index";
+import { ItemConfigParameter, ItemConfiguration, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
 export type srvcItemConfigurationCreateType = ItemConfiguration & {
-    Item: Item;
+    Item: ItemRelation;
 } & {
     ItemConfigParameters: ItemConfigParameter[];
 };
 export type srvcItemConfigurationCreateManyType = srvcItemConfigurationCreateType[];
 export type srvcItemConfigurationUpdateType = ItemConfiguration & {
-    Item: Item;
+    Item: ItemRelation;
 } & {
     ItemConfigParameters: ItemConfigParameter[];
 };
 export type srvcItemConfigurationUpdateManyType = srvcItemConfigurationUpdateType[];
 export type srvcItemConfigurationDeleteType = ItemConfiguration & {
-    Item: Item;
+    Item: ItemRelation;
 } & {
     ItemConfigParameters: ItemConfigParameter[];
 };
 export type srvcItemConfigurationDeleteManyType = srvcItemConfigurationDeleteType[];
 export type srvcItemConfigurationReadByIdType = (ItemConfiguration & {
-    Item: Item;
+    Item: ItemRelation;
 } & {
     ItemConfigParameters: ItemConfigParameter[];
 }) | null;
 export type srvcItemConfigurationReadManyByIdType = srvcItemConfigurationReadByIdType[];
 export type srvcItemConfigurationReadType = (ItemConfiguration & {
-    Item?: Item;
+    Item?: ItemRelation;
 } & {
     ItemConfigParameters?: ItemConfigParameter[];
 }) | null;
 export type srvcItemConfigurationReadManyType = (ItemConfiguration & {
-    Item?: Item;
+    Item?: ItemRelation;
 } & {
     ItemConfigParameters?: ItemConfigParameter[];
 })[];
 export type srvcItemConfigurationReadFirstorThrowType = ItemConfiguration & {
-    Item?: Item;
+    Item?: ItemRelation;
 } & {
     ItemConfigParameters?: ItemConfigParameter[];
 };

@@ -1,46 +1,51 @@
-import { Component, Device, Transaction, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { MongoPrismaTransaction } from "./index";
+import { Component, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { DeviceRelation, MongoPrismaTransaction, TransactionRelation } from "./index";
+export type ComponentRelation = {
+    id: string;
+    componentNumber: number;
+    deviceId: string;
+};
 export type srvcComponentCreateType = Component & {
-    Device: Device;
+    Device: DeviceRelation;
 } & {
-    Transactions: Transaction[];
+    Transactions: TransactionRelation[];
 };
 export type srvcComponentCreateManyType = srvcComponentCreateType[];
 export type srvcComponentUpdateType = Component & {
-    Device: Device;
+    Device: DeviceRelation;
 } & {
-    Transactions: Transaction[];
+    Transactions: TransactionRelation[];
 };
 export type srvcComponentUpdateManyType = srvcComponentUpdateType[];
 export type srvcComponentDeleteType = Component & {
-    Device: Device;
+    Device: DeviceRelation;
 } & {
-    Transactions: Transaction[];
+    Transactions: TransactionRelation[];
 };
 export type srvcComponentDeleteManyType = srvcComponentDeleteType[];
 export type srvcComponentReadByIdType = (Component & {
-    Device: Device;
+    Device: DeviceRelation;
 } & {
-    Transactions: Transaction[];
+    Transactions: TransactionRelation[];
 }) | null;
 export type srvcComponentReadManyByIdType = srvcComponentReadByIdType[];
 export type srvcComponentReadType = (Component & {
-    Device?: Device;
+    Device?: DeviceRelation;
 } & {
-    Transactions?: Transaction[];
+    Transactions?: TransactionRelation[];
 }) | null;
 export type srvcComponentReadManyType = (Component & {
-    Device?: Device;
+    Device?: DeviceRelation;
 } & {
-    Transactions?: Transaction[];
+    Transactions?: TransactionRelation[];
 })[];
 export type srvcComponentReadFirstorThrowType = Component & {
-    Device?: Device;
+    Device?: DeviceRelation;
 } & {
-    Transactions?: Transaction[];
+    Transactions?: TransactionRelation[];
 };
 export type srvcComponentReadFirstType = srvcComponentReadFirstorThrowType | null;
-export declare function srvcComponentCacheByObject(components: srvcComponentReadType[]): void;
+export declare function srvcComponentCacheByObject(components: any[]): void;
 /**
  * Creates an component and an associated account in a database.
  *

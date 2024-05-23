@@ -1,102 +1,107 @@
-import { PostgresPrismaTransaction } from "./index";
-import { Account, Address, ServiceLog, ServiceReport, Session, Ticket, User, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { AccountRelation, AddressRelation, PostgresPrismaTransaction, ServiceLogRelation, ServiceReportRelation, TicketRelation } from "./index";
+import { UserSession, User, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type UserRelation = {
+    id: string;
+    firstName: string;
+    lastName: string;
+};
 export type srvcUserCreateType = User & {
-    Account: Account | null;
+    Account: AccountRelation | null;
 } & {
-    Address: Address | null;
+    Address: AddressRelation | null;
 } & {
-    ServiceLogs: ServiceLog[];
+    ServiceLogs: ServiceLogRelation[];
 } & {
-    ServiceReports: ServiceReport[];
+    ServiceReports: ServiceReportRelation[];
 } & {
-    Sessions: Session[];
+    UserSessions: UserSession[];
 } & {
-    Tickets: Ticket[];
+    Tickets: TicketRelation[];
 };
 export type srvcUserCreateManyType = srvcUserCreateType[];
 export type srvcUserUpdateType = User & {
-    Account: Account | null;
+    Account: AccountRelation | null;
 } & {
-    Address: Address | null;
+    Address: AddressRelation | null;
 } & {
-    ServiceLogs: ServiceLog[];
+    ServiceLogs: ServiceLogRelation[];
 } & {
-    ServiceReports: ServiceReport[];
+    ServiceReports: ServiceReportRelation[];
 } & {
-    Sessions: Session[];
+    UserSessions: UserSession[];
 } & {
-    Tickets: Ticket[];
+    Tickets: TicketRelation[];
 };
 export type srvcUserUpdateManyType = srvcUserUpdateType[];
 export type srvcUserDeleteType = User & {
-    Account: Account | null;
+    Account: AccountRelation | null;
 } & {
-    Address: Address | null;
+    Address: AddressRelation | null;
 } & {
-    ServiceLogs: ServiceLog[];
+    ServiceLogs: ServiceLogRelation[];
 } & {
-    ServiceReports: ServiceReport[];
+    ServiceReports: ServiceReportRelation[];
 } & {
-    Sessions: Session[];
+    UserSessions: UserSession[];
 } & {
-    Tickets: Ticket[];
+    Tickets: TicketRelation[];
 };
 export type srvcUserDeleteManyType = srvcUserDeleteType[];
 export type srvcUserReadByIdType = (User & {
-    Account: Account | null;
+    Account: AccountRelation | null;
 } & {
-    Address: Address | null;
+    Address: AddressRelation | null;
 } & {
-    ServiceLogs: ServiceLog[];
+    ServiceLogs: ServiceLogRelation[];
 } & {
-    ServiceReports: ServiceReport[];
+    ServiceReports: ServiceReportRelation[];
 } & {
-    Sessions: Session[];
+    UserSessions: UserSession[];
 } & {
-    Tickets: Ticket[];
+    Tickets: TicketRelation[];
 }) | null;
 export type srvcUserReadManyByIdType = srvcUserReadByIdType[];
 export type srvcUserReadType = (User & {
-    Account?: Account | null;
+    Account?: AccountRelation | null;
 } & {
-    Address?: Address | null;
+    Address?: AddressRelation | null;
 } & {
-    ServiceLogs?: ServiceLog[];
+    ServiceLogs?: ServiceLogRelation[];
 } & {
-    ServiceReports?: ServiceReport[];
+    ServiceReports?: ServiceReportRelation[];
 } & {
-    Sessions?: Session[];
+    UserSessions?: UserSession[];
 } & {
-    Tickets?: Ticket[];
+    Tickets?: TicketRelation[];
 }) | null;
 export type srvcUserReadManyType = (User & {
-    Account?: Account | null;
+    Account?: AccountRelation | null;
 } & {
-    Address?: Address | null;
+    Address?: AddressRelation | null;
 } & {
-    ServiceLogs?: ServiceLog[];
+    ServiceLogs?: ServiceLogRelation[];
 } & {
-    ServiceReports?: ServiceReport[];
+    ServiceReports?: ServiceReportRelation[];
 } & {
-    Sessions?: Session[];
+    UserSessions?: UserSession[];
 } & {
-    Tickets?: Ticket[];
+    Tickets?: TicketRelation[];
 })[];
 export type srvcUserReadFirstorThrowType = User & {
-    Account?: Account | null;
+    Account?: AccountRelation | null;
 } & {
-    Address?: Address | null;
+    Address?: AddressRelation | null;
 } & {
-    ServiceLogs?: ServiceLog[];
+    ServiceLogs?: ServiceLogRelation[];
 } & {
-    ServiceReports?: ServiceReport[];
+    ServiceReports?: ServiceReportRelation[];
 } & {
-    Sessions?: Session[];
+    UserSessions?: UserSession[];
 } & {
-    Tickets?: Ticket[];
+    Tickets?: TicketRelation[];
 };
 export type srvcUserReadFirstType = srvcUserReadFirstorThrowType | null;
-export declare function srvcUserCacheByObject(users: srvcUserReadType[]): void;
+export declare function srvcUserCacheByObject(users: any[]): void;
 /**
  * Creates an user and an associated account in a database.
  *

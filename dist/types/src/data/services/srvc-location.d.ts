@@ -1,32 +1,35 @@
-import { PostgresPrismaTransaction } from "./index";
-import { Address, Location, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { AddressRelation, PostgresPrismaTransaction } from "./index";
+import { Location, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type LocationRelation = {
+    id: string;
+};
 export type srvcLocationCreateType = Location & {
-    Address: Address | null;
+    Address: AddressRelation | null;
 };
 export type srvcLocationCreateManyType = srvcLocationCreateType[];
 export type srvcLocationUpdateType = Location & {
-    Address: Address | null;
+    Address: AddressRelation | null;
 };
 export type srvcLocationUpdateManyType = srvcLocationUpdateType[];
 export type srvcLocationDeleteType = Location & {
-    Address: Address | null;
+    Address: AddressRelation | null;
 };
 export type srvcLocationDeleteManyType = srvcLocationDeleteType[];
 export type srvcLocationReadByIdType = (Location & {
-    Address: Address | null;
+    Address: AddressRelation | null;
 }) | null;
 export type srvcLocationReadManyByIdType = srvcLocationReadByIdType[];
 export type srvcLocationReadType = (Location & {
-    Address?: Address | null;
+    Address?: AddressRelation | null;
 }) | null;
 export type srvcLocationReadManyType = (Location & {
-    Address?: Address | null;
+    Address?: AddressRelation | null;
 })[];
 export type srvcLocationReadFirstorThrowType = Location & {
-    Address?: Address | null;
+    Address?: AddressRelation | null;
 };
 export type srvcLocationReadFirstType = srvcLocationReadFirstorThrowType | null;
-export declare function srvcLocationCacheByObject(locations: srvcLocationReadType[]): void;
+export declare function srvcLocationCacheByObject(locations: any[]): void;
 /**
  * Creates an location and an associated account in a database.
  *

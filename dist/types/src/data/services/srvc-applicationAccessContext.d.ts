@@ -1,88 +1,91 @@
-import { PostgresPrismaTransaction } from "./index";
-import { ApplicationAccessContext, Account, AccessContext, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { AccessContextRelation, AccountRelation, PostgresPrismaTransaction } from "./index";
+import { ApplicationAccessContext, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type ApplicationAccessContextRelation = {
+    id: string;
+};
 export type srvcApplicationAccessContextCreateType = ApplicationAccessContext & {
-    Account: Account | null;
+    Account: AccountRelation | null;
 } & {
-    PSM: AccessContext | null;
+    PSM: AccessContextRelation | null;
 } & {
-    LHT: AccessContext | null;
+    LHT: AccessContextRelation | null;
 } & {
-    HLO: AccessContext | null;
+    HLO: AccessContextRelation | null;
 } & {
-    FUS: AccessContext | null;
+    FUS: AccessContextRelation | null;
 };
 export type srvcApplicationAccessContextCreateManyType = srvcApplicationAccessContextCreateType[];
 export type srvcApplicationAccessContextUpdateType = ApplicationAccessContext & {
-    Account: Account | null;
+    Account: AccountRelation | null;
 } & {
-    PSM: AccessContext | null;
+    PSM: AccessContextRelation | null;
 } & {
-    LHT: AccessContext | null;
+    LHT: AccessContextRelation | null;
 } & {
-    HLO: AccessContext | null;
+    HLO: AccessContextRelation | null;
 } & {
-    FUS: AccessContext | null;
+    FUS: AccessContextRelation | null;
 };
 export type srvcApplicationAccessContextUpdateManyType = srvcApplicationAccessContextUpdateType[];
 export type srvcApplicationAccessContextDeleteType = ApplicationAccessContext & {
-    Account: Account | null;
+    Account: AccountRelation | null;
 } & {
-    PSM: AccessContext | null;
+    PSM: AccessContextRelation | null;
 } & {
-    LHT: AccessContext | null;
+    LHT: AccessContextRelation | null;
 } & {
-    HLO: AccessContext | null;
+    HLO: AccessContextRelation | null;
 } & {
-    FUS: AccessContext | null;
+    FUS: AccessContextRelation | null;
 };
 export type srvcApplicationAccessContextDeleteManyType = srvcApplicationAccessContextDeleteType[];
 export type srvcApplicationAccessContextReadByIdType = (ApplicationAccessContext & {
-    Account: Account | null;
+    Account: AccountRelation | null;
 } & {
-    PSM: AccessContext | null;
+    PSM: AccessContextRelation | null;
 } & {
-    LHT: AccessContext | null;
+    LHT: AccessContextRelation | null;
 } & {
-    HLO: AccessContext | null;
+    HLO: AccessContextRelation | null;
 } & {
-    FUS: AccessContext | null;
+    FUS: AccessContextRelation | null;
 }) | null;
 export type srvcApplicationAccessContextReadManyByIdType = srvcApplicationAccessContextReadByIdType[];
 export type srvcApplicationAccessContextReadType = (ApplicationAccessContext & {
-    Account?: Account | null;
+    Account?: AccountRelation | null;
 } & {
-    PSM?: AccessContext | null;
+    PSM?: AccessContextRelation | null;
 } & {
-    LHT?: AccessContext | null;
+    LHT?: AccessContextRelation | null;
 } & {
-    HLO?: AccessContext | null;
+    HLO?: AccessContextRelation | null;
 } & {
-    FUS?: AccessContext | null;
+    FUS?: AccessContextRelation | null;
 }) | null;
 export type srvcApplicationAccessContextReadManyType = (ApplicationAccessContext & {
-    Account?: Account | null;
+    Account?: AccountRelation | null;
 } & {
-    PSM?: AccessContext | null;
+    PSM?: AccessContextRelation | null;
 } & {
-    LHT?: AccessContext | null;
+    LHT?: AccessContextRelation | null;
 } & {
-    HLO?: AccessContext | null;
+    HLO?: AccessContextRelation | null;
 } & {
-    FUS?: AccessContext | null;
+    FUS?: AccessContextRelation | null;
 })[];
 export type srvcApplicationAccessContextReadFirstorThrowType = ApplicationAccessContext & {
-    Account?: Account | null;
+    Account?: AccountRelation | null;
 } & {
-    PSM?: AccessContext | null;
+    PSM?: AccessContextRelation | null;
 } & {
-    LHT?: AccessContext | null;
+    LHT?: AccessContextRelation | null;
 } & {
-    HLO?: AccessContext | null;
+    HLO?: AccessContextRelation | null;
 } & {
-    FUS?: AccessContext | null;
+    FUS?: AccessContextRelation | null;
 };
 export type srvcApplicationAccessContextReadFirstType = srvcApplicationAccessContextReadFirstorThrowType | null;
-export declare function srvcApplicationAccessContextCacheByObject(applicationAccessContexts: srvcApplicationAccessContextReadType[]): void;
+export declare function srvcApplicationAccessContextCacheByObject(applicationAccessContexts: any[]): void;
 /**
  * Creates an applicationAccessContext and an associated account in a database.
  *

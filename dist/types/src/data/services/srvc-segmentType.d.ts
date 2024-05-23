@@ -1,43 +1,43 @@
-import { PostgresPrismaTransaction } from "./index";
-import { OperatingUnit, Segment, SegmentType, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { SpaceRelation, PostgresPrismaTransaction, SegmentRelation } from "./index";
+import { SegmentType, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 export type srvcSegmentTypeCreateType = SegmentType & {
-    Segments: Segment[];
+    Segments: SegmentRelation[];
 } & {
-    OperatingUnit: OperatingUnit;
+    Space: SpaceRelation;
 };
 export type srvcSegmentTypeCreateManyType = srvcSegmentTypeCreateType[];
 export type srvcSegmentTypeUpdateType = SegmentType & {
-    Segments: Segment[];
+    Segments: SegmentRelation[];
 } & {
-    OperatingUnit: OperatingUnit;
+    Space: SpaceRelation;
 };
 export type srvcSegmentTypeUpdateManyType = srvcSegmentTypeUpdateType[];
 export type srvcSegmentTypeDeleteType = SegmentType & {
-    Segments: Segment[];
+    Segments: SegmentRelation[];
 } & {
-    OperatingUnit: OperatingUnit;
+    Space: SpaceRelation;
 };
 export type srvcSegmentTypeDeleteManyType = srvcSegmentTypeDeleteType[];
 export type srvcSegmentTypeReadByIdType = (SegmentType & {
-    Segments: Segment[];
+    Segments: SegmentRelation[];
 } & {
-    OperatingUnit: OperatingUnit;
+    Space: SpaceRelation;
 }) | null;
 export type srvcSegmentTypeReadManyByIdType = srvcSegmentTypeReadByIdType[];
 export type srvcSegmentTypeReadType = (SegmentType & {
-    Segments?: Segment[];
+    Segments?: SegmentRelation[];
 } & {
-    OperatingUnit?: OperatingUnit;
+    Space?: SpaceRelation;
 }) | null;
 export type srvcSegmentTypeReadManyType = (SegmentType & {
-    Segments?: Segment[];
+    Segments?: SegmentRelation[];
 } & {
-    OperatingUnit?: OperatingUnit;
+    Space?: SpaceRelation;
 })[];
 export type srvcSegmentTypeReadFirstorThrowType = SegmentType & {
-    Segments?: Segment[];
+    Segments?: SegmentRelation[];
 } & {
-    OperatingUnit?: OperatingUnit;
+    Space?: SpaceRelation;
 };
 export type srvcSegmentTypeReadFirstType = srvcSegmentTypeReadFirstorThrowType | null;
 export declare function srvcSegmentTypeCacheByObject(segmentTypes: srvcSegmentTypeReadType[]): void;

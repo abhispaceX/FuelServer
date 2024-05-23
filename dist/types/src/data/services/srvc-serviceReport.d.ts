@@ -1,5 +1,92 @@
-import { PostgresPrismaTransaction } from "./index";
-import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { DocumentRelation, PostgresPrismaTransaction, ProjectRelation, TicketRelation, UserRelation } from "./index";
+import { MaintenanceReport, ServiceReport, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type ServiceReportRelation = {
+    id: string;
+    projectId: string;
+};
+export type srvcServiceReportCreateType = ServiceReport & {
+    Project: ProjectRelation;
+} & {
+    User: UserRelation;
+} & {
+    Document: DocumentRelation | null;
+} & {
+    Ticket: TicketRelation | null;
+} & {
+    MaintenanceReports: MaintenanceReport[];
+};
+export type srvcServiceReportCreateManyType = srvcServiceReportCreateType[] | null;
+export type srvcServiceReportUpdateType = ServiceReport & {
+    Project: ProjectRelation;
+} & {
+    User: UserRelation;
+} & {
+    Document: DocumentRelation | null;
+} & {
+    Ticket: TicketRelation | null;
+} & {
+    MaintenanceReports: MaintenanceReport[];
+};
+export type srvcServiceReportUpdateManyType = srvcServiceReportUpdateType[];
+export type srvcServiceReportDeleteType = ServiceReport & {
+    Project: ProjectRelation;
+} & {
+    User: UserRelation;
+} & {
+    Document: DocumentRelation | null;
+} & {
+    Ticket: TicketRelation | null;
+} & {
+    MaintenanceReports: MaintenanceReport[];
+};
+export type srvcServiceReportDeleteManyType = srvcServiceReportDeleteType[];
+export type srvcServiceReportReadByIdType = (ServiceReport & {
+    Project: ProjectRelation;
+} & {
+    User: UserRelation;
+} & {
+    Document: DocumentRelation | null;
+} & {
+    Ticket: TicketRelation | null;
+} & {
+    MaintenanceReports: MaintenanceReport[];
+}) | null;
+export type srvcServiceReportReadManyByIdType = srvcServiceReportReadByIdType[];
+export type srvcServiceReportReadType = (ServiceReport & {
+    Project?: ProjectRelation;
+} & {
+    User?: UserRelation;
+} & {
+    Document?: DocumentRelation | null;
+} & {
+    Ticket?: TicketRelation | null;
+} & {
+    MaintenanceReports?: MaintenanceReport[];
+}) | null;
+export type srvcServiceReportReadManyType = (ServiceReport & {
+    Project?: ProjectRelation;
+} & {
+    User?: UserRelation;
+} & {
+    Document?: DocumentRelation | null;
+} & {
+    Ticket?: TicketRelation | null;
+} & {
+    MaintenanceReports?: MaintenanceReport[];
+})[];
+export type srvcServiceReportReadFirstorThrowType = ServiceReport & {
+    Project?: ProjectRelation;
+} & {
+    User?: UserRelation;
+} & {
+    Document?: DocumentRelation | null;
+} & {
+    Ticket?: TicketRelation | null;
+} & {
+    MaintenanceReports?: MaintenanceReport[];
+};
+export type srvcServiceReportReadFirstType = srvcServiceReportReadFirstorThrowType | null;
+export declare function srvcServiceReportCacheByObject(serviceReports: any[]): void;
 /**
  * Creates an serviceReport and an associated account in a database.
  *
@@ -7,75 +94,7 @@ import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
  * @returns {Promise<Object>} - A Promise that resolves to the created serviceReport.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcServiceReportCreate(query: postgresPrisma.ServiceReportCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    User: {
-        id: string;
-        SilhouetteId: string | null;
-        firstName: string;
-        lastName: string;
-        dob: Date | null;
-        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
-        profileStatus: boolean | null;
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Document: {
-        id: string;
-        name: string;
-        type: string | null;
-        url: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Ticket: {
-        id: string;
-        userId: string;
-        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-        issueRaised: Date | null;
-        ticketDescription: string | null;
-        DeviceId: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    MaintenanceReports: {
-        id: string;
-        documentId: string;
-        serviceLogId: string | null;
-        serviceReportId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    projectId: string;
-    maintenanceUser: string;
-    warrantyDocument: string | null;
-    ticketId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcServiceReportCreate(query: postgresPrisma.ServiceReportCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcServiceReportCreateType>;
 /**
  * Creates an serviceReport and an associated account in a database.
  *
@@ -83,75 +102,7 @@ export declare function srvcServiceReportCreate(query: postgresPrisma.ServiceRep
  * @returns {Promise<Object>} - A Promise that resolves to the created serviceReport.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcServiceReportCreateMany(query: postgresPrisma.ServiceReportCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    User: {
-        id: string;
-        SilhouetteId: string | null;
-        firstName: string;
-        lastName: string;
-        dob: Date | null;
-        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
-        profileStatus: boolean | null;
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Document: {
-        id: string;
-        name: string;
-        type: string | null;
-        url: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Ticket: {
-        id: string;
-        userId: string;
-        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-        issueRaised: Date | null;
-        ticketDescription: string | null;
-        DeviceId: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    MaintenanceReports: {
-        id: string;
-        documentId: string;
-        serviceLogId: string | null;
-        serviceReportId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    projectId: string;
-    maintenanceUser: string;
-    warrantyDocument: string | null;
-    ticketId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcServiceReportCreateMany(query: postgresPrisma.ServiceReportCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcServiceReportCreateManyType>;
 /**
  * Deletes an serviceReport, its associated accounts, vendors, and projects from the database.
  *
@@ -159,75 +110,7 @@ export declare function srvcServiceReportCreateMany(query: postgresPrisma.Servic
  * @returns {Promise<Object>} - A Promise that resolves to the deleted serviceReport if successful.
  * @throws {Error} - If the serviceReport or associated entities are not found or the operation is not valid.
  */
-export declare function srvcServiceReportDelete(query: postgresPrisma.ServiceReportDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    User: {
-        id: string;
-        SilhouetteId: string | null;
-        firstName: string;
-        lastName: string;
-        dob: Date | null;
-        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
-        profileStatus: boolean | null;
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Document: {
-        id: string;
-        name: string;
-        type: string | null;
-        url: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Ticket: {
-        id: string;
-        userId: string;
-        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-        issueRaised: Date | null;
-        ticketDescription: string | null;
-        DeviceId: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    MaintenanceReports: {
-        id: string;
-        documentId: string;
-        serviceLogId: string | null;
-        serviceReportId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    projectId: string;
-    maintenanceUser: string;
-    warrantyDocument: string | null;
-    ticketId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcServiceReportDelete(query: postgresPrisma.ServiceReportDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcServiceReportDeleteType>;
 /**
  * Deletes an serviceReport, its associated accounts, vendors, and projects from the database.
  *
@@ -235,75 +118,7 @@ export declare function srvcServiceReportDelete(query: postgresPrisma.ServiceRep
  * @returns {Promise<Object>} - A Promise that resolves to the deleted serviceReport if successful.
  * @throws {Error} - If the serviceReport or associated entities are not found or the operation is not valid.
  */
-export declare function srvcServiceReportDeleteMany(query: postgresPrisma.ServiceReportDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    User: {
-        id: string;
-        SilhouetteId: string | null;
-        firstName: string;
-        lastName: string;
-        dob: Date | null;
-        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
-        profileStatus: boolean | null;
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Document: {
-        id: string;
-        name: string;
-        type: string | null;
-        url: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Ticket: {
-        id: string;
-        userId: string;
-        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-        issueRaised: Date | null;
-        ticketDescription: string | null;
-        DeviceId: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    MaintenanceReports: {
-        id: string;
-        documentId: string;
-        serviceLogId: string | null;
-        serviceReportId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    projectId: string;
-    maintenanceUser: string;
-    warrantyDocument: string | null;
-    ticketId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcServiceReportDeleteMany(query: postgresPrisma.ServiceReportDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcServiceReportDeleteManyType>;
 /**
  * Finds and retrieves an serviceReport from a database based on specified criteria.
  *
@@ -311,15 +126,7 @@ export declare function srvcServiceReportDeleteMany(query: postgresPrisma.Servic
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceReports that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcServiceReportRead(query: postgresPrisma.ServiceReportFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    projectId: string;
-    maintenanceUser: string;
-    warrantyDocument: string | null;
-    ticketId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcServiceReportRead(query: postgresPrisma.ServiceReportFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcServiceReportReadType>;
 /**
  * Finds and retrieves an serviceReport from a database based on its ID.
  *
@@ -327,7 +134,7 @@ export declare function srvcServiceReportRead(query: postgresPrisma.ServiceRepor
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceReports that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcServiceReportReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcServiceReportReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcServiceReportReadByIdType>;
 /**
  * Finds and retrieves serviceReports from a database based on its ID.
  *
@@ -335,7 +142,7 @@ export declare function srvcServiceReportReadById(id: string, postgresTx?: Postg
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceReports that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcServiceReportReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcServiceReportReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcServiceReportReadManyByIdType>;
 /**
  * Finds and retrieves first serviceReport from a database based on specified criteria.
  *
@@ -343,15 +150,7 @@ export declare function srvcServiceReportReadManyById(ids: string[], postgresTx?
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceReports that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcServiceReportReadFirst(query: postgresPrisma.ServiceReportFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    projectId: string;
-    maintenanceUser: string;
-    warrantyDocument: string | null;
-    ticketId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcServiceReportReadFirst(query: postgresPrisma.ServiceReportFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcServiceReportReadFirstType>;
 /**
  * Finds and retrieves first serviceReport from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -359,15 +158,7 @@ export declare function srvcServiceReportReadFirst(query: postgresPrisma.Service
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceReports that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcServiceReportReadFirstorThrow(query: postgresPrisma.ServiceReportFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    projectId: string;
-    maintenanceUser: string;
-    warrantyDocument: string | null;
-    ticketId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcServiceReportReadFirstorThrow(query: postgresPrisma.ServiceReportFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcServiceReportReadFirstorThrowType>;
 /**
  * Finds and retrieves serviceReports from a database based on specified criteria.
  *
@@ -375,15 +166,7 @@ export declare function srvcServiceReportReadFirstorThrow(query: postgresPrisma.
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of serviceReports that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcServiceReportReadMany(query: postgresPrisma.ServiceReportFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    projectId: string;
-    maintenanceUser: string;
-    warrantyDocument: string | null;
-    ticketId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcServiceReportReadMany(query: postgresPrisma.ServiceReportFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcServiceReportReadManyType>;
 /**
  * Updates a serviceReport in a database based on the provided data.
  *
@@ -391,75 +174,7 @@ export declare function srvcServiceReportReadMany(query: postgresPrisma.ServiceR
  * @returns {Promise<Object>} - A Promise that resolves to the updated serviceReport if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcServiceReportUpdate(query: postgresPrisma.ServiceReportUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    User: {
-        id: string;
-        SilhouetteId: string | null;
-        firstName: string;
-        lastName: string;
-        dob: Date | null;
-        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
-        profileStatus: boolean | null;
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Document: {
-        id: string;
-        name: string;
-        type: string | null;
-        url: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Ticket: {
-        id: string;
-        userId: string;
-        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-        issueRaised: Date | null;
-        ticketDescription: string | null;
-        DeviceId: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    MaintenanceReports: {
-        id: string;
-        documentId: string;
-        serviceLogId: string | null;
-        serviceReportId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    projectId: string;
-    maintenanceUser: string;
-    warrantyDocument: string | null;
-    ticketId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcServiceReportUpdate(query: postgresPrisma.ServiceReportUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcServiceReportUpdateType>;
 /**
  * Updates serviceReports in a database based on the provided data.
  *
@@ -467,72 +182,4 @@ export declare function srvcServiceReportUpdate(query: postgresPrisma.ServiceRep
  * @returns {Promise<Object>} - A Promise that resolves to the updated serviceReport if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcServiceReportUpdateMany(query: postgresPrisma.ServiceReportUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    User: {
-        id: string;
-        SilhouetteId: string | null;
-        firstName: string;
-        lastName: string;
-        dob: Date | null;
-        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
-        profileStatus: boolean | null;
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Document: {
-        id: string;
-        name: string;
-        type: string | null;
-        url: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Ticket: {
-        id: string;
-        userId: string;
-        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-        issueRaised: Date | null;
-        ticketDescription: string | null;
-        DeviceId: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    MaintenanceReports: {
-        id: string;
-        documentId: string;
-        serviceLogId: string | null;
-        serviceReportId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    projectId: string;
-    maintenanceUser: string;
-    warrantyDocument: string | null;
-    ticketId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcServiceReportUpdateMany(query: postgresPrisma.ServiceReportUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcServiceReportUpdateManyType>;

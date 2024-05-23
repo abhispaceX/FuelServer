@@ -1,4 +1,5 @@
-import { CommunicationPolicy, ItemType } from "../../data/prisma/generated/mongoClient";
+import { ItemType } from "../../data/prisma/generated/mongoClient";
+import { CommunicationPolicyRelation } from "../../data/services";
 import { MongoPrismaTransaction } from "../../data/services/index";
 type handleItemTypeData = {
     name: string;
@@ -42,41 +43,9 @@ export declare function handleItemTypeCreate(data: handleItemTypeData, organizat
         createdAt: Date;
         updatedAt: Date;
     } & {
-        Organization: {
-            id: string;
-            name: string;
-            industry: import("../../data/prisma/generated/postgresClient").$Enums.Industry;
-            DeviceIds: string[];
-            ItemIds: string[];
-            ItemTypeIds: string[];
-            CommunicationPolicyIds: string[];
-            ParameterIds: string[];
-            isDeleted: boolean;
-            createdAt: Date;
-            updatedAt: Date;
-        };
+        Organization: import("../../data/services").OrganizationRelation;
     } & {
-        VendorAuthToken: {
-            id: string;
-            authType: import("../../data/prisma/generated/postgresClient").$Enums.AuthType;
-            apiToken: string | null;
-            clientId: string | null;
-            clientSecret: string | null;
-            authorizationUrl: string | null;
-            tokenUrl: string | null;
-            redirectUri: string | null;
-            accessToken: string | null;
-            requestAccessBodyFormat: import("../../data/prisma/generated/postgresClient").Prisma.JsonValue;
-            tokenType: import("../../data/prisma/generated/postgresClient").$Enums.TokenType;
-            expiresOn: Date | null;
-            refreshToken: string | null;
-            certificate: string | null;
-            privateKey: string | null;
-            publicKey: string | null;
-            macKey: string | null;
-            macAlgorithm: string | null;
-            vendorId: string;
-        } | null;
+        VendorAuthToken: import("../../data/services").VendorAuthTokenRelation | null;
     };
 }>;
 export declare function handleItemTypeCreateMany(data: handleItemTypeData[], organizationId: string): Promise<PromiseSettledResult<{
@@ -94,41 +63,9 @@ export declare function handleItemTypeCreateMany(data: handleItemTypeData[], org
         createdAt: Date;
         updatedAt: Date;
     } & {
-        Organization: {
-            id: string;
-            name: string;
-            industry: import("../../data/prisma/generated/postgresClient").$Enums.Industry;
-            DeviceIds: string[];
-            ItemIds: string[];
-            ItemTypeIds: string[];
-            CommunicationPolicyIds: string[];
-            ParameterIds: string[];
-            isDeleted: boolean;
-            createdAt: Date;
-            updatedAt: Date;
-        };
+        Organization: import("../../data/services").OrganizationRelation;
     } & {
-        VendorAuthToken: {
-            id: string;
-            authType: import("../../data/prisma/generated/postgresClient").$Enums.AuthType;
-            apiToken: string | null;
-            clientId: string | null;
-            clientSecret: string | null;
-            authorizationUrl: string | null;
-            tokenUrl: string | null;
-            redirectUri: string | null;
-            accessToken: string | null;
-            requestAccessBodyFormat: import("../../data/prisma/generated/postgresClient").Prisma.JsonValue;
-            tokenType: import("../../data/prisma/generated/postgresClient").$Enums.TokenType;
-            expiresOn: Date | null;
-            refreshToken: string | null;
-            certificate: string | null;
-            privateKey: string | null;
-            publicKey: string | null;
-            macKey: string | null;
-            macAlgorithm: string | null;
-            vendorId: string;
-        } | null;
+        VendorAuthToken: import("../../data/services").VendorAuthTokenRelation | null;
     };
     thingType: import("aws-sdk/clients/iot").CreateThingTypeResponse;
 }>[]>;
@@ -147,7 +84,7 @@ export declare function handleItemTypeCreateMany(data: handleItemTypeData[], org
  */
 export declare function handleItemTypeUpdate(params: {
     itemType: ItemType & {
-        CommunicationPolicies?: CommunicationPolicy[];
+        CommunicationPolicies?: CommunicationPolicyRelation[];
     };
     data: handleItemTypeUpdateData & {
         Parameters?: {

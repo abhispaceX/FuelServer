@@ -1,6 +1,6 @@
-import { Action, CommunicationPolicy, Component, ConnectionPolicy, Device, Item, MessagingPolicy } from "../../../data/prisma/generated/mongoClient";
+import { Action, CommunicationPolicy, Device } from "../../../data/prisma/generated/mongoClient";
 import { ActionSpec } from ".";
-import { srvcTransactionCreateType } from "../../../data/services";
+import { ComponentRelation, ConnectionPolicyRelation, ItemRelation, MessagingPolicyRelation, srvcTransactionCreateType } from "../../../data/services";
 /**
  * Asynchronously handles an HTTP action for a given device based on specified action specifications.
  *
@@ -17,12 +17,12 @@ import { srvcTransactionCreateType } from "../../../data/services";
  * @throws {Error} If there is an error during body generation, data validation, etc.
  */
 export declare const handleHTTPAction: (device: Device & {
-    Components?: Component[];
-    ConnectionPolicy?: ConnectionPolicy | null;
+    Components?: ComponentRelation[];
+    ConnectionPolicy?: ConnectionPolicyRelation | null;
     CommunicationPolicy?: CommunicationPolicy & {
-        Messages: MessagingPolicy[];
+        Messages: MessagingPolicyRelation[];
     };
-    Item: Item;
+    Item: ItemRelation;
 }, actionSpec: ActionSpec, action: Action) => Promise<{
     transaction: srvcTransactionCreateType | undefined;
     confMessage: string;

@@ -1,57 +1,63 @@
-import { CommunicationPolicy, Item, ItemType, Parameter, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType, srvcVendorReadByIdType } from "./index";
+import { ItemType, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { CommunicationPolicyRelation, ItemRelation, MongoPrismaTransaction, ParameterRelation, operationType, srvcOrganizationReadByIdType, srvcVendorReadByIdType } from "./index";
+export type ItemTypeRelation = {
+    id: string;
+    name: string;
+    vendorId: string;
+    organizationId: string;
+};
 export type srvcItemTypeCreateType = ItemType & {
-    Parameters: Parameter[];
+    Parameters: ParameterRelation[];
 } & {
-    CommunicationPolicies: CommunicationPolicy[];
+    CommunicationPolicies: CommunicationPolicyRelation[];
 } & {
-    Items: Item[];
+    Items: ItemRelation[];
 };
 export type srvcItemTypeCreateManyType = srvcItemTypeCreateType[];
 export type srvcItemTypeUpdateType = ItemType & {
-    Parameters: Parameter[];
+    Parameters: ParameterRelation[];
 } & {
-    CommunicationPolicies: CommunicationPolicy[];
+    CommunicationPolicies: CommunicationPolicyRelation[];
 } & {
-    Items: Item[];
+    Items: ItemRelation[];
 };
 export type srvcItemTypeUpdateManyType = srvcItemTypeUpdateType[];
 export type srvcItemTypeDeleteType = ItemType & {
-    Parameters: Parameter[];
+    Parameters: ParameterRelation[];
 } & {
-    CommunicationPolicies: CommunicationPolicy[];
+    CommunicationPolicies: CommunicationPolicyRelation[];
 } & {
-    Items: Item[];
+    Items: ItemRelation[];
 };
 export type srvcItemTypeDeleteManyType = srvcItemTypeDeleteType[];
 export type srvcItemTypeReadByIdType = (ItemType & {
-    Parameters: Parameter[];
+    Parameters: ParameterRelation[];
 } & {
-    CommunicationPolicies: CommunicationPolicy[];
+    CommunicationPolicies: CommunicationPolicyRelation[];
 } & {
-    Items: Item[];
+    Items: ItemRelation[];
 }) | null;
 export type srvcItemTypeReadManyByIdType = srvcItemTypeReadByIdType[];
 export type srvcItemTypeReadType = (ItemType & {
-    Parameters?: Parameter[];
+    Parameters?: ParameterRelation[];
 } & {
-    CommunicationPolicies?: CommunicationPolicy[];
+    CommunicationPolicies?: CommunicationPolicyRelation[];
 } & {
-    Items?: Item[];
+    Items?: ItemRelation[];
 }) | null;
 export type srvcItemTypeReadManyType = (ItemType & {
-    Parameters?: Parameter[];
+    Parameters?: ParameterRelation[];
 } & {
-    CommunicationPolicies?: CommunicationPolicy[];
+    CommunicationPolicies?: CommunicationPolicyRelation[];
 } & {
-    Items?: Item[];
+    Items?: ItemRelation[];
 })[];
 export type srvcItemTypeReadFirstorThrowType = ItemType & {
-    Parameters?: Parameter[];
+    Parameters?: ParameterRelation[];
 } & {
-    CommunicationPolicies?: CommunicationPolicy[];
+    CommunicationPolicies?: CommunicationPolicyRelation[];
 } & {
-    Items?: Item[];
+    Items?: ItemRelation[];
 };
 export type srvcItemTypeReadFirstType = srvcItemTypeReadFirstorThrowType | null;
 export declare function srvcItemTypeUpdateOrganization(organization: srvcOrganizationReadByIdType & {
@@ -62,7 +68,7 @@ export declare function srvcItemTypeUpdateOrganization(organization: srvcOrganiz
 export declare function srvcItemTypeUpdateVendor(vendor: srvcVendorReadByIdType): Promise<import("./srvc-vendor").srvcVendorUpdateType>;
 export declare function srvcItemTypeCache(data: any, operation: operationType): void;
 export declare function srvcItemTypeCacheById(itemTypeIds: string[]): void;
-export declare function srvcItemTypeCacheByObject(itemTypes: srvcItemTypeReadType[]): void;
+export declare function srvcItemTypeCacheByObject(itemTypes: any[]): void;
 /**
  * Creates an itemType and an associated account in a database.
  *

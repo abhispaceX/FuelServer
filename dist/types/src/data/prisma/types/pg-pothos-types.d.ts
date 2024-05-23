@@ -1,4 +1,4 @@
-import type { Prisma, Organization, VendorAuthToken, Vendor, Account, Session, VerificationToken, User, ApplicationRoleContext, ApplicationAccessContext, AccessContext, Role, Document, ProjectType, Project, OperatingUnitType, OperatingUnit, SegmentType, Segment, Scene, Routine, Trigger, AutomationLog, Cycle, Schedule, EventType, Event, ActionSequence, Condition, Address, Location, ServiceReport, Ticket, ServiceLog, MaintenanceReport, PricingPolicy } from "../generated/postgresClient";
+import type { Prisma, Organization, VendorAuthToken, Vendor, Account, UserSession, VerificationToken, User, ApplicationRoleContext, ApplicationAccessContext, AccessContext, Role, Document, ProjectType, Project, SpaceType, Space, SegmentType, Segment, Scene, Routine, Trigger, AutomationLog, Cycle, Schedule, EventType, Event, ActionSequence, Condition, Address, Location, ServiceReport, Ticket, ServiceLog, MaintenanceReport, PricingPolicy } from "../generated/postgresClient";
 export default interface PrismaTypes {
     Organization: {
         Name: "Organization";
@@ -125,14 +125,14 @@ export default interface PrismaTypes {
             };
         };
     };
-    Session: {
-        Name: "Session";
-        Shape: Session;
-        Include: Prisma.SessionInclude;
-        Select: Prisma.SessionSelect;
-        OrderBy: Prisma.SessionOrderByWithRelationInput;
-        WhereUnique: Prisma.SessionWhereUniqueInput;
-        Where: Prisma.SessionWhereInput;
+    UserSession: {
+        Name: "UserSession";
+        Shape: UserSession;
+        Include: Prisma.UserSessionInclude;
+        Select: Prisma.UserSessionSelect;
+        OrderBy: Prisma.UserSessionOrderByWithRelationInput;
+        WhereUnique: Prisma.UserSessionWhereUniqueInput;
+        Where: Prisma.UserSessionWhereInput;
         Create: {};
         Update: {};
         RelationName: "User";
@@ -169,8 +169,8 @@ export default interface PrismaTypes {
         Where: Prisma.UserWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Address" | "Account" | "Sessions" | "Tickets" | "ServiceReports" | "ServiceLogs";
-        ListRelations: "Sessions" | "Tickets" | "ServiceReports" | "ServiceLogs";
+        RelationName: "Address" | "Account" | "UserSessions" | "Tickets" | "ServiceReports" | "ServiceLogs";
+        ListRelations: "UserSessions" | "Tickets" | "ServiceReports" | "ServiceLogs";
         Relations: {
             Address: {
                 Shape: Address | null;
@@ -182,9 +182,9 @@ export default interface PrismaTypes {
                 Name: "Account";
                 Nullable: true;
             };
-            Sessions: {
-                Shape: Session[];
-                Name: "Session";
+            UserSessions: {
+                Shape: UserSession[];
+                Name: "UserSession";
                 Nullable: false;
             };
             Tickets: {
@@ -434,8 +434,8 @@ export default interface PrismaTypes {
         Where: Prisma.ProjectWhereInput;
         Create: {};
         Update: {};
-        RelationName: "ProjectType" | "PricingPolicy" | "OperatingUnits" | "Accounts" | "Address" | "Documents" | "Organization" | "ServiceReports" | "Tickets" | "OperatingUnitTypes";
-        ListRelations: "OperatingUnits" | "Accounts" | "Documents" | "ServiceReports" | "Tickets" | "OperatingUnitTypes";
+        RelationName: "ProjectType" | "PricingPolicy" | "Spaces" | "Accounts" | "Address" | "Documents" | "Organization" | "ServiceReports" | "Tickets" | "SpaceTypes";
+        ListRelations: "Spaces" | "Accounts" | "Documents" | "ServiceReports" | "Tickets" | "SpaceTypes";
         Relations: {
             ProjectType: {
                 Shape: ProjectType | null;
@@ -447,9 +447,9 @@ export default interface PrismaTypes {
                 Name: "PricingPolicy";
                 Nullable: false;
             };
-            OperatingUnits: {
-                Shape: OperatingUnit[];
-                Name: "OperatingUnit";
+            Spaces: {
+                Shape: Space[];
+                Name: "Space";
                 Nullable: false;
             };
             Accounts: {
@@ -482,29 +482,29 @@ export default interface PrismaTypes {
                 Name: "Ticket";
                 Nullable: false;
             };
-            OperatingUnitTypes: {
-                Shape: OperatingUnitType[];
-                Name: "OperatingUnitType";
+            SpaceTypes: {
+                Shape: SpaceType[];
+                Name: "SpaceType";
                 Nullable: false;
             };
         };
     };
-    OperatingUnitType: {
-        Name: "OperatingUnitType";
-        Shape: OperatingUnitType;
-        Include: Prisma.OperatingUnitTypeInclude;
-        Select: Prisma.OperatingUnitTypeSelect;
-        OrderBy: Prisma.OperatingUnitTypeOrderByWithRelationInput;
-        WhereUnique: Prisma.OperatingUnitTypeWhereUniqueInput;
-        Where: Prisma.OperatingUnitTypeWhereInput;
+    SpaceType: {
+        Name: "SpaceType";
+        Shape: SpaceType;
+        Include: Prisma.SpaceTypeInclude;
+        Select: Prisma.SpaceTypeSelect;
+        OrderBy: Prisma.SpaceTypeOrderByWithRelationInput;
+        WhereUnique: Prisma.SpaceTypeWhereUniqueInput;
+        Where: Prisma.SpaceTypeWhereInput;
         Create: {};
         Update: {};
-        RelationName: "OperatingUnits" | "Project";
-        ListRelations: "OperatingUnits";
+        RelationName: "Spaces" | "Project";
+        ListRelations: "Spaces";
         Relations: {
-            OperatingUnits: {
-                Shape: OperatingUnit[];
-                Name: "OperatingUnit";
+            Spaces: {
+                Shape: Space[];
+                Name: "Space";
                 Nullable: false;
             };
             Project: {
@@ -514,17 +514,17 @@ export default interface PrismaTypes {
             };
         };
     };
-    OperatingUnit: {
-        Name: "OperatingUnit";
-        Shape: OperatingUnit;
-        Include: Prisma.OperatingUnitInclude;
-        Select: Prisma.OperatingUnitSelect;
-        OrderBy: Prisma.OperatingUnitOrderByWithRelationInput;
-        WhereUnique: Prisma.OperatingUnitWhereUniqueInput;
-        Where: Prisma.OperatingUnitWhereInput;
+    Space: {
+        Name: "Space";
+        Shape: Space;
+        Include: Prisma.SpaceInclude;
+        Select: Prisma.SpaceSelect;
+        OrderBy: Prisma.SpaceOrderByWithRelationInput;
+        WhereUnique: Prisma.SpaceWhereUniqueInput;
+        Where: Prisma.SpaceWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Project" | "Address" | "OperatingUnitType" | "Segments" | "Triggers" | "SegmentTypes";
+        RelationName: "Project" | "Address" | "SpaceType" | "Segments" | "Triggers" | "SegmentTypes";
         ListRelations: "Segments" | "Triggers" | "SegmentTypes";
         Relations: {
             Project: {
@@ -537,9 +537,9 @@ export default interface PrismaTypes {
                 Name: "Address";
                 Nullable: true;
             };
-            OperatingUnitType: {
-                Shape: OperatingUnitType | null;
-                Name: "OperatingUnitType";
+            SpaceType: {
+                Shape: SpaceType | null;
+                Name: "SpaceType";
                 Nullable: true;
             };
             Segments: {
@@ -569,7 +569,7 @@ export default interface PrismaTypes {
         Where: Prisma.SegmentTypeWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Segments" | "OperatingUnit";
+        RelationName: "Segments" | "Space";
         ListRelations: "Segments";
         Relations: {
             Segments: {
@@ -577,9 +577,9 @@ export default interface PrismaTypes {
                 Name: "Segment";
                 Nullable: false;
             };
-            OperatingUnit: {
-                Shape: OperatingUnit;
-                Name: "OperatingUnit";
+            Space: {
+                Shape: Space;
+                Name: "Space";
                 Nullable: false;
             };
         };
@@ -594,12 +594,12 @@ export default interface PrismaTypes {
         Where: Prisma.SegmentWhereInput;
         Create: {};
         Update: {};
-        RelationName: "OperatingUnit" | "SegmentType" | "Routines" | "Scenes";
+        RelationName: "Space" | "SegmentType" | "Routines" | "Scenes";
         ListRelations: "Routines" | "Scenes";
         Relations: {
-            OperatingUnit: {
-                Shape: OperatingUnit;
-                Name: "OperatingUnit";
+            Space: {
+                Shape: Space;
+                Name: "Space";
                 Nullable: false;
             };
             SegmentType: {
@@ -699,7 +699,7 @@ export default interface PrismaTypes {
         Where: Prisma.TriggerWhereInput;
         Create: {};
         Update: {};
-        RelationName: "ActionSequences" | "Event" | "AutomationLogs" | "OperatingUnit";
+        RelationName: "ActionSequences" | "Event" | "AutomationLogs" | "Space";
         ListRelations: "ActionSequences" | "AutomationLogs";
         Relations: {
             ActionSequences: {
@@ -717,9 +717,9 @@ export default interface PrismaTypes {
                 Name: "AutomationLog";
                 Nullable: false;
             };
-            OperatingUnit: {
-                Shape: OperatingUnit | null;
-                Name: "OperatingUnit";
+            Space: {
+                Shape: Space | null;
+                Name: "Space";
                 Nullable: true;
             };
         };
@@ -934,8 +934,8 @@ export default interface PrismaTypes {
         Where: Prisma.AddressWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Users" | "Projects" | "OperatingUnits" | "Locations";
-        ListRelations: "Users" | "Projects" | "OperatingUnits" | "Locations";
+        RelationName: "Users" | "Projects" | "Spaces" | "Locations";
+        ListRelations: "Users" | "Projects" | "Spaces" | "Locations";
         Relations: {
             Users: {
                 Shape: User[];
@@ -947,9 +947,9 @@ export default interface PrismaTypes {
                 Name: "Project";
                 Nullable: false;
             };
-            OperatingUnits: {
-                Shape: OperatingUnit[];
-                Name: "OperatingUnit";
+            Spaces: {
+                Shape: Space[];
+                Name: "Space";
                 Nullable: false;
             };
             Locations: {

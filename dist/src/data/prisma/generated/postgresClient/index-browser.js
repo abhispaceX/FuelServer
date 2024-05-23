@@ -16,11 +16,11 @@ exports.Prisma = Prisma
 exports.$Enums = {}
 
 /**
- * Prisma Client JS version: 5.13.0
+ * Prisma Client JS version: 5.14.0
  * Query Engine version: b9a39a7ee606c28e3455d0fd60e78c3ba82b1a2b
  */
 Prisma.prismaVersion = {
-  client: "5.13.0",
+  client: "5.14.0",
   engine: "b9a39a7ee606c28e3455d0fd60e78c3ba82b1a2b"
 }
 
@@ -152,7 +152,9 @@ exports.Prisma.VendorAuthTokenScalarFieldEnum = {
   publicKey: 'publicKey',
   macKey: 'macKey',
   macAlgorithm: 'macAlgorithm',
-  vendorId: 'vendorId'
+  vendorId: 'vendorId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.VendorScalarFieldEnum = {
@@ -194,7 +196,7 @@ exports.Prisma.AccountScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.SessionScalarFieldEnum = {
+exports.Prisma.UserSessionScalarFieldEnum = {
   id: 'id',
   sessionToken: 'sessionToken',
   userId: 'userId',
@@ -305,7 +307,7 @@ exports.Prisma.ProjectScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.OperatingUnitTypeScalarFieldEnum = {
+exports.Prisma.SpaceTypeScalarFieldEnum = {
   id: 'id',
   name: 'name',
   projectId: 'projectId',
@@ -313,11 +315,11 @@ exports.Prisma.OperatingUnitTypeScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.OperatingUnitScalarFieldEnum = {
+exports.Prisma.SpaceScalarFieldEnum = {
   id: 'id',
   projectId: 'projectId',
   name: 'name',
-  operatingUnitTypeId: 'operatingUnitTypeId',
+  spaceTypeId: 'spaceTypeId',
   DeviceIds: 'DeviceIds',
   addressId: 'addressId',
   isDeleted: 'isDeleted',
@@ -328,7 +330,7 @@ exports.Prisma.OperatingUnitScalarFieldEnum = {
 exports.Prisma.SegmentTypeScalarFieldEnum = {
   id: 'id',
   name: 'name',
-  operatingUnitId: 'operatingUnitId',
+  spaceId: 'spaceId',
   projectId: 'projectId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -336,7 +338,7 @@ exports.Prisma.SegmentTypeScalarFieldEnum = {
 
 exports.Prisma.SegmentScalarFieldEnum = {
   id: 'id',
-  operatingUnitId: 'operatingUnitId',
+  spaceId: 'spaceId',
   projectId: 'projectId',
   name: 'name',
   segmentTypeId: 'segmentTypeId',
@@ -350,7 +352,7 @@ exports.Prisma.SceneScalarFieldEnum = {
   id: 'id',
   projectId: 'projectId',
   segmentId: 'segmentId',
-  operatingUnitId: 'operatingUnitId',
+  spaceId: 'spaceId',
   name: 'name',
   status: 'status',
   createdAt: 'createdAt',
@@ -363,7 +365,7 @@ exports.Prisma.RoutineScalarFieldEnum = {
   sceneId: 'sceneId',
   scheduleId: 'scheduleId',
   projectId: 'projectId',
-  operatingUnitId: 'operatingUnitId',
+  spaceId: 'spaceId',
   segmentId: 'segmentId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -374,7 +376,7 @@ exports.Prisma.TriggerScalarFieldEnum = {
   name: 'name',
   eventId: 'eventId',
   projectId: 'projectId',
-  operatingUnitId: 'operatingUnitId',
+  spaceId: 'spaceId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -682,7 +684,7 @@ exports.Prisma.ModelName = {
   VendorAuthToken: 'VendorAuthToken',
   Vendor: 'Vendor',
   Account: 'Account',
-  Session: 'Session',
+  UserSession: 'UserSession',
   VerificationToken: 'VerificationToken',
   User: 'User',
   ApplicationRoleContext: 'ApplicationRoleContext',
@@ -692,8 +694,8 @@ exports.Prisma.ModelName = {
   Document: 'Document',
   ProjectType: 'ProjectType',
   Project: 'Project',
-  OperatingUnitType: 'OperatingUnitType',
-  OperatingUnit: 'OperatingUnit',
+  SpaceType: 'SpaceType',
+  Space: 'Space',
   SegmentType: 'SegmentType',
   Segment: 'Segment',
   Scene: 'Scene',

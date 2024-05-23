@@ -1,60 +1,85 @@
-import { Account, ApplicationRoleContext, Organization, User, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PostgresPrismaTransaction } from "./index";
+import { Account, ApplicationRoleContext, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { ApplicationAccessContextRelation, OrganizationRelation, PostgresPrismaTransaction, UserRelation } from "./index";
+export type AccountRelation = {
+    id: string;
+    email: string;
+    phoneNumber: string;
+    organizationId: string;
+    userId: string;
+    accessContextId: string;
+    roleId: string;
+    provider: string | null;
+    providerAccountId: string | null;
+};
 export type srvcAccountCreateType = Account & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
     Role: ApplicationRoleContext;
 } & {
-    User: User;
+    AccessContext: ApplicationAccessContextRelation;
+} & {
+    User: UserRelation;
 };
 export type srvcAccountCreateManyType = srvcAccountCreateType[];
 export type srvcAccountUpdateType = Account & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
     Role: ApplicationRoleContext;
 } & {
-    User: User;
+    AccessContext: ApplicationAccessContextRelation;
+} & {
+    User: UserRelation;
 };
 export type srvcAccountUpdateManyType = srvcAccountUpdateType[];
 export type srvcAccountDeleteType = Account & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
     Role: ApplicationRoleContext;
 } & {
-    User: User;
+    AccessContext: ApplicationAccessContextRelation;
+} & {
+    User: UserRelation;
 };
 export type srvcAccountDeleteManyType = srvcAccountDeleteType[];
 export type srvcAccountReadByIdType = (Account & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
     Role: ApplicationRoleContext;
 } & {
-    User: User;
+    AccessContext: ApplicationAccessContextRelation;
+} & {
+    User: UserRelation;
 }) | null;
 export type srvcAccountReadManyByIdType = srvcAccountReadByIdType[];
 export type srvcAccountReadType = (Account & {
-    Organization?: Organization;
+    Organization?: OrganizationRelation;
 } & {
     Role?: ApplicationRoleContext;
 } & {
-    User?: User;
+    AccessContext?: ApplicationAccessContextRelation;
+} & {
+    User?: UserRelation;
 }) | null;
 export type srvcAccountReadManyType = (Account & {
-    Organization?: Organization;
+    Organization?: OrganizationRelation;
 } & {
     Role?: ApplicationRoleContext;
 } & {
-    User?: User;
+    AccessContext?: ApplicationAccessContextRelation;
+} & {
+    User?: UserRelation;
 })[];
 export type srvcAccountReadFirstorThrowType = Account & {
-    Organization?: Organization;
+    Organization?: OrganizationRelation;
 } & {
     Role?: ApplicationRoleContext;
 } & {
-    User?: User;
+    AccessContext?: ApplicationAccessContextRelation;
+} & {
+    User?: UserRelation;
 };
 export type srvcAccountReadFirstType = srvcAccountReadFirstorThrowType | null;
-export declare function srvcAccountCacheByObject(accounts: srvcAccountReadType[]): void;
+export declare function srvcAccountCacheByObject(accounts: any[]): void;
 /**
  * Creates an account and an associated account in a database.
  *

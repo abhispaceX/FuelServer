@@ -190,6 +190,12 @@ enum VariableType {
   JSON
 }
 
+enum ActionTemplateType {
+  QUERY
+  SET
+  CONTROL
+}
+
 //If you are changing enum values of ProtocolType you need to change it in ctrlCreateDevice function in fuelserver
 enum ProtocolType {
   WEBSOCKET
@@ -244,12 +250,18 @@ enum ModelName {
   ITEMCONFIGURATION
   ITEMCONFIGPARAMETER
   DEVICE
+  USERDEFINEDDEVICE
   COMPONENT
   CONNECTIONPOLICY
   ACCESSPOLICY
   PARAMETER
   TRANSACTION
   ACTION
+  ACTIONTEMPLATE
+  ACTIONTEMPLATEPARAMETER
+  ALEXACONFIG
+  GOOGLECONFIG
+  HOMEKITCONFIG
   CERTIFICATE
   COMMUNICATIONPOLICY
   MESSAGINGPOLICY
@@ -262,6 +274,8 @@ enum ModelName {
   DASHBOARD
   ANALYTIC
   QUERIES
+  DEVICESESSION
+  DEVICESESSIONCONFIG
   GATEWAY
 }
 
@@ -276,6 +290,19 @@ enum Centric {
   HYBRID
 }
 
+enum AlexaInterface {
+  ALEXAINTERFACE
+}
+
+enum GoogleIntent {
+  GOOGLEINTENT
+}
+
+enum DeviceTemplate {
+  DEVICETEMPLATE
+}
+
+// id, name, communicationPolicyId, isSecure, vendorId, organizationId
 model Item {
   id                    String              @id @default(auto()) @map("_id") @db.ObjectId
   name                  String
@@ -296,6 +323,10 @@ model Item {
   isDeleted             Boolean             @default(false)
   Devices               Device[]
   Dashboards            Dashboard[]
+  ActionTemplates       ActionTemplate[]
+  AlexaConfigs          AlexaConfig[]
+  GoogleConfigs         GoogleConfig[]
+  HomekitConfigs        HomekitConfig[]
   ItemConfiguration     ItemConfiguration?
   ItemType              ItemType            @relation(fields: [itemTypeId], references: [id])
   CommunicationPolicy   CommunicationPolicy @relation(fields: [communicationPolicyId], references: [id])
@@ -307,11 +338,12 @@ model Item {
   @@unique([name, vendorId])
 }
 
+// id, name, vendorId, organizationId
 model ItemType {
   id                    String                @id @default(auto()) @map("_id") @db.ObjectId
   name                  String
-  vendorId              String
-  organizationId        String //! Postgres ID - Vendor Table
+  vendorId              String //! Postgres ID - Vendor Table
+  organizationId        String //! Postgres ID - Organization Table
   description           String?
   parameterIds          String[]              @db.ObjectId
   Parameters            Parameter[]           @relation(fields: [parameterIds], references: [id])
@@ -323,6 +355,7 @@ model ItemType {
   @@unique([name, vendorId])
 }
 
+// all
 model ItemConfiguration {
   id                   String                @id @default(auto()) @map("_id") @db.ObjectId
   componentCount       Int?                  @default(1)
@@ -333,6 +366,7 @@ model ItemConfiguration {
   updatedAt            DateTime              @updatedAt
 }
 
+// id, itemConfigurationId, parameterId
 model ItemConfigParameter {
   id                  String            @id @default(auto()) @map("_id") @db.ObjectId
   itemConfigurationId String            @db.ObjectId
@@ -346,40 +380,60 @@ model ItemConfigParameter {
   updatedAt           DateTime          @updatedAt
 }
 
+// id, deviceName, serialNumber, itemId, organizationId, projectId
 model Device {
-  id                  String            @id @default(auto()) @map("_id") @db.ObjectId
-  deviceName          String
-  itemId              String            @db.ObjectId
-  organizationId      String //! Postgres ID - Organization Table
-  projectId           String //! Postgres ID - Project Table
-  deviceStatus        DeviceState       @default(INACTIVE)
-  //metrics        String            @default(uuid())
-  //periodicData   String?           @default(uuid())
-  metadata            Json?
-  deviceState         Json?
-  gatewaySerialNumber String?
-  serialNumber        String
-  locationId          String? //! Postgres ID - location Table
-  provisionState      ProvisionState    @default(PENDING)
-  Item                Item              @relation(fields: [itemId], references: [id])
-  Components          Component[]
-  isDeleted           Boolean           @default(false)
-  actionIds           String[]          @db.ObjectId
-  ConnectionPolicy    ConnectionPolicy?
-  AccessPolicy        AccessPolicy?
-  InteractionLogs     InteractionLog[]
-  Dashboards          Dashboard[]
-  Sessions            Session[]
-  Transactions        Transaction[]
-  Actions             Action[]          @relation(fields: [actionIds], references: [id])
-  createdAt           DateTime          @default(now())
-  updatedAt           DateTime          @updatedAt
+  id                String             @id @default(auto()) @map("_id") @db.ObjectId
+  deviceName        String
+  foreignId         String?
+  itemId            String             @db.ObjectId
+  organizationId    String //! Postgres ID - Organization Table
+  deviceStatus      DeviceState        @default(INACTIVE)
+  //metrics         String             @default(uuid())
+  //periodicData    String?            @default(uuid())
+  metadata          Json?
+  deviceState       Json?
+  gatewayForeignId  String?
+  serialNumber      String
+  projectId         String //! Postgres ID - Project Table
+  locationId        String? //! Postgres ID - location Table
+  provisionState    ProvisionState     @default(PENDING)
+  Item              Item               @relation(fields: [itemId], references: [id])
+  Components        Component[]
+  isDeleted         Boolean            @default(false)
+  actionIds         String[]           @db.ObjectId
+  UserDefinedDevice UserDefinedDevice?
+  ConnectionPolicy  ConnectionPolicy?
+  AccessPolicy      AccessPolicy?
+  InteractionLogs   InteractionLog[]
+  Dashboards        Dashboard[]
+  DeviceSessions    DeviceSession[]
+  Transactions      Transaction[]
+  Actions           Action[]           @relation(fields: [actionIds], references: [id])
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   @@unique([deviceName, serialNumber])
 }
 
+// id, name, deviceId
+model UserDefinedDevice {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  name           String
+  description    String?
+  deviceId       String   @unique @db.ObjectId
+  segmentType    String?
+  itemType       String?
+  connectionType String?
+  Device         Device   @relation(fields: [deviceId], references: [id])
+  isDeleted      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// id, componentNumber, deviceId
 model Component {
   id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  foreignId       String?
   transactionIds  String[]       @db.ObjectId
   Transactions    Transaction[]  @relation(fields: [transactionIds], references: [id])
   componentState  ComponentState @default(UNAVAILABLE)
@@ -394,7 +448,7 @@ model Component {
   @@unique([componentNumber, deviceId])
 }
 
-//why we are using device as optional
+// id, connectionString, deviceId
 model ConnectionPolicy {
   id                    String              @id @default(auto()) @map("_id") @db.ObjectId
   authorizerUrl         String?
@@ -415,6 +469,7 @@ model ConnectionPolicy {
   updatedAt             DateTime            @updatedAt
 }
 
+// id, name, deviceId
 model AccessPolicy {
   id              String         @id @default(auto()) @map("_id") @db.ObjectId
   name            String
@@ -428,26 +483,29 @@ model AccessPolicy {
   updatedAt       DateTime       @updatedAt
 }
 
+// id, name, vendorId
 model Parameter {
-  id                   String                @id @default(auto()) @map("_id") @db.ObjectId
-  name                 String
-  value                Json?
-  type                 VariableType
-  pinCount             Int?
-  pinType              PinType?
-  vendorId             String
-  organizationId       String //! Postgres ID - Organization Table
-  itemTypeIds          String[]              @db.ObjectId
-  messagingPolicyIds   String[]              @db.ObjectId
-  MessagingPolicies    MessagingPolicy[]     @relation(fields: [messagingPolicyIds], references: [id])
-  ItemTypes            ItemType[]            @relation(fields: [itemTypeIds], references: [id])
-  ItemConfigParameters ItemConfigParameter[]
-  createdAt            DateTime              @default(now())
-  updatedAt            DateTime              @updatedAt
+  id                       String                    @id @default(auto()) @map("_id") @db.ObjectId
+  name                     String
+  value                    Json?
+  type                     VariableType
+  pinCount                 Int?
+  pinType                  PinType?
+  vendorId                 String
+  organizationId           String //! Postgres ID - Organization Table
+  itemTypeIds              String[]                  @db.ObjectId
+  messagingPolicyIds       String[]                  @db.ObjectId
+  MessagingPolicies        MessagingPolicy[]         @relation(fields: [messagingPolicyIds], references: [id])
+  ItemTypes                ItemType[]                @relation(fields: [itemTypeIds], references: [id])
+  ItemConfigParameters     ItemConfigParameter[]
+  ActionTemplateParameters ActionTemplateParameter[]
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
 
   @@unique([vendorId, name])
 }
 
+// id
 model Transaction {
   id                String           @id @default(auto()) @map("_id") @db.ObjectId
   topic             String?
@@ -460,7 +518,7 @@ model Transaction {
   deviceId          String           @db.ObjectId
   expiryDate        DateTime?
   sessionIds        String[]         @db.ObjectId
-  Sessions          Session[]        @relation(fields: [sessionIds], references: [id])
+  DeviceSessions    DeviceSession[]  @relation(fields: [sessionIds], references: [id])
   Action            Action?          @relation(fields: [actionId], references: [id])
   Components        Component[]      @relation(fields: [componentIds], references: [id])
   Device            Device           @relation(fields: [deviceId], references: [id])
@@ -470,25 +528,93 @@ model Transaction {
   updatedAt         DateTime         @updatedAt
 }
 
+// id
 model Action {
-  id              String         @id @default(auto()) @map("_id") @db.ObjectId
-  actionType      MessageType    @default(STATUS) //TODO: Needs to be Reviewed
+  id              String          @id @default(auto()) @map("_id") @db.ObjectId
+  actionType      MessageType     @default(STATUS) //TODO: Needs to be Reviewed
   accountId       String? //! Postgres ID - Account Table
   status          Boolean?
   isUserGenerated Boolean?
   isAutomated     Boolean?
   isValid         Boolean?
   metadata        Json?
-  deviceIds       String[]       @db.ObjectId
-  componentIds    String[]       @db.ObjectId
-  Devices         Device[]       @relation(fields: [deviceIds], references: [id])
+  deviceIds       String[]        @db.ObjectId
+  componentIds    String[]        @db.ObjectId
+  Devices         Device[]        @relation(fields: [deviceIds], references: [id])
   Transactions    Transaction[]
   Notifications   Notification[]
-  Sessions        Session[]
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  DeviceSessions  DeviceSession[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 }
 
+// id, name, messagingPolicyId, itemId
+model ActionTemplate {
+  id                       String                    @id @default(auto()) @map("_id") @db.ObjectId
+  name                     String
+  utterences               String[]
+  messagingPolicyId        String                    @db.ObjectId
+  itemId                   String                    @db.ObjectId
+  actionTemplateType       ActionTemplateType        @default(CONTROL)
+  ActionTemplateParameters ActionTemplateParameter[]
+  Item                     Item                      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  MessagingPolicy          MessagingPolicy           @relation(fields: [messagingPolicyId], references: [id], onDelete: Cascade)
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+}
+
+// id, name, parameterId, actionTemplateId
+model ActionTemplateParameter {
+  id                 String         @id @default(auto()) @map("_id") @db.ObjectId
+  name               String
+  type               VariableType
+  value              Json
+  isParamsPredefined Boolean        @default(true)
+  parameterId        String         @db.ObjectId
+  actionTemplateId   String         @db.ObjectId
+  Parameter          Parameter      @relation(fields: [parameterId], references: [id], onDelete: Cascade)
+  ActionTemplate     ActionTemplate @relation(fields: [actionTemplateId], references: [id], onDelete: Cascade)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+}
+
+// id, itemId
+model AlexaConfig {
+  id             String         @id @default(auto()) @map("_id") @db.ObjectId
+  interfaces     String[]
+  deviceTemplate DeviceTemplate
+  utterences     String[]
+  itemId         String         @db.ObjectId
+  Item           Item           @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+// id, itemId
+model GoogleConfig {
+  id             String         @id @default(auto()) @map("_id") @db.ObjectId
+  intent         GoogleIntent
+  deviceTemplate DeviceTemplate
+  utterences     String[]
+  itemId         String         @db.ObjectId
+  Item           Item           @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+// id, itemId
+model HomekitConfig {
+  id             String         @id @default(auto()) @map("_id") @db.ObjectId
+  interfaces     String[]
+  deviceTemplate DeviceTemplate
+  utterences     String[]
+  itemId         String         @db.ObjectId
+  Item           Item           @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+// id, connectionPolicyId
 model Certificate {
   id                 String           @id @default(auto()) @map("_id") @db.ObjectId
   certificateId      String?          @unique
@@ -503,6 +629,7 @@ model Certificate {
   updatedAt          DateTime         @updatedAt
 }
 
+// id, name, organizationId, vendorId, itemTypeId
 model CommunicationPolicy {
   id                                 String             @id @default(auto()) @map("_id") @db.ObjectId
   name                               String
@@ -531,6 +658,7 @@ model CommunicationPolicy {
   @@unique([organizationId, name])
 }
 
+// id, topic, communicationPolicyId
 model MessagingPolicy {
   id                    String              @id @default(auto()) @map("_id") @db.ObjectId
   parameterIds          String[]            @db.ObjectId
@@ -553,6 +681,7 @@ model MessagingPolicy {
   CommunicationPolicy   CommunicationPolicy @relation(fields: [communicationPolicyId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   Parameters            Parameter[]         @relation(fields: [parameterIds], references: [id])
   Transactions          Transaction[]
+  ActionTemplates       ActionTemplate[]
   sessionConfigId       String?             @db.ObjectId
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
@@ -560,10 +689,11 @@ model MessagingPolicy {
   @@unique([communicationPolicyId, topic])
 }
 
+// id, message, receipientId
 model Notification {
   id               String           @id @default(auto()) @map("_id") @db.ObjectId
   message          String
-  receipientId     String
+  receipientId     String //! Postgres ID - User/Account Table
   notificationType NotificationType @default(LOG)
   applicationId    ApplicationId    @default(FUS)
   contextActionId  String?          @db.ObjectId
@@ -574,6 +704,7 @@ model Notification {
   updatedAt        DateTime         @updatedAt
 }
 
+// all
 model Reciept {
   id             String       @id @default(auto()) @map("_id") @db.ObjectId
   notificationId String       @db.ObjectId
@@ -583,6 +714,7 @@ model Reciept {
   updatedAt      DateTime     @updatedAt
 }
 
+// id, viewLogId, activityLogId
 model Silhouette {
   id            String   @id @default(auto()) @map("_id") @db.ObjectId
   outline       Float?
@@ -593,6 +725,7 @@ model Silhouette {
   updatedAt     DateTime @updatedAt
 }
 
+// all
 model ActivityLog {
   id                    String           @id @default(auto()) @map("_id") @db.ObjectId
   HistoricActivityLogs  InteractionLog[] @relation("historicActivityLog")
@@ -602,6 +735,7 @@ model ActivityLog {
   updatedAt             DateTime         @updatedAt
 }
 
+// all
 model ViewLog {
   id               String           @id @default(auto()) @map("_id") @db.ObjectId
   HistoricViewLogs InteractionLog[] @relation("historicViewLog")
@@ -611,6 +745,7 @@ model ViewLog {
   updatedAt        DateTime         @updatedAt
 }
 
+// id, deviceId
 model InteractionLog {
   id                       String       @id @default(auto()) @map("_id") @db.ObjectId
   log                      Json?
@@ -637,6 +772,7 @@ model InteractionLog {
   updatedAt                DateTime     @updatedAt
 }
 
+// all
 model Dashboard {
   id             String     @id @default(auto()) @map("_id") @db.ObjectId
   name           String
@@ -651,6 +787,7 @@ model Dashboard {
   updatedAt      DateTime   @updatedAt
 }
 
+// id, name
 model Analytic {
   id          String     @id @default(auto()) @map("_id") @db.ObjectId
   name        String
@@ -669,6 +806,7 @@ model Analytic {
 }
 
 // Don't change this model name to Query, it will cause error in graphQl
+// id
 model Queries {
   id         String    @id @default(auto()) @map("_id") @db.ObjectId
   service    Json
@@ -678,6 +816,7 @@ model Queries {
   updatedAt  DateTime  @updatedAt
 }
 
+// id
 model Revision {
   id              String     @id @default(auto()) @map("_id") @db.ObjectId
   accountId       String?
@@ -690,36 +829,39 @@ model Revision {
   updatedAt       DateTime   @updatedAt
 }
 
-model Session {
-  id              String        @id @default(auto()) @map("_id") @db.ObjectId
-  sessionConfigId String        @db.ObjectId
-  SessionConfig   SessionConfig @relation(fields: [sessionConfigId], references: [id])
-  deviceId        String        @db.ObjectId
-  Device          Device        @relation(fields: [deviceId], references: [id])
-  activeActionId  String        @db.ObjectId
-  ActiveAction    Action        @relation(fields: [activeActionId], references: [id])
-  isActive        Boolean       @default(true)
-  uniqueKey       Json?
-  transactionIds  String[]      @db.ObjectId
-  sessionType     PolicyType    @default(EXECUTE)
-  Transactions    Transaction[] @relation(fields: [transactionIds], references: [id])
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+// id, sessionConfigId, deviceId, activeActionId
+model DeviceSession {
+  id                    String              @id @default(auto()) @map("_id") @db.ObjectId
+  deviceSessionConfigId String              @db.ObjectId
+  DeviceSessionConfig   DeviceSessionConfig @relation(fields: [deviceSessionConfigId], references: [id])
+  deviceId              String              @db.ObjectId
+  Device                Device              @relation(fields: [deviceId], references: [id])
+  activeActionId        String              @db.ObjectId
+  ActiveAction          Action              @relation(fields: [activeActionId], references: [id])
+  isActive              Boolean             @default(true)
+  uniqueKey             Json?
+  transactionIds        String[]            @db.ObjectId
+  sessionType           PolicyType          @default(EXECUTE)
+  Transactions          Transaction[]       @relation(fields: [transactionIds], references: [id])
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
 
   @@index([uniqueKey])
 }
 
-model SessionConfig {
-  id        String    @id @default(auto()) @map("_id") @db.ObjectId
-  update    String[]
-  start     String
-  stop      String
-  timeout   Int       @default(86400)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  Sessions  Session[]
+// id
+model DeviceSessionConfig {
+  id             String          @id @default(auto()) @map("_id") @db.ObjectId
+  updates        String[]
+  start          String
+  stop           String
+  timeout        Int             @default(86400)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  DeviceSessions DeviceSession[]
 }
 
+// id, name, communicationPolicyId
 model Gateway {
   id                    String              @id @default(auto()) @map("_id") @db.ObjectId
   name                  String

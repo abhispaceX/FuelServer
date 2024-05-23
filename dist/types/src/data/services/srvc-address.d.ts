@@ -1,74 +1,77 @@
-import { PostgresPrismaTransaction } from "./index";
-import { Address, Location, OperatingUnit, Project, User, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { LocationRelation, SpaceRelation, PostgresPrismaTransaction, ProjectRelation, UserRelation } from "./index";
+import { Address, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type AddressRelation = {
+    id: string;
+};
 export type srvcAddressCreateType = Address & {
-    Users: User[];
+    Users: UserRelation[];
 } & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 } & {
-    OperatingUnits: OperatingUnit[];
+    Spaces: SpaceRelation[];
 } & {
-    Locations: Location[];
+    Locations: LocationRelation[];
 };
 export type srvcAddressCreateManyType = srvcAddressCreateType[];
 export type srvcAddressUpdateType = Address & {
-    Users: User[];
+    Users: UserRelation[];
 } & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 } & {
-    OperatingUnits: OperatingUnit[];
+    Spaces: SpaceRelation[];
 } & {
-    Locations: Location[];
+    Locations: LocationRelation[];
 };
 export type srvcAddressUpdateManyType = srvcAddressUpdateType[];
 export type srvcAddressDeleteType = Address & {
-    Users: User[];
+    Users: UserRelation[];
 } & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 } & {
-    OperatingUnits: OperatingUnit[];
+    Spaces: SpaceRelation[];
 } & {
-    Locations: Location[];
+    Locations: LocationRelation[];
 };
 export type srvcAddressDeleteManyType = srvcAddressDeleteType[];
 export type srvcAddressReadByIdType = (Address & {
-    Users: User[];
+    Users: UserRelation[];
 } & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 } & {
-    OperatingUnits: OperatingUnit[];
+    Spaces: SpaceRelation[];
 } & {
-    Locations: Location[];
+    Locations: LocationRelation[];
 }) | null;
 export type srvcAddressReadManyByIdType = srvcAddressReadByIdType[];
 export type srvcAddressReadType = (Address & {
-    Users?: User[];
+    Users?: UserRelation[];
 } & {
-    Projects?: Project[];
+    Projects?: ProjectRelation[];
 } & {
-    OperatingUnits?: OperatingUnit[];
+    Spaces?: SpaceRelation[];
 } & {
-    Locations?: Location[];
+    Locations?: LocationRelation[];
 }) | null;
 export type srvcAddressReadManyType = (Address & {
-    Users?: User[];
+    Users?: UserRelation[];
 } & {
-    Projects?: Project[];
+    Projects?: ProjectRelation[];
 } & {
-    OperatingUnits?: OperatingUnit[];
+    Spaces?: SpaceRelation[];
 } & {
-    Locations?: Location[];
+    Locations?: LocationRelation[];
 })[];
 export type srvcAddressReadFirstorThrowType = Address & {
-    Users?: User[];
+    Users?: UserRelation[];
 } & {
-    Projects?: Project[];
+    Projects?: ProjectRelation[];
 } & {
-    OperatingUnits?: OperatingUnit[];
+    Spaces?: SpaceRelation[];
 } & {
-    Locations?: Location[];
+    Locations?: LocationRelation[];
 };
 export type srvcAddressReadFirstType = srvcAddressReadFirstorThrowType | null;
-export declare function srvcAddressCacheByObject(addresss: srvcAddressReadType[]): void;
+export declare function srvcAddressCacheByObject(addresss: any[]): void;
 /**
  * Creates an address and an associated account in a database.
  *

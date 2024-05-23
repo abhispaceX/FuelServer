@@ -1,29 +1,29 @@
-import { PostgresPrismaTransaction } from "./index";
-import { PricingPolicy, Project, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { PostgresPrismaTransaction, ProjectRelation } from "./index";
+import { PricingPolicy, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 export type srvcPricingPolicyCreateType = PricingPolicy & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 };
 export type srvcPricingPolicyCreateManyType = srvcPricingPolicyCreateType[];
 export type srvcPricingPolicyUpdateType = PricingPolicy & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 };
 export type srvcPricingPolicyUpdateManyType = srvcPricingPolicyUpdateType[];
 export type srvcPricingPolicyDeleteType = PricingPolicy & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 };
 export type srvcPricingPolicyDeleteManyType = srvcPricingPolicyDeleteType[];
 export type srvcPricingPolicyReadByIdType = (PricingPolicy & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 }) | null;
 export type srvcPricingPolicyReadManyByIdType = srvcPricingPolicyReadByIdType[];
 export type srvcPricingPolicyReadType = (PricingPolicy & {
-    Projects?: Project[];
+    Projects?: ProjectRelation[];
 }) | null;
 export type srvcPricingPolicyReadManyType = (PricingPolicy & {
-    Projects?: Project[];
+    Projects?: ProjectRelation[];
 })[];
 export type srvcPricingPolicyReadFirstorThrowType = PricingPolicy & {
-    Projects?: Project[];
+    Projects?: ProjectRelation[];
 };
 export type srvcPricingPolicyReadFirstType = srvcPricingPolicyReadFirstorThrowType | null;
 export declare function srvcPricingPolicyCacheByObject(pricingPolicys: srvcPricingPolicyReadType[]): void;

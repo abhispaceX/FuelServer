@@ -1,3 +1,2 @@
-import { ValidationChain } from "express-validator";
-export declare const validateAdminSignup: () => ValidationChain[];
-export declare const validateSignin: () => ValidationChain[];
+export declare const validateAdminSignup: () => import("express-validator").ValidationChain[];
+export declare const validateSignin: () => import("express-validator").ValidationChain[];

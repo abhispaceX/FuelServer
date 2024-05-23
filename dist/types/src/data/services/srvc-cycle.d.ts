@@ -1,5 +1,32 @@
 import { PostgresPrismaTransaction } from "./index";
-import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { Cycle, Schedule, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type srvcCycleCreateType = Cycle & {
+    Schedules: Schedule[];
+};
+export type srvcCycleCreateManyType = srvcCycleCreateType[] | null;
+export type srvcCycleUpdateType = Cycle & {
+    Schedules: Schedule[];
+};
+export type srvcCycleUpdateManyType = srvcCycleUpdateType[];
+export type srvcCycleDeleteType = Cycle & {
+    Schedules: Schedule[];
+};
+export type srvcCycleDeleteManyType = srvcCycleDeleteType[];
+export type srvcCycleReadByIdType = (Cycle & {
+    Schedules: Schedule[];
+}) | null;
+export type srvcCycleReadManyByIdType = srvcCycleReadByIdType[];
+export type srvcCycleReadType = (Cycle & {
+    Schedules?: Schedule[];
+}) | null;
+export type srvcCycleReadManyType = (Cycle & {
+    Schedules?: Schedule[];
+})[];
+export type srvcCycleReadFirstorThrowType = Cycle & {
+    Schedules?: Schedule[];
+};
+export type srvcCycleReadFirstType = srvcCycleReadFirstorThrowType | null;
+export declare function srvcCycleCacheByObject(cycles: any[]): void;
 /**
  * Creates an cycle and an associated account in a database.
  *
@@ -7,19 +34,7 @@ import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
  * @returns {Promise<Object>} - A Promise that resolves to the created cycle.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcCycleCreate(query: postgresPrisma.CycleCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Schedules: {
-        id: string;
-        cycleId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcCycleCreate(query: postgresPrisma.CycleCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcCycleCreateType>;
 /**
  * Creates an cycle and an associated account in a database.
  *
@@ -27,19 +42,7 @@ export declare function srvcCycleCreate(query: postgresPrisma.CycleCreateArgs, p
  * @returns {Promise<Object>} - A Promise that resolves to the created cycle.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcCycleCreateMany(query: postgresPrisma.CycleCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Schedules: {
-        id: string;
-        cycleId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcCycleCreateMany(query: postgresPrisma.CycleCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcCycleCreateManyType>;
 /**
  * Deletes an cycle, its associated accounts, vendors, and projects from the database.
  *
@@ -47,19 +50,7 @@ export declare function srvcCycleCreateMany(query: postgresPrisma.CycleCreateMan
  * @returns {Promise<Object>} - A Promise that resolves to the deleted cycle if successful.
  * @throws {Error} - If the cycle or associated entities are not found or the operation is not valid.
  */
-export declare function srvcCycleDelete(query: postgresPrisma.CycleDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Schedules: {
-        id: string;
-        cycleId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcCycleDelete(query: postgresPrisma.CycleDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcCycleDeleteType>;
 /**
  * Deletes an cycle, its associated accounts, vendors, and projects from the database.
  *
@@ -67,19 +58,7 @@ export declare function srvcCycleDelete(query: postgresPrisma.CycleDeleteArgs, p
  * @returns {Promise<Object>} - A Promise that resolves to the deleted cycle if successful.
  * @throws {Error} - If the cycle or associated entities are not found or the operation is not valid.
  */
-export declare function srvcCycleDeleteMany(query: postgresPrisma.CycleDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Schedules: {
-        id: string;
-        cycleId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcCycleDeleteMany(query: postgresPrisma.CycleDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcCycleDeleteManyType>;
 /**
  * Finds and retrieves an cycle from a database based on specified criteria.
  *
@@ -87,12 +66,7 @@ export declare function srvcCycleDeleteMany(query: postgresPrisma.CycleDeleteMan
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of cycles that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcCycleRead(query: postgresPrisma.CycleFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcCycleRead(query: postgresPrisma.CycleFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcCycleReadType>;
 /**
  * Finds and retrieves an cycle from a database based on its ID.
  *
@@ -100,7 +74,7 @@ export declare function srvcCycleRead(query: postgresPrisma.CycleFindUniqueArgs,
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of cycles that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcCycleReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcCycleReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcCycleReadByIdType>;
 /**
  * Finds and retrieves cycles from a database based on its ID.
  *
@@ -108,7 +82,7 @@ export declare function srvcCycleReadById(id: string, postgresTx?: PostgresPrism
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of cycles that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcCycleReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcCycleReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcCycleReadManyByIdType>;
 /**
  * Finds and retrieves first cycle from a database based on specified criteria.
  *
@@ -116,12 +90,7 @@ export declare function srvcCycleReadManyById(ids: string[], postgresTx?: Postgr
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of cycles that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcCycleReadFirst(query: postgresPrisma.CycleFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcCycleReadFirst(query: postgresPrisma.CycleFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcCycleReadFirstType>;
 /**
  * Finds and retrieves first cycle from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -129,12 +98,7 @@ export declare function srvcCycleReadFirst(query: postgresPrisma.CycleFindFirstA
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of cycles that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcCycleReadFirstorThrow(query: postgresPrisma.CycleFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcCycleReadFirstorThrow(query: postgresPrisma.CycleFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcCycleReadFirstorThrowType>;
 /**
  * Finds and retrieves cycles from a database based on specified criteria.
  *
@@ -142,12 +106,7 @@ export declare function srvcCycleReadFirstorThrow(query: postgresPrisma.CycleFin
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of cycles that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcCycleReadMany(query: postgresPrisma.CycleFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcCycleReadMany(query: postgresPrisma.CycleFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcCycleReadManyType>;
 /**
  * Updates a cycle in a database based on the provided data.
  *
@@ -155,19 +114,7 @@ export declare function srvcCycleReadMany(query: postgresPrisma.CycleFindManyArg
  * @returns {Promise<Object>} - A Promise that resolves to the updated cycle if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcCycleUpdate(query: postgresPrisma.CycleUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Schedules: {
-        id: string;
-        cycleId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcCycleUpdate(query: postgresPrisma.CycleUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcCycleUpdateType>;
 /**
  * Updates cycles in a database based on the provided data.
  *
@@ -175,16 +122,4 @@ export declare function srvcCycleUpdate(query: postgresPrisma.CycleUpdateArgs, p
  * @returns {Promise<Object>} - A Promise that resolves to the updated cycle if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcCycleUpdateMany(query: postgresPrisma.CycleUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Schedules: {
-        id: string;
-        cycleId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    Occurance: import("../prisma/generated/postgresClient").$Enums.CycleOccurance;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcCycleUpdateMany(query: postgresPrisma.CycleUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcCycleUpdateManyType>;

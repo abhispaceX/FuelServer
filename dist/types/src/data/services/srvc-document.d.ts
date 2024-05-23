@@ -1,5 +1,64 @@
-import { PostgresPrismaTransaction } from "./index";
-import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { PostgresPrismaTransaction, ProjectRelation, ServiceReportRelation } from "./index";
+import { Document, MaintenanceReport, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type DocumentRelation = {
+    id: string;
+    name: string;
+};
+export type srvcDocumentCreateType = Document & {
+    Project: ProjectRelation | null;
+} & {
+    MaintenanceReports: MaintenanceReport[];
+} & {
+    ServiceReports: ServiceReportRelation[];
+};
+export type srvcDocumentCreateManyType = srvcDocumentCreateType[] | null;
+export type srvcDocumentUpdateType = Document & {
+    Project: ProjectRelation | null;
+} & {
+    MaintenanceReports: MaintenanceReport[];
+} & {
+    ServiceReports: ServiceReportRelation[];
+};
+export type srvcDocumentUpdateManyType = srvcDocumentUpdateType[];
+export type srvcDocumentDeleteType = Document & {
+    Project: ProjectRelation | null;
+} & {
+    MaintenanceReports: MaintenanceReport[];
+} & {
+    ServiceReports: ServiceReportRelation[];
+};
+export type srvcDocumentDeleteManyType = srvcDocumentDeleteType[];
+export type srvcDocumentReadByIdType = (Document & {
+    Project: ProjectRelation | null;
+} & {
+    MaintenanceReports: MaintenanceReport[];
+} & {
+    ServiceReports: ServiceReportRelation[];
+}) | null;
+export type srvcDocumentReadManyByIdType = srvcDocumentReadByIdType[];
+export type srvcDocumentReadType = (Document & {
+    Project?: ProjectRelation | null;
+} & {
+    MaintenanceReports?: MaintenanceReport[];
+} & {
+    ServiceReports?: ServiceReportRelation[];
+}) | null;
+export type srvcDocumentReadManyType = (Document & {
+    Project?: ProjectRelation | null;
+} & {
+    MaintenanceReports?: MaintenanceReport[];
+} & {
+    ServiceReports?: ServiceReportRelation[];
+})[];
+export type srvcDocumentReadFirstorThrowType = Document & {
+    Project?: ProjectRelation | null;
+} & {
+    MaintenanceReports?: MaintenanceReport[];
+} & {
+    ServiceReports?: ServiceReportRelation[];
+};
+export type srvcDocumentReadFirstType = srvcDocumentReadFirstorThrowType | null;
+export declare function srvcDocumentCacheByObject(documents: any[]): void;
 /**
  * Creates an document and an associated account in a database.
  *
@@ -7,51 +66,7 @@ import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
  * @returns {Promise<Object>} - A Promise that resolves to the created document.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcDocumentCreate(query: postgresPrisma.DocumentCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    MaintenanceReports: {
-        id: string;
-        documentId: string;
-        serviceLogId: string | null;
-        serviceReportId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    name: string;
-    type: string | null;
-    url: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcDocumentCreate(query: postgresPrisma.DocumentCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcDocumentCreateType>;
 /**
  * Creates an document and an associated account in a database.
  *
@@ -59,51 +74,7 @@ export declare function srvcDocumentCreate(query: postgresPrisma.DocumentCreateA
  * @returns {Promise<Object>} - A Promise that resolves to the created document.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcDocumentCreateMany(query: postgresPrisma.DocumentCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    MaintenanceReports: {
-        id: string;
-        documentId: string;
-        serviceLogId: string | null;
-        serviceReportId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    name: string;
-    type: string | null;
-    url: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcDocumentCreateMany(query: postgresPrisma.DocumentCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcDocumentCreateManyType>;
 /**
  * Deletes an document, its associated accounts, vendors, and projects from the database.
  *
@@ -111,51 +82,7 @@ export declare function srvcDocumentCreateMany(query: postgresPrisma.DocumentCre
  * @returns {Promise<Object>} - A Promise that resolves to the deleted document if successful.
  * @throws {Error} - If the document or associated entities are not found or the operation is not valid.
  */
-export declare function srvcDocumentDelete(query: postgresPrisma.DocumentDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    MaintenanceReports: {
-        id: string;
-        documentId: string;
-        serviceLogId: string | null;
-        serviceReportId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    name: string;
-    type: string | null;
-    url: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcDocumentDelete(query: postgresPrisma.DocumentDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcDocumentDeleteType>;
 /**
  * Deletes an document, its associated accounts, vendors, and projects from the database.
  *
@@ -163,51 +90,7 @@ export declare function srvcDocumentDelete(query: postgresPrisma.DocumentDeleteA
  * @returns {Promise<Object>} - A Promise that resolves to the deleted document if successful.
  * @throws {Error} - If the document or associated entities are not found or the operation is not valid.
  */
-export declare function srvcDocumentDeleteMany(query: postgresPrisma.DocumentDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    MaintenanceReports: {
-        id: string;
-        documentId: string;
-        serviceLogId: string | null;
-        serviceReportId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    name: string;
-    type: string | null;
-    url: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcDocumentDeleteMany(query: postgresPrisma.DocumentDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcDocumentDeleteManyType>;
 /**
  * Finds and retrieves an document from a database based on specified criteria.
  *
@@ -215,15 +98,7 @@ export declare function srvcDocumentDeleteMany(query: postgresPrisma.DocumentDel
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of documents that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcDocumentRead(query: postgresPrisma.DocumentFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    type: string | null;
-    url: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcDocumentRead(query: postgresPrisma.DocumentFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcDocumentReadType>;
 /**
  * Finds and retrieves an document from a database based on its ID.
  *
@@ -231,7 +106,7 @@ export declare function srvcDocumentRead(query: postgresPrisma.DocumentFindUniqu
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of documents that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcDocumentReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcDocumentReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcDocumentReadByIdType>;
 /**
  * Finds and retrieves documents from a database based on its ID.
  *
@@ -239,7 +114,7 @@ export declare function srvcDocumentReadById(id: string, postgresTx?: PostgresPr
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of documents that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcDocumentReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcDocumentReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcDocumentReadManyByIdType>;
 /**
  * Finds and retrieves first document from a database based on specified criteria.
  *
@@ -247,15 +122,7 @@ export declare function srvcDocumentReadManyById(ids: string[], postgresTx?: Pos
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of documents that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcDocumentReadFirst(query: postgresPrisma.DocumentFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    type: string | null;
-    url: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcDocumentReadFirst(query: postgresPrisma.DocumentFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcDocumentReadFirstType>;
 /**
  * Finds and retrieves first document from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -263,15 +130,7 @@ export declare function srvcDocumentReadFirst(query: postgresPrisma.DocumentFind
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of documents that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcDocumentReadFirstorThrow(query: postgresPrisma.DocumentFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    type: string | null;
-    url: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcDocumentReadFirstorThrow(query: postgresPrisma.DocumentFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcDocumentReadFirstorThrowType>;
 /**
  * Finds and retrieves documents from a database based on specified criteria.
  *
@@ -279,15 +138,7 @@ export declare function srvcDocumentReadFirstorThrow(query: postgresPrisma.Docum
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of documents that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcDocumentReadMany(query: postgresPrisma.DocumentFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    type: string | null;
-    url: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcDocumentReadMany(query: postgresPrisma.DocumentFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcDocumentReadManyType>;
 /**
  * Updates a document in a database based on the provided data.
  *
@@ -295,51 +146,7 @@ export declare function srvcDocumentReadMany(query: postgresPrisma.DocumentFindM
  * @returns {Promise<Object>} - A Promise that resolves to the updated document if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcDocumentUpdate(query: postgresPrisma.DocumentUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    MaintenanceReports: {
-        id: string;
-        documentId: string;
-        serviceLogId: string | null;
-        serviceReportId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    name: string;
-    type: string | null;
-    url: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcDocumentUpdate(query: postgresPrisma.DocumentUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcDocumentUpdateType>;
 /**
  * Updates documents in a database based on the provided data.
  *
@@ -347,48 +154,4 @@ export declare function srvcDocumentUpdate(query: postgresPrisma.DocumentUpdateA
  * @returns {Promise<Object>} - A Promise that resolves to the updated document if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcDocumentUpdateMany(query: postgresPrisma.DocumentUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    MaintenanceReports: {
-        id: string;
-        documentId: string;
-        serviceLogId: string | null;
-        serviceReportId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    name: string;
-    type: string | null;
-    url: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcDocumentUpdateMany(query: postgresPrisma.DocumentUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcDocumentUpdateManyType>;

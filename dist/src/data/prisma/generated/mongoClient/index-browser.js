@@ -16,11 +16,11 @@ exports.Prisma = Prisma
 exports.$Enums = {}
 
 /**
- * Prisma Client JS version: 5.13.0
+ * Prisma Client JS version: 5.14.0
  * Query Engine version: b9a39a7ee606c28e3455d0fd60e78c3ba82b1a2b
  */
 Prisma.prismaVersion = {
-  client: "5.13.0",
+  client: "5.14.0",
   engine: "b9a39a7ee606c28e3455d0fd60e78c3ba82b1a2b"
 }
 
@@ -167,14 +167,15 @@ exports.Prisma.ItemConfigParameterScalarFieldEnum = {
 exports.Prisma.DeviceScalarFieldEnum = {
   id: 'id',
   deviceName: 'deviceName',
+  foreignId: 'foreignId',
   itemId: 'itemId',
   organizationId: 'organizationId',
-  projectId: 'projectId',
   deviceStatus: 'deviceStatus',
   metadata: 'metadata',
   deviceState: 'deviceState',
-  gatewaySerialNumber: 'gatewaySerialNumber',
+  gatewayForeignId: 'gatewayForeignId',
   serialNumber: 'serialNumber',
+  projectId: 'projectId',
   locationId: 'locationId',
   provisionState: 'provisionState',
   isDeleted: 'isDeleted',
@@ -183,8 +184,22 @@ exports.Prisma.DeviceScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.UserDefinedDeviceScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  description: 'description',
+  deviceId: 'deviceId',
+  segmentType: 'segmentType',
+  itemType: 'itemType',
+  connectionType: 'connectionType',
+  isDeleted: 'isDeleted',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.ComponentScalarFieldEnum = {
   id: 'id',
+  foreignId: 'foreignId',
   transactionIds: 'transactionIds',
   componentState: 'componentState',
   activeActionId: 'activeActionId',
@@ -267,6 +282,59 @@ exports.Prisma.ActionScalarFieldEnum = {
   metadata: 'metadata',
   deviceIds: 'deviceIds',
   componentIds: 'componentIds',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.ActionTemplateScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  utterences: 'utterences',
+  messagingPolicyId: 'messagingPolicyId',
+  itemId: 'itemId',
+  actionTemplateType: 'actionTemplateType',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.ActionTemplateParameterScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  type: 'type',
+  value: 'value',
+  isParamsPredefined: 'isParamsPredefined',
+  parameterId: 'parameterId',
+  actionTemplateId: 'actionTemplateId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.AlexaConfigScalarFieldEnum = {
+  id: 'id',
+  interfaces: 'interfaces',
+  deviceTemplate: 'deviceTemplate',
+  utterences: 'utterences',
+  itemId: 'itemId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.GoogleConfigScalarFieldEnum = {
+  id: 'id',
+  intent: 'intent',
+  deviceTemplate: 'deviceTemplate',
+  utterences: 'utterences',
+  itemId: 'itemId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.HomekitConfigScalarFieldEnum = {
+  id: 'id',
+  interfaces: 'interfaces',
+  deviceTemplate: 'deviceTemplate',
+  utterences: 'utterences',
+  itemId: 'itemId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -436,9 +504,9 @@ exports.Prisma.RevisionScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.SessionScalarFieldEnum = {
+exports.Prisma.DeviceSessionScalarFieldEnum = {
   id: 'id',
-  sessionConfigId: 'sessionConfigId',
+  deviceSessionConfigId: 'deviceSessionConfigId',
   deviceId: 'deviceId',
   activeActionId: 'activeActionId',
   isActive: 'isActive',
@@ -449,9 +517,9 @@ exports.Prisma.SessionScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.SessionConfigScalarFieldEnum = {
+exports.Prisma.DeviceSessionConfigScalarFieldEnum = {
   id: 'id',
-  update: 'update',
+  updates: 'updates',
   start: 'start',
   stop: 'stop',
   timeout: 'timeout',
@@ -594,6 +662,20 @@ exports.MessageType = exports.$Enums.MessageType = {
   FIRMWARE: 'FIRMWARE'
 };
 
+exports.ActionTemplateType = exports.$Enums.ActionTemplateType = {
+  QUERY: 'QUERY',
+  SET: 'SET',
+  CONTROL: 'CONTROL'
+};
+
+exports.DeviceTemplate = exports.$Enums.DeviceTemplate = {
+  DEVICETEMPLATE: 'DEVICETEMPLATE'
+};
+
+exports.GoogleIntent = exports.$Enums.GoogleIntent = {
+  GOOGLEINTENT: 'GOOGLEINTENT'
+};
+
 exports.MessageFormat = exports.$Enums.MessageFormat = {
   JSON: 'JSON',
   ARRAY: 'ARRAY'
@@ -644,12 +726,18 @@ exports.ModelName = exports.$Enums.ModelName = {
   ITEMCONFIGURATION: 'ITEMCONFIGURATION',
   ITEMCONFIGPARAMETER: 'ITEMCONFIGPARAMETER',
   DEVICE: 'DEVICE',
+  USERDEFINEDDEVICE: 'USERDEFINEDDEVICE',
   COMPONENT: 'COMPONENT',
   CONNECTIONPOLICY: 'CONNECTIONPOLICY',
   ACCESSPOLICY: 'ACCESSPOLICY',
   PARAMETER: 'PARAMETER',
   TRANSACTION: 'TRANSACTION',
   ACTION: 'ACTION',
+  ACTIONTEMPLATE: 'ACTIONTEMPLATE',
+  ACTIONTEMPLATEPARAMETER: 'ACTIONTEMPLATEPARAMETER',
+  ALEXACONFIG: 'ALEXACONFIG',
+  GOOGLECONFIG: 'GOOGLECONFIG',
+  HOMEKITCONFIG: 'HOMEKITCONFIG',
   CERTIFICATE: 'CERTIFICATE',
   COMMUNICATIONPOLICY: 'COMMUNICATIONPOLICY',
   MESSAGINGPOLICY: 'MESSAGINGPOLICY',
@@ -662,6 +750,8 @@ exports.ModelName = exports.$Enums.ModelName = {
   DASHBOARD: 'DASHBOARD',
   ANALYTIC: 'ANALYTIC',
   QUERIES: 'QUERIES',
+  DEVICESESSION: 'DEVICESESSION',
+  DEVICESESSIONCONFIG: 'DEVICESESSIONCONFIG',
   GATEWAY: 'GATEWAY'
 };
 
@@ -671,12 +761,18 @@ exports.Prisma.ModelName = {
   ItemConfiguration: 'ItemConfiguration',
   ItemConfigParameter: 'ItemConfigParameter',
   Device: 'Device',
+  UserDefinedDevice: 'UserDefinedDevice',
   Component: 'Component',
   ConnectionPolicy: 'ConnectionPolicy',
   AccessPolicy: 'AccessPolicy',
   Parameter: 'Parameter',
   Transaction: 'Transaction',
   Action: 'Action',
+  ActionTemplate: 'ActionTemplate',
+  ActionTemplateParameter: 'ActionTemplateParameter',
+  AlexaConfig: 'AlexaConfig',
+  GoogleConfig: 'GoogleConfig',
+  HomekitConfig: 'HomekitConfig',
   Certificate: 'Certificate',
   CommunicationPolicy: 'CommunicationPolicy',
   MessagingPolicy: 'MessagingPolicy',
@@ -690,8 +786,8 @@ exports.Prisma.ModelName = {
   Analytic: 'Analytic',
   Queries: 'Queries',
   Revision: 'Revision',
-  Session: 'Session',
-  SessionConfig: 'SessionConfig',
+  DeviceSession: 'DeviceSession',
+  DeviceSessionConfig: 'DeviceSessionConfig',
   Gateway: 'Gateway'
 };
 

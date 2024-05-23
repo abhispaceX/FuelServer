@@ -1,5 +1,36 @@
 import { PostgresPrismaTransaction } from "./index";
-import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { Condition, Event, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type ConditionRelation = {
+    id: string;
+    ParameterId: string;
+};
+export type srvcConditionCreateType = Condition & {
+    Events: Event[];
+};
+export type srvcConditionCreateManyType = srvcConditionCreateType[] | null;
+export type srvcConditionUpdateType = Condition & {
+    Events: Event[];
+};
+export type srvcConditionUpdateManyType = srvcConditionUpdateType[];
+export type srvcConditionDeleteType = Condition & {
+    Events: Event[];
+};
+export type srvcConditionDeleteManyType = srvcConditionDeleteType[];
+export type srvcConditionReadByIdType = (Condition & {
+    Events: Event[];
+}) | null;
+export type srvcConditionReadManyByIdType = srvcConditionReadByIdType[];
+export type srvcConditionReadType = (Condition & {
+    Events?: Event[];
+}) | null;
+export type srvcConditionReadManyType = (Condition & {
+    Events?: Event[];
+})[];
+export type srvcConditionReadFirstorThrowType = Condition & {
+    Events?: Event[];
+};
+export type srvcConditionReadFirstType = srvcConditionReadFirstorThrowType | null;
+export declare function srvcConditionCacheByObject(conditions: any[]): void;
 /**
  * Creates an condition and an associated account in a database.
  *
@@ -7,25 +38,7 @@ import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
  * @returns {Promise<Object>} - A Promise that resolves to the created condition.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcConditionCreate(query: postgresPrisma.ConditionCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Events: {
-        id: string;
-        DeviceId: string;
-        conditionId: string | null;
-        actionSequenceId: string;
-        eventTypeId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    ParameterId: string;
-    rangeMin: number | null;
-    rangeMax: number | null;
-    isMet: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcConditionCreate(query: postgresPrisma.ConditionCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcConditionCreateType>;
 /**
  * Creates an condition and an associated account in a database.
  *
@@ -33,25 +46,7 @@ export declare function srvcConditionCreate(query: postgresPrisma.ConditionCreat
  * @returns {Promise<Object>} - A Promise that resolves to the created condition.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcConditionCreateMany(query: postgresPrisma.ConditionCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Events: {
-        id: string;
-        DeviceId: string;
-        conditionId: string | null;
-        actionSequenceId: string;
-        eventTypeId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    ParameterId: string;
-    rangeMin: number | null;
-    rangeMax: number | null;
-    isMet: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcConditionCreateMany(query: postgresPrisma.ConditionCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcConditionCreateManyType>;
 /**
  * Deletes an condition, its associated accounts, vendors, and projects from the database.
  *
@@ -59,25 +54,7 @@ export declare function srvcConditionCreateMany(query: postgresPrisma.ConditionC
  * @returns {Promise<Object>} - A Promise that resolves to the deleted condition if successful.
  * @throws {Error} - If the condition or associated entities are not found or the operation is not valid.
  */
-export declare function srvcConditionDelete(query: postgresPrisma.ConditionDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Events: {
-        id: string;
-        DeviceId: string;
-        conditionId: string | null;
-        actionSequenceId: string;
-        eventTypeId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    ParameterId: string;
-    rangeMin: number | null;
-    rangeMax: number | null;
-    isMet: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcConditionDelete(query: postgresPrisma.ConditionDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcConditionDeleteType>;
 /**
  * Deletes an condition, its associated accounts, vendors, and projects from the database.
  *
@@ -85,25 +62,7 @@ export declare function srvcConditionDelete(query: postgresPrisma.ConditionDelet
  * @returns {Promise<Object>} - A Promise that resolves to the deleted condition if successful.
  * @throws {Error} - If the condition or associated entities are not found or the operation is not valid.
  */
-export declare function srvcConditionDeleteMany(query: postgresPrisma.ConditionDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Events: {
-        id: string;
-        DeviceId: string;
-        conditionId: string | null;
-        actionSequenceId: string;
-        eventTypeId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    ParameterId: string;
-    rangeMin: number | null;
-    rangeMax: number | null;
-    isMet: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcConditionDeleteMany(query: postgresPrisma.ConditionDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcConditionDeleteManyType>;
 /**
  * Finds and retrieves an condition from a database based on specified criteria.
  *
@@ -111,15 +70,7 @@ export declare function srvcConditionDeleteMany(query: postgresPrisma.ConditionD
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of conditions that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcConditionRead(query: postgresPrisma.ConditionFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    ParameterId: string;
-    rangeMin: number | null;
-    rangeMax: number | null;
-    isMet: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcConditionRead(query: postgresPrisma.ConditionFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcConditionReadType>;
 /**
  * Finds and retrieves an condition from a database based on its ID.
  *
@@ -127,7 +78,7 @@ export declare function srvcConditionRead(query: postgresPrisma.ConditionFindUni
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of conditions that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcConditionReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcConditionReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcConditionReadByIdType>;
 /**
  * Finds and retrieves conditions from a database based on its ID.
  *
@@ -135,7 +86,7 @@ export declare function srvcConditionReadById(id: string, postgresTx?: PostgresP
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of conditions that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcConditionReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcConditionReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcConditionReadManyByIdType>;
 /**
  * Finds and retrieves first condition from a database based on specified criteria.
  *
@@ -143,15 +94,7 @@ export declare function srvcConditionReadManyById(ids: string[], postgresTx?: Po
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of conditions that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcConditionReadFirst(query: postgresPrisma.ConditionFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    ParameterId: string;
-    rangeMin: number | null;
-    rangeMax: number | null;
-    isMet: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcConditionReadFirst(query: postgresPrisma.ConditionFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcConditionReadFirstType>;
 /**
  * Finds and retrieves first condition from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -159,15 +102,7 @@ export declare function srvcConditionReadFirst(query: postgresPrisma.ConditionFi
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of conditions that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcConditionReadFirstorThrow(query: postgresPrisma.ConditionFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    ParameterId: string;
-    rangeMin: number | null;
-    rangeMax: number | null;
-    isMet: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcConditionReadFirstorThrow(query: postgresPrisma.ConditionFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcConditionReadFirstorThrowType>;
 /**
  * Finds and retrieves conditions from a database based on specified criteria.
  *
@@ -175,15 +110,7 @@ export declare function srvcConditionReadFirstorThrow(query: postgresPrisma.Cond
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of conditions that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcConditionReadMany(query: postgresPrisma.ConditionFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    ParameterId: string;
-    rangeMin: number | null;
-    rangeMax: number | null;
-    isMet: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcConditionReadMany(query: postgresPrisma.ConditionFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcConditionReadManyType>;
 /**
  * Updates a condition in a database based on the provided data.
  *
@@ -191,25 +118,7 @@ export declare function srvcConditionReadMany(query: postgresPrisma.ConditionFin
  * @returns {Promise<Object>} - A Promise that resolves to the updated condition if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcConditionUpdate(query: postgresPrisma.ConditionUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Events: {
-        id: string;
-        DeviceId: string;
-        conditionId: string | null;
-        actionSequenceId: string;
-        eventTypeId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    ParameterId: string;
-    rangeMin: number | null;
-    rangeMax: number | null;
-    isMet: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcConditionUpdate(query: postgresPrisma.ConditionUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcConditionUpdateType>;
 /**
  * Updates conditions in a database based on the provided data.
  *
@@ -217,22 +126,4 @@ export declare function srvcConditionUpdate(query: postgresPrisma.ConditionUpdat
  * @returns {Promise<Object>} - A Promise that resolves to the updated condition if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcConditionUpdateMany(query: postgresPrisma.ConditionUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Events: {
-        id: string;
-        DeviceId: string;
-        conditionId: string | null;
-        actionSequenceId: string;
-        eventTypeId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    ParameterId: string;
-    rangeMin: number | null;
-    rangeMax: number | null;
-    isMet: boolean | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcConditionUpdateMany(query: postgresPrisma.ConditionUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcConditionUpdateManyType>;

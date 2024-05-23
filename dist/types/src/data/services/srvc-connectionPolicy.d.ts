@@ -1,60 +1,67 @@
-import { MongoPrismaTransaction } from "./index";
-import { Certificate, CommunicationPolicy, ConnectionPolicy, Device, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { CertificateRelation, CommunicationPolicyRelation, DeviceRelation, MongoPrismaTransaction } from "./index";
+import { $Enums, ConnectionPolicy, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+export type ConnectionPolicyRelation = {
+    id: string;
+    connectionString: string;
+    connectionType: $Enums.ConnectionType;
+    communicationType: $Enums.ProtocolType;
+    deviceId: string;
+};
 export type srvcConnectionPolicyCreateType = ConnectionPolicy & {
-    Certificate: Certificate | null;
+    Certificate: CertificateRelation | null;
 } & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
-    Device: Device;
+    Device: DeviceRelation;
 };
 export type srvcConnectionPolicyCreateManyType = srvcConnectionPolicyCreateType[];
 export type srvcConnectionPolicyUpdateType = ConnectionPolicy & {
-    Certificate: Certificate | null;
+    Certificate: CertificateRelation | null;
 } & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
-    Device: Device;
+    Device: DeviceRelation;
 };
 export type srvcConnectionPolicyUpdateManyType = srvcConnectionPolicyUpdateType[];
 export type srvcConnectionPolicyDeleteType = ConnectionPolicy & {
-    Certificate: Certificate | null;
+    Certificate: CertificateRelation | null;
 } & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
-    Device: Device;
+    Device: DeviceRelation;
 };
 export type srvcConnectionPolicyDeleteManyType = srvcConnectionPolicyDeleteType[];
 export type srvcConnectionPolicyReadByIdType = (ConnectionPolicy & {
-    Certificate: Certificate | null;
+    Certificate: CertificateRelation | null;
 } & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
-    Device: Device;
+    Device: DeviceRelation;
 }) | null;
 export type srvcConnectionPolicyReadManyByIdType = srvcConnectionPolicyReadByIdType[];
 export type srvcConnectionPolicyReadType = (ConnectionPolicy & {
-    Certificate?: Certificate | null;
+    Certificate?: CertificateRelation | null;
 } & {
-    CommunicationPolicy?: CommunicationPolicy;
+    CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
-    Device?: Device;
+    Device?: DeviceRelation;
 }) | null;
 export type srvcConnectionPolicyReadManyType = (ConnectionPolicy & {
-    Certificate?: Certificate | null;
+    Certificate?: CertificateRelation | null;
 } & {
-    CommunicationPolicy?: CommunicationPolicy;
+    CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
-    Device?: Device;
+    Device?: DeviceRelation;
 })[];
 export type srvcConnectionPolicyReadFirstorThrowType = ConnectionPolicy & {
-    Certificate?: Certificate | null;
+    Certificate?: CertificateRelation | null;
 } & {
-    CommunicationPolicy?: CommunicationPolicy;
+    CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
-    Device?: Device;
+    Device?: DeviceRelation;
 };
 export type srvcConnectionPolicyReadFirstType = srvcConnectionPolicyReadFirstorThrowType | null;
-export declare function srvcConnectionPolicyCacheByObject(connectionPolicies: any): void;
+export declare function srvcConnectionPolicyCacheByObject(connectionPolicies: any[]): void;
 /**
  * Creates an connectionPolicy and an associated account in a database.
  *

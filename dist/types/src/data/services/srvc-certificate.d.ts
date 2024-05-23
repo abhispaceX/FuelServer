@@ -1,5 +1,35 @@
-import { MongoPrismaTransaction } from "./index";
-import { Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { ConnectionPolicyRelation, MongoPrismaTransaction } from "./index";
+import { Certificate, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+export type CertificateRelation = {
+    id: string;
+    connectionPolicyId: string;
+};
+export type srvcCertificateCreateType = Certificate & {
+    ConnectionPolicy: ConnectionPolicyRelation;
+};
+export type srvcCertificateCreateManyType = srvcCertificateCreateType[] | null;
+export type srvcCertificateUpdateType = Certificate & {
+    ConnectionPolicy: ConnectionPolicyRelation;
+};
+export type srvcCertificateUpdateManyType = srvcCertificateUpdateType[];
+export type srvcCertificateDeleteType = Certificate & {
+    ConnectionPolicy: ConnectionPolicyRelation;
+};
+export type srvcCertificateDeleteManyType = srvcCertificateDeleteType[];
+export type srvcCertificateReadByIdType = (Certificate & {
+    ConnectionPolicy: ConnectionPolicyRelation;
+}) | null;
+export type srvcCertificateReadManyByIdType = srvcCertificateReadByIdType[];
+export type srvcCertificateReadType = (Certificate & {
+    ConnectionPolicy?: ConnectionPolicyRelation;
+}) | null;
+export type srvcCertificateReadManyType = (Certificate & {
+    ConnectionPolicy?: ConnectionPolicyRelation;
+})[];
+export type srvcCertificateReadFirstorThrowType = Certificate & {
+    ConnectionPolicy?: ConnectionPolicyRelation;
+};
+export type srvcCertificateReadFirstType = srvcCertificateReadFirstorThrowType | null;
 export declare function srvcCertificateCacheByObject(certificates: any): void;
 /**
  * Creates an certificate and an associated account in a database.
@@ -8,35 +38,7 @@ export declare function srvcCertificateCacheByObject(certificates: any): void;
  * @returns {Promise<Object>} - A Promise that resolves to the created certificate.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcCertificateCreate(query: mongoPrisma.CertificateCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    ConnectionPolicy: {
-        id: string;
-        authorizerUrl: string | null;
-        authorizerUsername: string | null;
-        authorizerPassword: string | null;
-        authorizerClientId: string | null;
-        connectionString: string;
-        communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-        connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-        shadowName: string | null;
-        communicationPolicyId: string;
-        apiKey: string | null;
-        deviceId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    certificateId: string | null;
-    certificateARN: string | null;
-    certificatePEM: string | null;
-    privateKey: string | null;
-    publicKey: string | null;
-    connectionPolicyId: string;
-    accessToken: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcCertificateCreate(query: mongoPrisma.CertificateCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCertificateCreateType>;
 /**
  * Creates an certificate and an associated account in a database.
  *
@@ -44,35 +46,7 @@ export declare function srvcCertificateCreate(query: mongoPrisma.CertificateCrea
  * @returns {Promise<Object>} - A Promise that resolves to the created certificate.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcCertificateCreateMany(query: mongoPrisma.CertificateCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
-    ConnectionPolicy: {
-        id: string;
-        authorizerUrl: string | null;
-        authorizerUsername: string | null;
-        authorizerPassword: string | null;
-        authorizerClientId: string | null;
-        connectionString: string;
-        communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-        connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-        shadowName: string | null;
-        communicationPolicyId: string;
-        apiKey: string | null;
-        deviceId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    certificateId: string | null;
-    certificateARN: string | null;
-    certificatePEM: string | null;
-    privateKey: string | null;
-    publicKey: string | null;
-    connectionPolicyId: string;
-    accessToken: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcCertificateCreateMany(query: mongoPrisma.CertificateCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCertificateCreateManyType>;
 /**
  * Deletes an certificate, its associated accounts, vendors, and projects from the database.
  *
@@ -80,35 +54,7 @@ export declare function srvcCertificateCreateMany(query: mongoPrisma.Certificate
  * @returns {Promise<Object>} - A Promise that resolves to the deleted certificate if successful.
  * @throws {Error} - If the certificate or associated entities are not found or the operation is not valid.
  */
-export declare function srvcCertificateDelete(query: mongoPrisma.CertificateDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    ConnectionPolicy: {
-        id: string;
-        authorizerUrl: string | null;
-        authorizerUsername: string | null;
-        authorizerPassword: string | null;
-        authorizerClientId: string | null;
-        connectionString: string;
-        communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-        connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-        shadowName: string | null;
-        communicationPolicyId: string;
-        apiKey: string | null;
-        deviceId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    certificateId: string | null;
-    certificateARN: string | null;
-    certificatePEM: string | null;
-    privateKey: string | null;
-    publicKey: string | null;
-    connectionPolicyId: string;
-    accessToken: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcCertificateDelete(query: mongoPrisma.CertificateDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCertificateDeleteType>;
 /**
  * Deletes an certificate, its associated accounts, vendors, and projects from the database.
  *
@@ -116,35 +62,7 @@ export declare function srvcCertificateDelete(query: mongoPrisma.CertificateDele
  * @returns {Promise<Object>} - A Promise that resolves to the deleted certificate if successful.
  * @throws {Error} - If the certificate or associated entities are not found or the operation is not valid.
  */
-export declare function srvcCertificateDeleteMany(query: mongoPrisma.CertificateDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
-    ConnectionPolicy: {
-        id: string;
-        authorizerUrl: string | null;
-        authorizerUsername: string | null;
-        authorizerPassword: string | null;
-        authorizerClientId: string | null;
-        connectionString: string;
-        communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-        connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-        shadowName: string | null;
-        communicationPolicyId: string;
-        apiKey: string | null;
-        deviceId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    certificateId: string | null;
-    certificateARN: string | null;
-    certificatePEM: string | null;
-    privateKey: string | null;
-    publicKey: string | null;
-    connectionPolicyId: string;
-    accessToken: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcCertificateDeleteMany(query: mongoPrisma.CertificateDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCertificateDeleteManyType>;
 /**
  * Finds and retrieves an certificate from a database based on specified criteria.
  *
@@ -152,18 +70,7 @@ export declare function srvcCertificateDeleteMany(query: mongoPrisma.Certificate
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of certificates that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcCertificateRead(query: mongoPrisma.CertificateFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    certificateId: string | null;
-    certificateARN: string | null;
-    certificatePEM: string | null;
-    privateKey: string | null;
-    publicKey: string | null;
-    connectionPolicyId: string;
-    accessToken: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcCertificateRead(query: mongoPrisma.CertificateFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCertificateReadType>;
 /**
  * Finds and retrieves an certificate from a database based on its ID.
  *
@@ -171,7 +78,7 @@ export declare function srvcCertificateRead(query: mongoPrisma.CertificateFindUn
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of certificates that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcCertificateReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<any>;
+export declare function srvcCertificateReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<srvcCertificateReadByIdType>;
 /**
  * Finds and retrieves certificates from a database based on its ID.
  *
@@ -179,7 +86,7 @@ export declare function srvcCertificateReadById(id: string, mongoTx?: MongoPrism
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of certificates that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcCertificateReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<any>;
+export declare function srvcCertificateReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<srvcCertificateReadManyByIdType>;
 /**
  * Finds and retrieves first certificate from a database based on specified criteria.
  *
@@ -187,18 +94,7 @@ export declare function srvcCertificateReadManyById(ids: string[], mongoTx?: Mon
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of certificates that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcCertificateReadFirst(query: mongoPrisma.CertificateFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    certificateId: string | null;
-    certificateARN: string | null;
-    certificatePEM: string | null;
-    privateKey: string | null;
-    publicKey: string | null;
-    connectionPolicyId: string;
-    accessToken: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcCertificateReadFirst(query: mongoPrisma.CertificateFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCertificateReadFirstType>;
 /**
  * Finds and retrieves first certificate from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -206,18 +102,7 @@ export declare function srvcCertificateReadFirst(query: mongoPrisma.CertificateF
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of certificates that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcCertificateReadFirstorThrow(query: mongoPrisma.CertificateFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    certificateId: string | null;
-    certificateARN: string | null;
-    certificatePEM: string | null;
-    privateKey: string | null;
-    publicKey: string | null;
-    connectionPolicyId: string;
-    accessToken: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcCertificateReadFirstorThrow(query: mongoPrisma.CertificateFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCertificateReadFirstorThrowType>;
 /**
  * Finds and retrieves certificates from a database based on specified criteria.
  *
@@ -225,18 +110,7 @@ export declare function srvcCertificateReadFirstorThrow(query: mongoPrisma.Certi
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of certificates that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcCertificateReadMany(query: mongoPrisma.CertificateFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    certificateId: string | null;
-    certificateARN: string | null;
-    certificatePEM: string | null;
-    privateKey: string | null;
-    publicKey: string | null;
-    connectionPolicyId: string;
-    accessToken: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcCertificateReadMany(query: mongoPrisma.CertificateFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCertificateReadManyType>;
 /**
  * Updates a certificate in a database based on the provided data.
  *
@@ -244,35 +118,7 @@ export declare function srvcCertificateReadMany(query: mongoPrisma.CertificateFi
  * @returns {Promise<Object>} - A Promise that resolves to the updated certificate if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcCertificateUpdate(query: mongoPrisma.CertificateUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    ConnectionPolicy: {
-        id: string;
-        authorizerUrl: string | null;
-        authorizerUsername: string | null;
-        authorizerPassword: string | null;
-        authorizerClientId: string | null;
-        connectionString: string;
-        communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-        connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-        shadowName: string | null;
-        communicationPolicyId: string;
-        apiKey: string | null;
-        deviceId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    certificateId: string | null;
-    certificateARN: string | null;
-    certificatePEM: string | null;
-    privateKey: string | null;
-    publicKey: string | null;
-    connectionPolicyId: string;
-    accessToken: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcCertificateUpdate(query: mongoPrisma.CertificateUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCertificateUpdateType>;
 /**
  * Updates certificates in a database based on the provided data.
  *
@@ -280,32 +126,4 @@ export declare function srvcCertificateUpdate(query: mongoPrisma.CertificateUpda
  * @returns {Promise<Object>} - A Promise that resolves to the updated certificate if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcCertificateUpdateMany(query: mongoPrisma.CertificateUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
-    ConnectionPolicy: {
-        id: string;
-        authorizerUrl: string | null;
-        authorizerUsername: string | null;
-        authorizerPassword: string | null;
-        authorizerClientId: string | null;
-        connectionString: string;
-        communicationType: import("../prisma/generated/mongoClient").$Enums.ProtocolType;
-        connectionType: import("../prisma/generated/mongoClient").$Enums.ConnectionType;
-        shadowName: string | null;
-        communicationPolicyId: string;
-        apiKey: string | null;
-        deviceId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    certificateId: string | null;
-    certificateARN: string | null;
-    certificatePEM: string | null;
-    privateKey: string | null;
-    publicKey: string | null;
-    connectionPolicyId: string;
-    accessToken: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcCertificateUpdateMany(query: mongoPrisma.CertificateUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcCertificateUpdateManyType>;

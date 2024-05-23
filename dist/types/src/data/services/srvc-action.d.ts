@@ -1,60 +1,77 @@
-import { Action, Device, Notification, Session, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { MongoPrismaTransaction } from "./index";
+import { Action, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { DeviceRelation, DeviceSessionRelation, MongoPrismaTransaction, NotificationRelation, TransactionRelation } from "./index";
+export type ActionRelation = {
+    id: string;
+};
 export type srvcActionCreateType = Action & {
-    Notifications: Notification[];
+    Notifications: NotificationRelation[];
 } & {
-    Sessions: Session[];
+    DeviceSessions: DeviceSessionRelation[];
 } & {
-    Devices: Device[];
+    Transactions: TransactionRelation[];
+} & {
+    Devices: DeviceRelation[];
 };
 export type srvcActionCreateManyType = srvcActionCreateType[];
 export type srvcActionUpdateType = Action & {
-    Notifications: Notification[];
+    Notifications: NotificationRelation[];
 } & {
-    Sessions: Session[];
+    DeviceSessions: DeviceSessionRelation[];
 } & {
-    Devices: Device[];
+    Transactions: TransactionRelation[];
+} & {
+    Devices: DeviceRelation[];
 };
 export type srvcActionUpdateManyType = srvcActionUpdateType[];
 export type srvcActionDeleteType = Action & {
-    Notifications: Notification[];
+    Notifications: NotificationRelation[];
 } & {
-    Sessions: Session[];
+    DeviceSessions: DeviceSessionRelation[];
 } & {
-    Devices: Device[];
+    Transactions: TransactionRelation[];
+} & {
+    Devices: DeviceRelation[];
 };
 export type srvcActionDeleteManyType = srvcActionDeleteType[];
 export type srvcActionReadByIdType = (Action & {
-    Notifications: Notification[];
+    Notifications: NotificationRelation[];
 } & {
-    Sessions: Session[];
+    DeviceSessions: DeviceSessionRelation[];
 } & {
-    Devices: Device[];
+    Transactions: TransactionRelation[];
+} & {
+    Devices: DeviceRelation[];
 }) | null;
 export type srvcActionReadManyByIdType = srvcActionReadByIdType[];
 export type srvcActionReadType = (Action & {
-    Notifications?: Notification[];
+    Notifications?: NotificationRelation[];
 } & {
-    Sessions?: Session[];
+    DeviceSessions?: DeviceSessionRelation[];
 } & {
-    Devices?: Device[];
+    Transactions?: TransactionRelation[];
+} & {
+    Devices?: DeviceRelation[];
 }) | null;
 export type srvcActionReadManyType = (Action & {
-    Notifications?: Notification[];
+    Notifications?: NotificationRelation[];
 } & {
-    Sessions?: Session[];
+    DeviceSessions?: DeviceSessionRelation[];
 } & {
-    Devices?: Device[];
+    Transactions?: TransactionRelation[];
+} & {
+    Devices?: DeviceRelation[];
 })[];
 export type srvcActionReadFirstorThrowType = Action & {
-    Notifications?: Notification[];
+    Notifications?: NotificationRelation[];
 } & {
-    Sessions?: Session[];
+    DeviceSessions?: DeviceSessionRelation[];
 } & {
-    Devices?: Device[];
+    Transactions?: TransactionRelation[];
+} & {
+    Devices?: DeviceRelation[];
 };
 export type srvcActionReadFirstType = srvcActionReadFirstorThrowType | null;
-export declare function srvcActionCacheByObject(actions: srvcActionReadType[]): void;
+export declare function srvcActionCacheByObject(actions: any[]): void;
 /**
  * Creates an action and an associated account in a database.
  *

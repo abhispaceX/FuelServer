@@ -5,6 +5,8 @@ import { AccessContext, Account, ApplicationAccessContext, Organization, Project
 import { Application } from "express";
 import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcCommunicationPolicyReadByIdType, srvcDeviceReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType, srvcVendorReadByIdType } from "./data/services";
 import { srvcGatewayReadByIdType } from "./data/services/srvc-gateway";
+import { srvcActionTemplateReadByIdType } from "./data/services/srvc-actionTemplate";
+import { srvcActionTemplateParameterReadByIdType } from "./data/services/srvc-actionTemplateParameter";
 declare global {
     var wssDict: Record<string, any>;
     var webSocketClients: any[];
@@ -21,6 +23,8 @@ declare global {
             };
             device?: srvcDeviceReadByIdType;
             item?: srvcItemReadByIdType;
+            actionTemplate?: srvcActionTemplateReadByIdType;
+            actionTemplateParameter?: srvcActionTemplateParameterReadByIdType;
             itemType?: srvcItemTypeReadByIdType;
             gateway?: srvcGatewayReadByIdType;
             parameter?: srvcParameterReadByIdType;

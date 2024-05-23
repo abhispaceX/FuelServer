@@ -1,47 +1,53 @@
-import { CommunicationPolicy, Gateway, Item, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { MongoPrismaTransaction, operationType } from "./index";
+import { Gateway, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { CommunicationPolicyRelation, ItemRelation, MongoPrismaTransaction, operationType } from "./index";
+export type GatewayRelation = {
+    id: string;
+    name: string;
+    communicationPolicyId: string;
+    primaryItemId: string | null;
+};
 export type srvcGatewayCreateType = Gateway & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
-    Items: Item[];
+    Items: ItemRelation[];
 };
 export type srvcGatewayCreateManyType = srvcGatewayCreateType[];
 export type srvcGatewayUpdateType = Gateway & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
-    Items: Item[];
+    Items: ItemRelation[];
 };
 export type srvcGatewayUpdateManyType = srvcGatewayUpdateType[];
 export type srvcGatewayDeleteType = Gateway & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
-    Items: Item[];
+    Items: ItemRelation[];
 };
 export type srvcGatewayDeleteManyType = srvcGatewayDeleteType[];
 export type srvcGatewayReadByIdType = (Gateway & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
-    Items: Item[];
+    Items: ItemRelation[];
 }) | null;
 export type srvcGatewayReadManyByIdType = srvcGatewayReadByIdType[];
 export type srvcGatewayReadType = (Gateway & {
-    CommunicationPolicy?: CommunicationPolicy;
+    CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
-    Items?: Item[];
+    Items?: ItemRelation[];
 }) | null;
 export type srvcGatewayReadManyType = (Gateway & {
-    CommunicationPolicy?: CommunicationPolicy;
+    CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
-    Items?: Item[];
+    Items?: ItemRelation[];
 })[];
 export type srvcGatewayReadFirstorThrowType = Gateway & {
-    CommunicationPolicy?: CommunicationPolicy;
+    CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
-    Items?: Item[];
+    Items?: ItemRelation[];
 };
 export type srvcGatewayReadFirstType = srvcGatewayReadFirstorThrowType | null;
 export declare function srvcGatewayCache(data: any, operation: operationType): void;
-export declare function srvcGatewayCacheByObject(gateways: srvcGatewayReadType[]): void;
+export declare function srvcGatewayCacheByObject(gateways: any[]): void;
 /**
  * Creates an gateway and an associated account in a database.
  *

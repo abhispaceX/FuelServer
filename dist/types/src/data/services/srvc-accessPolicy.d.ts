@@ -1,6 +1,37 @@
-import { MongoPrismaTransaction } from "./index";
-import { Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-export declare function srvcAccessPolicyCacheByObject(accessPolicies: any): void;
+import { DeviceRelation, MongoPrismaTransaction } from "./index";
+import { AccessPolicy, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+export type AccessPolicyRelation = {
+    id: string;
+    name: string;
+    deviceId: string;
+};
+export type srvcAccessPolicyCreateType = AccessPolicy & {
+    Device: DeviceRelation;
+};
+export type srvcAccessPolicyCreateManyType = srvcAccessPolicyCreateType[] | null;
+export type srvcAccessPolicyUpdateType = AccessPolicy & {
+    Device: DeviceRelation;
+};
+export type srvcAccessPolicyUpdateManyType = srvcAccessPolicyUpdateType[];
+export type srvcAccessPolicyDeleteType = AccessPolicy & {
+    Device: DeviceRelation;
+};
+export type srvcAccessPolicyDeleteManyType = srvcAccessPolicyDeleteType[];
+export type srvcAccessPolicyReadByIdType = (AccessPolicy & {
+    Device: DeviceRelation;
+}) | null;
+export type srvcAccessPolicyReadManyByIdType = srvcAccessPolicyReadByIdType[];
+export type srvcAccessPolicyReadType = (AccessPolicy & {
+    Device?: DeviceRelation;
+}) | null;
+export type srvcAccessPolicyReadManyType = (AccessPolicy & {
+    Device?: DeviceRelation;
+})[];
+export type srvcAccessPolicyReadFirstorThrowType = AccessPolicy & {
+    Device?: DeviceRelation;
+};
+export type srvcAccessPolicyReadFirstType = srvcAccessPolicyReadFirstorThrowType | null;
+export declare function srvcAccessPolicyCacheByObject(accessPolicies: any[]): void;
 /**
  * Creates an accessPolicy and an associated account in a database.
  *
@@ -8,36 +39,7 @@ export declare function srvcAccessPolicyCacheByObject(accessPolicies: any): void
  * @returns {Promise<Object>} - A Promise that resolves to the created accessPolicy.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcAccessPolicyCreate(query: mongoPrisma.AccessPolicyCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    Device: {
-        id: string;
-        deviceName: string;
-        itemId: string;
-        organizationId: string;
-        projectId: string;
-        deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
-        metadata: mongoPrisma.JsonValue;
-        deviceState: mongoPrisma.JsonValue;
-        gatewaySerialNumber: string | null;
-        serialNumber: string;
-        locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
-        isDeleted: boolean;
-        actionIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    name: string;
-    accountIds: string[];
-    accessContextId: string | null;
-    deviceId: string;
-    idTags: mongoPrisma.JsonValue[];
-    accessCategory: import("../prisma/generated/mongoClient").$Enums.AccessCategory;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcAccessPolicyCreate(query: mongoPrisma.AccessPolicyCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAccessPolicyCreateType>;
 /**
  * Creates an accessPolicy and an associated account in a database.
  *
@@ -45,36 +47,7 @@ export declare function srvcAccessPolicyCreate(query: mongoPrisma.AccessPolicyCr
  * @returns {Promise<Object>} - A Promise that resolves to the created accessPolicy.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcAccessPolicyCreateMany(query: mongoPrisma.AccessPolicyCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
-    Device: {
-        id: string;
-        deviceName: string;
-        itemId: string;
-        organizationId: string;
-        projectId: string;
-        deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
-        metadata: mongoPrisma.JsonValue;
-        deviceState: mongoPrisma.JsonValue;
-        gatewaySerialNumber: string | null;
-        serialNumber: string;
-        locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
-        isDeleted: boolean;
-        actionIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    name: string;
-    accountIds: string[];
-    accessContextId: string | null;
-    deviceId: string;
-    idTags: mongoPrisma.JsonValue[];
-    accessCategory: import("../prisma/generated/mongoClient").$Enums.AccessCategory;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcAccessPolicyCreateMany(query: mongoPrisma.AccessPolicyCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAccessPolicyCreateManyType>;
 /**
  * Deletes an accessPolicy, its associated accounts, vendors, and projects from the database.
  *
@@ -82,36 +55,7 @@ export declare function srvcAccessPolicyCreateMany(query: mongoPrisma.AccessPoli
  * @returns {Promise<Object>} - A Promise that resolves to the deleted accessPolicy if successful.
  * @throws {Error} - If the accessPolicy or associated entities are not found or the operation is not valid.
  */
-export declare function srvcAccessPolicyDelete(query: mongoPrisma.AccessPolicyDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    Device: {
-        id: string;
-        deviceName: string;
-        itemId: string;
-        organizationId: string;
-        projectId: string;
-        deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
-        metadata: mongoPrisma.JsonValue;
-        deviceState: mongoPrisma.JsonValue;
-        gatewaySerialNumber: string | null;
-        serialNumber: string;
-        locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
-        isDeleted: boolean;
-        actionIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    name: string;
-    accountIds: string[];
-    accessContextId: string | null;
-    deviceId: string;
-    idTags: mongoPrisma.JsonValue[];
-    accessCategory: import("../prisma/generated/mongoClient").$Enums.AccessCategory;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcAccessPolicyDelete(query: mongoPrisma.AccessPolicyDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAccessPolicyDeleteType>;
 /**
  * Deletes an accessPolicy, its associated accounts, vendors, and projects from the database.
  *
@@ -119,36 +63,7 @@ export declare function srvcAccessPolicyDelete(query: mongoPrisma.AccessPolicyDe
  * @returns {Promise<Object>} - A Promise that resolves to the deleted accessPolicy if successful.
  * @throws {Error} - If the accessPolicy or associated entities are not found or the operation is not valid.
  */
-export declare function srvcAccessPolicyDeleteMany(query: mongoPrisma.AccessPolicyDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
-    Device: {
-        id: string;
-        deviceName: string;
-        itemId: string;
-        organizationId: string;
-        projectId: string;
-        deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
-        metadata: mongoPrisma.JsonValue;
-        deviceState: mongoPrisma.JsonValue;
-        gatewaySerialNumber: string | null;
-        serialNumber: string;
-        locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
-        isDeleted: boolean;
-        actionIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    name: string;
-    accountIds: string[];
-    accessContextId: string | null;
-    deviceId: string;
-    idTags: mongoPrisma.JsonValue[];
-    accessCategory: import("../prisma/generated/mongoClient").$Enums.AccessCategory;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcAccessPolicyDeleteMany(query: mongoPrisma.AccessPolicyDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAccessPolicyDeleteManyType>;
 /**
  * Finds and retrieves an accessPolicy from a database based on specified criteria.
  *
@@ -156,17 +71,7 @@ export declare function srvcAccessPolicyDeleteMany(query: mongoPrisma.AccessPoli
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of accessPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAccessPolicyRead(query: mongoPrisma.AccessPolicyFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    accountIds: string[];
-    accessContextId: string | null;
-    deviceId: string;
-    idTags: mongoPrisma.JsonValue[];
-    accessCategory: import("../prisma/generated/mongoClient").$Enums.AccessCategory;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcAccessPolicyRead(query: mongoPrisma.AccessPolicyFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAccessPolicyReadType>;
 /**
  * Finds and retrieves an accessPolicy from a database based on its ID.
  *
@@ -174,7 +79,7 @@ export declare function srvcAccessPolicyRead(query: mongoPrisma.AccessPolicyFind
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of accessPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAccessPolicyReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<any>;
+export declare function srvcAccessPolicyReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<srvcAccessPolicyReadByIdType>;
 /**
  * Finds and retrieves accessPolicys from a database based on its ID.
  *
@@ -182,7 +87,7 @@ export declare function srvcAccessPolicyReadById(id: string, mongoTx?: MongoPris
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of accessPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAccessPolicyReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<any>;
+export declare function srvcAccessPolicyReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<srvcAccessPolicyReadManyByIdType>;
 /**
  * Finds and retrieves first accessPolicy from a database based on specified criteria.
  *
@@ -190,17 +95,7 @@ export declare function srvcAccessPolicyReadManyById(ids: string[], mongoTx?: Mo
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of accessPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAccessPolicyReadFirst(query: mongoPrisma.AccessPolicyFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    accountIds: string[];
-    accessContextId: string | null;
-    deviceId: string;
-    idTags: mongoPrisma.JsonValue[];
-    accessCategory: import("../prisma/generated/mongoClient").$Enums.AccessCategory;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcAccessPolicyReadFirst(query: mongoPrisma.AccessPolicyFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAccessPolicyReadFirstType>;
 /**
  * Finds and retrieves first accessPolicy from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -208,17 +103,7 @@ export declare function srvcAccessPolicyReadFirst(query: mongoPrisma.AccessPolic
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of accessPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAccessPolicyReadFirstorThrow(query: mongoPrisma.AccessPolicyFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    accountIds: string[];
-    accessContextId: string | null;
-    deviceId: string;
-    idTags: mongoPrisma.JsonValue[];
-    accessCategory: import("../prisma/generated/mongoClient").$Enums.AccessCategory;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcAccessPolicyReadFirstorThrow(query: mongoPrisma.AccessPolicyFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAccessPolicyReadFirstorThrowType>;
 /**
  * Finds and retrieves accessPolicys from a database based on specified criteria.
  *
@@ -226,17 +111,7 @@ export declare function srvcAccessPolicyReadFirstorThrow(query: mongoPrisma.Acce
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of accessPolicys that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAccessPolicyReadMany(query: mongoPrisma.AccessPolicyFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    accountIds: string[];
-    accessContextId: string | null;
-    deviceId: string;
-    idTags: mongoPrisma.JsonValue[];
-    accessCategory: import("../prisma/generated/mongoClient").$Enums.AccessCategory;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcAccessPolicyReadMany(query: mongoPrisma.AccessPolicyFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAccessPolicyReadManyType>;
 /**
  * Updates a accessPolicy in a database based on the provided data.
  *
@@ -244,36 +119,7 @@ export declare function srvcAccessPolicyReadMany(query: mongoPrisma.AccessPolicy
  * @returns {Promise<Object>} - A Promise that resolves to the updated accessPolicy if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcAccessPolicyUpdate(query: mongoPrisma.AccessPolicyUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    Device: {
-        id: string;
-        deviceName: string;
-        itemId: string;
-        organizationId: string;
-        projectId: string;
-        deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
-        metadata: mongoPrisma.JsonValue;
-        deviceState: mongoPrisma.JsonValue;
-        gatewaySerialNumber: string | null;
-        serialNumber: string;
-        locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
-        isDeleted: boolean;
-        actionIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    name: string;
-    accountIds: string[];
-    accessContextId: string | null;
-    deviceId: string;
-    idTags: mongoPrisma.JsonValue[];
-    accessCategory: import("../prisma/generated/mongoClient").$Enums.AccessCategory;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcAccessPolicyUpdate(query: mongoPrisma.AccessPolicyUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAccessPolicyUpdateType>;
 /**
  * Updates accessPolicys in a database based on the provided data.
  *
@@ -281,33 +127,4 @@ export declare function srvcAccessPolicyUpdate(query: mongoPrisma.AccessPolicyUp
  * @returns {Promise<Object>} - A Promise that resolves to the updated accessPolicy if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcAccessPolicyUpdateMany(query: mongoPrisma.AccessPolicyUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
-    Device: {
-        id: string;
-        deviceName: string;
-        itemId: string;
-        organizationId: string;
-        projectId: string;
-        deviceStatus: import("../prisma/generated/mongoClient").$Enums.DeviceState;
-        metadata: mongoPrisma.JsonValue;
-        deviceState: mongoPrisma.JsonValue;
-        gatewaySerialNumber: string | null;
-        serialNumber: string;
-        locationId: string | null;
-        provisionState: import("../prisma/generated/mongoClient").$Enums.ProvisionState;
-        isDeleted: boolean;
-        actionIds: string[];
-        createdAt: Date;
-        updatedAt: Date;
-    };
-} & {
-    id: string;
-    name: string;
-    accountIds: string[];
-    accessContextId: string | null;
-    deviceId: string;
-    idTags: mongoPrisma.JsonValue[];
-    accessCategory: import("../prisma/generated/mongoClient").$Enums.AccessCategory;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcAccessPolicyUpdateMany(query: mongoPrisma.AccessPolicyUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAccessPolicyUpdateManyType>;

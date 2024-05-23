@@ -1,78 +1,93 @@
-import { AccessPolicy, Action, Component, ConnectionPolicy, Device, InteractionLog, Item, Session, Transaction, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType } from "./index";
+import { Device, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { AccessPolicyRelation, ActionRelation, ComponentRelation, ConnectionPolicyRelation, InteractionLogRelation, ItemRelation, DeviceSessionRelation, MongoPrismaTransaction, TransactionRelation, UserDefinedDeviceRelation, operationType, srvcOrganizationReadByIdType } from "./index";
+export type DeviceRelation = {
+    id: string;
+    deviceName: string;
+    serialNumber: string;
+    itemId: string;
+    organizationId: string;
+    projectId: string;
+};
 export type srvcDeviceCreateType = Device & {
-    Components: Component[];
-    ConnectionPolicy: ConnectionPolicy | null;
-    InteractionLogs: InteractionLog[];
-    Item: Item;
-    AccessPolicy: AccessPolicy | null;
-    Actions: Action[];
-    Transactions: Transaction[];
-    Sessions: Session[];
+    Components: ComponentRelation[];
+    ConnectionPolicy: ConnectionPolicyRelation | null;
+    InteractionLogs: InteractionLogRelation[];
+    Item: ItemRelation;
+    AccessPolicy: AccessPolicyRelation | null;
+    UserDefinedDevice: UserDefinedDeviceRelation | null;
+    Actions: ActionRelation[];
+    Transactions: TransactionRelation[];
+    DeviceSessions: DeviceSessionRelation[];
 };
 export type srvcDeviceCreateManyType = srvcDeviceCreateType[];
 export type srvcDeviceUpdateType = Device & {
-    Components: Component[];
-    ConnectionPolicy: ConnectionPolicy | null;
-    InteractionLogs: InteractionLog[];
-    Item: Item;
-    AccessPolicy: AccessPolicy | null;
-    Actions: Action[];
-    Transactions: Transaction[];
-    Sessions: Session[];
+    Components: ComponentRelation[];
+    ConnectionPolicy: ConnectionPolicyRelation | null;
+    InteractionLogs: InteractionLogRelation[];
+    Item: ItemRelation;
+    AccessPolicy: AccessPolicyRelation | null;
+    UserDefinedDevice: UserDefinedDeviceRelation | null;
+    Actions: ActionRelation[];
+    Transactions: TransactionRelation[];
+    DeviceSessions: DeviceSessionRelation[];
 };
 export type srvcDeviceUpdateManyType = srvcDeviceUpdateType[];
 export type srvcDeviceDeleteType = Device & {
-    Components: Component[];
-    ConnectionPolicy: ConnectionPolicy | null;
-    InteractionLogs: InteractionLog[];
-    Item: Item;
-    AccessPolicy: AccessPolicy | null;
-    Actions: Action[];
-    Transactions: Transaction[];
-    Sessions: Session[];
+    Components: ComponentRelation[];
+    ConnectionPolicy: ConnectionPolicyRelation | null;
+    InteractionLogs: InteractionLogRelation[];
+    Item: ItemRelation;
+    AccessPolicy: AccessPolicyRelation | null;
+    UserDefinedDevice: UserDefinedDeviceRelation | null;
+    Actions: ActionRelation[];
+    Transactions: TransactionRelation[];
+    DeviceSessions: DeviceSessionRelation[];
 };
 export type srvcDeviceDeleteManyType = srvcDeviceDeleteType[];
 export type srvcDeviceReadByIdType = (Device & {
-    Components: Component[];
-    ConnectionPolicy: ConnectionPolicy | null;
-    InteractionLogs: InteractionLog[];
-    Item: Item;
-    AccessPolicy: AccessPolicy | null;
-    Actions: Action[];
-    Transactions: Transaction[];
-    Sessions: Session[];
+    Components: ComponentRelation[];
+    ConnectionPolicy: ConnectionPolicyRelation | null;
+    InteractionLogs: InteractionLogRelation[];
+    Item: ItemRelation;
+    AccessPolicy: AccessPolicyRelation | null;
+    UserDefinedDevice: UserDefinedDeviceRelation | null;
+    Actions: ActionRelation[];
+    Transactions: TransactionRelation[];
+    DeviceSessions: DeviceSessionRelation[];
 }) | null;
 export type srvcDeviceReadManyByIdType = srvcDeviceReadByIdType[];
 export type srvcDeviceReadType = (Device & {
-    Components?: Component[];
-    ConnectionPolicy?: ConnectionPolicy | null;
-    InteractionLogs?: InteractionLog[];
-    Item?: Item;
-    AccessPolicy?: AccessPolicy | null;
-    Actions?: Action[];
-    Transactions?: Transaction[];
-    Sessions?: Session[];
+    Components?: ComponentRelation[];
+    ConnectionPolicy?: ConnectionPolicyRelation | null;
+    InteractionLogs?: InteractionLogRelation[];
+    Item?: ItemRelation;
+    AccessPolicy?: AccessPolicyRelation | null;
+    UserDefinedDevice?: UserDefinedDeviceRelation | null;
+    Actions?: ActionRelation[];
+    Transactions?: TransactionRelation[];
+    DeviceSessions?: DeviceSessionRelation[];
 }) | null;
 export type srvcDeviceReadManyType = (Device & {
-    Components?: Component[];
-    ConnectionPolicy?: ConnectionPolicy | null;
-    InteractionLogs?: InteractionLog[];
-    Item?: Item;
-    AccessPolicy?: AccessPolicy | null;
-    Actions?: Action[];
-    Transactions?: Transaction[];
-    Sessions?: Session[];
+    Components?: ComponentRelation[];
+    ConnectionPolicy?: ConnectionPolicyRelation | null;
+    InteractionLogs?: InteractionLogRelation[];
+    Item?: ItemRelation;
+    AccessPolicy?: AccessPolicyRelation | null;
+    UserDefinedDevice?: UserDefinedDeviceRelation | null;
+    Actions?: ActionRelation[];
+    Transactions?: TransactionRelation[];
+    DeviceSessions?: DeviceSessionRelation[];
 })[];
 export type srvcDeviceReadFirstorThrowType = Device & {
-    Components?: Component[];
-    ConnectionPolicy?: ConnectionPolicy | null;
-    InteractionLogs?: InteractionLog[];
-    Item?: Item;
-    AccessPolicy?: AccessPolicy | null;
-    Actions?: Action[];
-    Transactions?: Transaction[];
-    Sessions?: Session[];
+    Components?: ComponentRelation[];
+    ConnectionPolicy?: ConnectionPolicyRelation | null;
+    InteractionLogs?: InteractionLogRelation[];
+    Item?: ItemRelation;
+    AccessPolicy?: AccessPolicyRelation | null;
+    UserDefinedDevice?: UserDefinedDeviceRelation | null;
+    Actions?: ActionRelation[];
+    Transactions?: TransactionRelation[];
+    DeviceSessions?: DeviceSessionRelation[];
 };
 export type srvcDeviceReadFirstType = srvcDeviceReadFirstorThrowType | null;
 export declare function srvcDeviceUpdateOrganization(organization: srvcOrganizationReadByIdType & {
@@ -80,122 +95,9 @@ export declare function srvcDeviceUpdateOrganization(organization: srvcOrganizat
     AccountIds: string[];
     ProjectIds: string[];
 }): Promise<import("./srvc-organization").srvcOrganizationUpdateType>;
-export declare function srvcDeviceUpdateProject(projectId: string): Promise<{
-    id: string;
-    name: string;
-    description: string | null;
-    status: boolean | null;
-    projectTypeId: string | null;
-    pricingPolicyId: string;
-    DeviceIds: string[];
-    accessCategory: string | null;
-    installationDate: Date | null;
-    serviceReport: string | null;
-    isLocked: boolean;
-    isDeleted: boolean;
-    organizationId: string;
-    addressId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} & {
-    Address: {
-        id: string;
-        house: string | null;
-        block: string | null;
-        street: string | null;
-        city: string | null;
-        state: string | null;
-        country: string | null;
-        zip: number;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-} & {
-    Documents: {
-        id: string;
-        name: string;
-        type: string | null;
-        url: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    OperatingUnits: {
-        id: string;
-        projectId: string;
-        name: string;
-        operatingUnitTypeId: string | null;
-        DeviceIds: string[];
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    OperatingUnitTypes: {
-        id: string;
-        name: string;
-        projectId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    Organization: {
-        id: string;
-        name: string;
-        industry: import("../prisma/generated/postgresClient").$Enums.Industry;
-        DeviceIds: string[];
-        ItemIds: string[];
-        ItemTypeIds: string[];
-        CommunicationPolicyIds: string[];
-        ParameterIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-} & {
-    ProjectType: {
-        id: string;
-        name: string;
-        organizationId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-} & {
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    Tickets: {
-        id: string;
-        userId: string;
-        issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-        issueRaised: Date | null;
-        ticketDescription: string | null;
-        DeviceId: string;
-        projectId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    PricingPolicy: {
-        id: string;
-        amount: number;
-        currency: import("../prisma/generated/postgresClient").$Enums.CurrencyType;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-}>;
+export declare function srvcDeviceUpdateProject(projectId: string): Promise<import("./srvc-project").srvcProjectUpdateType>;
 export declare function srvcDeviceCache(data: any, operation: operationType): void;
-export declare function srvcDeviceCacheByObject(devices: srvcDeviceReadType[]): void;
+export declare function srvcDeviceCacheByObject(devices: any[]): void;
 /**
  * Creates an device and an associated account in a database.
  *

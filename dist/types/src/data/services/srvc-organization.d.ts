@@ -1,88 +1,92 @@
-import { Account, Organization, Project, ProjectType, Role, Vendor, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PostgresPrismaTransaction } from "./index";
+import { Organization, ProjectType, Role, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { AccountRelation, PostgresPrismaTransaction, ProjectRelation, VendorRelation } from "./index";
+export type OrganizationRelation = {
+    id: string;
+    name: string;
+};
 export type srvcOrganizationCreateType = Organization & {
-    Accounts: Account[];
+    Accounts: AccountRelation[];
 } & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 } & {
     ProjectTypes: ProjectType[];
 } & {
     Roles: Role[];
 } & {
-    Vendors: Vendor[];
+    Vendors: VendorRelation[];
 };
 export type srvcOrganizationCreateManyType = srvcOrganizationCreateType[];
 export type srvcOrganizationUpdateType = Organization & {
-    Accounts: Account[];
+    Accounts: AccountRelation[];
 } & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 } & {
     ProjectTypes: ProjectType[];
 } & {
     Roles: Role[];
 } & {
-    Vendors: Vendor[];
+    Vendors: VendorRelation[];
 };
 export type srvcOrganizationUpdateManyType = srvcOrganizationUpdateType[];
 export type srvcOrganizationDeleteType = Organization & {
-    Accounts: Account[];
+    Accounts: AccountRelation[];
 } & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 } & {
     ProjectTypes: ProjectType[];
 } & {
     Roles: Role[];
 } & {
-    Vendors: Vendor[];
+    Vendors: VendorRelation[];
 };
 export type srvcOrganizationDeleteManyType = srvcOrganizationDeleteType[];
 export type srvcOrganizationReadByIdType = (Organization & {
-    Accounts: Account[];
+    Accounts: AccountRelation[];
 } & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 } & {
     ProjectTypes: ProjectType[];
 } & {
     Roles: Role[];
 } & {
-    Vendors: Vendor[];
+    Vendors: VendorRelation[];
 }) | null;
 export type srvcOrganizationReadManyByIdType = srvcOrganizationReadByIdType[];
 export type srvcOrganizationReadType = (Organization & {
-    Accounts?: Account[];
+    Accounts?: AccountRelation[];
 } & {
-    Projects?: Project[];
+    Projects?: ProjectRelation[];
 } & {
     ProjectTypes?: ProjectType[];
 } & {
     Roles?: Role[];
 } & {
-    Vendors?: Vendor[];
+    Vendors?: VendorRelation[];
 }) | null;
 export type srvcOrganizationReadManyType = (Organization & {
-    Accounts?: Account[];
+    Accounts?: AccountRelation[];
 } & {
-    Projects?: Project[];
+    Projects?: ProjectRelation[];
 } & {
     ProjectTypes?: ProjectType[];
 } & {
     Roles?: Role[];
 } & {
-    Vendors?: Vendor[];
+    Vendors?: VendorRelation[];
 })[];
 export type srvcOrganizationReadFirstorThrowType = Organization & {
-    Accounts?: Account[];
+    Accounts?: AccountRelation[];
 } & {
-    Projects?: Project[];
+    Projects?: ProjectRelation[];
 } & {
     ProjectTypes?: ProjectType[];
 } & {
     Roles?: Role[];
 } & {
-    Vendors?: Vendor[];
+    Vendors?: VendorRelation[];
 };
 export type srvcOrganizationReadFirstType = srvcOrganizationReadFirstorThrowType | null;
-export declare function srvcOrganizationCacheByObject(organizations: srvcOrganizationReadType[]): void;
+export declare function srvcOrganizationCacheByObject(organizations: any[]): void;
 /**
  * Creates an organization and an associated account in a database.
  *

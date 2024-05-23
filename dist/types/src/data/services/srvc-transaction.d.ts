@@ -1,85 +1,88 @@
-import { MongoPrismaTransaction } from ".";
-import { Action, Component, Device, MessagingPolicy, Session, Transaction, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { ActionRelation, ComponentRelation, DeviceRelation, MessagingPolicyRelation, DeviceSessionRelation, MongoPrismaTransaction } from "./index";
+import { Transaction, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+export type TransactionRelation = {
+    id: string;
+};
 export type srvcTransactionCreateType = Transaction & {
-    Action: Action | null;
+    Action: ActionRelation | null;
 } & {
-    Components: Component[];
+    Components: ComponentRelation[];
 } & {
-    MessagingPolicy: MessagingPolicy | null;
+    MessagingPolicy: MessagingPolicyRelation | null;
 } & {
-    Sessions: Session[] | null;
+    DeviceSessions: DeviceSessionRelation[];
 } & {
-    Device: Device;
+    Device: DeviceRelation;
 };
 export type srvcTransactionCreateManyType = srvcTransactionCreateType[];
 export type srvcTransactionUpdateType = Transaction & {
-    Action: Action | null;
+    Action: ActionRelation | null;
 } & {
-    Components: Component[];
+    Components: ComponentRelation[];
 } & {
-    MessagingPolicy: MessagingPolicy | null;
+    MessagingPolicy: MessagingPolicyRelation | null;
 } & {
-    Sessions: Session[] | null;
+    DeviceSessions: DeviceSessionRelation[];
 } & {
-    Device: Device;
+    Device: DeviceRelation;
 };
 export type srvcTransactionUpdateManyType = srvcTransactionUpdateType[];
 export type srvcTransactionDeleteType = Transaction & {
-    Action: Action | null;
+    Action: ActionRelation | null;
 } & {
-    Components: Component[];
+    Components: ComponentRelation[];
 } & {
-    MessagingPolicy: MessagingPolicy | null;
+    MessagingPolicy: MessagingPolicyRelation | null;
 } & {
-    Sessions: Session[] | null;
+    DeviceSessions: DeviceSessionRelation[];
 } & {
-    Device: Device;
+    Device: DeviceRelation;
 };
 export type srvcTransactionDeleteManyType = srvcTransactionDeleteType[];
 export type srvcTransactionReadByIdType = (Transaction & {
-    Action: Action | null;
+    Action: ActionRelation | null;
 } & {
-    Components: Component[];
+    Components: ComponentRelation[];
 } & {
-    MessagingPolicy: MessagingPolicy | null;
+    MessagingPolicy: MessagingPolicyRelation | null;
 } & {
-    Sessions: Session[] | null;
+    DeviceSessions: DeviceSessionRelation[];
 } & {
-    Device: Device;
+    Device: DeviceRelation;
 }) | null;
 export type srvcTransactionReadManyByIdType = srvcTransactionReadByIdType[];
 export type srvcTransactionReadType = (Transaction & {
-    Action?: Action | null;
+    Action?: ActionRelation | null;
 } & {
-    Components?: Component[];
+    Components?: ComponentRelation[];
 } & {
-    MessagingPolicy?: MessagingPolicy | null;
+    MessagingPolicy?: MessagingPolicyRelation | null;
 } & {
-    Sessions?: Session[] | null;
+    DeviceSessions?: DeviceSessionRelation[];
 } & {
-    Device?: Device;
+    Device?: DeviceRelation;
 }) | null;
 export type srvcTransactionReadManyType = (Transaction & {
-    Action?: Action | null;
+    Action?: ActionRelation | null;
 } & {
-    Components?: Component[];
+    Components?: ComponentRelation[];
 } & {
-    MessagingPolicy?: MessagingPolicy | null;
+    MessagingPolicy?: MessagingPolicyRelation | null;
 } & {
-    Sessions?: Session[] | null;
+    DeviceSessions?: DeviceSessionRelation[];
 } & {
-    Device?: Device;
+    Device?: DeviceRelation;
 })[];
 export type srvcTransactionReadFirstorThrowType = Transaction & {
-    Action?: Action | null;
+    Action?: ActionRelation | null;
 } & {
-    Components?: Component[];
+    Components?: ComponentRelation[];
 } & {
-    MessagingPolicy?: MessagingPolicy | null;
+    MessagingPolicy?: MessagingPolicyRelation | null;
 } & {
-    Sessions?: Session[] | null;
+    DeviceSessions?: DeviceSessionRelation[];
 } & {
-    Device?: Device;
+    Device?: DeviceRelation;
 };
 export type srvcTransactionReadFirstType = srvcTransactionReadFirstorThrowType | null;
 export declare function srvcTransactionCacheByObject(transactions: any): void;

@@ -1,5 +1,23 @@
 import { MongoPrismaTransaction } from "./index";
-import { Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { Silhouette, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+export type SilhouetteRelation = {
+    id: string;
+    viewlogId: string;
+    activityLogId: string;
+};
+export type srvcSilhouetteCreateType = Silhouette;
+export type srvcSilhouetteCreateManyType = srvcSilhouetteCreateType[] | null;
+export type srvcSilhouetteUpdateType = Silhouette;
+export type srvcSilhouetteUpdateManyType = srvcSilhouetteUpdateType[];
+export type srvcSilhouetteDeleteType = Silhouette;
+export type srvcSilhouetteDeleteManyType = srvcSilhouetteDeleteType[];
+export type srvcSilhouetteReadByIdType = Silhouette | null;
+export type srvcSilhouetteReadManyByIdType = srvcSilhouetteReadByIdType[];
+export type srvcSilhouetteReadType = Silhouette | null;
+export type srvcSilhouetteReadManyType = Silhouette[];
+export type srvcSilhouetteReadFirstorThrowType = Silhouette;
+export type srvcSilhouetteReadFirstType = srvcSilhouetteReadFirstorThrowType | null;
+export declare function srvcSilhouetteCacheByObject(silhouettes: any[]): void;
 /**
  * Creates an silhouette and an associated account in a database.
  *
@@ -7,15 +25,7 @@ import { Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
  * @returns {Promise<Object>} - A Promise that resolves to the created silhouette.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcSilhouetteCreate(query: mongoPrisma.SilhouetteCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    outline: number | null;
-    shadow: mongoPrisma.JsonValue;
-    viewLogId: string;
-    activityLogId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcSilhouetteCreate(query: mongoPrisma.SilhouetteCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcSilhouetteCreateType>;
 /**
  * Creates an silhouette and an associated account in a database.
  *
@@ -23,15 +33,7 @@ export declare function srvcSilhouetteCreate(query: mongoPrisma.SilhouetteCreate
  * @returns {Promise<Object>} - A Promise that resolves to the created silhouette.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcSilhouetteCreateMany(query: mongoPrisma.SilhouetteCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    outline: number | null;
-    shadow: mongoPrisma.JsonValue;
-    viewLogId: string;
-    activityLogId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcSilhouetteCreateMany(query: mongoPrisma.SilhouetteCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcSilhouetteCreateManyType>;
 /**
  * Deletes an silhouette, its associated accounts, vendors, and projects from the database.
  *
@@ -39,15 +41,7 @@ export declare function srvcSilhouetteCreateMany(query: mongoPrisma.SilhouetteCr
  * @returns {Promise<Object>} - A Promise that resolves to the deleted silhouette if successful.
  * @throws {Error} - If the silhouette or associated entities are not found or the operation is not valid.
  */
-export declare function srvcSilhouetteDelete(query: mongoPrisma.SilhouetteDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    outline: number | null;
-    shadow: mongoPrisma.JsonValue;
-    viewLogId: string;
-    activityLogId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcSilhouetteDelete(query: mongoPrisma.SilhouetteDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcSilhouetteDeleteType>;
 /**
  * Deletes an silhouette, its associated accounts, vendors, and projects from the database.
  *
@@ -55,15 +49,7 @@ export declare function srvcSilhouetteDelete(query: mongoPrisma.SilhouetteDelete
  * @returns {Promise<Object>} - A Promise that resolves to the deleted silhouette if successful.
  * @throws {Error} - If the silhouette or associated entities are not found or the operation is not valid.
  */
-export declare function srvcSilhouetteDeleteMany(query: mongoPrisma.SilhouetteDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    outline: number | null;
-    shadow: mongoPrisma.JsonValue;
-    viewLogId: string;
-    activityLogId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcSilhouetteDeleteMany(query: mongoPrisma.SilhouetteDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcSilhouetteDeleteManyType>;
 /**
  * Finds and retrieves an silhouette from a database based on specified criteria.
  *
@@ -71,15 +57,7 @@ export declare function srvcSilhouetteDeleteMany(query: mongoPrisma.SilhouetteDe
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of silhouettes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcSilhouetteRead(query: mongoPrisma.SilhouetteFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    outline: number | null;
-    shadow: mongoPrisma.JsonValue;
-    viewLogId: string;
-    activityLogId: string;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcSilhouetteRead(query: mongoPrisma.SilhouetteFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcSilhouetteReadType>;
 /**
  * Finds and retrieves an silhouette from a database based on its ID.
  *
@@ -87,7 +65,7 @@ export declare function srvcSilhouetteRead(query: mongoPrisma.SilhouetteFindUniq
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of silhouettes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcSilhouetteReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<any>;
+export declare function srvcSilhouetteReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<srvcSilhouetteReadByIdType>;
 /**
  * Finds and retrieves silhouettes from a database based on its ID.
  *
@@ -95,7 +73,7 @@ export declare function srvcSilhouetteReadById(id: string, mongoTx?: MongoPrisma
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of silhouettes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcSilhouetteReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<any>;
+export declare function srvcSilhouetteReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<srvcSilhouetteReadManyByIdType>;
 /**
  * Finds and retrieves first silhouette from a database based on specified criteria.
  *
@@ -103,15 +81,7 @@ export declare function srvcSilhouetteReadManyById(ids: string[], mongoTx?: Mong
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of silhouettes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcSilhouetteReadFirst(query: mongoPrisma.SilhouetteFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    outline: number | null;
-    shadow: mongoPrisma.JsonValue;
-    viewLogId: string;
-    activityLogId: string;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcSilhouetteReadFirst(query: mongoPrisma.SilhouetteFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcSilhouetteReadFirstType>;
 /**
  * Finds and retrieves first silhouette from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -119,15 +89,7 @@ export declare function srvcSilhouetteReadFirst(query: mongoPrisma.SilhouetteFin
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of silhouettes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcSilhouetteReadFirstorThrow(query: mongoPrisma.SilhouetteFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    outline: number | null;
-    shadow: mongoPrisma.JsonValue;
-    viewLogId: string;
-    activityLogId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcSilhouetteReadFirstorThrow(query: mongoPrisma.SilhouetteFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcSilhouetteReadFirstorThrowType>;
 /**
  * Finds and retrieves silhouettes from a database based on specified criteria.
  *
@@ -135,15 +97,7 @@ export declare function srvcSilhouetteReadFirstorThrow(query: mongoPrisma.Silhou
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of silhouettes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcSilhouetteReadMany(query: mongoPrisma.SilhouetteFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    outline: number | null;
-    shadow: mongoPrisma.JsonValue;
-    viewLogId: string;
-    activityLogId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcSilhouetteReadMany(query: mongoPrisma.SilhouetteFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcSilhouetteReadManyType>;
 /**
  * Updates a silhouette in a database based on the provided data.
  *
@@ -151,15 +105,7 @@ export declare function srvcSilhouetteReadMany(query: mongoPrisma.SilhouetteFind
  * @returns {Promise<Object>} - A Promise that resolves to the updated silhouette if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcSilhouetteUpdate(query: mongoPrisma.SilhouetteUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    outline: number | null;
-    shadow: mongoPrisma.JsonValue;
-    viewLogId: string;
-    activityLogId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcSilhouetteUpdate(query: mongoPrisma.SilhouetteUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcSilhouetteUpdateType>;
 /**
  * Updates silhouettes in a database based on the provided data.
  *
@@ -167,12 +113,4 @@ export declare function srvcSilhouetteUpdate(query: mongoPrisma.SilhouetteUpdate
  * @returns {Promise<Object>} - A Promise that resolves to the updated silhouette if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcSilhouetteUpdateMany(query: mongoPrisma.SilhouetteUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    outline: number | null;
-    shadow: mongoPrisma.JsonValue;
-    viewLogId: string;
-    activityLogId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcSilhouetteUpdateMany(query: mongoPrisma.SilhouetteUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcSilhouetteUpdateManyType>;

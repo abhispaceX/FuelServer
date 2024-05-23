@@ -1,5 +1,74 @@
-import { PostgresPrismaTransaction } from "./index";
-import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { PostgresPrismaTransaction, SegmentRelation } from "./index";
+import { AutomationLog, Routine, Scene, Schedule, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type srvcRoutineCreateType = Routine & {
+    Segment: SegmentRelation | null;
+} & {
+    Scene: Scene | null;
+} & {
+    Schedule: Schedule | null;
+} & {
+    AutomationLogs: AutomationLog[];
+};
+export type srvcRoutineCreateManyType = srvcRoutineCreateType[] | null;
+export type srvcRoutineUpdateType = Routine & {
+    Segment: SegmentRelation | null;
+} & {
+    Scene: Scene | null;
+} & {
+    Schedule: Schedule | null;
+} & {
+    AutomationLogs: AutomationLog[];
+};
+export type srvcRoutineUpdateManyType = srvcRoutineUpdateType[];
+export type srvcRoutineDeleteType = Routine & {
+    Segment: SegmentRelation | null;
+} & {
+    Scene: Scene | null;
+} & {
+    Schedule: Schedule | null;
+} & {
+    AutomationLogs: AutomationLog[];
+};
+export type srvcRoutineDeleteManyType = srvcRoutineDeleteType[];
+export type srvcRoutineReadByIdType = (Routine & {
+    Segment: SegmentRelation | null;
+} & {
+    Scene: Scene | null;
+} & {
+    Schedule: Schedule | null;
+} & {
+    AutomationLogs: AutomationLog[];
+}) | null;
+export type srvcRoutineReadManyByIdType = srvcRoutineReadByIdType[];
+export type srvcRoutineReadType = (Routine & {
+    Segment?: SegmentRelation | null;
+} & {
+    Scene?: Scene | null;
+} & {
+    Schedule?: Schedule | null;
+} & {
+    AutomationLogs?: AutomationLog[];
+}) | null;
+export type srvcRoutineReadManyType = (Routine & {
+    Segment?: SegmentRelation | null;
+} & {
+    Scene?: Scene | null;
+} & {
+    Schedule?: Schedule | null;
+} & {
+    AutomationLogs?: AutomationLog[];
+})[];
+export type srvcRoutineReadFirstorThrowType = Routine & {
+    Segment?: SegmentRelation | null;
+} & {
+    Scene?: Scene | null;
+} & {
+    Schedule?: Schedule | null;
+} & {
+    AutomationLogs?: AutomationLog[];
+};
+export type srvcRoutineReadFirstType = srvcRoutineReadFirstorThrowType | null;
+export declare function srvcRoutineCacheByObject(routines: any[]): void;
 /**
  * Creates an routine and an associated account in a database.
  *
@@ -7,55 +76,7 @@ import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
  * @returns {Promise<Object>} - A Promise that resolves to the created routine.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcRoutineCreate(query: postgresPrisma.RoutineCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Segment: {
-        id: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        DeviceIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Scene: {
-        id: string;
-        projectId: string;
-        segmentId: string;
-        operatingUnitId: string;
-        name: string;
-        status: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Schedule: {
-        id: string;
-        cycleId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    AutomationLogs: {
-        id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    name: string;
-    sceneId: string;
-    scheduleId: string;
-    projectId: string | null;
-    operatingUnitId: string | null;
-    segmentId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcRoutineCreate(query: postgresPrisma.RoutineCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoutineCreateType>;
 /**
  * Creates an routine and an associated account in a database.
  *
@@ -63,55 +84,7 @@ export declare function srvcRoutineCreate(query: postgresPrisma.RoutineCreateArg
  * @returns {Promise<Object>} - A Promise that resolves to the created routine.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcRoutineCreateMany(query: postgresPrisma.RoutineCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Segment: {
-        id: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        DeviceIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Scene: {
-        id: string;
-        projectId: string;
-        segmentId: string;
-        operatingUnitId: string;
-        name: string;
-        status: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Schedule: {
-        id: string;
-        cycleId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    AutomationLogs: {
-        id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    name: string;
-    sceneId: string;
-    scheduleId: string;
-    projectId: string | null;
-    operatingUnitId: string | null;
-    segmentId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcRoutineCreateMany(query: postgresPrisma.RoutineCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoutineCreateManyType>;
 /**
  * Deletes an routine, its associated accounts, vendors, and projects from the database.
  *
@@ -119,55 +92,7 @@ export declare function srvcRoutineCreateMany(query: postgresPrisma.RoutineCreat
  * @returns {Promise<Object>} - A Promise that resolves to the deleted routine if successful.
  * @throws {Error} - If the routine or associated entities are not found or the operation is not valid.
  */
-export declare function srvcRoutineDelete(query: postgresPrisma.RoutineDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Segment: {
-        id: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        DeviceIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Scene: {
-        id: string;
-        projectId: string;
-        segmentId: string;
-        operatingUnitId: string;
-        name: string;
-        status: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Schedule: {
-        id: string;
-        cycleId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    AutomationLogs: {
-        id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    name: string;
-    sceneId: string;
-    scheduleId: string;
-    projectId: string | null;
-    operatingUnitId: string | null;
-    segmentId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcRoutineDelete(query: postgresPrisma.RoutineDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoutineDeleteType>;
 /**
  * Deletes an routine, its associated accounts, vendors, and projects from the database.
  *
@@ -175,55 +100,7 @@ export declare function srvcRoutineDelete(query: postgresPrisma.RoutineDeleteArg
  * @returns {Promise<Object>} - A Promise that resolves to the deleted routine if successful.
  * @throws {Error} - If the routine or associated entities are not found or the operation is not valid.
  */
-export declare function srvcRoutineDeleteMany(query: postgresPrisma.RoutineDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Segment: {
-        id: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        DeviceIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Scene: {
-        id: string;
-        projectId: string;
-        segmentId: string;
-        operatingUnitId: string;
-        name: string;
-        status: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Schedule: {
-        id: string;
-        cycleId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    AutomationLogs: {
-        id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    name: string;
-    sceneId: string;
-    scheduleId: string;
-    projectId: string | null;
-    operatingUnitId: string | null;
-    segmentId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcRoutineDeleteMany(query: postgresPrisma.RoutineDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoutineDeleteManyType>;
 /**
  * Finds and retrieves an routine from a database based on specified criteria.
  *
@@ -231,17 +108,7 @@ export declare function srvcRoutineDeleteMany(query: postgresPrisma.RoutineDelet
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of routines that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcRoutineRead(query: postgresPrisma.RoutineFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    sceneId: string;
-    scheduleId: string;
-    projectId: string | null;
-    operatingUnitId: string | null;
-    segmentId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcRoutineRead(query: postgresPrisma.RoutineFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoutineReadType>;
 /**
  * Finds and retrieves an routine from a database based on its ID.
  *
@@ -249,7 +116,7 @@ export declare function srvcRoutineRead(query: postgresPrisma.RoutineFindUniqueA
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of routines that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcRoutineReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcRoutineReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoutineReadByIdType>;
 /**
  * Finds and retrieves routines from a database based on its ID.
  *
@@ -257,7 +124,7 @@ export declare function srvcRoutineReadById(id: string, postgresTx?: PostgresPri
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of routines that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcRoutineReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcRoutineReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcRoutineReadManyByIdType>;
 /**
  * Finds and retrieves first routine from a database based on specified criteria.
  *
@@ -265,17 +132,7 @@ export declare function srvcRoutineReadManyById(ids: string[], postgresTx?: Post
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of routines that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcRoutineReadFirst(query: postgresPrisma.RoutineFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    sceneId: string;
-    scheduleId: string;
-    projectId: string | null;
-    operatingUnitId: string | null;
-    segmentId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcRoutineReadFirst(query: postgresPrisma.RoutineFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoutineReadFirstType>;
 /**
  * Finds and retrieves first routine from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -283,17 +140,7 @@ export declare function srvcRoutineReadFirst(query: postgresPrisma.RoutineFindFi
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of routines that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcRoutineReadFirstorThrow(query: postgresPrisma.RoutineFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    sceneId: string;
-    scheduleId: string;
-    projectId: string | null;
-    operatingUnitId: string | null;
-    segmentId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcRoutineReadFirstorThrow(query: postgresPrisma.RoutineFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoutineReadFirstorThrowType>;
 /**
  * Finds and retrieves routines from a database based on specified criteria.
  *
@@ -301,17 +148,7 @@ export declare function srvcRoutineReadFirstorThrow(query: postgresPrisma.Routin
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of routines that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcRoutineReadMany(query: postgresPrisma.RoutineFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    sceneId: string;
-    scheduleId: string;
-    projectId: string | null;
-    operatingUnitId: string | null;
-    segmentId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcRoutineReadMany(query: postgresPrisma.RoutineFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoutineReadManyType>;
 /**
  * Updates a routine in a database based on the provided data.
  *
@@ -319,55 +156,7 @@ export declare function srvcRoutineReadMany(query: postgresPrisma.RoutineFindMan
  * @returns {Promise<Object>} - A Promise that resolves to the updated routine if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcRoutineUpdate(query: postgresPrisma.RoutineUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Segment: {
-        id: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        DeviceIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Scene: {
-        id: string;
-        projectId: string;
-        segmentId: string;
-        operatingUnitId: string;
-        name: string;
-        status: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Schedule: {
-        id: string;
-        cycleId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    AutomationLogs: {
-        id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    name: string;
-    sceneId: string;
-    scheduleId: string;
-    projectId: string | null;
-    operatingUnitId: string | null;
-    segmentId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcRoutineUpdate(query: postgresPrisma.RoutineUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoutineUpdateType>;
 /**
  * Updates routines in a database based on the provided data.
  *
@@ -375,52 +164,4 @@ export declare function srvcRoutineUpdate(query: postgresPrisma.RoutineUpdateArg
  * @returns {Promise<Object>} - A Promise that resolves to the updated routine if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcRoutineUpdateMany(query: postgresPrisma.RoutineUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Segment: {
-        id: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        DeviceIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Scene: {
-        id: string;
-        projectId: string;
-        segmentId: string;
-        operatingUnitId: string;
-        name: string;
-        status: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Schedule: {
-        id: string;
-        cycleId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    AutomationLogs: {
-        id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    name: string;
-    sceneId: string;
-    scheduleId: string;
-    projectId: string | null;
-    operatingUnitId: string | null;
-    segmentId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcRoutineUpdateMany(query: postgresPrisma.RoutineUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcRoutineUpdateManyType>;

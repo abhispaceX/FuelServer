@@ -1,6 +1,6 @@
-import { $Enums, AccessPolicy, Action, CommunicationPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item, MessagingPolicy, Parameter, Prisma, Session, Transaction } from "../../../data/prisma/generated/mongoClient";
+import { $Enums, Action, CommunicationPolicy, Component, ConnectionPolicy, Device, DeviceSession, Item, MessagingPolicy, Prisma } from "../../../data/prisma/generated/mongoClient";
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../../data/prisma/generated/postgresClient";
-import { srvcComponentReadByIdType, srvcDeviceReadManyByIdType, srvcMessagingPolicyReadFirstType, srvcTransactionCreateType } from "../../../data/services";
+import { AccessPolicyRelation, CommunicationPolicyRelation, ComponentRelation, ConnectionPolicyRelation, DeviceSessionConfigRelation, InteractionLogRelation, ItemRelation, MessagingPolicyRelation, ParameterRelation, TransactionRelation, srvcComponentReadByIdType, srvcDeviceReadManyByIdType, srvcMessagingPolicyReadFirstType, srvcTransactionCreateType } from "../../../data/services";
 export type CreateActionRequest = {
     action: {
         topic: string;
@@ -46,11 +46,9 @@ export type ActionSpec = {
     };
 };
 export type PayloadValidation = {
-    messagingPolicy: MessagingPolicy & {
-        Parameters?: Parameter[];
-    };
+    messagingPolicy: srvcMessagingPolicyReadFirstType;
     payload: Record<string, any>;
-    parameters: Parameter[];
+    parameters: ParameterRelation[];
     status: boolean;
 };
 export declare const paramRegex: RegExp;
@@ -79,7 +77,7 @@ export declare function handleActionRouting(data: CreateActionRequest, auth?: Ap
         Projects: Project[];
     };
 }): Promise<PromiseSettledResult<PromiseSettledResult<any>[] | undefined>[] | undefined>;
-export declare function handleMultipleActionRouting(actions: CreateActionRequest[], auth: ApplicationAccessContext & {
+export declare function handleMultipleActionRouting(actions: CreateActionRequest[], auth?: ApplicationAccessContext & {
     FUS: AccessContext;
     Account: Account & {
         Organization: Organization;
@@ -106,9 +104,9 @@ export declare function handleMultipleActionRouting(actions: CreateActionRequest
  *   Example: `Error: Invalid Parameter Value sent! Parameter Name: paramName. Expected parameter rules: Parameter Type: STRING. Parameter Value: "receivedValue".`
  */
 export declare function isValidMessage(device: Device & {
-    Components?: Component[];
-    ConnectionPolicy?: ConnectionPolicy | null;
-    Item: Item;
+    Components?: ComponentRelation[];
+    ConnectionPolicy?: ConnectionPolicyRelation | null;
+    Item: ItemRelation;
 }, message: {
     topic: string;
     payload: Record<string, any>;
@@ -139,7 +137,7 @@ export declare function isValidMessage(device: Device & {
  *
  * @throws {Error} If there is an error during body generation, data validation, etc.
  */
-export declare const isValidParam: (parameter: Parameter, value: any) => boolean;
+export declare const isValidParam: (parameter: ParameterRelation, value: any) => boolean;
 /**
  * Retrieves context data for performing an action based on the provided request.
  *
@@ -180,14 +178,14 @@ export declare function retrieveActionContextData(data: CreateActionRequest): Pr
     }[];
     deviceIds: string[];
 }>;
-export declare const createTransaction: (actionId: string | undefined, topic: string, payload: Record<string, any>, messagingPolicyId: string | undefined, componentIds: string[], deviceId: string, qos?: number | undefined, globalSession?: Session | null, session?: Session | null, isConfirmation?: boolean) => Promise<any>;
+export declare const createTransaction: (actionId: string | undefined, topic: string, payload: Record<string, any>, messagingPolicyId: string | undefined, componentIds: string[], deviceId: string, qos?: number | undefined, globalSession?: DeviceSession | null, session?: DeviceSession | null, isConfirmation?: boolean) => Promise<any>;
 export declare const processSubscribeData: (device: Device & {
-    Components?: Component[];
-    ConnectionPolicy?: ConnectionPolicy | null;
+    Components?: ComponentRelation[];
+    ConnectionPolicy?: ConnectionPolicyRelation | null;
     CommunicationPolicy?: CommunicationPolicy & {
-        Messages: MessagingPolicy[];
+        Messages: MessagingPolicyRelation[];
     };
-    Item: Item;
+    Item: ItemRelation;
 }, action: Action, actionSpec: ActionSpec, messagingPolicy: srvcMessagingPolicyReadFirstType) => Promise<{
     message: string;
     session: any;
@@ -213,79 +211,15 @@ export declare const processSubscribeData: (device: Device & {
         createdAt: Date;
         updatedAt: Date;
     } & {
-        ItemType: {
-            id: string;
-            name: string;
-            vendorId: string;
-            organizationId: string;
-            description: string | null;
-            parameterIds: string[];
-            createdAt: Date;
-            updatedAt: Date;
-        };
+        ItemType: import("../../../data/services").ItemTypeRelation;
     } & {
-        Messages: {
-            id: string;
-            parameterIds: string[];
-            topic: string;
-            isTopicUnique: boolean;
-            payloadCentricTopic: string | null;
-            QOS: number;
-            retain: boolean;
-            messageExpiry: number | null;
-            correlationData: string | null;
-            payloadFormat: string | null;
-            confPayloadFormat: string | null;
-            frequency: number | null;
-            accessToken: string | null;
-            isLoggedMessage: boolean;
-            messageType: $Enums.MessageType;
-            commandType: $Enums.CommandType;
-            policyType: $Enums.PolicyType;
-            communicationPolicyId: string;
-            sessionConfigId: string | null;
-            createdAt: Date;
-            updatedAt: Date;
-        }[];
+        Messages: MessagingPolicyRelation[];
     } & {
-        ConnectionPolicies: {
-            id: string;
-            authorizerUrl: string | null;
-            authorizerUsername: string | null;
-            authorizerPassword: string | null;
-            authorizerClientId: string | null;
-            connectionString: string;
-            communicationType: $Enums.ProtocolType;
-            connectionType: $Enums.ConnectionType;
-            shadowName: string | null;
-            communicationPolicyId: string;
-            apiKey: string | null;
-            deviceId: string;
-            createdAt: Date;
-            updatedAt: Date;
-        }[];
+        ConnectionPolicies: ConnectionPolicyRelation[];
     } & {
-        Items: {
-            id: string;
-            name: string;
-            image: string | null;
-            vendorId: string;
-            organizationId: string;
-            itemCode: string | null;
-            itemTypeId: string;
-            metadata: Prisma.JsonValue;
-            communicationPolicyId: string;
-            gatewayId: string | null;
-            firmware: string | null;
-            itemVersion: number | null;
-            description: string | null;
-            tags: string[];
-            isGateway: boolean;
-            isSecure: boolean;
-            isDeleted: boolean;
-            createdAt: Date;
-            updatedAt: Date;
-        }[];
+        Items: ItemRelation[];
+    } & {
+        Gateways: import("../../../data/services").GatewayRelation[];
     };
     transaction: srvcTransactionCreateType | undefined;
     confMessage: string;
@@ -293,28 +227,29 @@ export declare const processSubscribeData: (device: Device & {
     parameters: Record<string, any>;
 }>;
 export declare function processPublishData(msg: string | Record<string, any>, device: Device & {
-    Components: Component[];
-    ConnectionPolicy: ConnectionPolicy | null;
-    InteractionLogs: InteractionLog[];
-    Item: Item;
-    AccessPolicy: AccessPolicy | null;
+    Components: ComponentRelation[];
+    ConnectionPolicy: ConnectionPolicyRelation | null;
+    InteractionLogs: InteractionLogRelation[];
+    Item: ItemRelation;
+    AccessPolicy: AccessPolicyRelation | null;
 }, messagingPolicy?: MessagingPolicy & {
-    CommunicationPolicy: CommunicationPolicy;
-    Parameters: Parameter[];
-    Transactions: Transaction[];
+    CommunicationPolicy: CommunicationPolicyRelation;
+    Parameters: ParameterRelation[];
+    Transactions: TransactionRelation[];
 }): Promise<{
     action: any;
     device: {
         id: string;
         deviceName: string;
+        foreignId: string | null;
         itemId: string;
         organizationId: string;
-        projectId: string;
         deviceStatus: $Enums.DeviceState;
         metadata: Prisma.JsonValue;
         deviceState: Prisma.JsonValue;
-        gatewaySerialNumber: string | null;
+        gatewayForeignId: string | null;
         serialNumber: string;
+        projectId: string;
         locationId: string | null;
         provisionState: $Enums.ProvisionState;
         isDeleted: boolean;
@@ -322,11 +257,11 @@ export declare function processPublishData(msg: string | Record<string, any>, de
         createdAt: Date;
         updatedAt: Date;
     } & {
-        Components: Component[];
-        ConnectionPolicy: ConnectionPolicy | null;
-        InteractionLogs: InteractionLog[];
-        Item: Item;
-        AccessPolicy: AccessPolicy | null;
+        Components: ComponentRelation[];
+        ConnectionPolicy: ConnectionPolicyRelation | null;
+        InteractionLogs: InteractionLogRelation[];
+        Item: ItemRelation;
+        AccessPolicy: AccessPolicyRelation | null;
     };
     transaction: {
         id: string;
@@ -362,7 +297,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
     } | undefined;
     session: {
         id: string;
-        sessionConfigId: string;
+        deviceSessionConfigId: string;
         deviceId: string;
         activeActionId: string;
         isActive: boolean;
@@ -374,7 +309,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
     } | null | undefined;
     globalSession: {
         id: string;
-        sessionConfigId: string;
+        deviceSessionConfigId: string;
         deviceId: string;
         activeActionId: string;
         isActive: boolean;
@@ -388,7 +323,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
 export declare const findActiveSessionsAndActions: (messagingPolicy: MessagingPolicy, device: Device, uniqueKey?: any, components?: Component[] | srvcComponentReadByIdType[] | null, action?: Action | null) => Promise<{
     session: {
         id: string;
-        sessionConfigId: string;
+        deviceSessionConfigId: string;
         deviceId: string;
         activeActionId: string;
         isActive: boolean;
@@ -400,7 +335,7 @@ export declare const findActiveSessionsAndActions: (messagingPolicy: MessagingPo
     } | null | undefined;
     globalSession: ({
         id: string;
-        sessionConfigId: string;
+        deviceSessionConfigId: string;
         deviceId: string;
         activeActionId: string;
         isActive: boolean;
@@ -410,19 +345,11 @@ export declare const findActiveSessionsAndActions: (messagingPolicy: MessagingPo
         createdAt: Date;
         updatedAt: Date;
     } & {
-        SessionConfig?: {
-            id: string;
-            update: string[];
-            start: string;
-            stop: string;
-            timeout: number;
-            createdAt: Date;
-            updatedAt: Date;
-        } | undefined;
+        DeviceSessionConfig?: DeviceSessionConfigRelation | undefined;
     }) | null | undefined;
     sessionConfig: {
         id: string;
-        update: string[];
+        updates: string[];
         start: string;
         stop: string;
         timeout: number;

@@ -1,5 +1,74 @@
-import { PostgresPrismaTransaction } from "./index";
-import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { ActionSequenceRelation, PostgresPrismaTransaction } from "./index";
+import { AutomationLog, Routine, Scene, Trigger, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type srvcAutomationLogCreateType = AutomationLog & {
+    Scene: Scene | null;
+} & {
+    Routine: Routine | null;
+} & {
+    Trigger: Trigger | null;
+} & {
+    ActionSequences: ActionSequenceRelation[];
+};
+export type srvcAutomationLogCreateManyType = srvcAutomationLogCreateType[] | null;
+export type srvcAutomationLogUpdateType = AutomationLog & {
+    Scene: Scene | null;
+} & {
+    Routine: Routine | null;
+} & {
+    Trigger: Trigger | null;
+} & {
+    ActionSequences: ActionSequenceRelation[];
+};
+export type srvcAutomationLogUpdateManyType = srvcAutomationLogUpdateType[];
+export type srvcAutomationLogDeleteType = AutomationLog & {
+    Scene: Scene | null;
+} & {
+    Routine: Routine | null;
+} & {
+    Trigger: Trigger | null;
+} & {
+    ActionSequences: ActionSequenceRelation[];
+};
+export type srvcAutomationLogDeleteManyType = srvcAutomationLogDeleteType[];
+export type srvcAutomationLogReadByIdType = (AutomationLog & {
+    Scene: Scene | null;
+} & {
+    Routine: Routine | null;
+} & {
+    Trigger: Trigger | null;
+} & {
+    ActionSequences: ActionSequenceRelation[];
+}) | null;
+export type srvcAutomationLogReadManyByIdType = srvcAutomationLogReadByIdType[];
+export type srvcAutomationLogReadType = (AutomationLog & {
+    Scene?: Scene | null;
+} & {
+    Routine?: Routine | null;
+} & {
+    Trigger?: Trigger | null;
+} & {
+    ActionSequences?: ActionSequenceRelation[];
+}) | null;
+export type srvcAutomationLogReadManyType = (AutomationLog & {
+    Scene?: Scene | null;
+} & {
+    Routine?: Routine | null;
+} & {
+    Trigger?: Trigger | null;
+} & {
+    ActionSequences?: ActionSequenceRelation[];
+})[];
+export type srvcAutomationLogReadFirstorThrowType = AutomationLog & {
+    Scene?: Scene | null;
+} & {
+    Routine?: Routine | null;
+} & {
+    Trigger?: Trigger | null;
+} & {
+    ActionSequences?: ActionSequenceRelation[];
+};
+export type srvcAutomationLogReadFirstType = srvcAutomationLogReadFirstorThrowType | null;
+export declare function srvcAutomationLogCacheByObject(automationLogs: any): void;
 /**
  * Creates an automationLog and an associated account in a database.
  *
@@ -7,59 +76,7 @@ import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
  * @returns {Promise<Object>} - A Promise that resolves to the created automationLog.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcAutomationLogCreate(query: postgresPrisma.AutomationLogCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Scene: {
-        id: string;
-        projectId: string;
-        segmentId: string;
-        operatingUnitId: string;
-        name: string;
-        status: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Routine: {
-        id: string;
-        name: string;
-        sceneId: string;
-        scheduleId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        segmentId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Trigger: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ActionSequences: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    fromDate: Date;
-    toDate: Date | null;
-    sceneId: string | null;
-    routineId: string | null;
-    triggerId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcAutomationLogCreate(query: postgresPrisma.AutomationLogCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcAutomationLogCreateType>;
 /**
  * Creates an automationLog and an associated account in a database.
  *
@@ -67,59 +84,7 @@ export declare function srvcAutomationLogCreate(query: postgresPrisma.Automation
  * @returns {Promise<Object>} - A Promise that resolves to the created automationLog.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcAutomationLogCreateMany(query: postgresPrisma.AutomationLogCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Scene: {
-        id: string;
-        projectId: string;
-        segmentId: string;
-        operatingUnitId: string;
-        name: string;
-        status: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Routine: {
-        id: string;
-        name: string;
-        sceneId: string;
-        scheduleId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        segmentId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Trigger: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ActionSequences: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    fromDate: Date;
-    toDate: Date | null;
-    sceneId: string | null;
-    routineId: string | null;
-    triggerId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcAutomationLogCreateMany(query: postgresPrisma.AutomationLogCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcAutomationLogCreateManyType>;
 /**
  * Deletes an automationLog, its associated accounts, vendors, and projects from the database.
  *
@@ -127,59 +92,7 @@ export declare function srvcAutomationLogCreateMany(query: postgresPrisma.Automa
  * @returns {Promise<Object>} - A Promise that resolves to the deleted automationLog if successful.
  * @throws {Error} - If the automationLog or associated entities are not found or the operation is not valid.
  */
-export declare function srvcAutomationLogDelete(query: postgresPrisma.AutomationLogDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Scene: {
-        id: string;
-        projectId: string;
-        segmentId: string;
-        operatingUnitId: string;
-        name: string;
-        status: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Routine: {
-        id: string;
-        name: string;
-        sceneId: string;
-        scheduleId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        segmentId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Trigger: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ActionSequences: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    fromDate: Date;
-    toDate: Date | null;
-    sceneId: string | null;
-    routineId: string | null;
-    triggerId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcAutomationLogDelete(query: postgresPrisma.AutomationLogDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcAutomationLogDeleteType>;
 /**
  * Deletes an automationLog, its associated accounts, vendors, and projects from the database.
  *
@@ -187,59 +100,7 @@ export declare function srvcAutomationLogDelete(query: postgresPrisma.Automation
  * @returns {Promise<Object>} - A Promise that resolves to the deleted automationLog if successful.
  * @throws {Error} - If the automationLog or associated entities are not found or the operation is not valid.
  */
-export declare function srvcAutomationLogDeleteMany(query: postgresPrisma.AutomationLogDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Scene: {
-        id: string;
-        projectId: string;
-        segmentId: string;
-        operatingUnitId: string;
-        name: string;
-        status: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Routine: {
-        id: string;
-        name: string;
-        sceneId: string;
-        scheduleId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        segmentId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Trigger: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ActionSequences: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    fromDate: Date;
-    toDate: Date | null;
-    sceneId: string | null;
-    routineId: string | null;
-    triggerId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcAutomationLogDeleteMany(query: postgresPrisma.AutomationLogDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcAutomationLogDeleteManyType>;
 /**
  * Finds and retrieves an automationLog from a database based on specified criteria.
  *
@@ -247,16 +108,7 @@ export declare function srvcAutomationLogDeleteMany(query: postgresPrisma.Automa
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of automationLogs that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAutomationLogRead(query: postgresPrisma.AutomationLogFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    fromDate: Date;
-    toDate: Date | null;
-    sceneId: string | null;
-    routineId: string | null;
-    triggerId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcAutomationLogRead(query: postgresPrisma.AutomationLogFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcAutomationLogReadType>;
 /**
  * Finds and retrieves an automationLog from a database based on its ID.
  *
@@ -264,7 +116,7 @@ export declare function srvcAutomationLogRead(query: postgresPrisma.AutomationLo
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of automationLogs that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAutomationLogReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcAutomationLogReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcAutomationLogReadByIdType>;
 /**
  * Finds and retrieves automationLogs from a database based on its ID.
  *
@@ -272,7 +124,7 @@ export declare function srvcAutomationLogReadById(id: string, postgresTx?: Postg
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of automationLogs that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAutomationLogReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcAutomationLogReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcAutomationLogReadManyByIdType>;
 /**
  * Finds and retrieves first automationLog from a database based on specified criteria.
  *
@@ -280,16 +132,7 @@ export declare function srvcAutomationLogReadManyById(ids: string[], postgresTx?
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of automationLogs that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAutomationLogReadFirst(query: postgresPrisma.AutomationLogFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    fromDate: Date;
-    toDate: Date | null;
-    sceneId: string | null;
-    routineId: string | null;
-    triggerId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcAutomationLogReadFirst(query: postgresPrisma.AutomationLogFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcAutomationLogReadFirstType>;
 /**
  * Finds and retrieves first automationLog from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -297,16 +140,7 @@ export declare function srvcAutomationLogReadFirst(query: postgresPrisma.Automat
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of automationLogs that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAutomationLogReadFirstorThrow(query: postgresPrisma.AutomationLogFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    fromDate: Date;
-    toDate: Date | null;
-    sceneId: string | null;
-    routineId: string | null;
-    triggerId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcAutomationLogReadFirstorThrow(query: postgresPrisma.AutomationLogFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcAutomationLogReadFirstorThrowType>;
 /**
  * Finds and retrieves automationLogs from a database based on specified criteria.
  *
@@ -314,16 +148,7 @@ export declare function srvcAutomationLogReadFirstorThrow(query: postgresPrisma.
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of automationLogs that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAutomationLogReadMany(query: postgresPrisma.AutomationLogFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    fromDate: Date;
-    toDate: Date | null;
-    sceneId: string | null;
-    routineId: string | null;
-    triggerId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcAutomationLogReadMany(query: postgresPrisma.AutomationLogFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcAutomationLogReadManyType>;
 /**
  * Updates a automationLog in a database based on the provided data.
  *
@@ -331,59 +156,7 @@ export declare function srvcAutomationLogReadMany(query: postgresPrisma.Automati
  * @returns {Promise<Object>} - A Promise that resolves to the updated automationLog if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcAutomationLogUpdate(query: postgresPrisma.AutomationLogUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Scene: {
-        id: string;
-        projectId: string;
-        segmentId: string;
-        operatingUnitId: string;
-        name: string;
-        status: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Routine: {
-        id: string;
-        name: string;
-        sceneId: string;
-        scheduleId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        segmentId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Trigger: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ActionSequences: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    fromDate: Date;
-    toDate: Date | null;
-    sceneId: string | null;
-    routineId: string | null;
-    triggerId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcAutomationLogUpdate(query: postgresPrisma.AutomationLogUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcAutomationLogUpdateType>;
 /**
  * Updates automationLogs in a database based on the provided data.
  *
@@ -391,56 +164,4 @@ export declare function srvcAutomationLogUpdate(query: postgresPrisma.Automation
  * @returns {Promise<Object>} - A Promise that resolves to the updated automationLog if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcAutomationLogUpdateMany(query: postgresPrisma.AutomationLogUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Scene: {
-        id: string;
-        projectId: string;
-        segmentId: string;
-        operatingUnitId: string;
-        name: string;
-        status: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Routine: {
-        id: string;
-        name: string;
-        sceneId: string;
-        scheduleId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        segmentId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Trigger: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ActionSequences: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    fromDate: Date;
-    toDate: Date | null;
-    sceneId: string | null;
-    routineId: string | null;
-    triggerId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcAutomationLogUpdateMany(query: postgresPrisma.AutomationLogUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcAutomationLogUpdateManyType>;

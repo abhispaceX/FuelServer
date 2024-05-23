@@ -1,144 +1,150 @@
-import { Address, Document, OperatingUnit, OperatingUnitType, Organization, PricingPolicy, Project, ProjectType, ServiceReport, Ticket, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { PostgresPrismaTransaction } from "./index";
+import { SpaceType, PricingPolicy, Project, ProjectType, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { AddressRelation, DocumentRelation, SpaceRelation, OrganizationRelation, PostgresPrismaTransaction, ServiceReportRelation, TicketRelation } from "./index";
+export type ProjectRelation = {
+    id: string;
+    name: string;
+    pricingPolicyId: string;
+    organizationId: string;
+};
 export type srvcProjectCreateType = Project & {
-    Address: Address | null;
+    Address: AddressRelation | null;
 } & {
-    Documents: Document[];
+    Documents: DocumentRelation[];
 } & {
-    OperatingUnits: OperatingUnit[];
+    Spaces: SpaceRelation[];
 } & {
-    OperatingUnitTypes: OperatingUnitType[];
+    SpaceTypes: SpaceType[];
 } & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
     ProjectType: ProjectType | null;
 } & {
-    ServiceReports: ServiceReport[];
+    ServiceReports: ServiceReportRelation[];
 } & {
-    Tickets: Ticket[];
+    Tickets: TicketRelation[];
 } & {
     PricingPolicy: PricingPolicy;
 };
 export type srvcProjectCreateManyType = srvcProjectCreateType[];
 export type srvcProjectUpdateType = Project & {
-    Address: Address | null;
+    Address: AddressRelation | null;
 } & {
-    Documents: Document[];
+    Documents: DocumentRelation[];
 } & {
-    OperatingUnits: OperatingUnit[];
+    Spaces: SpaceRelation[];
 } & {
-    OperatingUnitTypes: OperatingUnitType[];
+    SpaceTypes: SpaceType[];
 } & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
     ProjectType: ProjectType | null;
 } & {
-    ServiceReports: ServiceReport[];
+    ServiceReports: ServiceReportRelation[];
 } & {
-    Tickets: Ticket[];
+    Tickets: TicketRelation[];
 } & {
     PricingPolicy: PricingPolicy;
 };
 export type srvcProjectUpdateManyType = srvcProjectUpdateType[];
 export type srvcProjectDeleteType = Project & {
-    Address: Address | null;
+    Address: AddressRelation | null;
 } & {
-    Documents: Document[];
+    Documents: DocumentRelation[];
 } & {
-    OperatingUnits: OperatingUnit[];
+    Spaces: SpaceRelation[];
 } & {
-    OperatingUnitTypes: OperatingUnitType[];
+    SpaceTypes: SpaceType[];
 } & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
     ProjectType: ProjectType | null;
 } & {
-    ServiceReports: ServiceReport[];
+    ServiceReports: ServiceReportRelation[];
 } & {
-    Tickets: Ticket[];
+    Tickets: TicketRelation[];
 } & {
     PricingPolicy: PricingPolicy;
 };
 export type srvcProjectDeleteManyType = srvcProjectDeleteType[];
 export type srvcProjectReadByIdType = (Project & {
-    Address: Address | null;
+    Address: AddressRelation | null;
 } & {
-    Documents: Document[];
+    Documents: DocumentRelation[];
 } & {
-    OperatingUnits: OperatingUnit[];
+    Spaces: SpaceRelation[];
 } & {
-    OperatingUnitTypes: OperatingUnitType[];
+    SpaceTypes: SpaceType[];
 } & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
     ProjectType: ProjectType | null;
 } & {
-    ServiceReports: ServiceReport[];
+    ServiceReports: ServiceReportRelation[];
 } & {
-    Tickets: Ticket[];
+    Tickets: TicketRelation[];
 } & {
     PricingPolicy: PricingPolicy;
 }) | null;
 export type srvcProjectReadManyByIdType = srvcProjectReadByIdType[];
 export type srvcProjectReadType = (Project & {
-    Address?: Address | null;
+    Address?: AddressRelation | null;
 } & {
-    Documents?: Document[];
+    Documents?: DocumentRelation[];
 } & {
-    OperatingUnits?: OperatingUnit[];
+    Spaces?: SpaceRelation[];
 } & {
-    OperatingUnitTypes?: OperatingUnitType[];
+    SpaceTypes?: SpaceType[];
 } & {
-    Organization?: Organization;
+    Organization?: OrganizationRelation;
 } & {
     ProjectType?: ProjectType | null;
 } & {
-    ServiceReports?: ServiceReport[];
+    ServiceReports?: ServiceReportRelation[];
 } & {
-    Tickets?: Ticket[];
+    Tickets?: TicketRelation[];
 } & {
     PricingPolicy?: PricingPolicy;
 }) | null;
 export type srvcProjectReadManyType = (Project & {
-    Address?: Address | null;
+    Address?: AddressRelation | null;
 } & {
-    Documents?: Document[];
+    Documents?: DocumentRelation[];
 } & {
-    OperatingUnits?: OperatingUnit[];
+    Spaces?: SpaceRelation[];
 } & {
-    OperatingUnitTypes?: OperatingUnitType[];
+    SpaceTypes?: SpaceType[];
 } & {
-    Organization?: Organization;
+    Organization?: OrganizationRelation;
 } & {
     ProjectType?: ProjectType | null;
 } & {
-    ServiceReports?: ServiceReport[];
+    ServiceReports?: ServiceReportRelation[];
 } & {
-    Tickets?: Ticket[];
+    Tickets?: TicketRelation[];
 } & {
     PricingPolicy?: PricingPolicy;
 })[];
 export type srvcProjectReadFirstorThrowType = Project & {
-    Address?: Address | null;
+    Address?: AddressRelation | null;
 } & {
-    Documents?: Document[];
+    Documents?: DocumentRelation[];
 } & {
-    OperatingUnits?: OperatingUnit[];
+    Spaces?: SpaceRelation[];
 } & {
-    OperatingUnitTypes?: OperatingUnitType[];
+    SpaceTypes?: SpaceType[];
 } & {
-    Organization?: Organization;
+    Organization?: OrganizationRelation;
 } & {
     ProjectType?: ProjectType | null;
 } & {
-    ServiceReports?: ServiceReport[];
+    ServiceReports?: ServiceReportRelation[];
 } & {
-    Tickets?: Ticket[];
+    Tickets?: TicketRelation[];
 } & {
     PricingPolicy?: PricingPolicy;
 };
 export type srvcProjectReadFirstType = srvcProjectReadFirstorThrowType | null;
-export declare function srvcProjectCacheByObject(projects: srvcProjectReadType[]): void;
+export declare function srvcProjectCacheByObject(projects: any[]): void;
 /**
  * Creates an project and an associated account in a database.
  *
@@ -226,25 +232,7 @@ export declare function srvcProjectReadMany(query: postgresPrisma.ProjectFindMan
  * @returns {Promise<Object>} - A Promise that resolves to the updated project if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcProjectUpdate(query: postgresPrisma.ProjectUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<Project & {
-    Address: Address | null;
-} & {
-    Documents: Document[];
-} & {
-    OperatingUnits: OperatingUnit[];
-} & {
-    OperatingUnitTypes: OperatingUnitType[];
-} & {
-    Organization: Organization | null;
-} & {
-    ProjectType: ProjectType | null;
-} & {
-    ServiceReports: ServiceReport[];
-} & {
-    Tickets: Ticket[];
-} & {
-    PricingPolicy: PricingPolicy | null;
-}>;
+export declare function srvcProjectUpdate(query: postgresPrisma.ProjectUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcProjectUpdateType>;
 /**
  * Updates projects in a database based on the provided data.
  *

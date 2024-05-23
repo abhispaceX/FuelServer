@@ -1,32 +1,36 @@
-import { PostgresPrismaTransaction } from "./index";
-import { Vendor, VendorAuthToken, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { PostgresPrismaTransaction, VendorRelation } from "./index";
+import { VendorAuthToken, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type VendorAuthTokenRelation = {
+    id: string;
+    vendorId: string;
+};
 export type srvcVendorAuthTokenCreateType = VendorAuthToken & {
-    Vendor: Vendor;
+    Vendor: VendorRelation;
 };
 export type srvcVendorAuthTokenCreateManyType = srvcVendorAuthTokenCreateType[];
 export type srvcVendorAuthTokenUpdateType = VendorAuthToken & {
-    Vendor: Vendor;
+    Vendor: VendorRelation;
 };
 export type srvcVendorAuthTokenUpdateManyType = srvcVendorAuthTokenUpdateType[];
 export type srvcVendorAuthTokenDeleteType = VendorAuthToken & {
-    Vendor: Vendor;
+    Vendor: VendorRelation;
 };
 export type srvcVendorAuthTokenDeleteManyType = srvcVendorAuthTokenDeleteType[];
 export type srvcVendorAuthTokenReadByIdType = (VendorAuthToken & {
-    Vendor: Vendor;
+    Vendor: VendorRelation;
 }) | null;
 export type srvcVendorAuthTokenReadManyByIdType = srvcVendorAuthTokenReadByIdType[];
 export type srvcVendorAuthTokenReadType = (VendorAuthToken & {
-    Vendor?: Vendor;
+    Vendor?: VendorRelation;
 }) | null;
 export type srvcVendorAuthTokenReadManyType = (VendorAuthToken & {
-    Vendor?: Vendor;
+    Vendor?: VendorRelation;
 })[];
 export type srvcVendorAuthTokenReadFirstorThrowType = VendorAuthToken & {
-    Vendor?: Vendor;
+    Vendor?: VendorRelation;
 };
 export type srvcVendorAuthTokenReadFirstType = srvcVendorAuthTokenReadFirstorThrowType | null;
-export declare function srvcVendorAuthTokenCacheByObject(vendorAuthTokens: srvcVendorAuthTokenReadType[]): void;
+export declare function srvcVendorAuthTokenCacheByObject(vendorAuthTokens: any[]): void;
 /**
  * Creates an vendorAuthToken and an associated account in a database.
  *

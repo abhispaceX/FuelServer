@@ -1,5 +1,12 @@
-import { Parameter, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { $Enums, Parameter, Prisma, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
 import { MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType, srvcVendorReadByIdType } from "./index";
+export type ParameterRelation = {
+    id: string;
+    name: string;
+    type: $Enums.VariableType;
+    value: Prisma.JsonValue;
+    vendorId: string;
+};
 export type srvcParameterCreateType = Parameter;
 export type srvcParameterCreateManyType = srvcParameterCreateType[];
 export type srvcParameterUpdateType = Parameter;
@@ -20,7 +27,7 @@ export declare function srvcParameterUpdateOrganization(organization: srvcOrgani
 export declare function srvcParameterUpdateVendor(vendor: srvcVendorReadByIdType): Promise<import("./srvc-vendor").srvcVendorUpdateType>;
 export declare function srvcParameterCache(parameter: srvcParameterReadType, operation: operationType): void;
 export declare function srvcParameterCacheById(parameterIds: string[]): void;
-export declare function srvcParameterCacheByObject(parameters: srvcParameterReadType[]): void;
+export declare function srvcParameterCacheByObject(parameters: any[]): void;
 /**
  * Creates an parameter and an associated account in a database.
  *

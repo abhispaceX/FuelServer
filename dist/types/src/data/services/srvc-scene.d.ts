@@ -1,5 +1,74 @@
-import { PostgresPrismaTransaction } from "./index";
-import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { ActionSequenceRelation, PostgresPrismaTransaction, SegmentRelation } from "./index";
+import { AutomationLog, Routine, Scene, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type srvcSceneCreateType = Scene & {
+    Segment: SegmentRelation;
+} & {
+    ActionSequences: ActionSequenceRelation[];
+} & {
+    AutomationLogs: AutomationLog[];
+} & {
+    Routines: Routine[];
+};
+export type srvcSceneCreateManyType = srvcSceneCreateType[] | null;
+export type srvcSceneUpdateType = Scene & {
+    Segment: SegmentRelation;
+} & {
+    ActionSequences: ActionSequenceRelation[];
+} & {
+    AutomationLogs: AutomationLog[];
+} & {
+    Routines: Routine[];
+};
+export type srvcSceneUpdateManyType = srvcSceneUpdateType[];
+export type srvcSceneDeleteType = Scene & {
+    Segment: SegmentRelation;
+} & {
+    ActionSequences: ActionSequenceRelation[];
+} & {
+    AutomationLogs: AutomationLog[];
+} & {
+    Routines: Routine[];
+};
+export type srvcSceneDeleteManyType = srvcSceneDeleteType[];
+export type srvcSceneReadByIdType = (Scene & {
+    Segment: SegmentRelation;
+} & {
+    ActionSequences: ActionSequenceRelation[];
+} & {
+    AutomationLogs: AutomationLog[];
+} & {
+    Routines: Routine[];
+}) | null;
+export type srvcSceneReadManyByIdType = srvcSceneReadByIdType[];
+export type srvcSceneReadType = (Scene & {
+    Segment?: SegmentRelation;
+} & {
+    ActionSequences?: ActionSequenceRelation[];
+} & {
+    AutomationLogs?: AutomationLog[];
+} & {
+    Routines?: Routine[];
+}) | null;
+export type srvcSceneReadManyType = (Scene & {
+    Segment?: SegmentRelation;
+} & {
+    ActionSequences?: ActionSequenceRelation[];
+} & {
+    AutomationLogs?: AutomationLog[];
+} & {
+    Routines?: Routine[];
+})[];
+export type srvcSceneReadFirstorThrowType = Scene & {
+    Segment?: SegmentRelation;
+} & {
+    ActionSequences?: ActionSequenceRelation[];
+} & {
+    AutomationLogs?: AutomationLog[];
+} & {
+    Routines?: Routine[];
+};
+export type srvcSceneReadFirstType = srvcSceneReadFirstorThrowType | null;
+export declare function srvcSceneCacheByObject(scenes: any[]): void;
 /**
  * Creates an scene and an associated account in a database.
  *
@@ -7,61 +76,7 @@ import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
  * @returns {Promise<Object>} - A Promise that resolves to the created scene.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcSceneCreate(query: postgresPrisma.SceneCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Segment: {
-        id: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        DeviceIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    ActionSequences: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    Routines: {
-        id: string;
-        name: string;
-        sceneId: string;
-        scheduleId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        segmentId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    AutomationLogs: {
-        id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    projectId: string;
-    segmentId: string;
-    operatingUnitId: string;
-    name: string;
-    status: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcSceneCreate(query: postgresPrisma.SceneCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSceneCreateType>;
 /**
  * Creates an scene and an associated account in a database.
  *
@@ -69,61 +84,7 @@ export declare function srvcSceneCreate(query: postgresPrisma.SceneCreateArgs, p
  * @returns {Promise<Object>} - A Promise that resolves to the created scene.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcSceneCreateMany(query: postgresPrisma.SceneCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Segment: {
-        id: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        DeviceIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    ActionSequences: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    Routines: {
-        id: string;
-        name: string;
-        sceneId: string;
-        scheduleId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        segmentId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    AutomationLogs: {
-        id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    projectId: string;
-    segmentId: string;
-    operatingUnitId: string;
-    name: string;
-    status: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcSceneCreateMany(query: postgresPrisma.SceneCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSceneCreateManyType>;
 /**
  * Deletes an scene, its associated accounts, vendors, and projects from the database.
  *
@@ -131,61 +92,7 @@ export declare function srvcSceneCreateMany(query: postgresPrisma.SceneCreateMan
  * @returns {Promise<Object>} - A Promise that resolves to the deleted scene if successful.
  * @throws {Error} - If the scene or associated entities are not found or the operation is not valid.
  */
-export declare function srvcSceneDelete(query: postgresPrisma.SceneDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Segment: {
-        id: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        DeviceIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    ActionSequences: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    Routines: {
-        id: string;
-        name: string;
-        sceneId: string;
-        scheduleId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        segmentId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    AutomationLogs: {
-        id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    projectId: string;
-    segmentId: string;
-    operatingUnitId: string;
-    name: string;
-    status: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcSceneDelete(query: postgresPrisma.SceneDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSceneDeleteType>;
 /**
  * Deletes an scene, its associated accounts, vendors, and projects from the database.
  *
@@ -193,61 +100,7 @@ export declare function srvcSceneDelete(query: postgresPrisma.SceneDeleteArgs, p
  * @returns {Promise<Object>} - A Promise that resolves to the deleted scene if successful.
  * @throws {Error} - If the scene or associated entities are not found or the operation is not valid.
  */
-export declare function srvcSceneDeleteMany(query: postgresPrisma.SceneDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Segment: {
-        id: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        DeviceIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    ActionSequences: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    Routines: {
-        id: string;
-        name: string;
-        sceneId: string;
-        scheduleId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        segmentId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    AutomationLogs: {
-        id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    projectId: string;
-    segmentId: string;
-    operatingUnitId: string;
-    name: string;
-    status: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcSceneDeleteMany(query: postgresPrisma.SceneDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSceneDeleteManyType>;
 /**
  * Finds and retrieves an scene from a database based on specified criteria.
  *
@@ -255,16 +108,7 @@ export declare function srvcSceneDeleteMany(query: postgresPrisma.SceneDeleteMan
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of scenes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcSceneRead(query: postgresPrisma.SceneFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    projectId: string;
-    segmentId: string;
-    operatingUnitId: string;
-    name: string;
-    status: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcSceneRead(query: postgresPrisma.SceneFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSceneReadType>;
 /**
  * Finds and retrieves an scene from a database based on its ID.
  *
@@ -272,7 +116,7 @@ export declare function srvcSceneRead(query: postgresPrisma.SceneFindUniqueArgs,
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of scenes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcSceneReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcSceneReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcSceneReadByIdType>;
 /**
  * Finds and retrieves scenes from a database based on its ID.
  *
@@ -280,7 +124,7 @@ export declare function srvcSceneReadById(id: string, postgresTx?: PostgresPrism
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of scenes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcSceneReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcSceneReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcSceneReadManyByIdType>;
 /**
  * Finds and retrieves first scene from a database based on specified criteria.
  *
@@ -288,16 +132,7 @@ export declare function srvcSceneReadManyById(ids: string[], postgresTx?: Postgr
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of scenes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcSceneReadFirst(query: postgresPrisma.SceneFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    projectId: string;
-    segmentId: string;
-    operatingUnitId: string;
-    name: string;
-    status: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcSceneReadFirst(query: postgresPrisma.SceneFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSceneReadFirstType>;
 /**
  * Finds and retrieves first scene from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -305,16 +140,7 @@ export declare function srvcSceneReadFirst(query: postgresPrisma.SceneFindFirstA
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of scenes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcSceneReadFirstorThrow(query: postgresPrisma.SceneFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    projectId: string;
-    segmentId: string;
-    operatingUnitId: string;
-    name: string;
-    status: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcSceneReadFirstorThrow(query: postgresPrisma.SceneFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSceneReadFirstorThrowType>;
 /**
  * Finds and retrieves scenes from a database based on specified criteria.
  *
@@ -322,16 +148,7 @@ export declare function srvcSceneReadFirstorThrow(query: postgresPrisma.SceneFin
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of scenes that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcSceneReadMany(query: postgresPrisma.SceneFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    projectId: string;
-    segmentId: string;
-    operatingUnitId: string;
-    name: string;
-    status: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcSceneReadMany(query: postgresPrisma.SceneFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSceneReadManyType>;
 /**
  * Updates a scene in a database based on the provided data.
  *
@@ -339,61 +156,7 @@ export declare function srvcSceneReadMany(query: postgresPrisma.SceneFindManyArg
  * @returns {Promise<Object>} - A Promise that resolves to the updated scene if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcSceneUpdate(query: postgresPrisma.SceneUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    Segment: {
-        id: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        DeviceIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    ActionSequences: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    Routines: {
-        id: string;
-        name: string;
-        sceneId: string;
-        scheduleId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        segmentId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    AutomationLogs: {
-        id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    projectId: string;
-    segmentId: string;
-    operatingUnitId: string;
-    name: string;
-    status: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcSceneUpdate(query: postgresPrisma.SceneUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSceneUpdateType>;
 /**
  * Updates scenes in a database based on the provided data.
  *
@@ -401,58 +164,4 @@ export declare function srvcSceneUpdate(query: postgresPrisma.SceneUpdateArgs, p
  * @returns {Promise<Object>} - A Promise that resolves to the updated scene if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcSceneUpdateMany(query: postgresPrisma.SceneUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    Segment: {
-        id: string;
-        operatingUnitId: string;
-        projectId: string;
-        name: string;
-        segmentTypeId: string | null;
-        DeviceIds: string[];
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    ActionSequences: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    Routines: {
-        id: string;
-        name: string;
-        sceneId: string;
-        scheduleId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        segmentId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-    AutomationLogs: {
-        id: string;
-        fromDate: Date;
-        toDate: Date | null;
-        sceneId: string | null;
-        routineId: string | null;
-        triggerId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    projectId: string;
-    segmentId: string;
-    operatingUnitId: string;
-    name: string;
-    status: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcSceneUpdateMany(query: postgresPrisma.SceneUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcSceneUpdateManyType>;

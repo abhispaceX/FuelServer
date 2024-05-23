@@ -1,7 +1,13 @@
-import { PostgresPrismaTransaction } from "./index";
-import { OperatingUnit, Segment, Routine, Scene, SegmentType, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { SpaceRelation, PostgresPrismaTransaction } from "./index";
+import { Segment, Routine, Scene, SegmentType, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type SegmentRelation = {
+    id: string;
+    name: string;
+    spaceId: string;
+    projectId: string;
+};
 export type srvcSegmentCreateType = Segment & {
-    OperatingUnit: OperatingUnit;
+    Space: SpaceRelation;
 } & {
     Routines: Routine[];
 } & {
@@ -11,7 +17,7 @@ export type srvcSegmentCreateType = Segment & {
 };
 export type srvcSegmentCreateManyType = srvcSegmentCreateType[];
 export type srvcSegmentUpdateType = Segment & {
-    OperatingUnit: OperatingUnit;
+    Space: SpaceRelation;
 } & {
     Routines: Routine[];
 } & {
@@ -21,7 +27,7 @@ export type srvcSegmentUpdateType = Segment & {
 };
 export type srvcSegmentUpdateManyType = srvcSegmentUpdateType[];
 export type srvcSegmentDeleteType = Segment & {
-    OperatingUnit: OperatingUnit;
+    Space: SpaceRelation;
 } & {
     Routines: Routine[];
 } & {
@@ -31,7 +37,7 @@ export type srvcSegmentDeleteType = Segment & {
 };
 export type srvcSegmentDeleteManyType = srvcSegmentDeleteType[];
 export type srvcSegmentReadByIdType = (Segment & {
-    OperatingUnit: OperatingUnit;
+    Space: SpaceRelation;
 } & {
     Routines: Routine[];
 } & {
@@ -41,7 +47,7 @@ export type srvcSegmentReadByIdType = (Segment & {
 }) | null;
 export type srvcSegmentReadManyByIdType = srvcSegmentReadByIdType[];
 export type srvcSegmentReadType = (Segment & {
-    OperatingUnit?: OperatingUnit;
+    Space?: SpaceRelation;
 } & {
     Routines?: Routine[];
 } & {
@@ -50,7 +56,7 @@ export type srvcSegmentReadType = (Segment & {
     SegmentType?: SegmentType | null;
 }) | null;
 export type srvcSegmentReadManyType = (Segment & {
-    OperatingUnit?: OperatingUnit;
+    Space?: SpaceRelation;
 } & {
     Routines?: Routine[];
 } & {
@@ -59,7 +65,7 @@ export type srvcSegmentReadManyType = (Segment & {
     SegmentType?: SegmentType | null;
 })[];
 export type srvcSegmentReadFirstorThrowType = Segment & {
-    OperatingUnit?: OperatingUnit;
+    Space?: SpaceRelation;
 } & {
     Routines?: Routine[];
 } & {

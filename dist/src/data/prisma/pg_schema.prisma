@@ -167,6 +167,19 @@ enum CurrencyType {
   MXN
 }
 
+enum AuthType {
+  OAUTH2
+  Credentials
+  JWT
+  Certificate
+}
+
+enum TokenType {
+  Bearer
+  MAC
+}
+
+// id, name
 model Organization {
   id                     String        @id @default(uuid())
   name                   String        @unique
@@ -188,18 +201,7 @@ model Organization {
   @@index([name])
 }
 
-enum AuthType {
-  OAUTH2
-  Credentials
-  JWT
-  Certificate
-}
-
-enum TokenType {
-  Bearer
-  MAC
-}
-
+// id, vendorId
 model VendorAuthToken {
   id                      String    @id @default(uuid())
   authType                AuthType  @default(OAUTH2)
@@ -221,8 +223,11 @@ model VendorAuthToken {
   macAlgorithm            String?
   vendorId                String    @unique
   Vendor                  Vendor    @relation(fields: [vendorId], references: [id])
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
 }
 
+// id, name, organizationId, 
 model Vendor {
   id                     String           @id @default(uuid())
   Organization           Organization     @relation(fields: [organizationId], references: [id])
@@ -241,6 +246,7 @@ model Vendor {
   @@unique([name, organizationId])
 }
 
+// id, email, phoneNumber, organizationId, userId, accessContextId, roleId, provider, providerAccountId
 model Account {
   id                String                   @id @default(uuid())
   Organization      Organization             @relation(fields: [organizationId], references: [id])
@@ -274,7 +280,8 @@ model Account {
   @@unique([email, phoneNumber, organizationId])
 }
 
-model Session {
+// all
+model UserSession {
   id           String   @id @default(cuid())
   sessionToken String   @unique
   userId       String
@@ -284,6 +291,7 @@ model Session {
   updatedAt    DateTime @updatedAt
 }
 
+// all
 model VerificationToken {
   identifier String
   token      String   @unique
@@ -294,6 +302,7 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
+// id, firstName, lastName
 model User {
   id             String          @id @default(uuid())
   SilhouetteId   String? //! Mongo ID - Silhouette Table
@@ -306,7 +315,7 @@ model User {
   addressId      String?
   isDeleted      Boolean         @default(false)
   Account        Account?
-  Sessions       Session[]
+  UserSessions   UserSession[]
   Tickets        Ticket[]
   ServiceReports ServiceReport[]
   ServiceLogs    ServiceLog[]
@@ -314,6 +323,7 @@ model User {
   updatedAt      DateTime        @updatedAt
 }
 
+// id
 model ApplicationRoleContext {
   id               String    @id @default(uuid())
   PSM              Role?     @relation("psmRoleContext", fields: [psmRoleContextId], references: [id])
@@ -329,6 +339,7 @@ model ApplicationRoleContext {
   updatedAt        DateTime  @updatedAt
 }
 
+// id, accessToken
 model ApplicationAccessContext {
   id                 String         @id @default(uuid())
   accessToken        String         @unique
@@ -346,6 +357,7 @@ model ApplicationAccessContext {
   updatedAt          DateTime       @updatedAt
 }
 
+// id
 model AccessContext {
   id                           String                     @id @default(uuid())
   routes                       Json?
@@ -363,6 +375,7 @@ model AccessContext {
   updatedAt                    DateTime                   @updatedAt
 }
 
+// all
 model Role {
   id                         String                   @id @default(uuid())
   name                       String
@@ -380,6 +393,7 @@ model Role {
   @@unique([name, organizationId])
 }
 
+// id, name
 model Document {
   id                 String              @id @default(uuid())
   name               String
@@ -393,6 +407,7 @@ model Document {
   updatedAt          DateTime            @updatedAt
 }
 
+// all
 model ProjectType {
   id             String       @id @default(uuid())
   name           String
@@ -406,110 +421,116 @@ model ProjectType {
 }
 
 // TODO: Need to Review and Validate
+// id, name, pricingPolicyId, organizationId
 model Project {
-  id                 String              @id @default(uuid())
-  name               String
-  description        String?
-  status             Boolean?
-  ProjectType        ProjectType?        @relation(fields: [projectTypeId], references: [id])
-  projectTypeId      String?
-  PricingPolicy      PricingPolicy       @relation(fields: [pricingPolicyId], references: [id])
-  pricingPolicyId    String
-  OperatingUnits     OperatingUnit[]
-  DeviceIds          String[] //! Mongo ID - Device Table
-  Accounts           Account[]
-  accessCategory     String?
-  Address            Address?            @relation(fields: [addressId], references: [id])
-  installationDate   DateTime?
-  Documents          Document[]
-  serviceReport      String?
-  isLocked           Boolean             @default(false)
-  isDeleted          Boolean             @default(false)
-  Organization       Organization        @relation(fields: [organizationId], references: [id])
-  organizationId     String
-  addressId          String?
-  ServiceReports     ServiceReport[]
-  Tickets            Ticket[]
-  OperatingUnitTypes OperatingUnitType[]
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  id               String          @id @default(uuid())
+  name             String
+  description      String?
+  status           Boolean?
+  ProjectType      ProjectType?    @relation(fields: [projectTypeId], references: [id])
+  projectTypeId    String?
+  PricingPolicy    PricingPolicy   @relation(fields: [pricingPolicyId], references: [id])
+  pricingPolicyId  String
+  Spaces           Space[]
+  DeviceIds        String[] //! Mongo ID - Device Table
+  Accounts         Account[]
+  accessCategory   String?
+  Address          Address?        @relation(fields: [addressId], references: [id])
+  installationDate DateTime?
+  Documents        Document[]
+  serviceReport    String?
+  isLocked         Boolean         @default(false)
+  isDeleted        Boolean         @default(false)
+  Organization     Organization    @relation(fields: [organizationId], references: [id])
+  organizationId   String
+  addressId        String?
+  ServiceReports   ServiceReport[]
+  Tickets          Ticket[]
+  SpaceTypes       SpaceType[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
   @@unique([name, organizationId])
 }
 
-model OperatingUnitType {
-  id             String          @id @default(uuid())
-  name           String
-  projectId      String
-  OperatingUnits OperatingUnit[]
-  Project        Project         @relation(fields: [projectId], references: [id])
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+// all
+model SpaceType {
+  id        String   @id @default(uuid())
+  name      String
+  projectId String
+  Spaces    Space[]
+  Project   Project  @relation(fields: [projectId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([name, projectId])
 }
 
 // TODO: Need to Review and Validate
-model OperatingUnit {
-  id                  String             @id @default(uuid())
-  Project             Project            @relation(fields: [projectId], references: [id])
-  projectId           String
-  name                String
-  Address             Address?           @relation(fields: [addressId], references: [id])
-  OperatingUnitType   OperatingUnitType? @relation(fields: [operatingUnitTypeId], references: [id])
-  operatingUnitTypeId String?
-  DeviceIds           String[] //! Mongo ID - Device Table
-  Segments            Segment[]
-  Triggers            Trigger[]
-  SegmentTypes        SegmentType[]
-  addressId           String?
-  isDeleted           Boolean            @default(false)
-  createdAt           DateTime           @default(now())
-  updatedAt           DateTime           @updatedAt
+// id, name, projectId
+model Space {
+  id           String        @id @default(uuid())
+  Project      Project       @relation(fields: [projectId], references: [id])
+  projectId    String
+  name         String
+  Address      Address?      @relation(fields: [addressId], references: [id])
+  SpaceType    SpaceType?    @relation(fields: [spaceTypeId], references: [id])
+  spaceTypeId  String?
+  DeviceIds    String[] //! Mongo ID - Device Table
+  Segments     Segment[]
+  Triggers     Trigger[]
+  SegmentTypes SegmentType[]
+  addressId    String?
+  isDeleted    Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   @@unique([name, projectId])
   @@unique([projectId, id])
 }
 
+// all
 model SegmentType {
-  id              String        @id @default(uuid())
-  name            String
-  Segments        Segment[]
-  operatingUnitId String
-  projectId       String
-  OperatingUnit   OperatingUnit @relation(fields: [projectId, operatingUnitId], references: [projectId, id])
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id        String    @id @default(uuid())
+  name      String
+  Segments  Segment[]
+  spaceId   String
+  projectId String
+  Space     Space     @relation(fields: [projectId, spaceId], references: [projectId, id])
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
-  @@unique([name, operatingUnitId])
+  @@unique([name, spaceId])
 }
 
 // TODO: Need to Review and Validate
+// id, name, spaceId, projectId
 model Segment {
-  id              String        @id @default(uuid())
-  OperatingUnit   OperatingUnit @relation(fields: [projectId, operatingUnitId], references: [projectId, id])
-  operatingUnitId String
-  projectId       String
-  name            String
-  SegmentType     SegmentType?  @relation(fields: [segmentTypeId], references: [id])
-  segmentTypeId   String?
-  DeviceIds       String[] //! Mongo ID - Device Table
-  Routines        Routine[]
-  Scenes          Scene[]
-  isDeleted       Boolean       @default(false)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id            String       @id @default(uuid())
+  Space         Space        @relation(fields: [projectId, spaceId], references: [projectId, id])
+  spaceId       String
+  projectId     String
+  name          String
+  SegmentType   SegmentType? @relation(fields: [segmentTypeId], references: [id])
+  segmentTypeId String?
+  DeviceIds     String[] //! Mongo ID - Device Table
+  Routines      Routine[]
+  Scenes        Scene[]
+  isDeleted     Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
-  @@unique([name, operatingUnitId])
-  @@unique([projectId, operatingUnitId, id])
+  @@unique([name, spaceId])
+  @@unique([projectId, spaceId, id])
 }
 
+// all
 model Scene {
   id              String           @id @default(uuid())
   projectId       String
-  Segment         Segment          @relation(fields: [projectId, operatingUnitId, segmentId], references: [projectId, operatingUnitId, id])
+  Segment         Segment          @relation(fields: [projectId, spaceId, segmentId], references: [projectId, spaceId, id])
   segmentId       String
-  operatingUnitId String
+  spaceId         String
   name            String
   ActionSequences ActionSequence[]
   status          Boolean          @default(false)
@@ -519,22 +540,24 @@ model Scene {
   updatedAt       DateTime         @updatedAt
 }
 
+// all
 model Routine {
-  id              String          @id @default(uuid())
-  name            String
-  Scene           Scene           @relation(fields: [sceneId], references: [id])
-  sceneId         String
-  Schedule        Schedule        @relation(fields: [scheduleId], references: [id])
-  scheduleId      String
-  AutomationLogs  AutomationLog[]
-  Segment         Segment?        @relation(fields: [projectId, operatingUnitId, segmentId], references: [projectId, operatingUnitId, id])
-  projectId       String?
-  operatingUnitId String?
-  segmentId       String?
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  id             String          @id @default(uuid())
+  name           String
+  Scene          Scene           @relation(fields: [sceneId], references: [id])
+  sceneId        String
+  Schedule       Schedule        @relation(fields: [scheduleId], references: [id])
+  scheduleId     String
+  AutomationLogs AutomationLog[]
+  Segment        Segment?        @relation(fields: [projectId, spaceId, segmentId], references: [projectId, spaceId, id])
+  projectId      String?
+  spaceId        String?
+  segmentId      String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 }
 
+// all
 model Trigger {
   id              String           @id @default(uuid())
   name            String
@@ -542,13 +565,14 @@ model Trigger {
   Event           Event            @relation(fields: [eventId], references: [id])
   eventId         String
   AutomationLogs  AutomationLog[]
-  OperatingUnit   OperatingUnit?   @relation(fields: [projectId, operatingUnitId], references: [projectId, id])
+  Space           Space?           @relation(fields: [projectId, spaceId], references: [projectId, id])
   projectId       String?
-  operatingUnitId String?
+  spaceId         String?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 }
 
+// all
 model AutomationLog {
   id              String           @id @default(uuid())
   ActionSequences ActionSequence[]
@@ -564,6 +588,7 @@ model AutomationLog {
   updatedAt       DateTime         @updatedAt
 }
 
+// all
 model Cycle {
   id        String         @id @default(uuid())
   Occurance CycleOccurance @default(DAILY)
@@ -572,6 +597,7 @@ model Cycle {
   updatedAt DateTime       @updatedAt
 }
 
+// all
 model Schedule {
   id              String           @id @default(uuid())
   ActionSequences ActionSequence[]
@@ -582,6 +608,7 @@ model Schedule {
   updatedAt       DateTime         @updatedAt
 }
 
+// all
 model EventType {
   id        String   @id @default(uuid())
   name      String
@@ -590,6 +617,7 @@ model EventType {
   updatedAt DateTime @updatedAt
 }
 
+// all
 model Event {
   id               String         @id @default(uuid())
   DeviceId         String //! Mongo ID - Device Table
@@ -604,6 +632,7 @@ model Event {
   updatedAt        DateTime       @updatedAt
 }
 
+// id, ActionId
 model ActionSequence {
   id              String         @id @default(uuid())
   ActionId        String //! Mongo ID - Action Table
@@ -622,6 +651,7 @@ model ActionSequence {
   updatedAt       DateTime       @updatedAt
 }
 
+// id, ParameterId
 model Condition {
   id          String   @id @default(uuid())
   ParameterId String //! Mongo ID - Parameter Table
@@ -633,24 +663,26 @@ model Condition {
   updatedAt   DateTime @updatedAt
 }
 
+// id
 model Address {
-  id             String          @id @default(uuid())
-  house          String?
-  block          String?
-  street         String?
-  city           String?
-  state          String?
-  country        String?
-  zip            Int
-  isDeleted      Boolean         @default(false)
-  Users          User[]
-  Projects       Project[]
-  OperatingUnits OperatingUnit[]
-  Locations      Location[]
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id        String     @id @default(uuid())
+  house     String?
+  block     String?
+  street    String?
+  city      String?
+  state     String?
+  country   String?
+  zip       Int
+  isDeleted Boolean    @default(false)
+  Users     User[]
+  Projects  Project[]
+  Spaces    Space[]
+  Locations Location[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
 }
 
+// id
 model Location {
   id           String       @id @default(uuid())
   Address      Address?     @relation(fields: [addressId], references: [id])
@@ -664,6 +696,7 @@ model Location {
   updatedAt    DateTime     @updatedAt
 }
 
+// id, projectId
 model ServiceReport {
   id                 String              @id @default(uuid())
   projectId          String
@@ -679,6 +712,7 @@ model ServiceReport {
   updatedAt          DateTime            @updatedAt
 }
 
+// id, userId, DeviceId
 model Ticket {
   id                String          @id @default(uuid())
   userId            String
@@ -694,6 +728,7 @@ model Ticket {
   updatedAt         DateTime        @updatedAt
 }
 
+// id
 model ServiceLog {
   id                 String              @id @default(uuid())
   DeviceLogIds       String[] //! Mongo ID - Transaction (Filter for Device) Table
@@ -707,6 +742,7 @@ model ServiceLog {
   updatedAt          DateTime            @updatedAt
 }
 
+// all
 model MaintenanceReport {
   id              String         @id @default(uuid())
   documentId      String
@@ -719,6 +755,7 @@ model MaintenanceReport {
   updatedAt       DateTime       @updatedAt
 }
 
+// all
 model PricingPolicy {
   id        String       @id @default(uuid())
   amount    Int          @default(10)

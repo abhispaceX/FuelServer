@@ -1,5 +1,50 @@
-import { MongoPrismaTransaction } from "./index";
-import { Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { MongoPrismaTransaction, QueriesRelation } from "./index";
+import { Analytic, Dashboard, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+export type AnalyticRelation = {
+    id: string;
+    name: string;
+};
+export type srvcAnalyticCreateType = Analytic & {
+    Dashboard: Dashboard | null;
+} & {
+    Queries: QueriesRelation[];
+};
+export type srvcAnalyticCreateManyType = srvcAnalyticCreateType[];
+export type srvcAnalyticUpdateType = Analytic & {
+    Dashboard: Dashboard | null;
+} & {
+    Queries: QueriesRelation[];
+};
+export type srvcAnalyticUpdateManyType = srvcAnalyticUpdateType[];
+export type srvcAnalyticDeleteType = Analytic & {
+    Dashboard: Dashboard | null;
+} & {
+    Queries: QueriesRelation[];
+};
+export type srvcAnalyticDeleteManyType = srvcAnalyticDeleteType[];
+export type srvcAnalyticReadByIdType = (Analytic & {
+    Dashboard: Dashboard | null;
+} & {
+    Queries: QueriesRelation[];
+}) | null;
+export type srvcAnalyticReadManyByIdType = srvcAnalyticReadByIdType[];
+export type srvcAnalyticReadType = (Analytic & {
+    Dashboard?: Dashboard | null;
+} & {
+    Queries?: QueriesRelation[];
+}) | null;
+export type srvcAnalyticReadManyType = (Analytic & {
+    Dashboard?: Dashboard | null;
+} & {
+    Queries?: QueriesRelation[];
+})[];
+export type srvcAnalyticReadFirstorThrowType = Analytic & {
+    Dashboard?: Dashboard | null;
+} & {
+    Queries?: QueriesRelation[];
+};
+export type srvcAnalyticReadFirstType = srvcAnalyticReadFirstorThrowType | null;
+export declare function srvcAnalyticCacheByObject(analytics: any[]): void;
 /**
  * Creates an analytic and an associated account in a database.
  *
@@ -7,32 +52,7 @@ import { Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
  * @returns {Promise<Object>} - A Promise that resolves to the created analytic.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcAnalyticCreate(query: mongoPrisma.AnalyticCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    Dashboard: {
-        id: string;
-        name: string;
-        projectId: string;
-        organizationId: string;
-        deviceId: string;
-        itemId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Query: never;
-} & {
-    id: string;
-    name: string;
-    x: number;
-    y: number;
-    data: mongoPrisma.JsonValue;
-    position: number;
-    height: number;
-    width: number;
-    template: mongoPrisma.JsonValue;
-    dashboardId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcAnalyticCreate(query: mongoPrisma.AnalyticCreateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAnalyticCreateType>;
 /**
  * Creates an analytic and an associated account in a database.
  *
@@ -40,32 +60,7 @@ export declare function srvcAnalyticCreate(query: mongoPrisma.AnalyticCreateArgs
  * @returns {Promise<Object>} - A Promise that resolves to the created analytic.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcAnalyticCreateMany(query: mongoPrisma.AnalyticCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
-    Dashboard: {
-        id: string;
-        name: string;
-        projectId: string;
-        organizationId: string;
-        deviceId: string;
-        itemId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Query: never;
-} & {
-    id: string;
-    name: string;
-    x: number;
-    y: number;
-    data: mongoPrisma.JsonValue;
-    position: number;
-    height: number;
-    width: number;
-    template: mongoPrisma.JsonValue;
-    dashboardId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcAnalyticCreateMany(query: mongoPrisma.AnalyticCreateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAnalyticCreateManyType>;
 /**
  * Deletes an analytic, its associated accounts, vendors, and projects from the database.
  *
@@ -73,32 +68,7 @@ export declare function srvcAnalyticCreateMany(query: mongoPrisma.AnalyticCreate
  * @returns {Promise<Object>} - A Promise that resolves to the deleted analytic if successful.
  * @throws {Error} - If the analytic or associated entities are not found or the operation is not valid.
  */
-export declare function srvcAnalyticDelete(query: mongoPrisma.AnalyticDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    Dashboard: {
-        id: string;
-        name: string;
-        projectId: string;
-        organizationId: string;
-        deviceId: string;
-        itemId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Query: never;
-} & {
-    id: string;
-    name: string;
-    x: number;
-    y: number;
-    data: mongoPrisma.JsonValue;
-    position: number;
-    height: number;
-    width: number;
-    template: mongoPrisma.JsonValue;
-    dashboardId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcAnalyticDelete(query: mongoPrisma.AnalyticDeleteArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAnalyticDeleteType>;
 /**
  * Deletes an analytic, its associated accounts, vendors, and projects from the database.
  *
@@ -106,32 +76,7 @@ export declare function srvcAnalyticDelete(query: mongoPrisma.AnalyticDeleteArgs
  * @returns {Promise<Object>} - A Promise that resolves to the deleted analytic if successful.
  * @throws {Error} - If the analytic or associated entities are not found or the operation is not valid.
  */
-export declare function srvcAnalyticDeleteMany(query: mongoPrisma.AnalyticDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
-    Dashboard: {
-        id: string;
-        name: string;
-        projectId: string;
-        organizationId: string;
-        deviceId: string;
-        itemId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Query: never;
-} & {
-    id: string;
-    name: string;
-    x: number;
-    y: number;
-    data: mongoPrisma.JsonValue;
-    position: number;
-    height: number;
-    width: number;
-    template: mongoPrisma.JsonValue;
-    dashboardId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcAnalyticDeleteMany(query: mongoPrisma.AnalyticDeleteManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAnalyticDeleteManyType>;
 /**
  * Finds and retrieves an analytic from a database based on specified criteria.
  *
@@ -139,20 +84,7 @@ export declare function srvcAnalyticDeleteMany(query: mongoPrisma.AnalyticDelete
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of analytics that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAnalyticRead(query: mongoPrisma.AnalyticFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    x: number;
-    y: number;
-    data: mongoPrisma.JsonValue;
-    position: number;
-    height: number;
-    width: number;
-    template: mongoPrisma.JsonValue;
-    dashboardId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcAnalyticRead(query: mongoPrisma.AnalyticFindUniqueArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAnalyticReadType>;
 /**
  * Finds and retrieves an analytic from a database based on its ID.
  *
@@ -160,7 +92,7 @@ export declare function srvcAnalyticRead(query: mongoPrisma.AnalyticFindUniqueAr
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of analytics that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAnalyticReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<any>;
+export declare function srvcAnalyticReadById(id: string, mongoTx?: MongoPrismaTransaction): Promise<srvcAnalyticReadByIdType>;
 /**
  * Finds and retrieves analytics from a database based on its ID.
  *
@@ -168,7 +100,7 @@ export declare function srvcAnalyticReadById(id: string, mongoTx?: MongoPrismaTr
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of analytics that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAnalyticReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<any>;
+export declare function srvcAnalyticReadManyById(ids: string[], mongoTx?: MongoPrismaTransaction): Promise<srvcAnalyticReadManyByIdType>;
 /**
  * Finds and retrieves first analytic from a database based on specified criteria.
  *
@@ -176,20 +108,7 @@ export declare function srvcAnalyticReadManyById(ids: string[], mongoTx?: MongoP
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of analytics that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAnalyticReadFirst(query: mongoPrisma.AnalyticFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    x: number;
-    y: number;
-    data: mongoPrisma.JsonValue;
-    position: number;
-    height: number;
-    width: number;
-    template: mongoPrisma.JsonValue;
-    dashboardId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcAnalyticReadFirst(query: mongoPrisma.AnalyticFindFirstArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAnalyticReadFirstType>;
 /**
  * Finds and retrieves first analytic from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -197,20 +116,7 @@ export declare function srvcAnalyticReadFirst(query: mongoPrisma.AnalyticFindFir
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of analytics that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAnalyticReadFirstorThrow(query: mongoPrisma.AnalyticFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    x: number;
-    y: number;
-    data: mongoPrisma.JsonValue;
-    position: number;
-    height: number;
-    width: number;
-    template: mongoPrisma.JsonValue;
-    dashboardId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcAnalyticReadFirstorThrow(query: mongoPrisma.AnalyticFindFirstOrThrowArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAnalyticReadFirstorThrowType>;
 /**
  * Finds and retrieves analytics from a database based on specified criteria.
  *
@@ -218,20 +124,7 @@ export declare function srvcAnalyticReadFirstorThrow(query: mongoPrisma.Analytic
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of analytics that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcAnalyticReadMany(query: mongoPrisma.AnalyticFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    id: string;
-    name: string;
-    x: number;
-    y: number;
-    data: mongoPrisma.JsonValue;
-    position: number;
-    height: number;
-    width: number;
-    template: mongoPrisma.JsonValue;
-    dashboardId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcAnalyticReadMany(query: mongoPrisma.AnalyticFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAnalyticReadManyType>;
 /**
  * Updates a analytic in a database based on the provided data.
  *
@@ -239,32 +132,7 @@ export declare function srvcAnalyticReadMany(query: mongoPrisma.AnalyticFindMany
  * @returns {Promise<Object>} - A Promise that resolves to the updated analytic if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcAnalyticUpdate(query: mongoPrisma.AnalyticUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<{
-    Dashboard: {
-        id: string;
-        name: string;
-        projectId: string;
-        organizationId: string;
-        deviceId: string;
-        itemId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Query: never;
-} & {
-    id: string;
-    name: string;
-    x: number;
-    y: number;
-    data: mongoPrisma.JsonValue;
-    position: number;
-    height: number;
-    width: number;
-    template: mongoPrisma.JsonValue;
-    dashboardId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcAnalyticUpdate(query: mongoPrisma.AnalyticUpdateArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAnalyticUpdateType>;
 /**
  * Updates analytics in a database based on the provided data.
  *
@@ -272,29 +140,4 @@ export declare function srvcAnalyticUpdate(query: mongoPrisma.AnalyticUpdateArgs
  * @returns {Promise<Object>} - A Promise that resolves to the updated analytic if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcAnalyticUpdateMany(query: mongoPrisma.AnalyticUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<({
-    Dashboard: {
-        id: string;
-        name: string;
-        projectId: string;
-        organizationId: string;
-        deviceId: string;
-        itemId: string;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Query: never;
-} & {
-    id: string;
-    name: string;
-    x: number;
-    y: number;
-    data: mongoPrisma.JsonValue;
-    position: number;
-    height: number;
-    width: number;
-    template: mongoPrisma.JsonValue;
-    dashboardId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcAnalyticUpdateMany(query: mongoPrisma.AnalyticUpdateManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcAnalyticUpdateManyType>;

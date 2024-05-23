@@ -1,43 +1,43 @@
-import { PostgresPrismaTransaction } from "./index";
-import { Organization, Project, ProjectType, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { OrganizationRelation, PostgresPrismaTransaction, ProjectRelation } from "./index";
+import { ProjectType, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 export type srvcProjectTypeCreateType = ProjectType & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 };
 export type srvcProjectTypeCreateManyType = srvcProjectTypeCreateType[];
 export type srvcProjectTypeUpdateType = ProjectType & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 };
 export type srvcProjectTypeUpdateManyType = srvcProjectTypeUpdateType[];
 export type srvcProjectTypeDeleteType = ProjectType & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 };
 export type srvcProjectTypeDeleteManyType = srvcProjectTypeDeleteType[];
 export type srvcProjectTypeReadByIdType = (ProjectType & {
-    Organization: Organization;
+    Organization: OrganizationRelation;
 } & {
-    Projects: Project[];
+    Projects: ProjectRelation[];
 }) | null;
 export type srvcProjectTypeReadManyByIdType = srvcProjectTypeReadByIdType[];
 export type srvcProjectTypeReadType = (ProjectType & {
-    Organization?: Organization;
+    Organization?: OrganizationRelation;
 } & {
-    Projects?: Project[];
+    Projects?: ProjectRelation[];
 }) | null;
 export type srvcProjectTypeReadManyType = (ProjectType & {
-    Organization?: Organization;
+    Organization?: OrganizationRelation;
 } & {
-    Projects?: Project[];
+    Projects?: ProjectRelation[];
 })[];
 export type srvcProjectTypeReadFirstorThrowType = ProjectType & {
-    Organization?: Organization;
+    Organization?: OrganizationRelation;
 } & {
-    Projects?: Project[];
+    Projects?: ProjectRelation[];
 };
 export type srvcProjectTypeReadFirstType = srvcProjectTypeReadFirstorThrowType | null;
 export declare function srvcProjectTypeCacheByObject(projectTypes: srvcProjectTypeReadType[]): void;

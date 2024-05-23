@@ -1,7 +1,10 @@
-import { PostgresPrismaTransaction } from "./index";
-import { ApplicationRoleContext, Account, Role, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { AccountRelation, PostgresPrismaTransaction } from "./index";
+import { ApplicationRoleContext, Role, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type ApplicationRoleContextReturn = {
+    id: string;
+};
 export type srvcApplicationRoleContextCreateType = ApplicationRoleContext & {
-    Accounts: Account[];
+    Accounts: AccountRelation[];
 } & {
     PSM: Role | null;
 } & {
@@ -13,7 +16,7 @@ export type srvcApplicationRoleContextCreateType = ApplicationRoleContext & {
 };
 export type srvcApplicationRoleContextCreateManyType = srvcApplicationRoleContextCreateType[];
 export type srvcApplicationRoleContextUpdateType = ApplicationRoleContext & {
-    Accounts: Account[];
+    Accounts: AccountRelation[];
 } & {
     PSM: Role | null;
 } & {
@@ -25,7 +28,7 @@ export type srvcApplicationRoleContextUpdateType = ApplicationRoleContext & {
 };
 export type srvcApplicationRoleContextUpdateManyType = srvcApplicationRoleContextUpdateType[];
 export type srvcApplicationRoleContextDeleteType = ApplicationRoleContext & {
-    Accounts: Account[];
+    Accounts: AccountRelation[];
 } & {
     PSM: Role | null;
 } & {
@@ -37,7 +40,7 @@ export type srvcApplicationRoleContextDeleteType = ApplicationRoleContext & {
 };
 export type srvcApplicationRoleContextDeleteManyType = srvcApplicationRoleContextDeleteType[];
 export type srvcApplicationRoleContextReadByIdType = (ApplicationRoleContext & {
-    Accounts: Account[];
+    Accounts: AccountRelation[];
 } & {
     PSM: Role | null;
 } & {
@@ -49,7 +52,7 @@ export type srvcApplicationRoleContextReadByIdType = (ApplicationRoleContext & {
 }) | null;
 export type srvcApplicationRoleContextReadManyByIdType = srvcApplicationRoleContextReadByIdType[];
 export type srvcApplicationRoleContextReadType = (ApplicationRoleContext & {
-    Accounts?: Account[];
+    Accounts?: AccountRelation[];
 } & {
     PSM?: Role | null;
 } & {
@@ -60,7 +63,7 @@ export type srvcApplicationRoleContextReadType = (ApplicationRoleContext & {
     FUS?: Role | null;
 }) | null;
 export type srvcApplicationRoleContextReadManyType = (ApplicationRoleContext & {
-    Accounts?: Account[];
+    Accounts?: AccountRelation[];
 } & {
     PSM?: Role | null;
 } & {
@@ -71,7 +74,7 @@ export type srvcApplicationRoleContextReadManyType = (ApplicationRoleContext & {
     FUS?: Role | null;
 })[];
 export type srvcApplicationRoleContextReadFirstorThrowType = ApplicationRoleContext & {
-    Accounts?: Account[];
+    Accounts?: AccountRelation[];
 } & {
     PSM?: Role | null;
 } & {
@@ -82,7 +85,7 @@ export type srvcApplicationRoleContextReadFirstorThrowType = ApplicationRoleCont
     FUS?: Role | null;
 };
 export type srvcApplicationRoleContextReadFirstType = srvcApplicationRoleContextReadFirstorThrowType | null;
-export declare function srvcApplicationRoleContextCacheByObject(applicationRoleContexts: srvcApplicationRoleContextReadType[]): void;
+export declare function srvcApplicationRoleContextCacheByObject(applicationRoleContexts: any[]): void;
 /**
  * Creates an applicationRoleContext and an associated account in a database.
  *

@@ -1,85 +1,151 @@
-import { CommunicationPolicy, Device, Gateway, Item, ItemConfiguration, ItemType, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType } from "./index";
+import { Item, ItemConfiguration, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { ActionTemplateRelation, CommunicationPolicyRelation, DeviceRelation, GatewayRelation, GoogleConfigRelation, HomeKitConfigRelation, ItemTypeRelation, MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType } from "./index";
+import { AlexaConfigRelation } from "./srvc-alexaConfig";
+export type ItemRelation = {
+    id: string;
+    name: string;
+    communicationPolicyId: string;
+    isSecure: boolean;
+    vendorId: string;
+    organizationId: string;
+    gatewayId: string | null;
+};
 export type srvcItemCreateType = Item & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
     ItemConfiguration: ItemConfiguration | null;
 } & {
-    ItemType: ItemType;
+    ItemType: ItemTypeRelation;
 } & {
-    Gateway: Gateway | null;
+    Gateway: GatewayRelation | null;
 } & {
-    Devices: Device[];
+    Devices: DeviceRelation[];
+} & {
+    ActionTemplates: ActionTemplateRelation[];
+} & {
+    AlexaConfigs: AlexaConfigRelation[];
+} & {
+    GoogleConfigs: GoogleConfigRelation[];
+} & {
+    HomekitConfigs: HomeKitConfigRelation[];
 };
 export type srvcItemCreateManyType = srvcItemCreateType[];
 export type srvcItemUpdateType = Item & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
     ItemConfiguration: ItemConfiguration | null;
 } & {
-    ItemType: ItemType;
+    ItemType: ItemTypeRelation;
 } & {
-    Gateway: Gateway | null;
+    Gateway: GatewayRelation | null;
 } & {
-    Devices: Device[];
+    Devices: DeviceRelation[];
+} & {
+    ActionTemplates: ActionTemplateRelation[];
+} & {
+    AlexaConfigs: AlexaConfigRelation[];
+} & {
+    GoogleConfigs: GoogleConfigRelation[];
+} & {
+    HomekitConfigs: HomeKitConfigRelation[];
 };
 export type srvcItemUpdateManyType = srvcItemUpdateType[];
 export type srvcItemDeleteType = Item & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
     ItemConfiguration: ItemConfiguration | null;
 } & {
-    ItemType: ItemType;
+    ItemType: ItemTypeRelation;
 } & {
-    Gateway: Gateway | null;
+    Gateway: GatewayRelation | null;
 } & {
-    Devices: Device[];
+    Devices: DeviceRelation[];
+} & {
+    ActionTemplates: ActionTemplateRelation[];
+} & {
+    AlexaConfigs: AlexaConfigRelation[];
+} & {
+    GoogleConfigs: GoogleConfigRelation[];
+} & {
+    HomekitConfigs: HomeKitConfigRelation[];
 };
 export type srvcItemDeleteManyType = srvcItemDeleteType[];
 export type srvcItemReadByIdType = (Item & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
     ItemConfiguration: ItemConfiguration | null;
 } & {
-    ItemType: ItemType;
+    ItemType: ItemTypeRelation;
 } & {
-    Gateway: Gateway | null;
+    Gateway: GatewayRelation | null;
 } & {
-    Devices: Device[];
+    Devices: DeviceRelation[];
+} & {
+    ActionTemplates: ActionTemplateRelation[];
+} & {
+    AlexaConfigs: AlexaConfigRelation[];
+} & {
+    GoogleConfigs: GoogleConfigRelation[];
+} & {
+    HomekitConfigs: HomeKitConfigRelation[];
 }) | null;
 export type srvcItemReadManyByIdType = srvcItemReadByIdType[];
 export type srvcItemReadType = (Item & {
-    CommunicationPolicy?: CommunicationPolicy;
+    CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
     ItemConfiguration?: ItemConfiguration | null;
 } & {
-    ItemType?: ItemType;
+    ItemType?: ItemTypeRelation;
 } & {
-    Gateway?: Gateway | null;
+    Gateway?: GatewayRelation | null;
 } & {
-    Devices?: Device[];
+    Devices?: DeviceRelation[];
+} & {
+    ActionTemplates?: ActionTemplateRelation[];
+} & {
+    AlexaConfigs?: AlexaConfigRelation[];
+} & {
+    GoogleConfigs?: GoogleConfigRelation[];
+} & {
+    HomekitConfigs?: HomeKitConfigRelation[];
 }) | null;
 export type srvcItemReadManyType = (Item & {
-    CommunicationPolicy?: CommunicationPolicy;
+    CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
     ItemConfiguration?: ItemConfiguration | null;
 } & {
-    ItemType?: ItemType;
+    ItemType?: ItemTypeRelation;
 } & {
-    Gateway?: Gateway | null;
+    Gateway?: GatewayRelation | null;
 } & {
-    Devices?: Device[];
+    Devices?: DeviceRelation[];
+} & {
+    ActionTemplates?: ActionTemplateRelation[];
+} & {
+    AlexaConfigs?: AlexaConfigRelation[];
+} & {
+    GoogleConfigs?: GoogleConfigRelation[];
+} & {
+    HomekitConfigs?: HomeKitConfigRelation[];
 })[];
 export type srvcItemReadFirstorThrowType = Item & {
-    CommunicationPolicy?: CommunicationPolicy;
+    CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
     ItemConfiguration?: ItemConfiguration | null;
 } & {
-    ItemType?: ItemType;
+    ItemType?: ItemTypeRelation;
 } & {
-    Gateway?: Gateway | null;
+    Gateway?: GatewayRelation | null;
 } & {
-    Devices?: Device[];
+    Devices?: DeviceRelation[];
+} & {
+    ActionTemplates?: ActionTemplateRelation[];
+} & {
+    AlexaConfigs?: AlexaConfigRelation[];
+} & {
+    GoogleConfigs?: GoogleConfigRelation[];
+} & {
+    HomekitConfigs?: HomeKitConfigRelation[];
 };
 export type srvcItemReadFirstType = srvcItemReadFirstorThrowType | null;
 export declare function srvcItemUpdateOrganization(organization: srvcOrganizationReadByIdType & {
@@ -89,7 +155,7 @@ export declare function srvcItemUpdateOrganization(organization: srvcOrganizatio
 }): Promise<import("./srvc-organization").srvcOrganizationUpdateType>;
 export declare function srvcItemUpdateVendor(vendorId: string): Promise<import("./srvc-vendor").srvcVendorUpdateType>;
 export declare function srvcItemCache(data: any, operation: operationType): void;
-export declare function srvcItemCacheByObject(items: srvcItemReadType[]): void;
+export declare function srvcItemCacheByObject(items: any[]): void;
 /**
  * Creates an item and an associated account in a database.
  *
@@ -169,15 +235,7 @@ export declare function srvcItemReadFirstorThrow(query: mongoPrisma.ItemFindFirs
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of items that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcItemReadMany(query: mongoPrisma.ItemFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<(Item & {
-    CommunicationPolicy?: CommunicationPolicy;
-} & {
-    ItemConfiguration?: ItemConfiguration | null;
-} & {
-    ItemType?: ItemType;
-} & {
-    Devices?: Device[];
-})[]>;
+export declare function srvcItemReadMany(query: mongoPrisma.ItemFindManyArgs, mongoTx?: MongoPrismaTransaction): Promise<srvcItemReadManyType>;
 /**
  * Updates a item in a database based on the provided data.
  *

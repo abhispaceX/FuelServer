@@ -1,62 +1,86 @@
-import { CommunicationPolicy, MessagingPolicy, Parameter, Transaction, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { MongoPrismaTransaction, operationType } from "./index";
+import { $Enums, MessagingPolicy, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
+import { ActionTemplateRelation, CommunicationPolicyRelation, MongoPrismaTransaction, ParameterRelation, TransactionRelation, operationType } from "./index";
+export type MessagingPolicyRelation = {
+    id: string;
+    topic: string;
+    communicationPolicyId: string;
+    commandType: $Enums.CommandType;
+    policyType: $Enums.PolicyType;
+    isTopicUnique: boolean;
+    payloadCentricTopic: string | null;
+    parameterIds: string[];
+};
 export type srvcMessagingPolicyCreateType = MessagingPolicy & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
-    Parameters: Parameter[];
+    Parameters: ParameterRelation[];
 } & {
-    Transactions: Transaction[];
+    Transactions: TransactionRelation[];
+} & {
+    ActionTemplates: ActionTemplateRelation[];
 };
 export type srvcMessagingPolicyCreateManyType = srvcMessagingPolicyCreateType[];
 export type srvcMessagingPolicyUpdateType = MessagingPolicy & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
-    Parameters: Parameter[];
+    Parameters: ParameterRelation[];
 } & {
-    Transactions: Transaction[];
+    Transactions: TransactionRelation[];
+} & {
+    ActionTemplates: ActionTemplateRelation[];
 };
 export type srvcMessagingPolicyUpdateManyType = srvcMessagingPolicyUpdateType[];
 export type srvcMessagingPolicyDeleteType = MessagingPolicy & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
-    Parameters: Parameter[];
+    Parameters: ParameterRelation[];
 } & {
-    Transactions: Transaction[];
+    Transactions: TransactionRelation[];
+} & {
+    ActionTemplates: ActionTemplateRelation[];
 };
 export type srvcMessagingPolicyDeleteManyType = srvcMessagingPolicyDeleteType[];
 export type srvcMessagingPolicyReadByIdType = (MessagingPolicy & {
-    CommunicationPolicy: CommunicationPolicy;
+    CommunicationPolicy: CommunicationPolicyRelation;
 } & {
-    Parameters: Parameter[];
+    Parameters: ParameterRelation[];
 } & {
-    Transactions: Transaction[];
+    Transactions: TransactionRelation[];
+} & {
+    ActionTemplates: ActionTemplateRelation[];
 }) | null;
 export type srvcMessagingPolicyReadManyByIdType = srvcMessagingPolicyReadByIdType[];
 export type srvcMessagingPolicyReadType = (MessagingPolicy & {
-    CommunicationPolicy?: CommunicationPolicy;
+    CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
-    Parameters?: Parameter[];
+    Parameters?: ParameterRelation[];
 } & {
-    Transactions?: Transaction[];
+    Transactions?: TransactionRelation[];
+} & {
+    ActionTemplates?: ActionTemplateRelation[];
 }) | null;
 export type srvcMessagingPolicyReadManyType = (MessagingPolicy & {
-    CommunicationPolicy?: CommunicationPolicy;
+    CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
-    Parameters?: Parameter[];
+    Parameters?: ParameterRelation[];
 } & {
-    Transactions?: Transaction[];
+    Transactions?: TransactionRelation[];
+} & {
+    ActionTemplates?: ActionTemplateRelation[];
 })[];
 export type srvcMessagingPolicyReadFirstorThrowType = MessagingPolicy & {
-    CommunicationPolicy?: CommunicationPolicy;
+    CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
-    Parameters?: Parameter[];
+    Parameters?: ParameterRelation[];
 } & {
-    Transactions?: Transaction[];
+    Transactions?: TransactionRelation[];
+} & {
+    ActionTemplates?: ActionTemplateRelation[];
 };
 export type srvcMessagingPolicyReadFirstType = srvcMessagingPolicyReadFirstorThrowType | null;
 export declare function srvcMessagingPolicyCache(data: any, operation: operationType): void;
 export declare function srvcMessagingPolicyCacheById(messagingPolicyIds: string[]): void;
-export declare function srvcMessagingPolicyCacheByObject(messagingPolicies: srvcMessagingPolicyReadType[]): void;
+export declare function srvcMessagingPolicyCacheByObject(messagingPolicies: any[]): void;
 /**
  * Creates an messagingPolicy and an associated account in a database.
  *

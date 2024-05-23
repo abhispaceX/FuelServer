@@ -1,5 +1,65 @@
-import { PostgresPrismaTransaction } from "./index";
-import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { PostgresPrismaTransaction, ProjectRelation, ServiceReportRelation, UserRelation } from "./index";
+import { Ticket, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type TicketRelation = {
+    id: string;
+    userId: string;
+    DeviceId: string;
+};
+export type srvcTicketCreateType = Ticket & {
+    User: UserRelation;
+} & {
+    Project: ProjectRelation | null;
+} & {
+    ServiceReports: ServiceReportRelation[];
+};
+export type srvcTicketCreateManyType = srvcTicketCreateType[] | null;
+export type srvcTicketUpdateType = Ticket & {
+    User: UserRelation;
+} & {
+    Project: ProjectRelation | null;
+} & {
+    ServiceReports: ServiceReportRelation[];
+};
+export type srvcTicketUpdateManyType = srvcTicketUpdateType[];
+export type srvcTicketDeleteType = Ticket & {
+    User: UserRelation;
+} & {
+    Project: ProjectRelation | null;
+} & {
+    ServiceReports: ServiceReportRelation[];
+};
+export type srvcTicketDeleteManyType = srvcTicketDeleteType[];
+export type srvcTicketReadByIdType = (Ticket & {
+    User: UserRelation;
+} & {
+    Project: ProjectRelation | null;
+} & {
+    ServiceReports: ServiceReportRelation[];
+}) | null;
+export type srvcTicketReadManyByIdType = srvcTicketReadByIdType[];
+export type srvcTicketReadType = (Ticket & {
+    User?: UserRelation;
+} & {
+    Project?: ProjectRelation | null;
+} & {
+    ServiceReports?: ServiceReportRelation[];
+}) | null;
+export type srvcTicketReadManyType = (Ticket & {
+    User?: UserRelation;
+} & {
+    Project?: ProjectRelation | null;
+} & {
+    ServiceReports?: ServiceReportRelation[];
+})[];
+export type srvcTicketReadFirstorThrowType = Ticket & {
+    User?: UserRelation;
+} & {
+    Project?: ProjectRelation | null;
+} & {
+    ServiceReports?: ServiceReportRelation[];
+};
+export type srvcTicketReadFirstType = srvcTicketReadFirstorThrowType | null;
+export declare function srvcTicketCacheByObject(tickets: any[]): void;
 /**
  * Creates an ticket and an associated account in a database.
  *
@@ -7,58 +67,7 @@ import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
  * @returns {Promise<Object>} - A Promise that resolves to the created ticket.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcTicketCreate(query: postgresPrisma.TicketCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    User: {
-        id: string;
-        SilhouetteId: string | null;
-        firstName: string;
-        lastName: string;
-        dob: Date | null;
-        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
-        profileStatus: boolean | null;
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    userId: string;
-    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-    issueRaised: Date | null;
-    ticketDescription: string | null;
-    DeviceId: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcTicketCreate(query: postgresPrisma.TicketCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcTicketCreateType>;
 /**
  * Creates an ticket and an associated account in a database.
  *
@@ -66,58 +75,7 @@ export declare function srvcTicketCreate(query: postgresPrisma.TicketCreateArgs,
  * @returns {Promise<Object>} - A Promise that resolves to the created ticket.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcTicketCreateMany(query: postgresPrisma.TicketCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    User: {
-        id: string;
-        SilhouetteId: string | null;
-        firstName: string;
-        lastName: string;
-        dob: Date | null;
-        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
-        profileStatus: boolean | null;
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    userId: string;
-    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-    issueRaised: Date | null;
-    ticketDescription: string | null;
-    DeviceId: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcTicketCreateMany(query: postgresPrisma.TicketCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcTicketCreateManyType>;
 /**
  * Deletes an ticket, its associated accounts, vendors, and projects from the database.
  *
@@ -125,58 +83,7 @@ export declare function srvcTicketCreateMany(query: postgresPrisma.TicketCreateM
  * @returns {Promise<Object>} - A Promise that resolves to the deleted ticket if successful.
  * @throws {Error} - If the ticket or associated entities are not found or the operation is not valid.
  */
-export declare function srvcTicketDelete(query: postgresPrisma.TicketDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    User: {
-        id: string;
-        SilhouetteId: string | null;
-        firstName: string;
-        lastName: string;
-        dob: Date | null;
-        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
-        profileStatus: boolean | null;
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    userId: string;
-    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-    issueRaised: Date | null;
-    ticketDescription: string | null;
-    DeviceId: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcTicketDelete(query: postgresPrisma.TicketDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcTicketDeleteType>;
 /**
  * Deletes an ticket, its associated accounts, vendors, and projects from the database.
  *
@@ -184,58 +91,7 @@ export declare function srvcTicketDelete(query: postgresPrisma.TicketDeleteArgs,
  * @returns {Promise<Object>} - A Promise that resolves to the deleted ticket if successful.
  * @throws {Error} - If the ticket or associated entities are not found or the operation is not valid.
  */
-export declare function srvcTicketDeleteMany(query: postgresPrisma.TicketDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    User: {
-        id: string;
-        SilhouetteId: string | null;
-        firstName: string;
-        lastName: string;
-        dob: Date | null;
-        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
-        profileStatus: boolean | null;
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    userId: string;
-    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-    issueRaised: Date | null;
-    ticketDescription: string | null;
-    DeviceId: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcTicketDeleteMany(query: postgresPrisma.TicketDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcTicketDeleteManyType>;
 /**
  * Finds and retrieves an ticket from a database based on specified criteria.
  *
@@ -243,17 +99,7 @@ export declare function srvcTicketDeleteMany(query: postgresPrisma.TicketDeleteM
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of tickets that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcTicketRead(query: postgresPrisma.TicketFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    userId: string;
-    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-    issueRaised: Date | null;
-    ticketDescription: string | null;
-    DeviceId: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcTicketRead(query: postgresPrisma.TicketFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcTicketReadType>;
 /**
  * Finds and retrieves an ticket from a database based on its ID.
  *
@@ -261,7 +107,7 @@ export declare function srvcTicketRead(query: postgresPrisma.TicketFindUniqueArg
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of tickets that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcTicketReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcTicketReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcTicketReadByIdType>;
 /**
  * Finds and retrieves tickets from a database based on its ID.
  *
@@ -269,7 +115,7 @@ export declare function srvcTicketReadById(id: string, postgresTx?: PostgresPris
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of tickets that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcTicketReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcTicketReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcTicketReadManyByIdType>;
 /**
  * Finds and retrieves first ticket from a database based on specified criteria.
  *
@@ -277,17 +123,7 @@ export declare function srvcTicketReadManyById(ids: string[], postgresTx?: Postg
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of tickets that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcTicketReadFirst(query: postgresPrisma.TicketFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    userId: string;
-    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-    issueRaised: Date | null;
-    ticketDescription: string | null;
-    DeviceId: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcTicketReadFirst(query: postgresPrisma.TicketFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcTicketReadFirstType>;
 /**
  * Finds and retrieves first ticket from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -295,17 +131,7 @@ export declare function srvcTicketReadFirst(query: postgresPrisma.TicketFindFirs
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of tickets that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcTicketReadFirstorThrow(query: postgresPrisma.TicketFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    userId: string;
-    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-    issueRaised: Date | null;
-    ticketDescription: string | null;
-    DeviceId: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcTicketReadFirstorThrow(query: postgresPrisma.TicketFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcTicketReadFirstorThrowType>;
 /**
  * Finds and retrieves tickets from a database based on specified criteria.
  *
@@ -313,17 +139,7 @@ export declare function srvcTicketReadFirstorThrow(query: postgresPrisma.TicketF
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of tickets that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcTicketReadMany(query: postgresPrisma.TicketFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    userId: string;
-    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-    issueRaised: Date | null;
-    ticketDescription: string | null;
-    DeviceId: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcTicketReadMany(query: postgresPrisma.TicketFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcTicketReadManyType>;
 /**
  * Updates a ticket in a database based on the provided data.
  *
@@ -331,58 +147,7 @@ export declare function srvcTicketReadMany(query: postgresPrisma.TicketFindManyA
  * @returns {Promise<Object>} - A Promise that resolves to the updated ticket if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcTicketUpdate(query: postgresPrisma.TicketUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    User: {
-        id: string;
-        SilhouetteId: string | null;
-        firstName: string;
-        lastName: string;
-        dob: Date | null;
-        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
-        profileStatus: boolean | null;
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    userId: string;
-    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-    issueRaised: Date | null;
-    ticketDescription: string | null;
-    DeviceId: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcTicketUpdate(query: postgresPrisma.TicketUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcTicketUpdateType>;
 /**
  * Updates tickets in a database based on the provided data.
  *
@@ -390,55 +155,4 @@ export declare function srvcTicketUpdate(query: postgresPrisma.TicketUpdateArgs,
  * @returns {Promise<Object>} - A Promise that resolves to the updated ticket if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcTicketUpdateMany(query: postgresPrisma.TicketUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    User: {
-        id: string;
-        SilhouetteId: string | null;
-        firstName: string;
-        lastName: string;
-        dob: Date | null;
-        occupation: import("../prisma/generated/postgresClient").$Enums.Occupation | null;
-        profileStatus: boolean | null;
-        addressId: string | null;
-        isDeleted: boolean;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Project: {
-        id: string;
-        name: string;
-        description: string | null;
-        status: boolean | null;
-        projectTypeId: string | null;
-        pricingPolicyId: string;
-        DeviceIds: string[];
-        accessCategory: string | null;
-        installationDate: Date | null;
-        serviceReport: string | null;
-        isLocked: boolean;
-        isDeleted: boolean;
-        organizationId: string;
-        addressId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    ServiceReports: {
-        id: string;
-        projectId: string;
-        maintenanceUser: string;
-        warrantyDocument: string | null;
-        ticketId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    userId: string;
-    issueType: import("../prisma/generated/postgresClient").$Enums.IssueType;
-    issueRaised: Date | null;
-    ticketDescription: string | null;
-    DeviceId: string;
-    projectId: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcTicketUpdateMany(query: postgresPrisma.TicketUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcTicketUpdateManyType>;

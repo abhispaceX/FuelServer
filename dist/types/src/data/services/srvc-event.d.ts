@@ -1,5 +1,74 @@
-import { PostgresPrismaTransaction } from "./index";
-import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { ActionSequenceRelation, ConditionRelation, PostgresPrismaTransaction } from "./index";
+import { Event, EventType, Trigger, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+export type srvcEventCreateType = Event & {
+    ActionSequence: ActionSequenceRelation;
+} & {
+    EventType: EventType;
+} & {
+    Condition: ConditionRelation | null;
+} & {
+    Triggers: Trigger[];
+};
+export type srvcEventCreateManyType = srvcEventCreateType[] | null;
+export type srvcEventUpdateType = Event & {
+    ActionSequence: ActionSequenceRelation;
+} & {
+    EventType: EventType;
+} & {
+    Condition: ConditionRelation | null;
+} & {
+    Triggers: Trigger[];
+};
+export type srvcEventUpdateManyType = srvcEventUpdateType[];
+export type srvcEventDeleteType = Event & {
+    ActionSequence: ActionSequenceRelation;
+} & {
+    EventType: EventType;
+} & {
+    Condition: ConditionRelation | null;
+} & {
+    Triggers: Trigger[];
+};
+export type srvcEventDeleteManyType = srvcEventDeleteType[];
+export type srvcEventReadByIdType = (Event & {
+    ActionSequence: ActionSequenceRelation;
+} & {
+    EventType: EventType;
+} & {
+    Condition: ConditionRelation | null;
+} & {
+    Triggers: Trigger[];
+}) | null;
+export type srvcEventReadManyByIdType = srvcEventReadByIdType[];
+export type srvcEventReadType = (Event & {
+    ActionSequence?: ActionSequenceRelation;
+} & {
+    EventType?: EventType;
+} & {
+    Condition?: ConditionRelation | null;
+} & {
+    Triggers?: Trigger[];
+}) | null;
+export type srvcEventReadManyType = (Event & {
+    ActionSequence?: ActionSequenceRelation;
+} & {
+    EventType?: EventType;
+} & {
+    Condition?: ConditionRelation | null;
+} & {
+    Triggers?: Trigger[];
+})[];
+export type srvcEventReadFirstorThrowType = Event & {
+    ActionSequence?: ActionSequenceRelation;
+} & {
+    EventType?: EventType;
+} & {
+    Condition?: ConditionRelation | null;
+} & {
+    Triggers?: Trigger[];
+};
+export type srvcEventReadFirstType = srvcEventReadFirstorThrowType | null;
+export declare function srvcEventCacheByObject(events: any[]): void;
 /**
  * Creates an event and an associated account in a database.
  *
@@ -7,52 +76,7 @@ import { Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
  * @returns {Promise<Object>} - A Promise that resolves to the created event.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcEventCreate(query: postgresPrisma.EventCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    EventType: {
-        id: string;
-        name: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    ActionSequence: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Condition: {
-        id: string;
-        ParameterId: string;
-        rangeMin: number | null;
-        rangeMax: number | null;
-        isMet: boolean | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Triggers: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    DeviceId: string;
-    conditionId: string | null;
-    actionSequenceId: string;
-    eventTypeId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcEventCreate(query: postgresPrisma.EventCreateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcEventCreateType>;
 /**
  * Creates an event and an associated account in a database.
  *
@@ -60,52 +84,7 @@ export declare function srvcEventCreate(query: postgresPrisma.EventCreateArgs, p
  * @returns {Promise<Object>} - A Promise that resolves to the created event.
  * @throws {Error} - If an error occurs during the creation process.
  */
-export declare function srvcEventCreateMany(query: postgresPrisma.EventCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    EventType: {
-        id: string;
-        name: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    ActionSequence: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Condition: {
-        id: string;
-        ParameterId: string;
-        rangeMin: number | null;
-        rangeMax: number | null;
-        isMet: boolean | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Triggers: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    DeviceId: string;
-    conditionId: string | null;
-    actionSequenceId: string;
-    eventTypeId: string;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcEventCreateMany(query: postgresPrisma.EventCreateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcEventCreateManyType>;
 /**
  * Deletes an event, its associated accounts, vendors, and projects from the database.
  *
@@ -113,52 +92,7 @@ export declare function srvcEventCreateMany(query: postgresPrisma.EventCreateMan
  * @returns {Promise<Object>} - A Promise that resolves to the deleted event if successful.
  * @throws {Error} - If the event or associated entities are not found or the operation is not valid.
  */
-export declare function srvcEventDelete(query: postgresPrisma.EventDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    EventType: {
-        id: string;
-        name: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    ActionSequence: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Condition: {
-        id: string;
-        ParameterId: string;
-        rangeMin: number | null;
-        rangeMax: number | null;
-        isMet: boolean | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Triggers: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    DeviceId: string;
-    conditionId: string | null;
-    actionSequenceId: string;
-    eventTypeId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcEventDelete(query: postgresPrisma.EventDeleteArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcEventDeleteType>;
 /**
  * Deletes an event, its associated accounts, vendors, and projects from the database.
  *
@@ -166,52 +100,7 @@ export declare function srvcEventDelete(query: postgresPrisma.EventDeleteArgs, p
  * @returns {Promise<Object>} - A Promise that resolves to the deleted event if successful.
  * @throws {Error} - If the event or associated entities are not found or the operation is not valid.
  */
-export declare function srvcEventDeleteMany(query: postgresPrisma.EventDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    EventType: {
-        id: string;
-        name: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    ActionSequence: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Condition: {
-        id: string;
-        ParameterId: string;
-        rangeMin: number | null;
-        rangeMax: number | null;
-        isMet: boolean | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Triggers: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    DeviceId: string;
-    conditionId: string | null;
-    actionSequenceId: string;
-    eventTypeId: string;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcEventDeleteMany(query: postgresPrisma.EventDeleteManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcEventDeleteManyType>;
 /**
  * Finds and retrieves an event from a database based on specified criteria.
  *
@@ -219,15 +108,7 @@ export declare function srvcEventDeleteMany(query: postgresPrisma.EventDeleteMan
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of events that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcEventRead(query: postgresPrisma.EventFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    DeviceId: string;
-    conditionId: string | null;
-    actionSequenceId: string;
-    eventTypeId: string;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcEventRead(query: postgresPrisma.EventFindUniqueArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcEventReadType>;
 /**
  * Finds and retrieves an event from a database based on its ID.
  *
@@ -235,7 +116,7 @@ export declare function srvcEventRead(query: postgresPrisma.EventFindUniqueArgs,
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of events that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcEventReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcEventReadById(id: string, postgresTx?: PostgresPrismaTransaction): Promise<srvcEventReadByIdType>;
 /**
  * Finds and retrieves events from a database based on its ID.
  *
@@ -243,7 +124,7 @@ export declare function srvcEventReadById(id: string, postgresTx?: PostgresPrism
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of events that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcEventReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<any>;
+export declare function srvcEventReadManyById(ids: string[], postgresTx?: PostgresPrismaTransaction): Promise<srvcEventReadManyByIdType>;
 /**
  * Finds and retrieves first event from a database based on specified criteria.
  *
@@ -251,15 +132,7 @@ export declare function srvcEventReadManyById(ids: string[], postgresTx?: Postgr
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of events that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcEventReadFirst(query: postgresPrisma.EventFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    DeviceId: string;
-    conditionId: string | null;
-    actionSequenceId: string;
-    eventTypeId: string;
-    createdAt: Date;
-    updatedAt: Date;
-} | null>;
+export declare function srvcEventReadFirst(query: postgresPrisma.EventFindFirstArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcEventReadFirstType>;
 /**
  * Finds and retrieves first event from a database based on specified criteria, if doesn't exist throws an error.
  *
@@ -267,15 +140,7 @@ export declare function srvcEventReadFirst(query: postgresPrisma.EventFindFirstA
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of events that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcEventReadFirstorThrow(query: postgresPrisma.EventFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    DeviceId: string;
-    conditionId: string | null;
-    actionSequenceId: string;
-    eventTypeId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcEventReadFirstorThrow(query: postgresPrisma.EventFindFirstOrThrowArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcEventReadFirstorThrowType>;
 /**
  * Finds and retrieves events from a database based on specified criteria.
  *
@@ -283,15 +148,7 @@ export declare function srvcEventReadFirstorThrow(query: postgresPrisma.EventFin
  * @returns {Promise<Object[]>} - A Promise that resolves to an array of events that match the criteria.
  * @throws {Error} - If an error occurs during the search process.
  */
-export declare function srvcEventReadMany(query: postgresPrisma.EventFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    id: string;
-    DeviceId: string;
-    conditionId: string | null;
-    actionSequenceId: string;
-    eventTypeId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}[]>;
+export declare function srvcEventReadMany(query: postgresPrisma.EventFindManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcEventReadManyType>;
 /**
  * Updates a event in a database based on the provided data.
  *
@@ -299,52 +156,7 @@ export declare function srvcEventReadMany(query: postgresPrisma.EventFindManyArg
  * @returns {Promise<Object>} - A Promise that resolves to the updated event if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcEventUpdate(query: postgresPrisma.EventUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<{
-    EventType: {
-        id: string;
-        name: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    ActionSequence: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Condition: {
-        id: string;
-        ParameterId: string;
-        rangeMin: number | null;
-        rangeMax: number | null;
-        isMet: boolean | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Triggers: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    DeviceId: string;
-    conditionId: string | null;
-    actionSequenceId: string;
-    eventTypeId: string;
-    createdAt: Date;
-    updatedAt: Date;
-}>;
+export declare function srvcEventUpdate(query: postgresPrisma.EventUpdateArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcEventUpdateType>;
 /**
  * Updates events in a database based on the provided data.
  *
@@ -352,49 +164,4 @@ export declare function srvcEventUpdate(query: postgresPrisma.EventUpdateArgs, p
  * @returns {Promise<Object>} - A Promise that resolves to the updated event if successful.
  * @throws {Error} - If an error occurs during the update process.
  */
-export declare function srvcEventUpdateMany(query: postgresPrisma.EventUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<({
-    EventType: {
-        id: string;
-        name: string;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    ActionSequence: {
-        id: string;
-        ActionId: string;
-        time: Date;
-        order: number;
-        sceneId: string | null;
-        triggerId: string | null;
-        automationLogId: string | null;
-        scheduleId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    };
-    Condition: {
-        id: string;
-        ParameterId: string;
-        rangeMin: number | null;
-        rangeMax: number | null;
-        isMet: boolean | null;
-        createdAt: Date;
-        updatedAt: Date;
-    } | null;
-    Triggers: {
-        id: string;
-        name: string;
-        eventId: string;
-        projectId: string | null;
-        operatingUnitId: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-    }[];
-} & {
-    id: string;
-    DeviceId: string;
-    conditionId: string | null;
-    actionSequenceId: string;
-    eventTypeId: string;
-    createdAt: Date;
-    updatedAt: Date;
-})[]>;
+export declare function srvcEventUpdateMany(query: postgresPrisma.EventUpdateManyArgs, postgresTx?: PostgresPrismaTransaction): Promise<srvcEventUpdateManyType>;

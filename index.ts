@@ -1,11 +1,10 @@
-import { findWebsocketClient, sendWEBSOCKETMessage } from "./src/controllers/websockets";
-
-import cluster from "cluster";
-import { handleLogArchival } from "./src/middleware/logger/archiveLogger";
 import { initiateDeviceConnections } from "./src/controllers/event/ctrl-connection";
+import cluster from "cluster";
 import os from "os";
 import { serverLogger } from "./src/middleware/logger/serverLogger";
 import { startServer } from "./src/server";
+import { handleLogArchival } from "./src/middleware/logger/archiveLogger";
+import { findWebsocketClient, sendWEBSOCKETMessage } from "./src/controllers/websockets";
 
 const port = process.env.PORT || 3001;
 const numCPUs = 10;
@@ -21,14 +20,8 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 	// Listen for messages from workers
 	cluster.on("message", async (worker, message) => {
 		if (message.type === "request") {
-			if (!message.receiverPID) {
-				worker!.send({
-					pid: process.pid,
-					topic: "error",
-					message: "No Receiver PID was sent!",
-					id: message.id,
-				});
-				return; //! If you want to send to all processes from a worker, then remove the return and don't send ReceiverPID.
+			if (message.receiverPID === "All") {
+				//? Send a message to all the processes.
 				try {
 					const responsePromises = Object.values(cluster.workers!)
 						.filter((e) => e && e.process.pid !== worker.process.pid)
@@ -41,7 +34,6 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 									if (response.id === message.id) {
 										clearTimeout(timeout.value);
 										cluster!.off("message", messageHandler);
-										serverLogger.error(`Message received from the process ${message.senderPID}. Message is ${response}`);
 										resolve(response);
 									}
 								};
@@ -53,7 +45,6 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 								}, 60000);
 								cluster!.on("message", messageHandler);
 								otherWorker?.send(message);
-								serverLogger.error(`Message sent to the process ${otherWorker?.process.pid}. Message is ${message}`);
 							});
 						});
 					let responses = await Promise.all(responsePromises);
@@ -77,60 +68,62 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 						});
 					}
 				}
-			} else {
-				try {
-					let receiverProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === message.receiverPID);
-					if (receiverProcess) {
-						const response: any = await new Promise((resolve, reject) => {
-							let timeout: Record<string, any> = {
-								value: undefined,
-							};
-							const messageHandler = (worker: any, response: any) => {
-								if (response.id === message.id && response.type === "response") {
-									clearTimeout(timeout.value);
+			} else if (message.receiverPID) {
+				{
+					//? Send a message to a specific processes.
+					try {
+						let receiverProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === message.receiverPID);
+						if (receiverProcess) {
+							const response: any = await new Promise((resolve, reject) => {
+								let timeout: Record<string, any> = {
+									value: undefined,
+								};
+								const messageHandler = (worker: any, response: any) => {
+									if (response.id === message.id && response.type === "response") {
+										clearTimeout(timeout.value);
+										cluster!.off("message", messageHandler);
+										resolve(response);
+									}
+								};
+								timeout.value = setTimeout(() => {
 									cluster!.off("message", messageHandler);
-									resolve(response);
-								}
-							};
-							timeout.value = setTimeout(() => {
-								cluster!.off("message", messageHandler);
-								reject({
-									reason: "No response was received!",
+									reject({
+										reason: "No response was received!",
+									});
+								}, 60000);
+								cluster!.on("message", messageHandler);
+								receiverProcess!.send(message);
+							});
+							let responseProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === worker.process.pid);
+							if (responseProcess) {
+								responseProcess.send({
+									pid: process.pid,
+									topic: "response",
+									message: response.message,
+									id: message.id,
 								});
-							}, 60000);
-							cluster!.on("message", messageHandler);
-							receiverProcess!.send(message);
-						});
+							}
+						} else {
+							worker.send({
+								pid: process.pid,
+								topic: "error",
+								message: "The requested process is unavailable",
+								id: message.id,
+							});
+						}
+					} catch (err) {
 						let responseProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === worker.process.pid);
 						if (responseProcess) {
 							responseProcess.send({
 								pid: process.pid,
-								topic: "response",
-								message: response.message,
+								topic: "error",
+								message: err,
 								id: message.id,
 							});
 						}
-					} else {
-						worker.send({
-							pid: process.pid,
-							topic: "error",
-							message: "The requested process is unavailable",
-							id: message.id,
-						});
-					}
-				} catch (err) {
-					let responseProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === worker.process.pid);
-					if (responseProcess) {
-						responseProcess.send({
-							pid: process.pid,
-							topic: "error",
-							message: err,
-							id: message.id,
-						});
 					}
 				}
 			}
-			serverLogger.error(`Received message from worker ${worker.id}: ${message}`);
 		}
 	});
 
@@ -158,7 +151,6 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 
 	process.on("message", async (message: any) => {
 		if (message.type === "request") {
-			serverLogger.error("message received to the worker!");
 			let response: any = {
 				status: "failed",
 			};
@@ -180,7 +172,6 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 					message: response,
 					id: message.id,
 				});
-				serverLogger.error("Message sent to the primary!");
 			}
 		}
 	});

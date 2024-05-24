@@ -1,11 +1,11 @@
 import { Action, CommunicationPolicy, Device } from "../../../data/prisma/generated/mongoClient";
 import { ActionSpec, PayloadValidation, isValidMessage, processSubscribeData } from ".";
 import { findWebsocketClient, sendWEBSOCKETMessage } from "../../websockets";
-import { sendAndAwaitForResponseFromSingleProcess } from "../../../server";
 
 import { handleCacheData } from "../../../data/caching/mw-cache";
 import { getDeviceLogger, serverLogger } from "../../../middleware/logger/serverLogger";
 import { ComponentRelation, ConnectionPolicyRelation, ItemRelation, MessagingPolicyRelation } from "../../../data/services";
+import { sendAndAwaitForResponseFromSingleProcess } from "../../../..";
 
 export const handleWEBSOCKETAction = async (
 	device: Device & {

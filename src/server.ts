@@ -4,27 +4,12 @@
  * Module dependencies.
  */
 
-import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "./data/prisma/generated/postgresClient";
 import { drainRedisPool, redisPool } from "./data/caching/redisConnectionHandler";
 import express, { Application } from "express";
 import { handleMonitors, logServerHealth } from "./monitors";
 import { initiatePrismaConnectors, mongo, postgres } from "./data/prisma";
-import {
-	srvcAccountReadByIdType,
-	srvcActionReadByIdType,
-	srvcCommunicationPolicyReadByIdType,
-	srvcDeviceReadByIdType,
-	srvcItemReadByIdType,
-	srvcItemTypeReadByIdType,
-	srvcMessagingPolicyReadByIdType,
-	srvcOrganizationReadByIdType,
-	srvcParameterReadByIdType,
-	srvcProjectReadByIdType,
-	srvcVendorReadByIdType,
-} from "./data/services";
 
 import AWS from "aws-sdk";
-import cluster from "cluster";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -38,132 +23,8 @@ import rateLimit from "express-rate-limit";
 import readline from "readline";
 import { serverLogger } from "./middleware/logger/serverLogger";
 import setRoutes from "./routes/index";
-import { srvcGatewayReadByIdType } from "./data/services/srvc-gateway";
 import toobusy from "toobusy-js";
-import { v4 as uuidv4 } from "uuid";
-import { srvcActionTemplateReadByIdType } from "./data/services/srvc-actionTemplate";
-import { srvcActionTemplateParameterReadByIdType } from "./data/services/srvc-actionTemplateParameter";
-
 dotenv.config();
-declare global {
-	var wssDict: Record<string, any>;
-	var webSocketClients: any[];
-	var server: any;
-	namespace Express {
-		interface Request {
-			isCached?: Boolean;
-			account?: srvcAccountReadByIdType;
-			vendor?: srvcVendorReadByIdType;
-			organization?: srvcOrganizationReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[] };
-			device?: srvcDeviceReadByIdType;
-			item?: srvcItemReadByIdType;
-			actionTemplate?: srvcActionTemplateReadByIdType;
-			actionTemplateParameter?: srvcActionTemplateParameterReadByIdType;
-			itemType?: srvcItemTypeReadByIdType;
-			gateway?: srvcGatewayReadByIdType;
-			parameter?: srvcParameterReadByIdType;
-			project?: srvcProjectReadByIdType;
-			auth?: ApplicationAccessContext & {
-				FUS: AccessContext;
-				Account: Account & { Organization: Organization; Role: Role; Projects: Project[] };
-			};
-			action?: srvcActionReadByIdType;
-			communicationPolicy?: srvcCommunicationPolicyReadByIdType;
-			messagingPolicy?: srvcMessagingPolicyReadByIdType;
-			sessionConfig?: any;
-		}
-	}
-}
-
-export function generateMessageId(workerId: any) {
-	const timestamp = Date.now(); // Current timestamp in milliseconds
-	const uuid = uuidv4(); // Generate a UUID
-	return `${workerId}-${timestamp}-${uuid}`;
-}
-
-export async function sendAndAwaitForResponseFromAllProcesses(message: any) {
-	serverLogger.error(`The cluster is ${cluster.isPrimary ? "Primary" : "Worker"}.`);
-	if (cluster.isWorker) {
-		// Wait for responses from all workers
-		const responsePromises = new Promise((resolve, reject) => {
-			let timeout: Record<string, any> = {
-				value: undefined,
-			};
-			let msgId: Record<string, any> = {
-				value: generateMessageId(cluster.worker!.id),
-			};
-			const messageHandler = (response: any) => {
-				if (response.topic === "response" && response.id === msgId.value) {
-					clearTimeout(timeout.value);
-					process!.off("message", messageHandler);
-					resolve(response);
-				}
-			};
-			timeout.value = setTimeout(() => {
-				process!.off("message", messageHandler);
-				reject({
-					reason: "No response was received!",
-				});
-			}, 65000);
-			process!.on("message", messageHandler);
-			cluster.worker!.send({
-				senderPID: process.pid,
-				topic: "websocket",
-				type: "request",
-				payload: message,
-				id: msgId.value,
-			});
-			serverLogger.error(`Message sent to the process ${process.pid}. Message is ${message}`);
-		});
-
-		return await responsePromises;
-	} else {
-		throw new Error("Is not a primary cluster!");
-	}
-}
-
-export async function sendAndAwaitForResponseFromSingleProcess(message: any, receiverPID: any) {
-	if (cluster.isWorker) {
-		// Wait for responses from all workers
-		const responsePromises = new Promise((resolve, reject) => {
-			let timeout: Record<string, any> = {
-				value: undefined,
-			};
-			let msgId: Record<string, any> = {
-				value: generateMessageId(cluster.worker!.id),
-			};
-			const messageHandler = (response: any) => {
-				if (response.topic === "response" && response.id === msgId.value) {
-					clearTimeout(timeout.value);
-					process!.off("message", messageHandler);
-					resolve(response);
-				}
-			};
-			timeout.value = setTimeout(() => {
-				process!.off("message", messageHandler);
-				reject({
-					reason: "No response was received!",
-				});
-			}, 65000);
-			process!.on("message", messageHandler);
-			cluster.worker!.send({
-				senderPID: process.pid,
-				receiverPID: receiverPID,
-				topic: "websocket",
-				type: "request",
-				payload: message,
-				id: msgId.value,
-			});
-			serverLogger.error(`Message sent to the process ${process.pid}. Message is ${message}`);
-		});
-
-		return await responsePromises;
-	} else {
-		serverLogger.error("Is not a primary cluster!");
-		throw new Error("Is not a primary cluster!");
-	}
-}
-
 /**
  * Start the server
  * @return {Application} Express application instance

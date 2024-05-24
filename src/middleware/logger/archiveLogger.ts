@@ -1,14 +1,13 @@
 import path from "path";
 import { serverLogger } from "./serverLogger";
 
-const cron = require("node-cron");
 const { S3 } = require("aws-sdk");
 const fs = require("fs");
 
 const s3 = new S3({ region: "ap-south-1" });
 const projectRoot = path.join(__dirname, `../../../logs`);
 
-function uploadFilesRecursivelyToS3(directoryPath: string, s3BucketName: string) {
+export const uploadFilesRecursivelyToS3 = (directoryPath: string, s3BucketName: string) => {
 	try {
 		const files = fs.readdirSync(directoryPath);
 
@@ -49,11 +48,4 @@ function uploadFilesRecursivelyToS3(directoryPath: string, s3BucketName: string)
 	} catch (err) {
 		serverLogger.error("Something went wrong when uploading logs: " + err);
 	}
-}
-
-export function handleLogArchival() {
-	// Schedule the task to run daily at midnight
-	cron.schedule("0 0 * * *", () => {
-		uploadFilesRecursivelyToS3(projectRoot, "fus-archived-logs");
-	});
 }

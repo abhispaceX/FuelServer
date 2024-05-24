@@ -1,10 +1,14 @@
+const cron = require("node-cron");
+
 import { initiateDeviceConnections } from "./src/controllers/event/ctrl-connection";
 import cluster from "cluster";
-import os from "os";
 import { serverLogger } from "./src/middleware/logger/serverLogger";
 import { startServer } from "./src/server";
-import { handleLogArchival } from "./src/middleware/logger/archiveLogger";
-import { findWebsocketClient, sendWEBSOCKETMessage } from "./src/controllers/websockets";
+import { sendWEBSOCKETMessage } from "./src/controllers/websockets";
+import { v4 as uuidv4 } from "uuid";
+import "./types/global"
+import path from "path";
+import { uploadFilesRecursivelyToS3 } from "./src/middleware/logger/archiveLogger";
 
 const port = process.env.PORT || 3001;
 const numCPUs = 10;
@@ -20,7 +24,7 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 	// Listen for messages from workers
 	cluster.on("message", async (worker, message) => {
 		if (message.type === "request") {
-			if (message.receiverPID === "All") {
+			if (!message.receiverPID) {
 				//? Send a message to all the processes.
 				try {
 					const responsePromises = Object.values(cluster.workers!)
@@ -68,7 +72,7 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 						});
 					}
 				}
-			} else if (message.receiverPID) {
+			} else {
 				{
 					//? Send a message to a specific processes.
 					try {
@@ -175,4 +179,102 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 			}
 		}
 	});
+}
+
+export function handleLogArchival() {
+	const projectRoot = path.join(__dirname, `./logs`);
+	// Schedule the task to run daily at midnight
+	cron.schedule("0 0 * * *", () => {
+		uploadFilesRecursivelyToS3(projectRoot, "fus-archived-logs");
+	});
+}
+
+export function generateMessageId(workerId: any) {
+	const timestamp = Date.now(); // Current timestamp in milliseconds
+	const uuid = uuidv4(); // Generate a UUID
+	return `${workerId}-${timestamp}-${uuid}`;
+}
+
+export async function sendAndAwaitForResponseFromAllProcesses(message: any) {
+	serverLogger.error(`The cluster is ${cluster.isPrimary ? "Primary" : "Worker"}.`);
+	if (cluster.isWorker) {
+		// Wait for responses from all workers
+		const responsePromises = new Promise((resolve, reject) => {
+			let timeout: Record<string, any> = {
+				value: undefined,
+			};
+			let msgId: Record<string, any> = {
+				value: generateMessageId(cluster.worker!.id),
+			};
+			const messageHandler = (response: any) => {
+				if (response.topic === "response" && response.id === msgId.value) {
+					clearTimeout(timeout.value);
+					process!.off("message", messageHandler);
+					resolve(response);
+				}
+			};
+			timeout.value = setTimeout(() => {
+				process!.off("message", messageHandler);
+				reject({
+					reason: "No response was received!",
+				});
+			}, 65000);
+			process!.on("message", messageHandler);
+			cluster.worker!.send({
+				senderPID: process.pid,
+				topic: "websocket",
+				receiverPID: null,
+				type: "request",
+				payload: message,
+				id: msgId.value,
+			});
+			serverLogger.error(`Message sent to the process ${process.pid}. Message is ${message}`);
+		});
+
+		return await responsePromises;
+	} else {
+		throw new Error("Is not a primary cluster!");
+	}
+}
+
+export async function sendAndAwaitForResponseFromSingleProcess(message: any, receiverPID: any) {
+	if (cluster.isWorker) {
+		// Wait for responses from all workers
+		const responsePromises = new Promise((resolve, reject) => {
+			let timeout: Record<string, any> = {
+				value: undefined,
+			};
+			let msgId: Record<string, any> = {
+				value: generateMessageId(cluster.worker!.id),
+			};
+			const messageHandler = (response: any) => {
+				if (response.topic === "response" && response.id === msgId.value) {
+					clearTimeout(timeout.value);
+					process!.off("message", messageHandler);
+					resolve(response);
+				}
+			};
+			timeout.value = setTimeout(() => {
+				process!.off("message", messageHandler);
+				reject({
+					reason: "No response was received!",
+				});
+			}, 65000);
+			process!.on("message", messageHandler);
+			cluster.worker!.send({
+				senderPID: process.pid,
+				receiverPID: receiverPID,
+				topic: "websocket",
+				type: "request",
+				payload: message,
+				id: msgId.value,
+			});
+			serverLogger.error(`Message sent to the process ${process.pid}. Message is ${message}`);
+		});
+
+		return await responsePromises;
+	} else {
+		serverLogger.error("Is not a primary cluster!");
+		throw new Error("Is not a primary cluster!");
+	}
 }

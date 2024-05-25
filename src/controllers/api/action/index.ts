@@ -186,24 +186,41 @@ export async function handleActionRouting(
 				});
 				const publishResponses = devices.map(async (device) => {
 					if (device) {
-						const connectionPolicy = device.ConnectionPolicy?.id ? await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id) : undefined
+						const connectionPolicy = device.ConnectionPolicy?.id
+							? await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id)
+							: undefined;
 						const communicationType = connectionPolicy?.communicationType;
 						const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device.id));
 						if (actionSpecs.length > 0) {
 							const protocolHandler = actionSpecs.map(async (e, i) => {
 								let publishResponse;
-								if (communicationType === "MQTT" && e) {
+								if (e && e.protocol === "mqtt") {
 									publishResponse = await handleMQTTAction(device, e, action);
 								}
-								if (communicationType === "WEBSOCKET" && e) {
+								if (e && e.protocol === "websocket") {
 									publishResponse = await handleWEBSOCKETAction(device, e, action);
 								}
-								if (communicationType === "HTTP" && e) {
+								if (e && e.protocol === "http") {
 									publishResponse = await handleHTTPAction(device, e, action);
+								}
+								if (e && e.protocol === "zigbee") {
+									publishResponse = await handleMQTTAction(device, e, action);
+								}
+								if (e && e.protocol === "blemesh") {
+									publishResponse = await handleMQTTAction(device, e, action);
+								}
+								if (e && e.protocol === "xmpp") {
+									publishResponse = await handleMQTTAction(device, e, action);
+								}
+								if (e && e.protocol === "amqp") {
+									publishResponse = await handleMQTTAction(device, e, action);
+								}
+								if (e && e.protocol === "coap") {
+									publishResponse = await handleMQTTAction(device, e, action);
 								}
 								const updatedAction = await srvcActionUpdate({ where: { id: action.id }, data: { isValid: true } });
 								if (device.ConnectionPolicy?.connectionString)
-									getDeviceLogger(device.ConnectionPolicy?.connectionString).info(
+									getDeviceLogger(device.ConnectionPolicy?.connectionString).subscribe(
 										"Message Sent to " +
 											device.id +
 											" with the following Payload: " +
@@ -281,7 +298,6 @@ export async function isValidMessage(
 	message: { topic: string; payload: Record<string, any> }
 ): Promise<PayloadValidation> {
 	try {
-
 		const messagingPolicy: srvcMessagingPolicyReadFirstType = await srvcMessagingPolicyReadFirst({
 			where: {
 				communicationPolicyId: device?.Item?.communicationPolicyId,
@@ -587,11 +603,9 @@ export const processSubscribeData = async (
 	if (item && item.ItemConfiguration) {
 		itemConfig = await srvcItemConfigurationReadById(item.ItemConfiguration.id);
 	}
-	const communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
-		device!.Item!.communicationPolicyId
-	))!;
+	const communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(device!.Item!.communicationPolicyId))!;
 	const connectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id!);
-	const certificate: srvcCertificateReadByIdType = await srvcCertificateReadById(connectionPolicy?.Certificate?.id!)
+	const certificate: srvcCertificateReadByIdType = await srvcCertificateReadById(connectionPolicy?.Certificate?.id!);
 	const data: Record<string, any> = {
 		// Data to be used for replacing values in the payload template
 		device: device,
@@ -705,6 +719,10 @@ export const processSubscribeData = async (
 		let { result, modifiedValues, parameters } = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat, data, actionSpec.payload, {
 			isSecureMessage: device.Item.isSecure,
 		}); // Filling the payload data.
+		if (device?.ConnectionPolicy?.connectionString)
+			getDeviceLogger(device.ConnectionPolicy.connectionString).enrich(
+				"Enriched payload of Message Sending by Server to " + device.id + ": " + result
+			);
 		searchedComponents = [...new Set(data.modifiedComponents)];
 		let uniqueKey = modifiedValues.sessionId || null;
 		// Processes the message being sent. Add the messageId to the message being sent change.
@@ -770,6 +788,10 @@ export const processSubscribeData = async (
 		let { result, modifiedValues } = fillPayloadTemplateValues(modMessagingPolicy.confPayloadFormat, data, actionSpec.payload, {
 			isSecureMessage: false,
 		}); // Filling the payload data.
+		if (device?.ConnectionPolicy?.connectionString)
+			getDeviceLogger(device.ConnectionPolicy.connectionString).enrich(
+				"Enriched payload of Message Sending by Server to " + device.id + ": " + result
+			);
 		confMessagingStructure = result;
 		let searchedConfComponents: any = [...new Set(data.modifiedComponents)];
 		if (!globalSession && !session) {
@@ -810,7 +832,11 @@ export async function processPublishData(
 		Item: ItemRelation;
 		AccessPolicy: AccessPolicyRelation | null;
 	},
-	messagingPolicy?: MessagingPolicy & { CommunicationPolicy: CommunicationPolicyRelation; Parameters: ParameterRelation[]; Transactions: TransactionRelation[] }
+	messagingPolicy?: MessagingPolicy & {
+		CommunicationPolicy: CommunicationPolicyRelation;
+		Parameters: ParameterRelation[];
+		Transactions: TransactionRelation[];
+	}
 ) {
 	try {
 		if (device?.ConnectionPolicy?.connectionString)
@@ -819,7 +845,11 @@ export async function processPublishData(
 			topic: string = "",
 			payload: Record<string, any> = {};
 		let modMessagingPolicy:
-			| (MessagingPolicy & { CommunicationPolicy: CommunicationPolicyRelation; Parameters: ParameterRelation[]; Transactions: TransactionRelation[] })
+			| (MessagingPolicy & {
+					CommunicationPolicy: CommunicationPolicyRelation;
+					Parameters: ParameterRelation[];
+					Transactions: TransactionRelation[];
+			  })
 			| null
 			| undefined;
 		let action;
@@ -837,10 +867,8 @@ export async function processPublishData(
 			throw new Error("Connection Policy is not available for device: " + device.id);
 		}
 		const connectionPolicy = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
-		const certificate = await srvcCertificateReadById(connectionPolicy?.Certificate?.id!)
-		const communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(
-			device.Item.communicationPolicyId
-		))!;
+		const certificate = await srvcCertificateReadById(connectionPolicy?.Certificate?.id!);
+		const communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(device.Item.communicationPolicyId))!;
 		if (!communicationPolicy) {
 			if (device?.ConnectionPolicy?.connectionString)
 				getDeviceLogger(device.ConnectionPolicy.connectionString).error("Communication Policy not found!");
@@ -1110,7 +1138,7 @@ export async function processPublishData(
 				);
 			}
 			if (device?.ConnectionPolicy?.connectionString)
-				getDeviceLogger(device.ConnectionPolicy.connectionString).info(
+				getDeviceLogger(device.ConnectionPolicy.connectionString).enrich(
 					"Enriched payload of Message Received to Server by " + device.id + ": " + message
 				);
 			if (!extractedCommunicationPolicyData["transactionId"]) {
@@ -1177,7 +1205,7 @@ export async function processPublishData(
 		}
 		serverLogger.info("Enriched payload of Message Received to Server by " + device.id + ": " + JSON.stringify(message));
 		if (device?.ConnectionPolicy?.connectionString)
-			getDeviceLogger(device.ConnectionPolicy.connectionString).info(
+			getDeviceLogger(device.ConnectionPolicy.connectionString).enrich(
 				"Enriched payload of Message Received to Server by " + device.id + ": " + message
 			);
 		return { action, device, transaction, confTransaction, session, globalSession };
@@ -1351,7 +1379,9 @@ export const findActiveSessionsAndActions = async (
 				DeviceSessionConfig: true,
 			},
 		});
-		const globalSessionConfig = globalSession?.DeviceSessionConfig?.id ? await srvcDeviceSessionConfigReadById(globalSession?.DeviceSessionConfig?.id) : null
+		const globalSessionConfig = globalSession?.DeviceSessionConfig?.id
+			? await srvcDeviceSessionConfigReadById(globalSession?.DeviceSessionConfig?.id)
+			: null;
 		if (globalSession && Date.now() - (globalSession.updatedAt.valueOf() || 0) > (globalSessionConfig?.timeout || 0) * 1000) {
 			srvcDeviceSessionUpdate({
 				data: {
@@ -1665,8 +1695,8 @@ export const fillPayloadTemplateValues = (
 	function replacer(match: string, p1: string): string {
 		let requestedValue: any = "";
 		let source = match.startsWith("$") ? paramSource : deviceSource;
-		if(p1.endsWith(".optional()")) {
-			p1 = p1.replace(".optional()","");
+		if (p1.endsWith(".optional()")) {
+			p1 = p1.replace(".optional()", "");
 		}
 		p1 = handleQueryValue(p1, source);
 		let values: string[] = customSplit(p1);
@@ -1960,7 +1990,6 @@ async function processPublishConfirmation(
 			//! Should process the @ variables.
 			payloadMessage = messagingPolicy.confPayloadFormat;
 		}
-
 		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET" && global.wssDict[device.ConnectionPolicy!.connectionString]) {
 			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {
 				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
@@ -1988,12 +2017,9 @@ async function processPublishConfirmation(
 		}
 	} else if (communicationPolicy.defaultConfMessage) {
 		// Default message if no payload is there to send.
-		payloadMessage = fillPayloadTemplateValues(
-			communicationPolicy.defaultConfMessage,
-			data,
-			dataToStoreInDevice,
-			{ isSecureMessage: device.Item.isSecure }
-		).result;
+		payloadMessage = fillPayloadTemplateValues(communicationPolicy.defaultConfMessage, data, dataToStoreInDevice, {
+			isSecureMessage: device.Item.isSecure,
+		}).result;
 
 		if (device.ConnectionPolicy!.connectionType === "WEBSOCKET" && global.wssDict[device.ConnectionPolicy!.connectionString]) {
 			global.wssDict[device.ConnectionPolicy!.connectionString].clients.forEach((ws: any) => {

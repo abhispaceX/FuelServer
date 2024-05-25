@@ -1,11 +1,5 @@
 import { $Enums, CommunicationPolicy, DeviceSessionConfig, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
-import {
-	deviceRegex,
-	extractData,
-	extractDataFromObjectTemplate,
-	extractNestedStrings,
-	processSpreadOfPayload,
-} from "./action";
+import { deviceRegex, extractData, extractDataFromObjectTemplate, extractNestedStrings, processSpreadOfPayload } from "./action";
 import {
 	MessagingPolicyRelation,
 	srvcCommunicationPolicyCache,
@@ -268,7 +262,7 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 					return itemType;
 				});
 			},
-			{ maxWait: 3000, timeout: 100000 }
+			{ maxWait: 3000, timeout: 10000 }
 		);
 
 		let createdCommunicationPolicies: any[] = [];
@@ -430,12 +424,7 @@ export async function handleMessagingPolicyCreate(
 
 	let protocol = communicationPolicy?.protocol.toLowerCase();
 	try {
-		if (
-			!data.topic.startsWith(`${protocol}/device/@{deviceId}/`) &&
-			!data.topic.startsWith(`${protocol}/group/@{groupName}/`) &&
-			!data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{deviceId})}/`) &&
-			!data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{groupName})}/`)
-		) {
+		if (isValidTopicFormat(data.topic)) {
 			data.topic = `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/` + data.topic;
 		}
 		if (
@@ -754,12 +743,7 @@ export async function handleMessagingPolicyCreateMany(
 
 					let protocol = communicationPolicy?.protocol.toLowerCase();
 					try {
-						if (
-							!e.topic.startsWith(`${protocol}/device/@{deviceId}/`) &&
-							!e.topic.startsWith(`${protocol}/group/@{groupName}/`) &&
-							!e.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{deviceId})}/`) &&
-							!e.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{groupName})}/`)
-						) {
+						if (isValidTopicFormat(e.topic)) {
 							e.topic = `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/` + e.topic;
 						}
 						if (
@@ -1039,13 +1023,7 @@ export async function handleMessagingPolicyUpdate(
 			parameterIds = data.parameterIds;
 		}
 		let protocol = communicationPolicy?.protocol.toLowerCase();
-		if (
-			data.topic && 
-			!data.topic.startsWith(`${protocol}/device/@{deviceId}/`) &&
-			!data.topic.startsWith(`${protocol}/group/@{groupName}/`) &&
-			!data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{deviceId})}/`) &&
-			!data.topic.startsWith(`${protocol}/device/@{operation.removeQuotes(@{groupName})}/`)
-		) {
+		if (isValidTopicFormat(data.topic)) {
 			data.topic = `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/` + data.topic;
 		}
 		if (
@@ -1683,4 +1661,19 @@ export async function generateBaseParameters(communicationPolicy: CommunicationP
 		return null;
 	}
 	return { statusParam, otaRequestActionId, dataParam, secret };
+}
+
+function isValidTopicFormat(topic: string) {
+	const protocols = Object.values($Enums.ProtocolType);
+	for (let protocol of protocols) {
+		if (
+			topic.startsWith(`${protocol.toLowerCase()}/device/@{deviceId}/`) ||
+			topic.startsWith(`${protocol.toLowerCase()}/group/@{groupName}/`) ||
+			topic.startsWith(`${protocol.toLowerCase()}/device/@{operation.removeQuotes(@{deviceId})}/`) ||
+			topic.startsWith(`${protocol.toLowerCase()}/device/@{operation.removeQuotes(@{groupName})}/`)
+		) {
+			return false;
+		}
+	}
+	return true;
 }

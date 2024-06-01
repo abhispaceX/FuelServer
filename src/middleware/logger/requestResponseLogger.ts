@@ -24,7 +24,7 @@ const logRequestsAndResponse = (req: Request, res: Response, next: NextFunction)
 		const end = Date.now() - start;
 		httpRequestTimer.labels(req.method, req.route?.path, res.statusCode.toString()).observe(end);
 
-		serverLogger.trace(`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`);
+		//serverLogger.trace(`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`);
 		//serverLogger.info(`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`)
 	});
 

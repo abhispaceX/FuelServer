@@ -6,8 +6,6 @@ import * as promClient from "prom-client";
 import { Application, Request, Response } from "express";
 import { mongo, postgres } from "../data/prisma";
 
-import { serverLogger } from "../middleware/logger/serverLogger";
-
 const cluster = _cluster as any as _cluster.Cluster;
 
 export const register = new promClient.Registry();
@@ -119,9 +117,6 @@ export const logServerHealth = () => {
 	for (let key of Object.keys(memUsage)) {
 		memUsage[key] = Math.round(memUsage[key] / 1024 / 1024) + "MB";
 	}
-	serverLogger.debug("CPU: " + JSON.stringify(perc));
-	serverLogger.debug("MEM: " + JSON.stringify(memUsage));
-	serverLogger.debug("RES: " + JSON.stringify(resUsage));
 };
 
 // Create a custom histogram metric

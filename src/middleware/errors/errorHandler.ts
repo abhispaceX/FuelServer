@@ -36,6 +36,7 @@ export enum ErrorCodes {
     INVALID_REDIS_CLIENT = 1217,
     DATABASE_TRANSACTION_FAILED = 1218,
     DATABASE_TIMEOUT = 1219,
+    KNOWN_PRISMA_ERROR=1220,
 
     // AWS 1300-1399
     FAILED_TO_CREATE_IN_AWS = 1301,
@@ -86,7 +87,7 @@ export const ErrorStatusCodes: { [key in ErrorCodes]: number } = {
 
     // Database 1200 - 1299
     [ErrorCodes.DOCUMENT_NOT_FOUND]: 404, // Not Found
-    [ErrorCodes.FAILED_TO_CREATE_DOCUMENT]: 500, // Internal Server Error
+    [ErrorCodes.FAILED_TO_CREATE_DOCUMENT]: 400, // Internal Server Error
     [ErrorCodes.FAILED_TO_READ_DOCUMENT]: 400, // Bad Request
     [ErrorCodes.FAILED_TO_UPDATE_DOCUMENT]: 409, // Conflict
     [ErrorCodes.FAILED_TO_DELETE_DOCUMENT]: 409, // Conflict
@@ -101,7 +102,7 @@ export const ErrorStatusCodes: { [key in ErrorCodes]: number } = {
     [ErrorCodes.INVALID_REDIS_CLIENT]: 500, // Internal Server Error
     [ErrorCodes.DATABASE_TRANSACTION_FAILED]: 500, // Internal Server Error
     [ErrorCodes.DATABASE_TIMEOUT]: 504, // Gateway Timeout
-
+    [ErrorCodes.KNOWN_PRISMA_ERROR]: 422,
     // AWS 1300-1399
     [ErrorCodes.FAILED_TO_CREATE_IN_AWS]: 500, // Internal Server Error
     [ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS]: 424, // Failed Dependency
@@ -169,10 +170,13 @@ interface HandleErrorOptions {
 
 export const handleError = ({ err, metadata = {}, shouldLog = true, shouldThrow = false, isFatal = false, deviceLogger }: HandleErrorOptions): void => {
     //Enforce Error Type is of Server Error
-    if (err?.code && err.metadata && err.statusCode && err.reason) 
+    if (err?.code && err.metadata && err.statusCode && err.reason)
         err = err
     else {
-        if (err instanceof Error) {
+        if (err.name === 'PrismaClientKnownRequestError') {
+            err = new ServerError(err.meta.message || err.message, ErrorCodes.DATABASE_TRANSACTION_FAILED, err.meta, err)
+        }
+        else if (err instanceof Error) {
             err = new ServerError(err.message, ErrorCodes.INTERNAL_SERVER_ERROR, { name: err.name }, err);
         } else if (typeof err === 'string') {
             err = new ServerError(err, ErrorCodes.INTERNAL_SERVER_ERROR);
@@ -180,7 +184,6 @@ export const handleError = ({ err, metadata = {}, shouldLog = true, shouldThrow 
             err = new ServerError('An Unknown Error Occurred', ErrorCodes.UNKNOWN_ERROR);
         }
     }
-
     //Handle Server Error Logging
     if (err instanceof ServerError && shouldLog) {
         if (isFatal) {

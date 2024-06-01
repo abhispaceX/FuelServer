@@ -145,10 +145,10 @@ export class ServerError extends Error {
     constructor(message: string, code: ErrorCodes = ErrorCodes.UNKNOWN_ERROR, metadata: object = {}, error?: any) {
         const errorMessage = error ? error?.message : (message || getEnumKey(ErrorCodes, code));
         super(errorMessage);
-        this.statusCode = ErrorStatusCodes[error ? error?.code : code];
         this.reason = error ? error?.message : getEnumKey(ErrorCodes, code);
         this.metadata = error ? error?.message: metadata;
         this.code = error ? error?.code : code;
+        this.statusCode = ErrorStatusCodes[this.code];
 
         if (error && error.stack) {
             this.stack = error?.stack;

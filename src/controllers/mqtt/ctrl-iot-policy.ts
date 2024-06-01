@@ -9,6 +9,7 @@ import {
 } from "@aws-sdk/client-iot";
 
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ErrorCodes, ServerError } from "../../middleware/errors/errorHandler";
 
 /**
  * Asynchronously creates an IoT policy with the provided parameters.
@@ -35,8 +36,7 @@ export async function createPolicy(params: { policyName: string; policyDocument:
 			policyArn: policyArn || "",
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the policy`);
-		throw(error)
+		throw new ServerError(`An error occurred while creating the policy`, ErrorCodes.FAILED_TO_CREATE_IN_AWS);
 	}
 }
 
@@ -65,8 +65,7 @@ export async function deletePolicy(policyName: string): Promise<void> {
 		await iotClient.send(new DeletePolicyCommand(params));
 		serverLogger.info(`Successfully deleted policy: ${policyName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while deleting the policy`);
-		throw(error)
+		throw new ServerError(`An error occurred while deleting the policy`, ErrorCodes.FAILED_TO_DELETE_IN_AWS);
 	}
 }
 
@@ -109,8 +108,7 @@ export async function updatePolicy(params: { policyName: string; newPolicyDocume
 			policyVersionId: policyVersionId || "",
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while updating the policy`);
-		throw(error)
+		throw new ServerError(`An error occurred while updating the policy`, ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS);
 	}
 }
 
@@ -137,7 +135,6 @@ export const attachPolicyToDevice = async (policyName: string, target: string): 
 		await iotClient.send(new AttachPolicyCommand(attachPolicyParams));
 		serverLogger.info(`Successfully attached policy ${policyName} to target ${target}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while attaching the policy`);
-		throw(error)
+		throw new ServerError(`An error occurred while attaching the policy`, ErrorCodes.FAILED_TO_ATTACH_IN_AWS);
 	}
 };

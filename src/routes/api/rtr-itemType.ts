@@ -34,7 +34,7 @@ import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ItemType } from "../../data/prisma/generated/mongoClient";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 const router = express.Router();
 
@@ -66,11 +66,11 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleItemTypeCreate(req.body, req.organization.id);
 			if (req.organization && resp.vendor) {
 				await srvcItemTypeUpdateOrganization(req.organization);
-				await srvcItemTypeUpdateVendor(resp.vendor);
+				await srvcItemTypeUpdateVendor(resp.vendor); 
 			}
 			res.status(200).json({ data: resp.itemType, message: "Item Type Created Successfully" });
 		} catch (err) {
@@ -124,8 +124,8 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Update operation");
-			if (!req.itemType) throw new ServerError("Invalid Item Type Id");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.itemType) throw new ServerError("Invalid Item Type Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let updatedItemType = await handleItemTypeUpdate({
 				itemType: req.itemType!,
 				data: req.body,
@@ -164,10 +164,10 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.itemType) throw new ServerError("Could not find ItemType. Invalid Read operation");
+			if (!req.itemType) throw new ServerError("Could not find ItemType. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			if (req.itemType.CommunicationPolicies.length > 0 || req.itemType.Items.length > 0) {
 				throw new ServerError(
-					"This ItemType has Dependencies that need to be removed before it can be deleted. Delete or update the Communication Policies or Items associated with this ItemType."
+					"This ItemType has Dependencies that need to be removed before it can be deleted. Delete or update the Communication Policies or Items associated with this ItemType.", ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 				);
 			}
 			let vendor = await srvcVendorReadById(req.itemType.vendorId);
@@ -207,9 +207,9 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create Many operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleItemTypeCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
@@ -221,7 +221,7 @@ router.post(
 			if (!response)
 				throw {
 					status: 400,
-					err: new ServerError("No ItemTypes were created, something went wrong."),
+					err: new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT),
 					data: resp,
 				};
 			let vendors = [...new Set(response.map((e) => e.value.vendor).filter((e) => e !== null || e !== undefined))];
@@ -262,7 +262,7 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			let itemTypes = await srvcItemTypeReadMany({
 				where: { ...req.body.where, organizationId: req.organization.id },
 				select: req.body.select,
@@ -300,13 +300,13 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Update Many operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let documentStore: any[] = [];
 			let itemTypes = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
 						let itemType = await srvcItemTypeReadById(e.id);
-						if (!itemType) throw new ServerError("Could not find the specified ItemType. Check your url parameters.");
+						if (!itemType) throw new ServerError("Could not find the specified ItemType. Check your url parameters.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 						let updatedItemType = await handleItemTypeUpdate({
 							itemType: itemType,
 							data: e,
@@ -354,7 +354,7 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			let itemTypes = await mongo.itemType.findMany({
 				where: { id: { in: req.body.data.ids }, organizationId: req.organization.id },
 				include: { CommunicationPolicies: true, Items: true },
@@ -363,7 +363,7 @@ router.delete(
 				itemTypes.map((e) => {
 					if (e.CommunicationPolicies.length > 0 || e.Items.length > 0) {
 						throw new ServerError(
-							`ItemType: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Items or Communication Policies associated with this ItemType.`
+							`ItemType: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Items or Communication Policies associated with this ItemType.`, ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 						);
 					} else return e;
 				});
@@ -380,7 +380,7 @@ router.delete(
 				}
 				res.status(200).json({ data: itemTypes, message: "ItemTypes Deleted Successfully" });
 			}
-			else throw new ServerError("No Item Types found with these ids.")
+			else throw new ServerError("No Item Types found with these ids.", ErrorCodes.FAILED_TO_DELETE_DOCUMENT)
 		} catch (err) {
 			next(err)
 		}
@@ -404,7 +404,7 @@ router.delete(
 router.param("itemTypeId", async (req, res, next) => {
 	try {
 		let itemType = await srvcItemTypeReadById(req.params.itemTypeId);
-		if (!itemType) throw new ServerError("Could not find the specified ItemType. Check your url parameters.");
+		if (!itemType) throw new ServerError("Could not find the specified ItemType. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.itemType = itemType;
 			next();

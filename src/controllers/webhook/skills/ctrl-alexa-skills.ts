@@ -2,6 +2,10 @@ import { HandlerInput, ResponseBuilder, ResponseInterceptor, SkillBuilders } fro
 
 import { ExpressAdapter } from "./alexa-adapter/adapter";
 import { serverLogger } from "../../../middleware/logger/serverLogger";
+import { mongo, postgres } from "../../../data/prisma";
+import { handleActionTemplateTrigger } from "../../api/ctrl-actionTemplate";
+import { srvcActionTemplateReadById, srvcDeviceReadById } from "../../../data/services";
+import axios from "axios";
 
 const LogRequestInterceptor = {
 	process(handlerInput: HandlerInput) {
@@ -138,7 +142,7 @@ export const ControlDeviceIntentHandler = {
 	canHandle(handlerInput: HandlerInput) {
 		return handlerInput.requestEnvelope.request.type === "IntentRequest" && handlerInput.requestEnvelope.request.intent.name === "ControlDevice";
 	},
-	handle(handlerInput: any) {
+	async handle(handlerInput: any) {
 		const { request } = handlerInput.requestEnvelope;
 		const slots = request.intent.slots;
 
@@ -148,8 +152,139 @@ export const ControlDeviceIntentHandler = {
 
 		// Constructing the speech response
 		let speechText = `Attempting to ${action} the ${deviceType}`;
-		if (slots.Location) {
+		if (location) {
 			speechText += ` in the ${location}`;
+		}
+		if (
+			handlerInput.requestEnvelope.session?.user.userId &&
+			handlerInput.requestEnvelope.request.type === "IntentRequest" &&
+			handlerInput.requestEnvelope.request?.intent?.slots?.Action?.value &&
+			handlerInput.requestEnvelope.request?.intent?.slots?.DeviceType?.value
+		) {
+			let devices: any[];
+			if (handlerInput.requestEnvelope.request?.intent?.slots?.Location?.value) {
+				let segments = await postgres.segment.findMany({
+					where: {
+						name: handlerInput.requestEnvelope.request.intent.slots.Location.value,
+						Space: {
+							Project: {
+								Accounts: {
+									some: {
+										alexaUserId: handlerInput.requestEnvelope.session?.user.userId,
+									},
+								},
+							},
+						},
+					},
+					select: {
+						id: true,
+					},
+				});
+				let segmentIds = segments.map((segment) => segment.id);
+				devices = await mongo.device.findMany({
+					where: {
+						segmentId: {
+							in: segmentIds,
+						},
+						Item: {
+							ActionTemplates: {
+								some: {
+									utterences: {
+										has:
+											handlerInput.requestEnvelope.request?.intent?.slots?.Action?.value +
+											" " +
+											handlerInput.requestEnvelope.request?.intent?.slots?.DeviceType?.value,
+									},
+								},
+							},
+						},
+					},
+					include: {
+						Item: {
+							include: {
+								ActionTemplates: {
+									where: {
+										utterences: {
+											has:
+												handlerInput.requestEnvelope.request?.intent?.slots?.Action?.value +
+												" " +
+												handlerInput.requestEnvelope.request?.intent?.slots?.DeviceType?.value,
+										},
+									},
+									select: {
+										id: true,
+									},
+								},
+							},
+						},
+					},
+				});
+			} else {
+				let project = await postgres.project.findFirst({
+					where: {
+						Accounts: {
+							some: {
+								alexaUserId: handlerInput.requestEnvelope.session?.user.userId,
+							},
+						},
+					},
+					select: {
+						id: true,
+					},
+				});
+				devices = await mongo.device.findMany({
+					where: {
+						projectId: project?.id,
+						Item: {
+							ActionTemplates: {
+								some: {
+									utterences: {
+										has:
+											handlerInput.requestEnvelope.request?.intent?.slots?.Action?.value +
+											" " +
+											handlerInput.requestEnvelope.request?.intent?.slots?.DeviceType?.value,
+									},
+								},
+							},
+						},
+					},
+					include: {
+						Item: {
+							include: {
+								ActionTemplates: {
+									where: {
+										utterences: {
+											has:
+												handlerInput.requestEnvelope.request?.intent?.slots?.Action?.value +
+												" " +
+												handlerInput.requestEnvelope.request?.intent?.slots?.DeviceType?.value,
+										},
+									},
+									select: {
+										id: true,
+									},
+								},
+							},
+						},
+					},
+				});
+			}
+			if (devices.length > 1) {
+				speechText = `There many devices with same ${deviceType} device type, please confirm which device you want to ${action}.`;
+				if (location) {
+					speechText += ` in the ${location}`;
+				}
+			} else if (devices.length === 0) {
+				speechText = `No devices found with ${deviceType} device type to perform ${action}.`;
+				if (location) {
+					speechText += ` in the ${location}`;
+				}
+			} else {
+				let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+				let device = await srvcDeviceReadById(devices[0].id);
+				let TriggeredAction = await handleActionTemplateTrigger({}, actionTemplate, device);
+				console.log("Action Created Successfully");
+			}
 		}
 
 		return handlerInput.responseBuilder.speak(speechText).getResponse();
@@ -215,4 +350,3 @@ const skill = SkillBuilders.custom()
 	.create();
 
 export const askAdapter = new ExpressAdapter(skill, true, true);
-

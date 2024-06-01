@@ -17,6 +17,7 @@ import {
 	srvcActionTemplateDelete,
 	srvcActionTemplateReadById,
 	srvcActionTemplateReadByIdType,
+	srvcActionTemplateReadFirstType,
 	srvcActionTemplateUpdate,
 } from "../../data/services/srvc-actionTemplate";
 import { srvcActionTemplateParameterCreate, srvcActionTemplateParameterUpdate } from "../../data/services/srvc-actionTemplateParameter";
@@ -483,7 +484,7 @@ export async function handleActionTemplateDelete(actionTemplate: srvcActionTempl
 
 export async function handleActionTemplateTrigger(
 	data: Record<string, any>,
-	actionTemplate: srvcActionTemplateReadByIdType,
+	actionTemplate: srvcActionTemplateReadFirstType,
 	device: srvcDeviceReadByIdType,
 	auth?: ApplicationAccessContext & {
 		FUS: AccessContext;
@@ -494,6 +495,7 @@ export async function handleActionTemplateTrigger(
 		if (!actionTemplate) throw new ServerError("No Action Template found");
 		if (!device) throw new ServerError("No Device Template found");
 		if (device.itemId !== actionTemplate.itemId) throw new ServerError("Provided Device is not belongs to the actionTemplate's Item");
+		if (!actionTemplate.MessagingPolicy?.id) throw new ServerError("No Messaging Policy found to the actionTemplate");
 		const messagingPolicy = await srvcMessagingPolicyReadById(actionTemplate.MessagingPolicy.id);
 		const deviceData: Record<string, any> = {
 			// Data to be used for replacing values in the payload template

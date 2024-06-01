@@ -12,6 +12,7 @@ import {
 } from "@aws-sdk/client-iot";
 
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ErrorCodes, ServerError } from "../../middleware/errors/errorHandler";
 
 /**
  * Creates a new AWS IoT rule with specified actions based on the provided parameters that triggers an HTTP endpoint.
@@ -85,8 +86,7 @@ export const createIoTRuleWithHttpAction = async (params: {
 		await iotClient.send(new CreateTopicRuleCommand(createTopicRuleParams));
 		serverLogger.info(`Successfully created rule ${params.ruleName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the rule`);
-		throw error;
+		throw new ServerError("An error occurred while creating the rule", ErrorCodes.FAILED_TO_CREATE_IN_AWS);
 	}
 };
 
@@ -124,8 +124,7 @@ export const shadowUpdateIoTRule = async (ruleName: string, thingName: string, h
 		const data = await iotClient.send(createRuleCommand);
 		serverLogger.info("IoT Rule successfully updated.");
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the IoT rule: ${error}`);
-		throw error;
+		throw new ServerError("An error occurred while creating the IoT rule", ErrorCodes.FAILED_TO_CREATE_IN_AWS);
 	}
 };
 
@@ -160,8 +159,7 @@ export const updateIoTRule = async (ruleName: string, newSql: string, newActions
 		await iotClient.send(command);
 		serverLogger.info(`IoT rule '${ruleName}' updated successfully.`);
 	} catch (error) {
-		serverLogger.error(`Error updating IoT rule '${ruleName}'`);
-		throw error;
+		throw new ServerError(`Error updating IoT rule '${ruleName}'`, ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS);
 	}
 };
 
@@ -192,8 +190,7 @@ export const getIoTRule = async (ruleName: string): Promise<TopicRule | null> =>
 			return null;
 		}
 	} catch (error) {
-		serverLogger.error(`Error fetching IoT rule '${ruleName}'`);
-		throw error;
+		throw new ServerError(`Error fetching IoT rule '${ruleName}'`, ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS);
 	}
 };
 
@@ -216,8 +213,7 @@ export const deleteIoTRule = async (ruleName: string): Promise<void> => {
 		await iotClient.send(command);
 		serverLogger.info(`IoT rule '${ruleName}' deleted successfully.`);
 	} catch (error) {
-		serverLogger.error(`Error deleting IoT rule '${ruleName}'`);
-		throw error;
+		throw new ServerError(`Error deleting IoT rule '${ruleName}'`, ErrorCodes.FAILED_TO_DELETE_IN_AWS);
 	}
 };
 
@@ -235,8 +231,7 @@ export const createRuleDestination = async (confirmationUrl: string) => {
 		await iotClient.send(command);
 		serverLogger.info(`IoT rule destination created successfully.`);
 	} catch (error) {
-		serverLogger.error(`Error creating IoT rule destination.`);
-		throw error;
+		throw new ServerError(`Error creating IoT rule destination.`, ErrorCodes.FAILED_TO_CREATE_IN_AWS);
 	}
 };
 
@@ -263,7 +258,6 @@ export const updateRuleDestination = async (arn: string, status: "ENABLED" | "IN
 		await iotClient.send(command);
 		serverLogger.info(`IoT rule destination updated to ${status} successfully.`);
 	} catch (error) {
-		serverLogger.error(`Error updating IoT rule to ${status}`);
-		throw error;
+		throw new ServerError(`Error creating IoT rule destination.`, ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS);
 	}
 };

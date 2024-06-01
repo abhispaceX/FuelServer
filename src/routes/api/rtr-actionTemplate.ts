@@ -33,6 +33,7 @@ import {
 	validateActionTemplatesDeleteMany,
 	validateActionTemplatesReadMany,
 	validateActionTemplatesUpdateMany,
+	validateDeviceTrigger,
 } from "../../middleware/route-validations/rvs-actionTemplate";
 
 import authMiddleware from "../../middleware/authentication/mw-auth";
@@ -43,6 +44,7 @@ import {
 	srvcActionTemplateCreateType,
 	srvcActionTemplateReadById,
 	srvcActionTemplateReadByIdType,
+	srvcActionTemplateReadFirst,
 	srvcActionTemplateReadMany,
 	srvcActionTemplateReadManyById,
 } from "../../data/services/srvc-actionTemplate";
@@ -133,6 +135,33 @@ router.post(
 			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation");
 			if (!req.actionTemplate) throw new ServerError("Could not find ActionTemplate. Invalid Read operation");
 			let actionTemplate = await handleActionTemplateTrigger(req.body, req.actionTemplate, req.device, req.auth);
+			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Triggered Successfully" });
+		} catch (err) {
+			next(err)
+		}
+	}
+);
+
+router.post(
+	"/trigger/one/:deviceId",
+	[authMiddleware, sanitizeAndValidate(validateDeviceTrigger())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+			if (!req.device) throw new Error("Could not find Device. Invalid Read operation");
+			let actionTemplate = await srvcActionTemplateReadFirst({
+				where: {
+					itemId: req.device.Item.id,
+					utterences: {
+						has: req.body.utterence,
+					},
+				},
+				include: {
+					MessagingPolicy: true,
+					ActionTemplateParameters: true
+				}
+			});
+			let triggerActionTemplate = await handleActionTemplateTrigger(req.body, actionTemplate, req.device, req.auth);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
 			next(err)

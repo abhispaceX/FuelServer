@@ -33,7 +33,7 @@ import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 const router = express.Router({ mergeParams: true });
 
@@ -66,7 +66,8 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParameterCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create operation");
+			if (!req.organization)
+				throw new ServerError("Could not find Organization. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleParameterCreate(req.body, req.organization.id);
 			if (req.organization && resp.vendor && resp.parameter) {
 				await srvcParameterUpdateOrganization(req.organization);
@@ -74,7 +75,7 @@ router.post(
 			}
 			res.status(200).json({ data: resp.parameter, message: "Parameter Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -99,7 +100,7 @@ router.get(
 		try {
 			res.status(200).json({ data: req.parameter, message: "Parameter Retrieved Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -128,8 +129,9 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateParameterUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Update operation");
-			if (!req.parameter) throw new ServerError("Invalid Parameter Id");
+			if (!req.organization)
+				throw new ServerError("Could not find Organization. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.parameter) throw new ServerError("Invalid Parameter Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let updatedParameter = await handleParameterUpdate(
 				{
 					parameter: req.parameter!,
@@ -149,7 +151,7 @@ router.patch(
 			});
 			res.status(200).json({ data: updatedParameter, message: "Parameter Updated Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -178,7 +180,8 @@ router.delete(
 			});
 			if (_parameter.ItemConfigParameters.length > 0 || _parameter.ItemTypes.length > 0 || _parameter.MessagingPolicies.length > 0) {
 				throw new ServerError(
-					"This Parameter has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter."
+					"This Parameter has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter.",
+					ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 				);
 			}
 			let vendor = await srvcVendorReadById(_parameter.vendorId);
@@ -190,7 +193,7 @@ router.delete(
 
 			res.status(200).json({ data: parameter, message: "Parameter Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -219,7 +222,9 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParametersCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create Many operation");
+			if (!req.organization)
+				throw new ServerError("Could not find Organization. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let parameters: any = [];
 			let resp = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
@@ -228,29 +233,34 @@ router.post(
 				)
 			).map((resp) => {
 				if (resp.status === "rejected" && resp.reason) {
-					resp.reason = { message: resp.reason.message, stack: resp.reason.stack };
+					resp.reason = { status: "rejected", message: resp.reason.message };
+					parameters.push(resp.reason);
+					new ServerError("Failed to Create Parameter", ErrorCodes.FAILED_TO_CREATE_DOCUMENT)
+				} else if (resp.status === "fulfilled" && resp.value) {
+					parameters.push({ status: "fullfilled", ...resp.value.parameter });
 				}
 				return resp;
 			});
-			const response = resp.filter((res) => res.status === "fulfilled") as PromiseFulfilledResult<{ parameter: Parameter; vendor: srvcVendorReadByIdType }>[] | undefined;
-			if (!response)
-				throw {
-					status: 400,
-					err: new ServerError("No Parameters were created, something went wrong."),
-					data: resp,
-				};
-			let _vendors = response.map((e) => e.value.vendor).filter((e) => e !== null || e !== undefined);
-			let _parameters = response.map((e) => e.value.parameter).filter((e) => e !== null || e !== undefined);
-			let vendors = [...new Set(_vendors)];
-			if (req.organization && vendors.length !== 0 && _parameters.length !== 0) {
-				await srvcParameterUpdateOrganization(req.organization);
-				await Promise.all(
-					vendors.map(async (e) => {
-						return await srvcParameterUpdateVendor(e);
-					})
-				);
+			const response = resp.filter((res) => res.status === "fulfilled") as
+				| PromiseFulfilledResult<{ parameter: Parameter; vendor: srvcVendorReadByIdType }>[]
+				| undefined;
+			let message = "No Parameters were created";
+			if (response && response?.length > 0) {
+				message = "Parameters Created Successfully";
+				let _vendors = response.map((e) => e.value.vendor).filter((e) => e !== null || e !== undefined);
+				let _parameters = response.map((e) => e.value.parameter).filter((e) => e !== null || e !== undefined);
+
+				let vendors = [...new Set(_vendors)];
+				if (req.organization && vendors.length !== 0 && _parameters.length !== 0) {
+					await srvcParameterUpdateOrganization(req.organization);
+					await Promise.all(
+						vendors.map(async (e) => {
+							return await srvcParameterUpdateVendor(e);
+						})
+					);
+				}
 			}
-			res.status(200).json({ data: _parameters, message: "Parameters Created Successfully" });
+			res.status(200).json({ data: parameters, message: message });
 		} catch (err: any) {
 			next(err);
 		}
@@ -279,7 +289,7 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParametersReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			let parameters = await srvcParameterReadMany({
 				where: { ...req.body.where, organizationId: req.organization.id },
 				select: req.body.select,
@@ -290,7 +300,7 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(parameters), 90);
 			res.status(200).json({ data: parameters, message: "Parameters Read Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -319,14 +329,15 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateParametersUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Update Many operation");
+			if (!req.organization)
+				throw new ServerError("Could not find Organization. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let documentStore: any[] = [];
 			let parameters = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
 						let parameter = await srvcParameterReadById(e.id);
 						e.id = undefined;
-						if (!parameter) throw new ServerError("Invalid Parameter Id");
+						if (!parameter) throw new ServerError("Invalid Parameter Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 						let updatedParameter = await handleParameterUpdate({ parameter: parameter, data: e }, req.organization!.id);
 						documentStore.push({
 							documentId: updatedParameter.id,
@@ -348,7 +359,7 @@ router.patch(
 			await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: parameters, message: "Parameters Updated Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -371,7 +382,7 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateParametersDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			let deleteParameters = await mongo.parameter.findMany({
 				where: { id: { in: req.body.data.ids }, organizationId: req.organization.id },
 				include: { ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
@@ -380,7 +391,8 @@ router.delete(
 				deleteParameters.map(async (e) => {
 					if (e.ItemConfigParameters.length > 0 || e.ItemTypes.length > 0 || e.MessagingPolicies.length > 0) {
 						throw new ServerError(
-							`Parameter: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter.`
+							`Parameter: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Item Types, Messaging Policies or Items associated with this Parameter.`,
+							ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 						);
 					} else {
 						return e;
@@ -399,10 +411,9 @@ router.delete(
 					);
 				}
 				res.status(200).json({ data: parameters, message: "Parameters Deleted Successfully" });
-			}
-			else throw new ServerError("No Parameters found with these ids.")
+			} else throw new ServerError("No Parameters found with these ids.", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -410,13 +421,14 @@ router.delete(
 router.param("parameterId", async (req, res, next) => {
 	try {
 		let parameter = await srvcParameterReadById(req.params.parameterId);
-		if (!parameter) throw new ServerError("Could not find the specified Parameter. Check your url parameters.");
+		if (!parameter)
+			throw new ServerError("Could not find the specified Parameter. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.parameter = parameter;
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 

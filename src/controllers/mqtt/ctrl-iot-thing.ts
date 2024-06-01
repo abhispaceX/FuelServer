@@ -37,6 +37,7 @@ import { CreateThingGroupResponse, CreateThingResponse, CreateThingTypeResponse 
 
 import { UpdateCertificateResponse } from "aws-sdk/clients/transfer";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ErrorCodes, ServerError } from "../../middleware/errors/errorHandler";
 
 /**
  * Creates a new IoT Thing in AWS IoT.
@@ -65,8 +66,7 @@ export async function createThing(params: {
 			thingName: thingName,
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the Thing`);
-		throw error;
+		throw new ServerError("An error occurred while creating the Thing", ErrorCodes.FAILED_TO_CREATE_IN_AWS);
 	}
 }
 
@@ -103,8 +103,7 @@ export async function updateThing(params: {
 		await iotClient.send(new UpdateThingCommand(_params));
 		serverLogger.info(`Successfully updated Thing ${params.thingName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while updating the Thing`);
-		throw error;
+		throw new ServerError("An error occurred while updating the Thing", ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS);
 	}
 }
 
@@ -128,8 +127,7 @@ export async function deleteThing(params: { thingName: string; expectedVersion?:
 		await iotClient.send(new DeleteThingCommand(params));
 		serverLogger.info(`Successfully deleted Thing ${params.thingName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while deleting the Thing`);
-		throw error;
+		throw new ServerError("An error occurred while deleting the Thing", ErrorCodes.FAILED_TO_DELETE_IN_AWS);
 	}
 }
 
@@ -158,8 +156,7 @@ export async function listThings(params: { nextToken?: string; maxResults?: numb
 			nextToken,
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while listing the Things`);
-		throw error;
+		throw new ServerError("An error occurred while listing the Thing", ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS);
 	}
 }
 
@@ -201,8 +198,7 @@ export async function createThingType(params: {
 			thingTypeName: thingTypeName,
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the Thing Type`);
-		throw error;
+		throw new ServerError("An error occurred while creating the Thing Type.", ErrorCodes.FAILED_TO_CREATE_IN_AWS)
 	}
 }
 
@@ -229,8 +225,7 @@ export async function deleteThingType(thingTypeName: string): Promise<void> {
 		await iotClient.send(new DeleteThingTypeCommand(params));
 		serverLogger.info(`Successfully deleted Thing Type ${thingTypeName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while deleting the Thing Type`);
-		throw error;
+		throw new ServerError("An error occurred while deleting the Thing Type", ErrorCodes.FAILED_TO_DELETE_IN_AWS);
 	}
 }
 
@@ -259,8 +254,7 @@ export async function listThingTypes(params: { nextToken?: string; maxResults?: 
 			nextToken,
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while listing the Thing Types`);
-		throw error;
+		throw new ServerError("An error occurred while listing the Thing Type", ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS);
 	}
 }
 
@@ -309,8 +303,7 @@ export async function createThingGroup(params: {
 			thingGroupName: thingGroupName,
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the Thing Group`);
-		throw error;
+		throw new ServerError("An error occurred while creating the Thing Group", ErrorCodes.FAILED_TO_CREATE_IN_AWS);
 	}
 }
 
@@ -351,8 +344,7 @@ export async function updateThingGroup(params: {
 		await iotClient.send(new UpdateThingGroupCommand(params));
 		serverLogger.info(`Successfully updated Thing Group ${params.thingGroupName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while updating the Thing Group`);
-		throw error;
+		throw new ServerError("An error occurred while updating the Thing Group", ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS);
 	}
 }
 
@@ -382,8 +374,7 @@ export async function deleteThingGroup(groupName: string, recursiveDelete = fals
 		await iotClient.send(new DeleteThingGroupCommand(params));
 		serverLogger.info(`Successfully deleted dynamic thing group ${groupName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while deleting the dynamic thing group`);
-		throw error;
+		throw new ServerError("An error occurred while deleting the dynamic thing group", ErrorCodes.FAILED_TO_DELETE_IN_AWS);
 	}
 }
 
@@ -413,8 +404,7 @@ export async function listThingGroups(params: {
 		const output = await iotClient.send(new ListThingGroupsCommand(params));
 		return output;
 	} catch (error) {
-		serverLogger.error(`An error occurred while listing Thing Groups`);
-		throw error;
+		throw new ServerError("An error occurred while listing Thing Groups", ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS);
 	}
 }
 
@@ -456,8 +446,7 @@ export async function createDynamicThingGroup(params: {
 		serverLogger.info(`Successfully created dynamic thing group ${params.thingGroupName} with ARN ${thingGroupArn}`);
 		return thingGroupArn || "";
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the dynamic thing group`);
-		throw error;
+		throw new ServerError("An error occurred while creating the dynamic thing group", ErrorCodes.FAILED_TO_CREATE_IN_AWS);
 	}
 }
 
@@ -498,8 +487,7 @@ export async function updateDynamicThingGroup(params: {
 		await iotClient.send(new UpdateDynamicThingGroupCommand(_params));
 		serverLogger.info(`Successfully updated dynamic thing group ${params.thingGroupName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while updating the dynamic thing group`);
-		throw error;
+		throw new ServerError("An error occurred while updating the dynamic thing group", ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS);
 	}
 }
 
@@ -534,9 +522,8 @@ export const addThingToThingGroup = async (
 		const data = await client.send(new AddThingToThingGroupCommand(params));
 		serverLogger.info(`Successfully added Thing ${thingName} to Thing Group ${thingGroupName}:`);
 		return data;
-	} catch (err) {
-		serverLogger.error(`Error adding Thing ${thingName} to Thing Group ${thingGroupName}:`);
-		throw err;
+	} catch (error) {
+		throw new ServerError(`Error adding Thing ${thingName} to Thing Group ${thingGroupName}`, ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS);
 	}
 };
 
@@ -572,8 +559,7 @@ export async function listThingsInThingGroup(thingGroupName: string, maxResults?
 		return result;
 	} catch (error) {
 		// Log the error and re-throw it for higher-level handling
-		serverLogger.error(`An error occurred while listing things in group ${thingGroupName}:`);
-		throw error;
+		throw new ServerError(`An error occurred while listing things in group ${thingGroupName}`, ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS);
 	}
 }
 
@@ -602,8 +588,7 @@ export async function createCertificate(setActive: boolean = false): Promise<Cre
 			keyPair: keyPair || { PublicKey: "", PrivateKey: "" },
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while creating the certificate and key`);
-		throw error;
+		throw new ServerError(`An error occurred while creating the certificate and key`, ErrorCodes.FAILED_TO_CREATE_IN_AWS);
 	}
 }
 
@@ -632,8 +617,7 @@ export async function deleteCertificate(certificateId: string, forceDelete = fal
 		await iotClient.send(new DeleteCertificateCommand(params));
 		serverLogger.info("Certificate Successfully Deleted.");
 	} catch (error) {
-		serverLogger.error(`An error occurred while deleting the certificate`);
-		throw error;
+		throw new ServerError(`An error occurred while deleting the certificate`, ErrorCodes.FAILED_TO_DELETE_IN_AWS);
 	}
 }
 
@@ -668,8 +652,7 @@ export async function registerCertificate(params: {
 			certificateId: certificateId || "",
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while registering the certificate`);
-		throw error;
+		throw new ServerError(`An error occurred while registering the certificate`, ErrorCodes.FAILED_TO_ATTACH_IN_AWS);
 	}
 }
 
@@ -702,8 +685,7 @@ export async function listCertificates(pageSize: number = 50, marker?: string): 
 			nextMarker: data.nextMarker || "",
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while listing the certificates`);
-		throw error;
+		throw new ServerError(`An error occurred while listing the certificate`, ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS);
 	}
 }
 
@@ -733,8 +715,7 @@ export async function updateCertificate(params: {
 			CertificateId: params.certificateId,
 		};
 	} catch (error) {
-		serverLogger.error(`An error occurred while updating the certificate`);
-		throw error;
+		throw new ServerError(`An error occurred while updating the certificate`, ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS);
 	}
 }
 
@@ -758,8 +739,7 @@ export async function attachThingPrincipal(params: { thingName: string; principa
 		await iotClient.send(new AttachThingPrincipalCommand(params));
 		serverLogger.info(`Successfully attached principal ${params.principal} to thing ${params.thingName}`);
 	} catch (error) {
-		serverLogger.error(`An error occurred while attaching the principal to the thing`);
-		throw error;
+		throw new ServerError(`An error occurred while attaching the principal to the thing`, ErrorCodes.FAILED_TO_ATTACH_IN_AWS);
 	}
 }
 
@@ -781,7 +761,6 @@ export async function listThingGroupsForThing(
 		return result;
 	} catch (error) {
 		// Log the error and re-throw it for higher-level handling
-		serverLogger.error(`An error occurred while listing thing groups in thing ${thingName}:`);
-		throw error;
+		throw new ServerError(`An error occurred while listing thing groups in thing ${thingName}`, ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS);
 	}
 }

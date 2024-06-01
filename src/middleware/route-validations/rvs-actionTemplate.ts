@@ -126,6 +126,19 @@ export const validateActionTemplateTrigger = () => {
 	];
 };
 
+export const validateDeviceTrigger = () => {
+	return [
+		param("deviceId")
+			.isString()
+			.notEmpty()
+			.withMessage("deviceId must be in string format")
+			.isMongoId()
+			.withMessage("DeviceId Id needs to be a Database ID Key")
+			.custom(isDeviceValid)
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization")
+	];
+};
+
 export const validateActionTemplatesCreateMany = () => {
 	return [
 		body("data").isArray().notEmpty().withMessage("Item Array must not be Empty"),

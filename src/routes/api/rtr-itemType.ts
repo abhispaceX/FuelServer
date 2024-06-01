@@ -211,13 +211,13 @@ router.post(
 			}
 			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleItemTypeCreateMany(req.body.data, req.organization.id);
-			const response = resp.filter((res) => res.status === "fulfilled") as
+			const response = resp ? resp.filter((res: any) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 					itemType: ItemType;
 					vendor: srvcVendorReadByIdType;
 					thingType: Iot.CreateThingTypeResponse;
 				}>[]
-				| undefined;
+				| undefined : null;
 			if (!response)
 				throw {
 					status: 400,

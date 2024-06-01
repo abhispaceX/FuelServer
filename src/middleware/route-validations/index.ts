@@ -189,7 +189,20 @@ export const sanitizeAndValidate = (validations: ValidationChain[]) => {
 		}
 
 		const errors = validationResult(req);
+		if (!errors.isEmpty()) {
+			return res.status(400).json({ errors: errors.array() });
+		}
 		if (errors.isEmpty()) {
+			const validatedFields = validationResult(req).mapped();
+			const newBody: Record<string, any> = {};
+	
+			// Only keep validated fields
+			for (const key in validatedFields) {
+				if (validatedFields.hasOwnProperty(key) && req.body[key] !== undefined) {
+					newBody[key] = req.body[key];
+				}
+			}
+			req.body = newBody;
 			return next();
 		}
 		res.status(422).json({

@@ -109,7 +109,8 @@ const esTransportOpts = {
 					}
 				},
 				"metadata": {
-					"type": "flattened",
+					"type": "keyword",
+					"doc_values": false,
 				}
 			}
 		}

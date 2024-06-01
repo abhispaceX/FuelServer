@@ -142,8 +142,8 @@ export class ServerError extends Error {
     public readonly code: ErrorCodes;
     public readonly reason: string;
 
-    constructor(message: string, code: ErrorCodes = ErrorCodes.UNKNOWN_ERROR, metadata: object = {}, error?: Error) {
-        const errorMessage = error ? error.message : (message || getEnumKey(ErrorCodes, code));
+    constructor(message: string, code: ErrorCodes = ErrorCodes.UNKNOWN_ERROR, metadata: object = {}, error?: any) {
+        const errorMessage = error ? error?.message : (message || getEnumKey(ErrorCodes, code));
         super(errorMessage);
         this.statusCode = ErrorStatusCodes[code];
         this.reason = getEnumKey(ErrorCodes, code);
@@ -151,7 +151,7 @@ export class ServerError extends Error {
         this.code = code;
 
         if (error) {
-            this.stack = error.stack;
+            this.stack = error?.stack;
         } else {
             Error.captureStackTrace(this, this.constructor);
         }

@@ -660,7 +660,6 @@ router.patch(
 			// await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Updated Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -758,7 +757,6 @@ router.post(
 				message: "MessagingPolicy Created Successfully",
 			});
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -829,7 +827,6 @@ router.patch(
 			await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: messagingPolicies, message: "MessagingPolicies Updated Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -862,7 +859,6 @@ router.delete(
 			}
 			res.status(200).json({ data: messagingPolicies, message: "MessagingPolicies Deleted Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -896,7 +892,6 @@ router.param("communicationPolicyId", async (req, res, next) => {
 			next();
 		}
 	} catch (err) {
-		
 		next(err)
 	}
 });
@@ -924,7 +919,6 @@ router.param("messagingPolicyId", async (req, res, next) => {
 			next();
 		}
 	} catch (err) {
-		
 		next(err)
 	}
 });
@@ -938,7 +932,6 @@ router.param("sessionConfigId", async (req, res, next) => {
 			next();
 		}
 	} catch (err) {
-		
 		next(err)
 	}
 });

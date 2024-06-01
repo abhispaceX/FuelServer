@@ -16,7 +16,6 @@ export const errorHandlerMiddleware = (err: any, req: Request, res: Response, ne
     } else {
         err = new ServerError('An Unknown Error Occurred', ErrorCodes.UNKNOWN_ERROR);
     }
-
     if (err instanceof ServerError) {
         handleError({ err, shouldLog: true, shouldThrow: false, isFatal: err.statusCode >= 500 ? true : false })
         res.status(err.statusCode).json({

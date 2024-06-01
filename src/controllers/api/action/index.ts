@@ -830,7 +830,7 @@ export async function processPublishData(
 			})
 			| null
 			| undefined;
-		let action;
+		let action: any;
 		let dataToStoreInDevice: Record<string, any> = {};
 		let extractedCommunicationPolicyData: Record<string, [any, any]> = {};
 		let commPolTransaction: Transaction | null;
@@ -1203,7 +1203,8 @@ export async function processPublishData(
 		}
 		return { action, device, transaction, confTransaction, session, globalSession };
 	} catch (err) {
-		getDeviceLogger(device)?.error(err.message, { error: err });
+		let deviceLogger = getDeviceLogger(device);
+		handleError({err, shouldThrow: false, deviceLogger})
 		throw err;
 	}
 }

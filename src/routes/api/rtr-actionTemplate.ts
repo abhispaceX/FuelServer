@@ -68,7 +68,6 @@ router.post(
 			let actionTemplate = await handleActionTemplateCreate(req.body);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Created Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -81,7 +80,6 @@ router.get(
 		try {
 			res.status(200).json({ data: req.actionTemplate, message: "ActionTemplate Type Policy Retrieved Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -106,7 +104,6 @@ router.patch(
 			});
 			res.status(200).json({ data: resp, message: "ActionTemplate Type Updated Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -122,7 +119,6 @@ router.delete(
 			let actionTemplate = await handleActionTemplateDelete(req.actionTemplate);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Type Deleted Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -139,7 +135,6 @@ router.post(
 			let actionTemplate = await handleActionTemplateTrigger(req.body, req.actionTemplate, req.device, req.auth);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -168,7 +163,6 @@ router.post(
 				};
 			res.status(200).json({ data: resp, message: "ActionTemplates Created Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -189,7 +183,6 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actionTemplates), 90);
 			res.status(200).json({ data: actionTemplates, message: "ActionTemplates Read Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -206,7 +199,6 @@ router.patch(
 			let updatedActionTemplates = await handleActionTemplateUpdateMany({ data: req.body.data });
 			res.status(200).json({ data: updatedActionTemplates.actionTemplates, message: "ActionTemplates Updated Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -225,7 +217,6 @@ router.delete(
 			}
 			res.status(200).json({ data: actionTemplates, message: "ActionTemplates Deleted Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -247,7 +238,6 @@ router.post(
 				throw new ServerError("Could not find the specified ActionTemplate. Check your url parameters.");
 			}
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -264,7 +254,6 @@ router.get(
 				cache: true,
 			});
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -295,7 +284,6 @@ router.patch(
 				});
 			}
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -313,7 +301,6 @@ router.delete(
 			});
 			res.status(200).json({ data: actionTemplateParameter, message: "ActionTemplateParameter Deleted Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -336,7 +323,6 @@ router.post(
 				message: "MessagingPolicy Created Successfully",
 			});
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -378,7 +364,6 @@ router.patch(
 			// let actionTemplateParameters = await srvcMessagingPolicyUpdateMany({ where: {actionTemplateId: req.actionTemplate, ...req.body.where}, data: req.body.data });
 			res.status(200).json({ data: actionTemplateParameters, message: "MessagingPolicies Updated Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -400,7 +385,6 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actionTemplates), 90);
 			res.status(200).json({ data: actionTemplates, message: "ActionTemplates Read Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -426,7 +410,6 @@ router.delete(
 			}
 			res.status(200).json({ data: actionTemplateParameters, message: "MessagingPolicies Deleted Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -454,7 +437,6 @@ router.param("actionTemplateParameterId", async (req, res, next) => {
 			next();
 		}
 	} catch (err) {
-
 		next(err)
 	}
 });

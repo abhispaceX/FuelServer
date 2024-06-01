@@ -145,8 +145,8 @@ export class ServerError extends Error {
     constructor(message: string, code: ErrorCodes = ErrorCodes.UNKNOWN_ERROR, metadata: object = {}, error?: any) {
         const errorMessage = error ? error?.message : (message || getEnumKey(ErrorCodes, code));
         super(errorMessage);
-        this.reason = error ? error?.message : getEnumKey(ErrorCodes, code);
-        this.metadata = error ? error?.message: metadata;
+        this.reason = error ? error?.reason : getEnumKey(ErrorCodes, code);
+        this.metadata = error ? error?.metadata : metadata;
         this.code = error ? error?.code : code;
         this.statusCode = ErrorStatusCodes[this.code];
 
@@ -159,7 +159,7 @@ export class ServerError extends Error {
 }
 
 interface HandleErrorOptions {
-    err: unknown; // Allow any type of error
+    err: any; // Allow any type of error
     metadata?: object;
     shouldThrow?: boolean;
     shouldLog?: boolean
@@ -169,13 +169,16 @@ interface HandleErrorOptions {
 
 export const handleError = ({ err, metadata = {}, shouldLog = true, shouldThrow = false, isFatal = false, deviceLogger }: HandleErrorOptions): void => {
     //Enforce Error Type is of Server Error
-    if (err instanceof ServerError) err = err
-    if (err instanceof Error) {
-        err = new ServerError(err.message, ErrorCodes.INTERNAL_SERVER_ERROR, { name: err.name }, err);
-    } else if (typeof err === 'string') {
-        err = new ServerError(err, ErrorCodes.INTERNAL_SERVER_ERROR);
-    } else {
-        err = new ServerError('An Unknown Error Occurred, Error Could not be properly traced.', ErrorCodes.UNKNOWN_ERROR);
+    if (err?.code && err.metadata && err.statusCode && err.reason) 
+        err = err
+    else {
+        if (err instanceof Error) {
+            err = new ServerError(err.message, ErrorCodes.INTERNAL_SERVER_ERROR, { name: err.name }, err);
+        } else if (typeof err === 'string') {
+            err = new ServerError(err, ErrorCodes.INTERNAL_SERVER_ERROR);
+        } else {
+            err = new ServerError('An Unknown Error Occurred', ErrorCodes.UNKNOWN_ERROR);
+        }
     }
 
     //Handle Server Error Logging

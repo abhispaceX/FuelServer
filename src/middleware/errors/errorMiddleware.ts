@@ -5,16 +5,16 @@ import { serverLogger } from "../logger/serverLogger";
 // Error-Handling Middleware
 export const errorHandlerMiddleware = (err: any, req: Request, res: Response, next: NextFunction) => {
     //Enforce Error Type is of Server Error
-    if (err instanceof ServerError) err = err
-    if (err?.code || err.metadata) {
-        err = new ServerError(err.message, err?.code, err?.metadata, err);
-    }
-    if (err instanceof Error) {
-        err = new ServerError(err.message, ErrorCodes.INTERNAL_SERVER_ERROR, { name: err.name }, err);
-    } else if (typeof err === 'string') {
-        err = new ServerError(err, ErrorCodes.INTERNAL_SERVER_ERROR);
-    } else {
-        err = new ServerError('An Unknown Error Occurred', ErrorCodes.UNKNOWN_ERROR);
+    if (err?.code && err.metadata && err.statusCode && err.reason) 
+        err = err
+    else {
+        if (err instanceof Error) {
+            err = new ServerError(err.message, ErrorCodes.INTERNAL_SERVER_ERROR, { name: err.name }, err);
+        } else if (typeof err === 'string') {
+            err = new ServerError(err, ErrorCodes.INTERNAL_SERVER_ERROR);
+        } else {
+            err = new ServerError('An Unknown Error Occurred', ErrorCodes.UNKNOWN_ERROR);
+        }
     }
     if (err instanceof ServerError) {
         handleError({ err, shouldLog: true, shouldThrow: false, isFatal: err.statusCode >= 500 ? true : false })

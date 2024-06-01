@@ -28,6 +28,7 @@ import {
 import { MongoPrismaTransaction } from "../../data/services/index";
 import { mongo } from "../../data/prisma";
 import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type handleCommunicationPolicyData = {
 	name: string;
@@ -175,6 +176,20 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 					baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
 				}
 				let createdCommunicationPolicy = await srvcCommunicationPolicyReadById(communicationPolicy.id, transaction);
+				serverLogger.info("Communication Policy Successfully Generated: " + communicationPolicy.id, {
+					documentId: communicationPolicy.id,
+					documentName: communicationPolicy.name,
+					operation: "CREATE",
+					context: {
+						organizationId: communicationPolicy.organizationId,
+						vendorId: communicationPolicy.vendorId,
+						itemTypeId: communicationPolicy.itemTypeId,
+						protocol: communicationPolicy.protocol,
+						centric: communicationPolicy.centric,
+						messageFormat: communicationPolicy.messageFormat,
+						version: communicationPolicy.version,
+					},
+				});
 				return {
 					communicationPolicy: createdCommunicationPolicy,
 					baseMessagingPolicies,
@@ -282,6 +297,20 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 							baseMessagingPolicies = await generateBaseMessagingPolicies(communicationPolicy, transaction);
 						}
 						let createdCommunicationPolicy = await srvcCommunicationPolicyReadById(communicationPolicy.id, transaction);
+						serverLogger.info("Communication Policy Successfully Generated: " + communicationPolicy.id, {
+							documentId: communicationPolicy.id,
+							documentName: communicationPolicy.name,
+							operation: "CREATE",
+							context: {
+								organizationId: communicationPolicy.organizationId,
+								vendorId: communicationPolicy.vendorId,
+								itemTypeId: communicationPolicy.itemTypeId,
+								protocol: communicationPolicy.protocol,
+								centric: communicationPolicy.centric,
+								messageFormat: communicationPolicy.messageFormat,
+								version: communicationPolicy.version,
+							},
+						});
 						return {
 							communicationPolicy: createdCommunicationPolicy,
 							baseMessagingPolicies,
@@ -428,6 +457,20 @@ export async function handleCommunicationPolicyUpdate(
 	const updatedCommunicationPolicy = await srvcCommunicationPolicyUpdate({
 		where: { id: communicationPolicy.id },
 		data: { ...data },
+	});
+	serverLogger.info("Communication Policy Successfully Updated: " + updatedCommunicationPolicy.id, {
+		documentId: updatedCommunicationPolicy.id,
+		documentName: updatedCommunicationPolicy.name,
+		operation: "UPDATE",
+		context: {
+			organizationId: updatedCommunicationPolicy.organizationId,
+			vendorId: updatedCommunicationPolicy.vendorId,
+			itemTypeId: updatedCommunicationPolicy.itemTypeId,
+			protocol: updatedCommunicationPolicy.protocol,
+			centric: updatedCommunicationPolicy.centric,
+			messageFormat: updatedCommunicationPolicy.messageFormat,
+			version: updatedCommunicationPolicy.version,
+		},
 	});
 	return updatedCommunicationPolicy;
 }
@@ -658,6 +701,23 @@ export async function handleMessagingPolicyCreate(
 			transaction
 		);
 
+		serverLogger.info("Messaging Policy Successfully Generated: " + messagingPolicy.id, {
+			documentId: messagingPolicy.id,
+			documentName: messagingPolicy.topic,
+			operation: "CREATE",
+			context: {
+				organizationId: communicationPolicy.organizationId,
+				vendorId: communicationPolicy.vendorId,
+				itemTypeId: communicationPolicy.itemTypeId,
+				protocol: communicationPolicy.protocol,
+				topic: messagingPolicy.topic,
+				isTopicUnique: messagingPolicy.isTopicUnique,
+				commandType: messagingPolicy.commandType,
+				messageType: messagingPolicy.messageType,
+				qos: messagingPolicy.QOS
+			},
+		});
+
 		return messagingPolicy;
 	} catch (err) {
 		//! Unreachable - But required because typescript is dumb.
@@ -685,7 +745,8 @@ export async function handleMessagingPolicyCreateMany(
 ) {
 	if (data.filter((e) => e.policyType === "SYNC").length > 1) {
 		throw new ServerError(
-			"There are more than 1 messaging policy that has SYNC policy type. You are only allowed to send a maximum of 1 SYNC Message."
+			"There are more than 1 messaging policy that has SYNC policy type. You are only allowed to send a maximum of 1 SYNC Message.",
+			ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 		);
 	}
 	let messagingPolicies = await mongo.$transaction(
@@ -725,13 +786,19 @@ export async function handleMessagingPolicyCreateMany(
 								return e.topic === message.topic;
 							}).length > 0
 						)
-							throw new ServerError("Communication Policy already has this Messaging Policy Topic Registered");
+							throw new ServerError(
+								"Communication Policy already has this Messaging Policy Topic Registered",
+								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+							);
 						let messagePolicyTypes = communicationPolicy.Messages?.map((e) => e.policyType);
 						if (
 							(e.policyType === "SYNC" && messagePolicyTypes?.includes("SYNC")) ||
 							(e.policyType === "BOOT" && messagePolicyTypes?.includes("BOOT"))
 						) {
-							throw new ServerError("Messaging Policy Type already exists in this Communication Policy.");
+							throw new ServerError(
+								"Messaging Policy Type already exists in this Communication Policy.",
+								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+							);
 						}
 						let parameters: string[] = [];
 
@@ -791,7 +858,7 @@ export async function handleMessagingPolicyCreateMany(
 							}
 							for (let key in extractedPayload) {
 								if (!extractedPayload[key][1] && extractedPayload[key][1] !== 0) {
-									throw new ServerError("Invalid payload structure has been sent");
+									throw new ServerError("Invalid payload structure has been sent", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 								}
 							}
 						}
@@ -852,7 +919,7 @@ export async function handleMessagingPolicyCreateMany(
 							}
 							for (let key in extractedPayload) {
 								if (!extractedPayload[key][1] && extractedPayload[key][1] !== 0) {
-									throw new ServerError("Invalid payload structure has been sent");
+									throw new ServerError("Invalid payload structure has been sent", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 								}
 							}
 						}
@@ -860,22 +927,30 @@ export async function handleMessagingPolicyCreateMany(
 						if (e.parameterIds) {
 							const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
 							if (!itemType)
-								throw new ServerError("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
+								throw new ServerError(
+									"Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.",
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
 							const allIncluded = e.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 							if (!allIncluded) {
-								throw new ServerError("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
+								throw new ServerError(
+									"Invalid Parameters, Parameter is not associated with this Item Type or does not exist.",
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
 							}
 							if (parameters.length) {
 								let dbParameters = (await srvcParameterReadManyById(e.parameterIds)).filter((e) => e);
 								if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
 									throw new ServerError(
-										"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload."
+										"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
+										ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 									);
 								}
 							}
 						} else if (parameters.length > 0) {
 							throw new ServerError(
-								"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload."
+								"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
+								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 							);
 						}
 
@@ -909,9 +984,24 @@ export async function handleMessagingPolicyCreateMany(
 							},
 							transaction
 						);
+						serverLogger.info("Messaging Policy Successfully Generated: " + messagingPolicy.id, {
+							documentId: messagingPolicy.id,
+							documentName: messagingPolicy.topic,
+							operation: "CREATE",
+							context: {
+								organizationId: communicationPolicy.organizationId,
+								vendorId: communicationPolicy.vendorId,
+								itemTypeId: communicationPolicy.itemTypeId,
+								protocol: communicationPolicy.protocol,
+								topic: messagingPolicy.topic,
+								isTopicUnique: messagingPolicy.isTopicUnique,
+								commandType: messagingPolicy.commandType,
+								messageType: messagingPolicy.messageType,
+								qos: messagingPolicy.QOS
+							},
+						});
 						return messagingPolicy;
 					} catch (err) {
-						handleError({ err, shouldThrow: true });
 						//! Unreachable - But required because typescript is dumb.
 						throw err;
 					}
@@ -1010,13 +1100,13 @@ export async function handleMessagingPolicyUpdate(
 				return e.topic === data.topic;
 			}).length > 0
 		)
-			throw new ServerError("Communication Policy already has this Messaging Policy Topic Registered");
+			throw new ServerError("Communication Policy already has this Messaging Policy Topic Registered", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		let messagePolicyTypes = communicationPolicy.Messages?.filter((e) => e.id !== messagingPolicy.id).map((e) => e.policyType);
 		if (
 			(data.policyType === "SYNC" && messagePolicyTypes?.includes("SYNC")) ||
 			(data.policyType === "BOOT" && messagePolicyTypes?.includes("BOOT"))
 		) {
-			throw new ServerError("Messaging Policy Type already exists in this Communication Policy.");
+			throw new ServerError("Messaging Policy Type already exists in this Communication Policy.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 
 		let parameters: string[] = [];
@@ -1064,7 +1154,7 @@ export async function handleMessagingPolicyUpdate(
 			}
 			for (let key in extractedPayload) {
 				if (!extractedPayload[key][1] && extractedPayload[key][1] !== 0) {
-					throw new ServerError("Invalid payload structure has been sent");
+					throw new ServerError("Invalid payload structure has been sent", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 				}
 			}
 		}
@@ -1113,45 +1203,71 @@ export async function handleMessagingPolicyUpdate(
 			}
 			for (let key in extractedPayload) {
 				if (!extractedPayload[key][1] && extractedPayload[key][1] !== 0) {
-					throw new ServerError("Invalid payload structure has been sent");
+					throw new ServerError("Invalid payload structure has been sent", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 				}
 			}
 		}
 
 		if (parameterIds && parameterIds.length > 0) {
 			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
-			if (!itemType) throw new ServerError("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
+			if (!itemType)
+				throw new ServerError(
+					"Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.",
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+				);
 			const allIncluded = parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {
-				throw new ServerError("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
+				throw new ServerError(
+					"Invalid Parameters, Parameter is not associated with this Item Type or does not exist.",
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+				);
 			}
 			if (parameters.length) {
 				let dbParameters = (await srvcParameterReadManyById(parameterIds)).filter((e) => e);
 				if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
-					throw new ServerError("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
+					throw new ServerError(
+						"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
+						ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+					);
 				}
 			}
 		} else if (parameters.length > 0) {
-			throw new ServerError("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
+			throw new ServerError(
+				"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
+				ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+			);
 		}
 		parameters = [...new Set(parameters)];
 		if (parameterIds && parameterIds.length > 0) {
 			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
-			if (!itemType) throw new ServerError("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
+			if (!itemType)
+				throw new ServerError(
+					"Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.",
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+				);
 			const allIncluded = parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {
-				throw new ServerError("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
+				throw new ServerError(
+					"Invalid Parameters, Parameter is not associated with this Item Type or does not exist.",
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+				);
 			}
 			if (parameters.length > 0) {
 				let dbParameters = (await srvcParameterReadManyById(parameterIds)).filter((e) => e);
 				if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
-					throw new ServerError("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
+					throw new ServerError(
+						"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
+						ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+					);
 				}
 			}
 		} else if (parameters.length > 0) {
 			let dbParameters = (await srvcParameterReadManyById(messagingPolicy.parameterIds)).filter((e) => e);
 			if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
-				throw new ServerError("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
+				throw new ServerError(
+					"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+				);
 			}
 		}
 
@@ -1167,7 +1283,8 @@ export async function handleMessagingPolicyUpdate(
 					) {
 						//! If update logic for sessionConfig is incorrect, implement transaction and then remove id from session config update using that Id.
 						throw new ServerError(
-							`Messaging Policy: ${messagingPolicy.id} is part of a session config's messaging policy. Either change the messaging policy or delete the session config document.`
+							`Messaging Policy: ${messagingPolicy.id} is part of a session config's messaging policy. Either change the messaging policy or delete the session config document.`,
+							ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
 						);
 					}
 				}
@@ -1194,9 +1311,24 @@ export async function handleMessagingPolicyUpdate(
 				sessionConfigId: data.sessionConfigId,
 			},
 		});
+		serverLogger.info("Messaging Policy Successfully Updated: " + updatedMessagingPolicy?.id, {
+			documentId: updatedMessagingPolicy?.id,
+			documentName: updatedMessagingPolicy?.topic,
+			operation: "UPDATE",
+			context: {
+				organizationId: communicationPolicy?.organizationId,
+				vendorId: communicationPolicy?.vendorId,
+				itemTypeId: communicationPolicy?.itemTypeId,
+				protocol: communicationPolicy?.protocol,
+				topic: updatedMessagingPolicy?.topic,
+				isTopicUnique: updatedMessagingPolicy?.isTopicUnique,
+				commandType: updatedMessagingPolicy?.commandType,
+				messageType: updatedMessagingPolicy?.messageType,
+				qos: updatedMessagingPolicy?.QOS
+			},
+		});
 		return updatedMessagingPolicy;
 	} catch (err) {
-		handleError({ err, shouldThrow: true });
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
@@ -1210,7 +1342,8 @@ export async function handleMessagingPolicyDelete(messagingPolicy: MessagingPoli
 				throw new ServerError(
 					"This Messaging Policy [" +
 						messagingPolicy.id +
-						"] belongs to a Start/Stop message of a sessionConfig. To delete this messaging policy, remove the messaging policy from the sessionConfig it belongs to."
+						"] belongs to a Start/Stop message of a sessionConfig. To delete this messaging policy, remove the messaging policy from the sessionConfig it belongs to.",
+					ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 				);
 			} else {
 				await srvcDeviceSessionConfigUpdate({
@@ -1225,6 +1358,22 @@ export async function handleMessagingPolicyDelete(messagingPolicy: MessagingPoli
 		}
 	}
 	let deletedMessagingPolicy = await srvcMessagingPolicyDelete({ where: { id: messagingPolicy?.id } });
+	serverLogger.info("Messaging Policy Successfully Deleted: " + deletedMessagingPolicy?.id, {
+		documentId: deletedMessagingPolicy?.id,
+		documentName: deletedMessagingPolicy?.topic,
+		operation: "DELETE",
+		context: {
+			organizationId: deletedMessagingPolicy?.CommunicationPolicy?.organizationId,
+			vendorId: deletedMessagingPolicy?.CommunicationPolicy?.vendorId,
+			itemTypeId: deletedMessagingPolicy?.CommunicationPolicy?.itemTypeId,
+			protocol: deletedMessagingPolicy?.CommunicationPolicy?.protocol,
+			topic: deletedMessagingPolicy?.topic,
+			isTopicUnique: deletedMessagingPolicy?.isTopicUnique,
+			commandType: deletedMessagingPolicy?.commandType,
+			messageType: deletedMessagingPolicy?.messageType,
+			qos: deletedMessagingPolicy?.QOS
+		},
+	});
 	return deletedMessagingPolicy;
 }
 
@@ -1239,11 +1388,15 @@ export async function handleSessionConfigCreate(data: handleSessionConfigData) {
 	try {
 		let messagingPolicies = await srvcMessagingPolicyReadManyById([...data.update, data.start, data.stop]);
 		if (messagingPolicies.find((e) => !e)) {
-			throw new ServerError("Session Config: There are one or many messaging policy ids that don't exist in database!");
+			throw new ServerError(
+				"Session Config: There are one or many messaging policy ids that don't exist in database!",
+				ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+			);
 		}
 		if (messagingPolicies.filter((e) => e!.sessionConfigId).length > 0) {
 			throw new ServerError(
-				"Session Config: There are one or more messaging policies that belong to a sessionConfig. Either change the messaging policy or delete the session config document."
+				"Session Config: There are one or more messaging policies that belong to a sessionConfig. Either change the messaging policy or delete the session config document.",
+				ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 			);
 		}
 		let sessionConfig = await srvcDeviceSessionConfigCreate({
@@ -1262,9 +1415,13 @@ export async function handleSessionConfigCreate(data: handleSessionConfigData) {
 			},
 		});
 
+		serverLogger.info("Session Successfully Generated: " + sessionConfig?.id, {
+			documentId: sessionConfig?.id,
+			operation: "CREATE",
+		});
+
 		return sessionConfig;
 	} catch (err) {
-		handleError({ err, shouldThrow: true });
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
@@ -1283,7 +1440,8 @@ export async function handleSessionConfigDelete(sessionConfig: DeviceSessionConf
 
 				if (sessions.length > 0) {
 					throw new ServerError(
-						"Session Config: There are one or many active sessions using this sessionConfig. Cannot delete until they end their session!"
+						"Session Config: There are one or many active sessions using this sessionConfig. Cannot delete until they end their session!",
+						ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 					);
 				}
 
@@ -1320,6 +1478,10 @@ export async function handleSessionConfigDelete(sessionConfig: DeviceSessionConf
 					},
 					transaction
 				);
+				serverLogger.info("Session Successfully Deleted: " + sessionConfig?.id, {
+					documentId: sessionConfig?.id,
+					operation: "DELETE",
+				});
 				return {
 					sessionConfig,
 				};
@@ -1332,7 +1494,6 @@ export async function handleSessionConfigDelete(sessionConfig: DeviceSessionConf
 
 		return deletedSessionConfig;
 	} catch (err) {
-		handleError({ err, shouldThrow: true });
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}

@@ -187,11 +187,11 @@ export const handleError = ({ err, metadata = {}, shouldLog = true, shouldThrow 
     //Handle Server Error Logging
     if (err instanceof ServerError && shouldLog) {
         if (isFatal) {
-            serverLogger.fatal(err.message, { code: err.code, reason: err.reason, ...metadata, ...err.metadata, stack: err.stack });
-            if (deviceLogger) deviceLogger.fatal(err.message, { code: err.code, reason: err.reason, ...metadata, ...err.metadata, stack: err.stack })
+            serverLogger.fatal(err.message, { code: err.code, reason: err.reason, context: {...metadata, ...err.metadata, stack: err.stack} });
+            if (deviceLogger) deviceLogger.fatal(err.message, { code: err.code, reason: err.reason, context: {...metadata, ...err.metadata, stack: err.stack} })
         } else {
-            serverLogger.error(err.message, { code: err.code, reason: err.reason, ...metadata, ...err.metadata, stack: err.stack });
-            if (deviceLogger) deviceLogger.error(err.message, { code: err.code, reason: err.reason, ...metadata, ...err.metadata, stack: err.stack })
+            serverLogger.error(err.message, { code: err.code, reason: err.reason, context: {...metadata, ...err.metadata, stack: err.stack} });
+            if (deviceLogger) deviceLogger.error(err.message, { code: err.code, reason: err.reason, context: {...metadata, ...err.metadata, stack: err.stack} })
         }
     }
 

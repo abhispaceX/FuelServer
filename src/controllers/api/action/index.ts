@@ -221,10 +221,10 @@ export async function handleActionRouting(
 								if (device.ConnectionPolicy?.connectionString)
 									getDeviceLogger(device)?.subscribe(
 										"Message Sent to " + device.id, {
-											deviceId: device.id,
-											payload: (publishResponse?.publishResponse?.payload
-												? JSON.stringify(publishResponse?.publishResponse?.payload)
-												: publishResponse?.publishResponse?.payload)
+										deviceId: device.id,
+										payload: (publishResponse?.publishResponse?.payload
+											? JSON.stringify(publishResponse?.publishResponse?.payload)
+											: publishResponse?.publishResponse?.payload)
 									});
 								return publishResponse;
 							});
@@ -692,17 +692,17 @@ export const processSubscribeData = async (
 		}
 
 		data.transactionId = transaction?.id || Date.now();
-		if (device?.ConnectionPolicy?.connectionString)
-			getDeviceLogger(device)?.info(
-				"Message Format sending to Device " + device.id + ": " + modMessagingPolicy.payloadFormat
-			);
+
+		getDeviceLogger(device)?.info(
+			"Message Format sending to Device " + device.id + ": " + modMessagingPolicy.payloadFormat
+		);
 		let { result, modifiedValues, parameters } = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat, data, actionSpec.payload, {
 			isSecureMessage: device.Item.isSecure,
 		}); // Filling the payload data.
-		if (device?.ConnectionPolicy?.connectionString)
-			getDeviceLogger(device)?.enrich(
-				"Enriched payload of Message Sending by Server to " + device.id + ": " + result
-			);
+
+		getDeviceLogger(device)?.enrich(
+			"Enriched payload of Message Sending by Server to " + device.id + ": " + result
+		);
 		searchedComponents = [...new Set(data.modifiedComponents)];
 		let uniqueKey = modifiedValues.sessionId || null;
 		// Processes the message being sent. Add the messageId to the message being sent change.
@@ -768,10 +768,10 @@ export const processSubscribeData = async (
 		let { result, modifiedValues } = fillPayloadTemplateValues(modMessagingPolicy.confPayloadFormat, data, actionSpec.payload, {
 			isSecureMessage: false,
 		}); // Filling the payload data.
-		if (device?.ConnectionPolicy?.connectionString)
-			getDeviceLogger(device)?.enrich(
-				"Enriched payload of Message Sending by Server to " + device.id + ": " + result
-			);
+
+		getDeviceLogger(device)?.enrich(
+			"Enriched payload of Message Sending by Server to " + device.id + ": " + result
+		);
 		confMessagingStructure = result;
 		let searchedConfComponents: any = [...new Set(data.modifiedComponents)];
 		if (!globalSession && !session) {
@@ -819,8 +819,6 @@ export async function processPublishData(
 	}
 ) {
 	try {
-		if (device?.ConnectionPolicy?.connectionString)
-			getDeviceLogger(device)?.info("Message Received to Server by " + device.id + ": " + msg);
 		let message: Record<string, any>,
 			topic: string = "",
 			payload: Record<string, any> = {};
@@ -850,22 +848,18 @@ export async function processPublishData(
 		const certificate = await srvcCertificateReadById(connectionPolicy?.Certificate?.id!);
 		const communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(device.Item.communicationPolicyId))!;
 		if (!communicationPolicy) {
-			if (device?.ConnectionPolicy?.connectionString)
-				getDeviceLogger(device)?.error("Communication Policy not found!");
 			throw new ServerError("Communication Policy not found!");
 		}
-
 		if (typeof msg === "string") {
+			serverLogger.info(`Raw Message Received to Server: ${msg}`, { ref: 'Subscribe', context: {raw: msg, deviceId: device.id, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType, itemId: device.itemId, deviceForeignId: device.foreignId }});
 			if (!communicationPolicy.messageFormat) {
-				if (device?.ConnectionPolicy?.connectionString)
-					getDeviceLogger(device)?.error("No communication policy message format found!");
-				throw new ServerError("No communication policy message format found!");
+				throw new ServerError("No Communication policy message format found!");
 			}
 			message = convertMessage(msg, communicationPolicy.messageFormat);
 		} else {
 			message = msg;
+			serverLogger.info(`Raw Message Received to Server: ${JSON.stringify(msg, null, 2)}`, { ref: 'Subscribe', context: {raw: msg, deviceId: device.id, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType, itemId: device.itemId, deviceForeignId: device.foreignId }});
 		}
-		//! add condition
 		let messageStructure =
 			communicationPolicy.messageStructure &&
 				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && messagingPolicy?.isTopicUnique))
@@ -877,7 +871,6 @@ export async function processPublishData(
 				? communicationPolicy.payloadCentricMessageStructure
 				: messageStructure;
 		let communicationPolicyTemplate = messageStructure.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`);
-
 		if (communicationPolicyTemplate.includes('..."@{payload}"')) {
 			extractedCommunicationPolicyData = processSpreadOfPayload(
 				communicationPolicyTemplate,
@@ -939,6 +932,8 @@ export async function processPublishData(
 			topic = messagingPolicy.topic;
 			payload = message;
 		}
+		serverLogger.info(`Subscribed Message: ${msg}`, { ref: 'subscribe', context: {payload: message, raw: msg, deviceId: device.id, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType, itemId: device.itemId, deviceForeignId: device.foreignId }});
+		getDeviceLogger(device)?.message(`Device Published A Message to Server: ${msg}`, { type: 'publish', enrich: false, payload: message, raw: msg, deviceId: device.id, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType, itemId: device.itemId, deviceForeignId: device.foreignId });
 		if (modMessagingPolicy?.payloadFormat) {
 			let messagingPolicyPayloadTemplate = JSON.parse(
 				modMessagingPolicy.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
@@ -965,6 +960,7 @@ export async function processPublishData(
 
 		//Sets the messaging policy, topic and payload.
 		if (topic && payload && modMessagingPolicy) {
+			serverLogger.info(`Processing Publish Message from ${device.id} for ${topic}`, { context: { topic, payload, modMessagingPolicy } })
 			let payloadTemplateObject = JSON.parse(
 				modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 			);
@@ -980,7 +976,7 @@ export async function processPublishData(
 					dataToStoreInDevice[extractedParameterData[parameter.name][0]] = extractedParameterData[parameter.name][1];
 				}
 			});
-			let item = await srvcItemReadById(device.itemId); //!
+			let item = await srvcItemReadById(device.itemId);
 			let itemConfig: any;
 			if (item && item.ItemConfiguration) {
 				itemConfig = await srvcItemConfigurationReadById(item.ItemConfiguration.id);
@@ -1085,7 +1081,6 @@ export async function processPublishData(
 				action = resp.modAction;
 				session = resp.session;
 			}
-
 			if (!action) {
 				action = await srvcActionCreate({
 					data: {
@@ -1101,13 +1096,16 @@ export async function processPublishData(
 						},
 					},
 				});
+				serverLogger.info(`Could not find an associated Action for this paylod, Creating a new Action for ${device.id}`, { context: payload, message });
 			}
 			data.actionId = action.id;
 			data.action = { id: action.id, actionType: action.actionType, status: action.status };
+			serverLogger.info(`Processed Data for ${action.id}, creating a Transaction.`, { action: data.action, context: { payload, message } })
+			let payloadTopic = fillPayloadTemplateValues(modMessagingPolicy.topic, data).result
 			if (modMessagingPolicy.retain) {
 				transaction = await createTransaction(
 					action.id,
-					fillPayloadTemplateValues(modMessagingPolicy.topic, data).result,
+					payloadTopic,
 					message,
 					modMessagingPolicy.id,
 					components.filter((e) => e).map((e) => e!.id),
@@ -1117,10 +1115,13 @@ export async function processPublishData(
 					globalSession
 				);
 			}
-			if (device?.ConnectionPolicy?.connectionString)
-				getDeviceLogger(device)?.enrich(
-					"Enriched payload of Message Received to Server by " + device.id + ": " + message
-				);
+			getDeviceLogger(device)?.message(`Enriched Payload: ${JSON.stringify(message, null, 2)}`,
+				{
+					type: 'publish', enrich: true, isValid: true,
+					payload: { message: message, raw: msg, actionId: action.id, topic: payloadTopic, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType },
+					device: { id: device.id, name: device.deviceName, number: device.serialNumber, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, itemId: device.itemId, deviceForeignId: device.foreignId }
+				}
+			);
 			if (!extractedCommunicationPolicyData["transactionId"]) {
 				extractedCommunicationPolicyData["transactionId"] = ["transactionId", transaction?.id || Date.now()];
 			}
@@ -1157,6 +1158,15 @@ export async function processPublishData(
 					data: {
 						deviceState: deviceState,
 					},
+				}).then(() => {
+					getDeviceLogger(device)?.state(
+						`Device State Updated for due to ${action?.commandType} Action: ${action.id}`,
+						{
+							state: deviceState,
+							payload: { message: message, actionId: action.id, topic: payloadTopic, commandType: action?.commandType, connectionType: action?.connectionType },
+							device: { id: device.id, name: device.deviceName, number: device.serialNumber, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, itemId: device.itemId, deviceForeignId: device.foreignId }
+						}
+					);
 				});
 			}
 		} else {
@@ -1171,9 +1181,10 @@ export async function processPublishData(
 					},
 				},
 			};
+			let payloadTopic = fillPayloadTemplateValues(topic || 'UndefinedTopic', data).result
 			transaction = await createTransaction(
 				action?.id,
-				fillPayloadTemplateValues(topic, data).result,
+				payloadTopic,
 				message,
 				modMessagingPolicy?.id,
 				components.filter((e) => e).map((e) => e!.id),
@@ -1182,17 +1193,17 @@ export async function processPublishData(
 				session,
 				globalSession
 			);
-		}
-		serverLogger.info("Enriched payload of Message Received to Server by " + device.id + ": " + JSON.stringify(message));
-		if (device?.ConnectionPolicy?.connectionString)
-			getDeviceLogger(device)?.enrich(
-				"Enriched payload of Message Received to Server by " + device.id + ": " + message
+			getDeviceLogger(device)?.message(`Unexpected Message, Could not identify a messaging policy for this Payload: ${JSON.stringify(message, null, 2)}`,
+				{
+					type: 'publish', enrich: true, isValid: false,
+					payload: { message: message, raw: msg, actionId: action.id, topic: payloadTopic, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType },
+					device: { id: device.id, name: device.deviceName, number: device.serialNumber, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, itemId: device.itemId, deviceForeignId: device.foreignId }
+				}
 			);
+		}
 		return { action, device, transaction, confTransaction, session, globalSession };
 	} catch (err) {
-		if (device?.ConnectionPolicy?.connectionString) getDeviceLogger(device)?.error(err);
-		handleError({ err, shouldThrow: true });
-		//! Unreachable - But required because typescript is dumb.
+		getDeviceLogger(device)?.error(err.message, { error: err });
 		throw err;
 	}
 }
@@ -1222,7 +1233,6 @@ async function handleStartSession(
 			},
 		});
 	}
-
 	await srvcDeviceSessionUpdateMany({
 		data: {
 			isActive: false,
@@ -1238,7 +1248,6 @@ async function handleStartSession(
 			},
 		},
 	});
-
 	session = await srvcDeviceSessionCreate({
 		data: {
 			deviceSessionConfigId: sessionConfig.id,
@@ -1974,8 +1983,8 @@ async function processPublishConfirmation(
 				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
 					//! This should work with present logic later change it depending on new websocket logic.
 					serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
-					if (device?.ConnectionPolicy?.connectionString)
-						getDeviceLogger(device)?.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
+
+					getDeviceLogger(device)?.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
 					ws.send(payloadMessage); //! Change this to the websocket function being used in the handleWebsocket later.
 				}
 			});
@@ -2005,8 +2014,8 @@ async function processPublishConfirmation(
 				if (ws.deviceName === device.ConnectionPolicy!.connectionString) {
 					//! This should work with present logic later change it depending on new websocket logic.
 					serverLogger.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
-					if (device?.ConnectionPolicy?.connectionString)
-						getDeviceLogger(device)?.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
+
+					getDeviceLogger(device)?.info(`Message sent from server to ${device.id}: ${payloadMessage}`);
 					ws.send(payloadMessage);
 				}
 			});

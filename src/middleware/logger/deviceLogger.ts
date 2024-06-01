@@ -107,7 +107,14 @@ const esTransportOpts = {
 					}
 				},
 				"metadata": {
-					"type": "flattened",
+					"type": "object",
+					"properties": {
+						"context": {
+							"type": "object",
+							"enabled": false
+						}
+					},
+					"dynamic": true
 				}
 			}
 		}
@@ -120,10 +127,9 @@ const loggerOptions: any = {
 	rotate: true,
 	levels: {
 		error: { severity: 0, transport: true },
-		publish: { severity: 1, transport: false },
-		enrich: { severity: 1, transport: false },
-		subscribe: { severity: 1, transport: false },
+		message: { severity: 1, transport: false },
 		connection: { severity: 1, transport: true },
+		state: { severity: 1, transport: true },
 		warn: { severity: 3, transport: false },
 		info: { severity: 4, transport: true },
 		debug: { severity: 5, transport: false },

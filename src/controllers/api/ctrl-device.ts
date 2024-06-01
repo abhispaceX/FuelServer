@@ -628,9 +628,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 		return updatedDevice;
 	} catch (err) {
 		if (device) await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "FAILED" } });
-		if (device?.ConnectionPolicy?.connectionString) {
-			getDeviceLogger(device)?.error(err, { device: { id: device.id, connectionString: device.ConnectionPolicy.connectionString } });
-		}
+		getDeviceLogger(device)?.error(err, { device: { id: device?.id, connectionString: device?.ConnectionPolicy?.connectionString } });
 		handleError({err, shouldThrow: true});
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
@@ -646,7 +644,7 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 				let wss: WebSocketServer = global.wssDict[name];
 				wss.close(() => {
 					serverLogger.info(`WebSocket Server for ${name} successfully De-Provisioned.`, { wss: { name }, device: { id: device.id, connectionPolicyId: device?.ConnectionPolicy?.id } });
-					if (device?.ConnectionPolicy?.connectionString) getDeviceLogger(device)?.trace(`WebSocket Server for ${name} successfully De-Provisioned.`);
+					 getDeviceLogger(device)?.trace(`WebSocket Server for ${name} successfully De-Provisioned.`);
 				});
 				global.wssDict[name] = undefined;
 			}

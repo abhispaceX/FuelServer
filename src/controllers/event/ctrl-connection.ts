@@ -159,11 +159,11 @@ export function initiateWebsocketServer(server: Application) {
 						ws.send(msg);
 					}
 					ws.close();
-					handleError({ err, metadata: { context: 'Websocket Connection Emit Failed', connectionString: pathname } })
+					handleError({ err, metadata: { ref: 'Websocket Connection Emit Failed', connectionString: pathname }, shouldThrow: false })
 				}
 			});
 		} catch (err) {
-			handleError({ err, metadata: { headers: request.headers, ip: request.ip, url: request.url } })
+			handleError({ err, metadata: { headers: request.headers, ip: request.ip, url: request.url }, shouldThrow: false })
 		}
 	});
 }

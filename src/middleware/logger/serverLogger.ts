@@ -109,8 +109,14 @@ const esTransportOpts = {
 					}
 				},
 				"metadata": {
-					"type": "keyword",
-					"doc_values": false,
+					"type": "object",
+					"properties": {
+						"context": {
+							"type": "object",
+							"enabled": false
+						}
+					},
+					"dynamic": true
 				}
 			}
 		}

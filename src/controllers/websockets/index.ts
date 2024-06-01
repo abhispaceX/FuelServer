@@ -1,6 +1,6 @@
 "use strict";
 
-export {};
+export { };
 
 import {
 	Device,
@@ -21,11 +21,10 @@ import {
 
 import { IncomingMessage } from "http";
 import WebSocket from "ws";
-import { sendUISocketMessage } from "./ctrl-socketCommunication";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import tls from "tls";
 import { handleCacheData } from "../../data/caching/mw-cache";
-import { ServerError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 global.wssDict = {};
 global.webSocketClients = []; // for cleanup only
@@ -73,10 +72,10 @@ export async function spawnWebsocketClient(
 	logger: any
 ) {
 	const connectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
-	if(!connectionPolicy) throw new ServerError("No ConnectionPolicy Found");
-	if(!connectionPolicy?.Certificate) throw new ServerError("No Certificate Found")
+	if (!connectionPolicy) throw new ServerError("No ConnectionPolicy Found", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+	if (!connectionPolicy?.Certificate) throw new ServerError("No Certificate Found", ErrorCodes.FAILED_TO_READ_DOCUMENT)
 	const certificate: srvcCertificateReadByIdType = await srvcCertificateReadById(connectionPolicy.Certificate.id);
-	if (!(certificate?.certificatePEM && process.env.CACERT && certificate.privateKey)) throw new ServerError("");
+	if (!(certificate?.certificatePEM && process.env.CACERT && certificate.privateKey)) throw new ServerError("Invalid Certificate, could not validate Certificate Data.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 	const wss = new WebSocket.Server({
 		noServer: true,
 	});
@@ -89,44 +88,20 @@ export async function spawnWebsocketClient(
 			const ip = socket.remoteAddress;
 			ws.isAlive = true;
 			ws.deviceName = device.ConnectionPolicy.connectionString;
-			if (ws.protocol === "logger") {
-				serverLogger.info("WEBSOCKET Server Connected to Logger Socket: " + req.url);
-				logger?.deviceLogger?.info("WEBSOCKET Server Connected to Logger Socket: " + req.url);
-				logger?.processLogger?.info("WEBSOCKET Server Connected to Logger Socket: " + req.url);
-				ws.on("close", () => {
-					if (wss.clients.size === 0) {
-						clearTimeout(disconnectTimeout.value);
-						disconnectTimeout.value = setTimeout(() => {
-							if (wss && wss.clients.size === 0) {
-								wss.close();
-								global.wssDict[device.ConnectionPolicy.connectionString] = undefined;
-							}
-						}, 20 * 60 * 1000);
-					}
-					serverLogger.info("Logger Socket " + req.url + " closed");
-					logger?.deviceLogger?.info("Logger Socket " + req.url + " closed");
-					logger?.processLogger?.info("Logger Socket " + req.url + " closed");
-				});
-				ws.on("error", (error: any) => {
-					serverLogger.error("Logger Socket Error: " + error);
-					logger?.deviceLogger?.error("Logger Socket Error: " + error);
-					logger?.processLogger?.error("Logger Socket Error: " + error);
-				});
-				clearTimeout(disconnectTimeout.value);
-			} else if (ws.protocol === "FUS") {
+			if (ws.protocol === "FUS") {
 				let wsUI: any, doc: any;
 				wss.clients.forEach((e: any) => {
 					if (e.protocol === "logger") wsUI = e;
 				});
 				const websocketClient = { id: device.id, doc: device, ws: ws, url: req.url, ip: ip, wsUI: null, isAlive: true };
 				pushWebsocketClient(websocketClient);
-				let uiMsg = "WEBSOCKET Socket Server Connected to " + req.url;
 				ws.on("pong", () => {
 					if (!ws.isAlive) {
 						ws.isAlive = true;
 						let websocketClient = setWebsocketClientState(device, true);
 						if (websocketClient) {
-							serverLogger.info("Websocket: " + req.url + " responded with a pong");
+							serverLogger.info("Websocket Connection: " + device.ConnectionPolicy.connectionString + " responded with a pong", { operation: 'Connection', context: { device: { id: device.id, deviceName: device.deviceName, serialNumber: device.serialNumber } } });
+							logger?.connection(`Websocket Connection: ${device.ConnectionPolicy.connectionString} responded with a pong`);
 							wss.clients.forEach((e: any) => {
 								if (e.protocol === "logger") wsUI = e;
 								else {
@@ -134,15 +109,13 @@ export async function spawnWebsocketClient(
 								}
 							});
 						} else {
-							serverLogger.info(
-								"Websocket: " +
-									req.url +
-									" responded with a pong, but doesnt exist within the cached client set. Closing Web Socket Connection."
-							);
+							serverLogger.warn(`Websocket Connection: ${device.ConnectionPolicy.connectionString} responded with a pong, but doesn't exist within the cached client set. Closing Web Socket Connection.`, { operation: 'Pong', connectionType: '', context: { device: { id: device.id, deviceName: device.deviceName, serialNumber: device.serialNumber } } });
+							logger?.connection(`Websocket Connection: ${device.ConnectionPolicy.connectionString} responded with a pong, but doesn't exist within the cached client set. Closing Web Socket Connection.`);
 							ws.close();
 						}
 					} else {
-						serverLogger.info("Websocket: " + req.url + " responded with a pong.");
+						serverLogger.info(`Websocket Connection for device ${device.ConnectionPolicy.connectionString}: " + req.url + " responded with a pong.`, { operation: 'Pong', context: { device: { id: device.id, deviceName: device.deviceName, serialNumber: device.serialNumber } } });
+						logger?.connection(`Websocket Connection for device ${device.ConnectionPolicy.connectionString}: " + req.url + " responded with a pong.`);
 					}
 					handleCacheData("Write", [
 						{
@@ -179,17 +152,16 @@ export async function spawnWebsocketClient(
 						},
 					})
 						.then(() => {
-							serverLogger.info("Device " + device.id + " status updated to Inactive");
-							uiMsg = "WEBSOCKET Client " + req.url + " closed";
-							sendUISocketMessage(wsUI, uiMsg);
-							serverLogger.info(uiMsg);
-							logger.info(uiMsg);
+							serverLogger.warn("Device " + device.id + " status updated to Inactive", { operation: 'State', context: { device: { id: device.id, deviceName: device.deviceName, serialNumber: device.serialNumber } } });
+							logger?.state("Device " + device.id + " status updated to Inactive");
+							serverLogger.warn("Websocket Client " + device.ConnectionPolicy.connectionString + " closed", { operation: 'Connection', context: { device: { id: device.id, deviceName: device.deviceName, serialNumber: device.serialNumber } } });
+							logger?.connection("Websocket Client " + device.ConnectionPolicy.connectionString + " closed");
 							setWebsocketClientState(device, false);
 							popWebsocketClient(websocketClient);
 							ws.terminate();
 						})
 						.catch((err) => {
-							serverLogger.error(err);
+							handleError({ err: err, metadata: { device: { id: device.id, connectionString: device.ConnectionPolicy.connectionString } }, shouldThrow: false, deviceLogger: logger })
 						});
 				});
 				ws.on("error", (error: any) => {
@@ -198,11 +170,7 @@ export async function spawnWebsocketClient(
 							wsUI = e;
 						}
 					});
-					uiMsg = JSON.stringify(error);
-					sendUISocketMessage(wsUI, uiMsg);
-					serverLogger.error(error);
-					logger?.deviceLogger?.error(error);
-					logger?.processLogger?.error(error);
+					handleError({ err: error, metadata: { device: { id: device.id, connectionString: device.ConnectionPolicy.connectionString } }, shouldThrow: false, deviceLogger: logger })
 					ws.close();
 				});
 				ws.on("message", async (raw: any) => {
@@ -219,14 +187,8 @@ export async function spawnWebsocketClient(
 							msg = raw;
 						}
 						if (ws.isAlive) {
-							//! This if else is sketchy.
-							uiMsg = "Message Received to Server by " + device.id + ": " + msg;
-							sendUISocketMessage(wsUI, uiMsg);
 							let freshDevice = await srvcDeviceReadById(device.id);
-
-							processPublishData(msg, freshDevice!).catch((err) => {
-								serverLogger.error(err);
-							});
+							processPublishData(msg, freshDevice!);
 						} else {
 							ws.isAlive = true;
 							let websocketClient = setWebsocketClientState(device, true);
@@ -241,8 +203,8 @@ export async function spawnWebsocketClient(
 							} else {
 								serverLogger.warn(
 									"Websocket: " +
-										req.url +
-										" responded with a pong, but doesnt exist within the cached client set. Closing Web Socket Connection."
+									req.url +
+									" responded with a pong, but doesnt exist within the cached client set. Closing Web Socket Connection."
 								);
 								ws.close();
 							}
@@ -257,10 +219,9 @@ export async function spawnWebsocketClient(
 							},
 						]);
 					} catch (err) {
-						serverLogger.error(err);
+						handleError({ err, metadata: { device: { id: device.id, connectionString: device.ConnectionPolicy.connectionString } }, shouldLog: true, shouldThrow: false, deviceLogger: logger })
 					}
 				});
-				sendUISocketMessage(wsUI, uiMsg);
 				serverLogger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
 				logger.info("WEBSOCKET Socket Server Connected to Client " + req.url);
 				let freshDevice = await srvcDeviceReadById(device.id);
@@ -301,11 +262,13 @@ export async function spawnWebsocketClient(
 					},
 				]);
 			}
+			else {
+				new ServerError('Invalid Websocket Protocol, Secure Network Breach.', ErrorCodes.BAD_GATEWAY)
+			}
 		} catch (err) {
-			serverLogger.error(err);
+			handleError({ err, isFatal: true, shouldThrow: false });
 		}
 	});
-
 	const interval = setInterval(function ping() {
 		wss.clients.forEach(function each(ws: any) {
 			let websocketClient = findWebsocketClient(device);
@@ -320,9 +283,9 @@ export async function spawnWebsocketClient(
 	}, 300000);
 	wss.on("close", function close() {
 		clearInterval(interval);
-		serverLogger.info("Socket server is being terminated for device with ID: " + device.id);
+		serverLogger.warn("Socket Server is being terminated for device with ID: " + device.ConnectionPolicy.connectionString, { operation: 'Connection', context: { device: { id: device.id, deviceName: device.deviceName, serialNumber: device.serialNumber } } });
 		wss.clients.forEach((socket: any) => {
-			serverLogger.info("Socket Closing:" + socket.name); //w.station + ' Connection Closed Securely with the following payload: ' + JSON.stringify(pendingReq));
+			serverLogger.warn("Socket Client Closing:" + socket.name); //w.station + ' Connection Closed Securely with the following payload: ' + JSON.stringify(pendingReq));
 			socket.close();
 		});
 		clearTimeout(disconnectTimeout.value);
@@ -335,10 +298,9 @@ export async function sendWEBSOCKETMessage(ws: any, payload: any, station: Devic
 		try {
 			ws.send(payload, (err: any) => {
 				if (err) {
-					serverLogger.error("Websocket Error: " + err);
+					serverLogger.error("Websocket Error: " + err, {operation: 'Message',context: {payload, device: {id: station.id, deviceName: station.deviceName}}});
 					reject(err);
 				} else {
-					if (wsUI) sendUISocketMessage(wsUI, "Request sent to " + station.id + " with the following payload: " + payload);
 					serverLogger.info("Request sent to " + station.id + " with the following payload: " + payload);
 					resolve({ payload, status: true });
 				}

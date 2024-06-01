@@ -117,92 +117,87 @@ export async function handleItemTypeCreate(data: handleItemTypeData, organizatio
 	}
 }
 
-export async function handleItemTypeCreateMany(data: handleItemTypeData[], organizationId: string): Promise<any> {
-	return new Promise(async (resolve, reject) => {
-		try {
-			let itemTypes = await mongo.$transaction(
-				async (transaction) => {
-					try {
-						let resp = await Promise.allSettled(
-							data.map(async (e: handleItemTypeData) => {
-								e = {
+export async function handleItemTypeCreateMany(data: handleItemTypeData[], organizationId: string) {
+	try {
+		let itemTypes = await mongo.$transaction(
+			async (transaction) => {
+				let resp = await Promise.allSettled(
+					data.map(async (e: handleItemTypeData) => {
+						e = {
+							name: e.name,
+							vendorId: e.vendorId,
+							description: e.description,
+							parameterIds: e.parameterIds,
+						};
+
+						const vendor = await srvcVendorReadById(e.vendorId);
+						if (!vendor) throw new ServerError("Invalid VendorId, Vendor does not exist", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+						if (e.parameterIds && e.parameterIds.length > 0) {
+							const parameters = await srvcParameterReadManyById(e.parameterIds);
+							if (parameters.includes(null))
+								throw new ServerError("One or More of the Parameters does not exist.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+							const isCorrectVendor = parameters.every((val: any) => val.vendorId === e.vendorId || val.vendorId === "WAVEFUEL");
+							if (!isCorrectVendor)
+								throw new ServerError(
+									"Invalid Parameters, Parameter is not associated with this Vendor.",
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
+						}
+						const modParameterIds: string[] = await addBaseParameters({
+							parameterIds: e.parameterIds,
+							vendorId: vendor.id,
+							organizationId: organizationId,
+							transaction: transaction,
+						});
+						let modParameterObject: any = { connect: [] };
+						modParameterIds.forEach((e: string) => {
+							modParameterObject.connect.push({ id: e });
+						});
+						const itemType = await srvcItemTypeCreate(
+							{
+								data: {
 									name: e.name,
 									vendorId: e.vendorId,
-									description: e.description,
-									parameterIds: e.parameterIds,
-								};
-
-								const vendor = await srvcVendorReadById(e.vendorId);
-								if (!vendor) throw new ServerError("Invalid VendorId, Vendor does not exist", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-								if (e.parameterIds && e.parameterIds.length > 0) {
-									const parameters = await srvcParameterReadManyById(e.parameterIds);
-									if (parameters.includes(null))
-										throw new ServerError("One or More of the Parameters does not exist.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-									const isCorrectVendor = parameters.every((val: any) => val.vendorId === e.vendorId || val.vendorId === "WAVEFUEL");
-									if (!isCorrectVendor)
-										throw new ServerError(
-											"Invalid Parameters, Parameter is not associated with this Vendor.",
-											ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-										);
-								}
-								const modParameterIds: string[] = await addBaseParameters({
-									parameterIds: e.parameterIds,
-									vendorId: vendor.id,
 									organizationId: organizationId,
-									transaction: transaction,
-								});
-								let modParameterObject: any = { connect: [] };
-								modParameterIds.forEach((e: string) => {
-									modParameterObject.connect.push({ id: e });
-								});
-								const itemType = await srvcItemTypeCreate(
-									{
-										data: {
-											name: e.name,
-											vendorId: e.vendorId,
-											organizationId: organizationId,
-											description: e.description ? e.description : "",
-											Parameters: modParameterObject,
-										},
-									},
-									transaction
-								);
-								const thingType = await createThingType({
-									thingTypeName: itemType.id,
-									description: itemType.description || "",
-								});
-								serverLogger.info("ItemType Successfully Generated: " + itemType.id, {
-									documentId: itemType.id,
-									documentName: itemType.name,
-									operation: "CREATE",
-									context: { organizationId: itemType.organizationId, vendorId: itemType.vendorId },
-								});
-								return { itemType, vendor, thingType };
-							})
+									description: e.description ? e.description : "",
+									Parameters: modParameterObject,
+								},
+							},
+							transaction
 						);
-						return resp.map((itemType) => {
-							if (itemType.status === "rejected" && itemType.reason) {
-								itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
-							}
-							return itemType;
+						const thingType = await createThingType({
+							thingTypeName: itemType.id,
+							description: itemType.description || "",
 						});
+						serverLogger.info("ItemType Successfully Generated: " + itemType.id, {
+							documentId: itemType.id,
+							documentName: itemType.name,
+							operation: "CREATE",
+							context: { organizationId: itemType.organizationId, vendorId: itemType.vendorId },
+						});
+						return { itemType, vendor, thingType };
+					})
+				);
+				return resp.map((itemType) => {
+					if (itemType.status === "rejected" && itemType.reason) {
+						itemType.reason = { message: itemType.reason.message, stack: itemType.reason.stack };
 					}
-					catch (err) {
-						reject(err);
-					}
-				},
-				{ maxWait: 3000, timeout: 10000 }
-			);
-			itemTypes?.map((itemType) => {
-				if (itemType.status === "fulfilled") {
-					srvcItemTypeCache({ itemType: itemType.value.itemType }, "CREATE_MANY");
-				}
-			});
-			resolve(itemTypes);
-		} catch (err) {
-			reject(err)
-		}
-	})
+					return itemType;
+				});
+			},
+			{ maxWait: 3000, timeout: 10000 }
+		);
+
+		itemTypes.map((itemType) => {
+			if (itemType.status === "fulfilled") {
+				srvcItemTypeCache({ itemType: itemType.value.itemType }, "CREATE_MANY");
+			}
+		});
+
+		return itemTypes;
+	} catch (err) {
+		throw err;
+	}
 }
 
 /**

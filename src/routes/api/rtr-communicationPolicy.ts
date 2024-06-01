@@ -877,15 +877,19 @@ router.delete(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicies = await srvcMessagingPolicyReadManyById(req.body.data.ids);
+			let result: any[] = []
 			let response: any[] = [];
 			if (messagingPolicies && messagingPolicies.length > 0) {
 				response = await Promise.allSettled(
 					messagingPolicies.map((e) => {
-						if (e) handleMessagingPolicyDelete(e);
+						if (e) {
+							handleMessagingPolicyDelete(e);
+							result.push(e);
+						}
 					})
 				);
 			}
-			res.status(200).json({ data: messagingPolicies, message: "MessagingPolicies Deleted Successfully" });
+			res.status(200).json({ data: result, message: "MessagingPolicies Deleted Successfully" });
 		} catch (err) {
 			next(err);
 		}

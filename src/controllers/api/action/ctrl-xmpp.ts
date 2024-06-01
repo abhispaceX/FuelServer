@@ -52,8 +52,7 @@ export const handleXMPPAction = async (
 			getDeviceLogger(device)?.error(
 				`Error occured while creating the XMPP Action for ${device.id} : ${err}`
 			);
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 };

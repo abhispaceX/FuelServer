@@ -627,7 +627,7 @@ export async function uploadBinFirmwareToS3(filePath: string, deviceId: string):
 		const s3ObjectUrl = `https://${bucketName}.s3.amazonaws.com/${firmwareKey}`;
 		return { fileName: fileName, url: s3ObjectUrl };
 	} catch (err) {
-		throw new ServerError(`Failed to Upload Firmware`, ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS, {message: `Failed to Upload Bin Firmware`})
+		throw new ServerError(`Failed to Upload Firmware`, ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS, {message: `Failed to Upload Bin Firmware`}, err)
 	}
 }
 

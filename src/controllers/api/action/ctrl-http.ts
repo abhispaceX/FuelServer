@@ -187,8 +187,7 @@ export const handleHTTPAction = async (
 			throw new ServerError(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 };

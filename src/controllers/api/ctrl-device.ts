@@ -279,8 +279,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 		getDeviceLogger(device)?.trace("Device Successfully Generated: " + device.id, { device: { id: device.id, deviceName: device.deviceName, itemId: device.itemId, deviceStatus: device.deviceStatus, organizationId: device.organizationId, projectId: device.projectId } });
 		return { device, components, connectionPolicy };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -497,8 +496,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 		});
 		return devices;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -629,8 +627,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 	} catch (err) {
 		if (device) await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "FAILED" } });
 		getDeviceLogger(device)?.error(err, { device: { id: device?.id, connectionString: device?.ConnectionPolicy?.connectionString } });
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -808,8 +805,7 @@ export async function handleDeviceUpdate(params: {
 		if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device)?.info(`Device ${params.device.id} Updated Successfully`);
 		return updatedDevice;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }

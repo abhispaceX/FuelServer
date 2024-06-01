@@ -158,8 +158,7 @@ export async function handleActionTemplateCreate(data: {
 		serverLogger.info(`ActionTemplate Successfully Generated: ${actionTemplate.id}`, { actionTemplate: { id: actionTemplate.id, name: actionTemplate.name, actionTemplateType: actionTemplate.actionTemplateType } });
 		return { actionTemplate };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -303,8 +302,7 @@ export async function handleActionTemplateCreateMany(
 
 		return actionTemplates;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -366,8 +364,7 @@ export async function handleActionTemplateUpdate(params: {
 
 		return { updatedActionTemplate };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -450,8 +447,7 @@ export async function handleActionTemplateUpdateMany(params: {
 		});
 		return { actionTemplates, documentStore };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -476,8 +472,7 @@ export async function handleActionTemplateDelete(actionTemplate: srvcActionTempl
 
 		return deletedActionTemplate;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -537,8 +532,7 @@ export async function handleActionTemplateTrigger(
 		const triggerActionTemplate = await handleActionRouting(actionBody, auth);
 		return triggerActionTemplate;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -590,8 +584,7 @@ export async function handleActionTemplateParameterCreate(
 
 		return { actionTemplateParameter };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -652,8 +645,7 @@ export async function handleActionTemplateParameterCreateMany(
 
 		return actionTemplateParameters;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -701,8 +693,7 @@ export async function handleActionTemplateParameterUpdate(
 		});
 		return actionTemplateParameterUpdate;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }

@@ -152,8 +152,7 @@ export async function handleItemCreate(
 
 		return { item, itemThingGroup, communicationPolicy };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -310,8 +309,7 @@ export async function handleItemCreateMany(
 
 		return items;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -505,8 +503,7 @@ export async function handleItemUpdate(params: {
 
 		return { updatedItem, thingGroup: newThingGroup, components };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -699,8 +696,7 @@ export async function handleItemUpdateMany(params: {
 		});
 		return { items, documentStore };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -760,8 +756,7 @@ async function handleItemCommunicationPolicyUpdate(params: {
 		});
 		return { communicationPolicy, newItemConfiguration, itemThingGroup };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -801,8 +796,7 @@ async function handleItemParameterConfigurationUpdate(params: {
 		});
 		return newItemConfig;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }

@@ -68,8 +68,7 @@ export async function handleParameterCreate(data: handleParameterData, organizat
 
 		return { parameter, vendor };
 	} catch (err) {
-		// handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		// 
 		throw err;
 	}
 }
@@ -129,8 +128,7 @@ export async function handleParameterUpdate(params: { parameter: Parameter; data
 
 		return updatedParameter;
 	} catch (err) {
-		// handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		// 
 		throw err;
 	}
 }
@@ -208,8 +206,7 @@ export function validateParameterTypes(data: handleParameterData) {
 		modData.value = modValue;
 		return modData;
 	} catch (err) {
-		// handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		// 
 		throw err;
 	}
 }

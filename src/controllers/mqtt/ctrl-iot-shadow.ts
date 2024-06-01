@@ -9,6 +9,7 @@ import {
 import { listThingsInThingGroup } from "./ctrl-iot-thing";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ErrorCodes, ServerError } from "../../middleware/errors/errorHandler";
 
 interface UpdateThingShadowPayload {
 	state: {
@@ -56,23 +57,21 @@ export const updateThingShadow = async (thingName: string, payload: UpdateThingS
 	});
 
 	try {
-		
 		await iotDataPlaneClient.send(nullCommand);
-
 		const { payload } = await iotDataPlaneClient.send(command);
 
 		if (payload) {
 			// The payload is a DataView. Convert it to a string and then parse it as JSON.
 			const shadowDocument = JSON.parse(new TextDecoder().decode(payload));
-			serverLogger.info(`Successfully updated shadow for thing: ${thingName}`);
+			serverLogger.info(`Successfully updated shadow for thing: ${thingName}`, {});
 			return shadowDocument;
 		} else {
-			serverLogger.warn(`Shadow document for thing '${thingName}' not updated or undefined.`);
+			serverLogger.warn(`Shadow document for thing '${thingName}' not updated or Undefined.`);
 			return null;
 		}
 	} catch (error) {
-		serverLogger.error(`Error updating shadow for thing '${thingName}'`);
-		throw error;
+		throw new ServerError(`Error updating shadow for thing '${thingName}'`, ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS, {}, error);
+
 	}
 };
 
@@ -107,8 +106,7 @@ export const getThingShadow = async (thingName: string): Promise<any> => {
 			return null;
 		}
 	} catch (error) {
-		serverLogger.error(`Error fetching shadow for thing '${thingName}'`);
-		throw error;
+		throw new ServerError(`Error fetching shadow for thing '${thingName}'`, ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS, {}, error);
 	}
 };
 
@@ -139,8 +137,7 @@ export const getRetainedMessage = async (topic: string): Promise<Object | null> 
 			return null;
 		}
 	} catch (error) {
-		serverLogger.error(`Error fetching retained message for topic '${topic}'`);
-		throw error;
+		throw new ServerError(`Error fetching retained message for topic '${topic}'`, ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS, {}, error);
 	}
 };
 
@@ -203,7 +200,7 @@ export const publishMessage = async (
 	} 
 	catch (error) {
 		serverLogger.error(`Error publishing message to topic '${topic}'`);
-		throw error;
+		throw new ServerError(`Error publishing message to topic '${topic}'`, ErrorCodes.FAILED_TO_PUBLISH, {}, error);
 	}
 };
 
@@ -219,7 +216,6 @@ export const publishMessage = async (
 export const publishToThingsInGroup = async (topic: string, payload: any, groupName: string): Promise<void> => {
 	try {
 		let { things } = await listThingsInThingGroup(groupName);
-
 		if (!things || Object.keys(things).length === 0) {
 			serverLogger.info(`No things found in group ${groupName}`);
 			return;
@@ -235,7 +231,6 @@ export const publishToThingsInGroup = async (topic: string, payload: any, groupN
 			publishMessage(`${topic}/${things[thingName]}`, payload, { qos: 1, retain: true });
 		}
 	} catch (error) {
-		console.error(`An error occurred: ${error}`);
-		throw error;
+		throw new ServerError(`Error publishing message to group topics '${topic}'`, ErrorCodes.FAILED_TO_PUBLISH, {}, error);
 	}
 };

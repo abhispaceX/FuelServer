@@ -112,8 +112,7 @@ export async function handleGatewayCreate(
 
 		return { gateway, item, communicationPolicy };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -222,8 +221,7 @@ export async function handleGatewayCreateMany(
 
 		return gateways;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -350,8 +348,7 @@ export async function handleGatewayUpdate(params: {
 
 		return { updatedGateway };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -493,8 +490,7 @@ export async function handleGatewayUpdateMany(params: {
 		});
 		return { gateways, documentStore };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }
@@ -585,8 +581,7 @@ export async function handleGatewayDelete(
 
 		return deletedGateway;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
+		
 		throw err;
 	}
 }

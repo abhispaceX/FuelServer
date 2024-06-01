@@ -139,7 +139,7 @@ export function initiateWebsocketServer(server: Application) {
 					);
 				}
 				const logger = getDeviceLogger(device);
-				serverLogger.trace(`Initializing Websocket Server for Websocket Connection: ${device.ConnectionPolicy?.connectionString}`, { deviceId: device.id })
+				serverLogger.trace(`Initializing Websocket Server for Websocket Connection: ${device.ConnectionPolicy?.connectionString}`, { context: { deviceId: device.id } })
 				logger?.trace(`Initializing Websocket Server for Websocket Connection: ${device.ConnectionPolicy?.connectionString}`, { deviceId: device.id, organizationId: device.organizationId, projectId: device.projectId })
 				let wss: WebSocketServer = await spawnWebsocketClient(
 					device.ConnectionPolicy!.connectionString,
@@ -272,7 +272,7 @@ export async function registerDevice(device: srvcDeviceReadByIdType, request: Re
 		};
 		let action: any = await handleActionRouting(actionPayload);
 		if (!action) throw new ServerError("Action Could not be processed, Something went Wrong.");
-		serverLogger.info('Registration Action Success: ' + JSON.stringify(action[0]?.value[0]?.value?.confMessage))
+		serverLogger.info('Registration Action Successful', { context: { confMessage: action[0]?.value[0]?.value?.confMessage, device: { id: device.id, deviceName: device.deviceName, connectionString: device.ConnectionPolicy.connectionString } } })
 		return action;
 	}
 	catch (err) {

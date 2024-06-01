@@ -130,7 +130,7 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 			);
 		}
 	} catch (err) {
-		throw err
+		next(err)
 	}
 };
 

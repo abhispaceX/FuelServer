@@ -66,7 +66,7 @@ export async function createThing(params: {
 			thingName: thingName,
 		};
 	} catch (error) {
-		throw new ServerError("An error occurred while creating the Thing", ErrorCodes.FAILED_TO_CREATE_IN_AWS);
+		throw new ServerError("An error occurred while creating the Thing", ErrorCodes.FAILED_TO_CREATE_IN_AWS, {}, error);
 	}
 }
 
@@ -103,7 +103,7 @@ export async function updateThing(params: {
 		await iotClient.send(new UpdateThingCommand(_params));
 		serverLogger.info(`Successfully updated Thing ${params.thingName}`);
 	} catch (error) {
-		throw new ServerError("An error occurred while updating the Thing", ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS);
+		throw new ServerError("An error occurred while updating the Thing", ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS, {}, error);
 	}
 }
 
@@ -127,7 +127,7 @@ export async function deleteThing(params: { thingName: string; expectedVersion?:
 		await iotClient.send(new DeleteThingCommand(params));
 		serverLogger.info(`Successfully deleted Thing ${params.thingName}`);
 	} catch (error) {
-		throw new ServerError("An error occurred while deleting the Thing", ErrorCodes.FAILED_TO_DELETE_IN_AWS);
+		throw new ServerError("An error occurred while deleting the Thing", ErrorCodes.FAILED_TO_DELETE_IN_AWS, {}, error);
 	}
 }
 
@@ -156,7 +156,7 @@ export async function listThings(params: { nextToken?: string; maxResults?: numb
 			nextToken,
 		};
 	} catch (error) {
-		throw new ServerError("An error occurred while listing the Thing", ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS);
+		throw new ServerError("An error occurred while listing the Thing", ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS, {}, error);
 	}
 }
 

@@ -820,6 +820,7 @@ export async function handleMessagingPolicyCreateMany(
 									? communicationPolicy.payloadCentricMessageStructure
 									: messageStructure;
 							let communicationPolicyTemplate = messageStructure.replace(deviceRegex, (match) => `"${match}"`);
+							parameters = [...parameters, ...(e.payloadFormat.match(paramRegex)?.map((match) => match.slice(2, -1)) || [])];
 							let string = e.payloadFormat;
 							let matches = extractNestedStrings(string);
 
@@ -881,6 +882,7 @@ export async function handleMessagingPolicyCreateMany(
 									? communicationPolicy.payloadCentricConfMessageStructure
 									: confMessageStructure;
 							let communicationPolicyTemplate = confMessageStructure.replace(deviceRegex, (match) => `"${match}"`);
+							parameters = [...parameters, ...(e.confPayloadFormat.match(paramRegex)?.map((match) => match.slice(2, -1)) || [])];
 							let string = e.confPayloadFormat;
 							let matches = extractNestedStrings(string);
 
@@ -1091,7 +1093,7 @@ export async function handleMessagingPolicyUpdate(
 			parameterIds = data.parameterIds;
 		}
 		let protocol = communicationPolicy?.protocol.toLowerCase();
-		if (isValidTopicFormat(data.topic)) {
+		if (data.topic && isValidTopicFormat(data.topic)) {
 			data.topic = `${protocol}/device/@{operation.removeQuotes(@{deviceId})}/` + data.topic;
 		}
 		if (
@@ -1128,6 +1130,7 @@ export async function handleMessagingPolicyUpdate(
 					? communicationPolicy.payloadCentricMessageStructure
 					: messageStructure;
 			let communicationPolicyTemplate = messageStructure.replace(deviceRegex, (match) => `"${match}"`);
+			parameters = [...parameters, ...(data.payloadFormat.match(paramRegex)?.map((match) => match.slice(2, -1)) || [])];
 			let string = data.payloadFormat;
 			let matches = extractNestedStrings(string);
 
@@ -1177,6 +1180,7 @@ export async function handleMessagingPolicyUpdate(
 					? communicationPolicy.payloadCentricConfMessageStructure
 					: confMessageStructure;
 			let communicationPolicyTemplate = confMessageStructure.replace(deviceRegex, (match) => `"${match}"`);
+			parameters = [...parameters, ...(data.confPayloadFormat.match(paramRegex)?.map((match) => match.slice(2, -1)) || [])];
 			let string = data.confPayloadFormat;
 			let matches = extractNestedStrings(string);
 

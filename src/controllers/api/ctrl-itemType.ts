@@ -230,7 +230,7 @@ export async function handleItemTypeUpdate(
 		description: params.data.description,
 		parameterIds: params.data.parameterIds,
 	};
-	if (params.data.vendorId)
+	if (params.data.vendorId !== undefined && params.data.vendorId !== null)
 		throw new ServerError(
 			"Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.",
 			ErrorCodes.FAILED_TO_UPDATE_DOCUMENT

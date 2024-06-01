@@ -98,7 +98,7 @@ export async function handleParameterUpdate(params: { parameter: Parameter; data
 			pinType: params.data.pinType,
 		};
 
-		if (params.data.vendorId) {
+		if (params.data.vendorId !== undefined && params.data.vendorId !== null) {
 			throw new ServerError("VendorId Cannot be changed once Parameter is created, delete the Parameter if required.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 		if (params.data.name && params.data.name !== params.parameter.name) {

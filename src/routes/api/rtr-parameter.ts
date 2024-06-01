@@ -74,7 +74,6 @@ router.post(
 			}
 			res.status(200).json({ data: resp.parameter, message: "Parameter Created Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -100,7 +99,6 @@ router.get(
 		try {
 			res.status(200).json({ data: req.parameter, message: "Parameter Retrieved Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -151,7 +149,6 @@ router.patch(
 			});
 			res.status(200).json({ data: updatedParameter, message: "Parameter Updated Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -193,7 +190,6 @@ router.delete(
 
 			res.status(200).json({ data: parameter, message: "Parameter Deleted Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -256,8 +252,7 @@ router.post(
 			}
 			res.status(200).json({ data: _parameters, message: "Parameters Created Successfully" });
 		} catch (err: any) {
-
-			res.status(err.status ? err.status : 400).json({ error: err, data: err.data ? err.data : null });
+			next(err);
 		}
 	}
 );
@@ -295,7 +290,6 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(parameters), 90);
 			res.status(200).json({ data: parameters, message: "Parameters Read Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -354,7 +348,6 @@ router.patch(
 			await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: parameters, message: "Parameters Updated Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -409,7 +402,6 @@ router.delete(
 			}
 			else throw new ServerError("No Parameters found with these ids.")
 		} catch (err) {
-
 			next(err)
 		}
 	}

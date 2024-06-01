@@ -99,7 +99,6 @@ router.post(
 			})
 			res.status(200).json({ data: { gateway, item }, message: "Gateway Created Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -125,7 +124,6 @@ router.get(
 		try {
 			res.status(200).json({ data: req.gateway, message: "Gateway Type Policy Retrieved Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -180,7 +178,6 @@ router.patch(
 			});
 			res.status(200).json({ data: resp, message: "Gateway Type Updated Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -217,7 +214,6 @@ router.delete(
 			let gateway = await handleGatewayDelete(req.gateway, req.organization!);
 			res.status(200).json({ data: gateway, message: "Gateway Type Deleted Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -286,7 +282,6 @@ router.post(
 			}
 			res.status(200).json({ data: resp, message: "Gateways Created Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -324,7 +319,6 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(gateways), 90);
 			res.status(200).json({ data: gateways, message: "Gateways Read Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -372,7 +366,6 @@ router.patch(
 			await srvcRevisionCreateMany({ data: updatedGateways.documentStore });
 			res.status(200).json({ data: updatedGateways.gateways, message: "Gateways Updated Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -404,7 +397,6 @@ router.delete(
 			}
 			res.status(200).json({ data: gateways, message: "Gateways Deleted Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}

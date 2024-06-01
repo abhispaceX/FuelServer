@@ -18,10 +18,6 @@ const logRequestsAndResponse = (req: Request, res: Response, next: NextFunction)
 	const start = Date.now();
 	res.locals.startEpoch = start;
 
-	// Log incoming request
-	serverLogger.trace(`${method} -- ${originalUrl}`);
-	//serverLogger.info(`${method} -- ${originalUrl}`)
-
 	// Log outgoing response
 	res.on("finish", () => {
 		const { statusCode } = res;

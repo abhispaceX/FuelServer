@@ -324,7 +324,6 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items), 90);
 			res.status(200).json({ data: items, message: "Items Read Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -372,7 +371,6 @@ router.patch(
 			await srvcRevisionCreateMany({ data: updatedItems.documentStore });
 			res.status(200).json({ data: updatedItems.items, message: "Items Updated Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -432,7 +430,6 @@ router.delete(
 			}
 			res.status(200).json({ data: items, message: "Items Deleted Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}

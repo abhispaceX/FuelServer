@@ -85,41 +85,41 @@ export const ErrorStatusCodes: { [key in ErrorCodes]: number } = {
     [ErrorCodes.REQUEST_NOT_STRUCTURED]: 400,
 
     // Database 1200 - 1299
-    [ErrorCodes.DOCUMENT_NOT_FOUND]: 404,
-    [ErrorCodes.FAILED_TO_CREATE_DOCUMENT]: 500,
-    [ErrorCodes.FAILED_TO_READ_DOCUMENT]: 500,
-    [ErrorCodes.FAILED_TO_UPDATE_DOCUMENT]: 500,
-    [ErrorCodes.FAILED_TO_DELETE_DOCUMENT]: 500,
-    [ErrorCodes.UNIQUE_KEY_VALIDATION]: 422,
-    [ErrorCodes.FAILED_TO_ADD_TO_CACHE]: 500,
-    [ErrorCodes.FAILED_TO_GET_FROM_CACHE]: 500,
+    [ErrorCodes.DOCUMENT_NOT_FOUND]: 404, // Not Found
+    [ErrorCodes.FAILED_TO_CREATE_DOCUMENT]: 500, // Internal Server Error
+    [ErrorCodes.FAILED_TO_READ_DOCUMENT]: 400, // Bad Request
+    [ErrorCodes.FAILED_TO_UPDATE_DOCUMENT]: 409, // Conflict
+    [ErrorCodes.FAILED_TO_DELETE_DOCUMENT]: 409, // Conflict
+    [ErrorCodes.UNIQUE_KEY_VALIDATION]: 422, // Unprocessable Entity
+    [ErrorCodes.FAILED_TO_ADD_TO_CACHE]: 400, // Bad Request
+    [ErrorCodes.FAILED_TO_GET_FROM_CACHE]: 400, // Bad Request
 
-    [ErrorCodes.FAILED_TO_EVICT_FROM_CACHE]: 500,
-    [ErrorCodes.FAILED_TO_CONNECT_TO_REDIS]: 500,
-    [ErrorCodes.FAILED_TO_DISCONNECT_FROM_REDIS]: 500,
-    [ErrorCodes.REDIS_CLIENT_CLOSED]: 500,
-    [ErrorCodes.INVALID_REDIS_CLIENT]: 500,
-    [ErrorCodes.DATABASE_TRANSACTION_FAILED]: 500,
-    [ErrorCodes.DATABASE_TIMEOUT]: 504,
+    [ErrorCodes.FAILED_TO_EVICT_FROM_CACHE]: 400, // Bad Request
+    [ErrorCodes.FAILED_TO_CONNECT_TO_REDIS]: 500, // Internal Server Error
+    [ErrorCodes.FAILED_TO_DISCONNECT_FROM_REDIS]: 500, // Internal Server Error
+    [ErrorCodes.REDIS_CLIENT_CLOSED]: 500, // Internal Server Error
+    [ErrorCodes.INVALID_REDIS_CLIENT]: 500, // Internal Server Error
+    [ErrorCodes.DATABASE_TRANSACTION_FAILED]: 500, // Internal Server Error
+    [ErrorCodes.DATABASE_TIMEOUT]: 504, // Gateway Timeout
 
     // AWS 1300-1399
-    [ErrorCodes.FAILED_TO_CREATE_IN_AWS]: 500,
-    [ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS]: 500,
-    [ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS]: 500,
-    [ErrorCodes.FAILED_TO_DELETE_IN_AWS]: 500,
-    [ErrorCodes.FAILED_TO_PUBLISH]: 500,
-    [ErrorCodes.FAILED_TO_REGISTER_CERTIFICATE]: 500,
-    [ErrorCodes.FAILED_TO_ATTACH_IN_AWS]: 500,
-    [ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS]: 500,
-    [ErrorCodes.FAILED_TO_DOWNLOAD_FILE_FROM_AWS]: 500,
-    [ErrorCodes.FAILED_TO_GENERATE_FIRMWARE]: 500,
-    [ErrorCodes.LAMBDA_FUNCTION_ERROR]: 500,
+    [ErrorCodes.FAILED_TO_CREATE_IN_AWS]: 500, // Internal Server Error
+    [ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS]: 424, // Failed Dependency
+    [ErrorCodes.FAILED_TO_UPDATE_DATA_IN_AWS]: 424, // Failed Dependency
+    [ErrorCodes.FAILED_TO_DELETE_IN_AWS]: 424, // Failed Dependency
+    [ErrorCodes.FAILED_TO_PUBLISH]: 400, // Internal Server Error
+    [ErrorCodes.FAILED_TO_REGISTER_CERTIFICATE]: 500, // Internal Server Error
+    [ErrorCodes.FAILED_TO_ATTACH_IN_AWS]: 424, // Failed Dependency
+    [ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS]: 424, // Failed Dependency
+    [ErrorCodes.FAILED_TO_DOWNLOAD_FILE_FROM_AWS]: 424, // Failed Dependency
+    [ErrorCodes.FAILED_TO_GENERATE_FIRMWARE]: 400, // Internal Server Error
+    [ErrorCodes.LAMBDA_FUNCTION_ERROR]: 400, // Internal Server Error
 
     // External API 1400 - 1499
-    [ErrorCodes.THIRD_PARTY_API_TIMEOUT]: 504,
-    [ErrorCodes.THIRD_PARTY_API_ERROR]: 500,
-    [ErrorCodes.THIRD_PARTY_API_RATE_LIMITED]: 429,
-    [ErrorCodes.THIRD_PARTY_API_INVALID_RESPONSE]: 502,
+    [ErrorCodes.THIRD_PARTY_API_TIMEOUT]: 504, // Gateway Timeout
+    [ErrorCodes.THIRD_PARTY_API_ERROR]: 502, // Bad Gateway
+    [ErrorCodes.THIRD_PARTY_API_RATE_LIMITED]: 429, // Too Many Requests
+    [ErrorCodes.THIRD_PARTY_API_INVALID_RESPONSE]: 502, // Bad Gateway
 
     // General 1500 - 1599
     [ErrorCodes.UNKNOWN_ERROR]: 500,
@@ -171,7 +171,7 @@ export const handleError = ({ err, metadata = {}, shouldLog = true, shouldThrow 
     //Enforce Error Type is of Server Error
     if (err instanceof ServerError) err = err
     if (err instanceof Error) {
-        err = new ServerError(err.message, ErrorCodes.INTERNAL_SERVER_ERROR, {name: err.name}, err );
+        err = new ServerError(err.message, ErrorCodes.INTERNAL_SERVER_ERROR, { name: err.name }, err);
     } else if (typeof err === 'string') {
         err = new ServerError(err, ErrorCodes.INTERNAL_SERVER_ERROR);
     } else {

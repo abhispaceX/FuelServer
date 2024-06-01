@@ -74,7 +74,6 @@ router.post(
 			}
 			res.status(200).json({ data: resp.itemType, message: "Item Type Created Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -99,7 +98,6 @@ router.get(
 		try {
 			res.status(200).json({ data: req.itemType, message: "Item Type Policy Retrieved Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}

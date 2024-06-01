@@ -100,7 +100,6 @@ router.post(
 			}
 			res.status(200).json({ data: { communicationPolicy }, message: "Communication Policy Created Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -126,7 +125,6 @@ router.get(
 		try {
 			res.status(200).json({ data: req.communicationPolicy, message: "Communication Policy Retrieved Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -175,13 +173,8 @@ router.patch(
 			} else {
 				throw new ServerError("Could not find the specified CommunicationPolicy. Check your url parameters.");
 			}
-		} catch (err: any) {
-			
-			if (err.name === "Invalid Parameter Match") {
-				next(err)
-			} else {
-				next(err)
-			}
+		} catch (err) {
+			next(err)
 		}
 	}
 );
@@ -222,7 +215,6 @@ router.delete(
 			}
 			res.status(200).json({ data: communicationPolicy, message: "Communication Policy Deleted Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -278,7 +270,6 @@ router.post(
 				throw new ServerError("Could not find the specified CommunicationPolicy. Check your url parameters.");
 			}
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -311,7 +302,6 @@ router.get(
 				cache: true,
 			});
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -373,7 +363,6 @@ router.patch(
 				});
 			}
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -402,7 +391,6 @@ router.delete(
 			let messagingPolicy = { ...deletedMessagingPolicy, Parameters: undefined };
 			res.status(200).json({ data: messagingPolicy, message: "MessagingPolicy Deleted Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -453,7 +441,6 @@ router.post(
 				throw new ServerError("Could not find the specified CommunicationPolicy. Check your url parameters.");
 			}
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -485,7 +472,6 @@ router.get(
 				cache: true,
 			});
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -513,7 +499,6 @@ router.delete(
 			let sessionConfig = await handleSessionConfigDelete(req.sessionConfig);
 			res.status(200).json({ data: sessionConfig, message: "Session Config Deleted Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -560,11 +545,7 @@ router.post(
 				  }>[]
 				| undefined;
 			if (!response)
-				throw {
-					status: 400,
-					err: new ServerError("No ItemTypes were created, something went wrong."),
-					data: resp,
-				};
+				throw new ServerError("No ItemTypes were created, something went wrong.");
 			let vendorIds = [...new Set(response.map((e) => e.value.communicationPolicy?.vendorId).filter((e) => e !== null || e !== undefined))];
 			if (req.organization && vendorIds.length !== 0) {
 				await srvcCommunicationPolicyUpdateOrganization(req.organization);
@@ -581,7 +562,6 @@ router.post(
 				message: "CommunicationPolicies Created Successfully",
 			});
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -726,7 +706,6 @@ router.delete(
 			}
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Deleted Successfully" });
 		} catch (err) {
-			
 			next(err)
 		}
 	}

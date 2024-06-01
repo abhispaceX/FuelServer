@@ -106,7 +106,6 @@ router.get(
 		try {
 			res.status(200).json({ data: req.device, message: "Device Retrieved Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -151,7 +150,6 @@ router.patch(
 			});
 			res.status(200).json({ data: updatedDevice, message: "Device Updated Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -189,7 +187,6 @@ router.patch(
 			});
 			res.status(200).json({ data: provisionedDevice, message: "Device Provisioned Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -227,7 +224,6 @@ router.patch(
 			});
 			res.status(200).json({ data: deProvisionedDevice, message: "Device De-Provisioned Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -322,7 +318,6 @@ router.post(
 			}
 			res.status(200).json({ data: resp, message: "Devices Created Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -360,7 +355,6 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(devices), 120);
 			res.status(200).json({ data: devices, message: "Devices Read Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -419,7 +413,6 @@ router.patch(
 			// await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: devices, message: "Devices Updated Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}
@@ -460,7 +453,6 @@ router.delete(
 			}
 			res.status(200).json({ data: deletedDevices, message: "Devices Deleted Successfully" });
 		} catch (err) {
-
 			next(err)
 		}
 	}

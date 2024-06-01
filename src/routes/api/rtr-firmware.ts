@@ -35,7 +35,6 @@ router.post(
 			let filepath = await controller.generateArduinoFirmware(req.body, req.params.deviceId);
 			res.status(200).json({ data: "Successfully generated main.ino File." });
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -63,7 +62,6 @@ router.get(
 			}
 			await controller.downloadRecentFirmwareCode(req.device?.id, res);
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -79,7 +77,6 @@ router.get(
 			}
 			await controller.downloadRecentBinFirmware(req.device?.id, res);
 		} catch (err) {
-			
 			next(err)
 		}
 	}
@@ -93,7 +90,6 @@ router.post("/upload/bin/:deviceId", [authMiddleware, sanitizeAndValidate(valida
 		let filepath = await controller.uploadBinFirmwareToS3(req.body.filePath, req.params.deviceId);
 		res.status(200).json({ data: { url: filepath?.url, message: "Use URL to OTA update firmware" } });
 	} catch (err) {
-		
 		next(err)
 	}
 });

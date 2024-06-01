@@ -170,11 +170,11 @@ interface HandleErrorOptions {
 
 export const handleError = ({ err, metadata = {}, shouldLog = true, shouldThrow = false, isFatal = false, deviceLogger }: HandleErrorOptions): void => {
     //Enforce Error Type is of Server Error
-    if (err?.code && err.metadata && err.statusCode && err.reason)
+    if (err instanceof ServerError)
         err = err
     else {
         if (err.name === 'PrismaClientKnownRequestError') {
-            err = new ServerError(err.meta.message || err.message, ErrorCodes.KNOWN_PRISMA_ERROR, err.meta, err)
+            err = new ServerError(err.meta.message || err.message, ErrorCodes.KNOWN_PRISMA_ERROR, err.meta)
         }
         else if (err instanceof Error) {
             err = new ServerError(err.message, ErrorCodes.INTERNAL_SERVER_ERROR, { name: err.name }, err);

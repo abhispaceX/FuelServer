@@ -5,11 +5,11 @@ import { serverLogger } from "../logger/serverLogger";
 // Error-Handling Middleware
 export const errorHandlerMiddleware = (err: any, req: Request, res: Response, next: NextFunction) => {
     //Enforce Error Type is of Server Error
-    if (err?.code && err.metadata && err.statusCode && err.reason)
+    if (err instanceof ServerError)
         err = err
     else {
         if (err.name === 'PrismaClientKnownRequestError') {
-            err = new ServerError(err.meta.message || err.message, ErrorCodes.KNOWN_PRISMA_ERROR, err.meta, err)
+            err = new ServerError(err.meta.message || err.message, ErrorCodes.KNOWN_PRISMA_ERROR, err.meta)
         }
         else if (err instanceof Error) {
             err = new ServerError(err.message, ErrorCodes.INTERNAL_SERVER_ERROR, { name: err.name }, err);

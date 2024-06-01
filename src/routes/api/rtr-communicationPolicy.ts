@@ -944,6 +944,8 @@ router.param("messagingPolicyId", async (req, res, next) => {
 		let messagingPolicy = await srvcMessagingPolicyReadById(req.params.messagingPolicyId);
 		if (!messagingPolicy)
 			throw new ServerError("Could not find the specified MessagingPolicy. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+		if (messagingPolicy.communicationPolicyId !== req.communicationPolicy?.id)
+			throw new ServerError("MessagingPolicy does not belongs to the provided CommunicationPolicy. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.messagingPolicy = messagingPolicy;
 			next();

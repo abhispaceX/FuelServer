@@ -174,7 +174,7 @@ export const handleError = ({ err, metadata = {}, shouldLog = true, shouldThrow 
         err = err
     else {
         if (err.name === 'PrismaClientKnownRequestError') {
-            err = new ServerError(err.meta.message || err.message, ErrorCodes.DATABASE_TRANSACTION_FAILED, err.meta, err)
+            err = new ServerError(err.meta.message || err.message, ErrorCodes.KNOWN_PRISMA_ERROR, err.meta, err)
         }
         else if (err instanceof Error) {
             err = new ServerError(err.message, ErrorCodes.INTERNAL_SERVER_ERROR, { name: err.name }, err);

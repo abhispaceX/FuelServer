@@ -1,5 +1,5 @@
 import { $Enums, CommunicationPolicy, DeviceSessionConfig, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
-import { deviceRegex, extractData, extractDataFromObjectTemplate, extractNestedStrings, processSpreadOfPayload } from "./action";
+import { deviceRegex, extractData, extractDataFromObjectTemplate, extractNestedStrings, paramRegex, processSpreadOfPayload } from "./action";
 import {
 	MessagingPolicyRelation,
 	srvcCommunicationPolicyCache,
@@ -27,13 +27,14 @@ import {
 
 import { MongoPrismaTransaction } from "../../data/services/index";
 import { mongo } from "../../data/prisma";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 type handleCommunicationPolicyData = {
 	name: string;
 	protocol: $Enums.ProtocolType;
 	itemTypeId: string;
 	isFirmwareControlled: boolean;
+	version?: number;
 	messageStructure?: string;
 	messageFormat?: $Enums.MessageFormat;
 	confMessageStructure?: string;
@@ -110,6 +111,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 			isFirmwareControlled: data.isFirmwareControlled,
 			itemTypeId: data.itemTypeId,
 			name: data.name,
+			version: data.version,
 			protocol: data.protocol,
 			messageFormat: data.messageFormat,
 			messageStructure: data.messageStructure,
@@ -125,20 +127,30 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				let baseMessagingPolicies;
 				const itemType = await srvcItemTypeReadById(data.itemTypeId);
 				if (!itemType) {
-					throw new ServerError("Invalid Item Type Id, This Item Type does not exist.");
+					throw new ServerError("Invalid Item Type Id, This Item Type does not exist.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				}
 
 				if (!data.centric || data.centric === "TOPIC" || data.centric === "HYBRID") {
 					if (!data.messageStructure)
-						throw new ServerError(`Provide message structure for centric type ${data.centric ? data.centric : "TOPIC"}.`);
+						throw new ServerError(
+							`Provide message structure for centric type ${data.centric ? data.centric : "TOPIC"}.`,
+							ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+						);
 					if (!data.confMessageStructure)
-						throw new ServerError(`Provide confirmation message structure for centric type ${data.centric ? data.centric : "TOPIC"}.`);
+						throw new ServerError(
+							`Provide confirmation message structure for centric type ${data.centric ? data.centric : "TOPIC"}.`,
+							ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+						);
 				}
 
 				if (data.centric === "PAYLOAD" || data.centric === "HYBRID") {
-					if (!data.payloadCentricMessageStructure) throw new ServerError(`Provide message structure for centric type ${data.centric}.`);
+					if (!data.payloadCentricMessageStructure)
+						throw new ServerError(`Provide message structure for centric type ${data.centric}.`, ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 					if (!data.payloadCentricConfMessageStructure)
-						throw new ServerError(`Provide confirmation message structure for centric type ${data.centric}.`);
+						throw new ServerError(
+							`Provide confirmation message structure for centric type ${data.centric}.`,
+							ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+						);
 				}
 
 				if (data.protocol === "HTTP") {
@@ -148,7 +160,10 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 					(data.confMessageStructure && !data.confMessageStructure.match("@{transactionId}")) ||
 					(data.payloadCentricConfMessageStructure && !data.payloadCentricConfMessageStructure.match("@{transactionId}"))
 				) {
-					throw new ServerError("There is no @{transactionId} kept in confirmation message structure.");
+					throw new ServerError(
+						"There is no @{transactionId} kept in confirmation message structure.",
+						ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+					);
 				}
 
 				const communicationPolicy = await srvcCommunicationPolicyCreate(
@@ -175,7 +190,6 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 
 		return { communicationPolicy, baseMessagingPolicies, itemType };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
@@ -205,6 +219,7 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 							itemTypeId: e.itemTypeId,
 							name: e.name,
 							protocol: e.protocol,
+							version: e.version,
 							messageFormat: e.messageFormat,
 							messageStructure: e.messageStructure,
 							confMessageStructure: e.confMessageStructure,
@@ -216,20 +231,33 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 						};
 						const itemType = await srvcItemTypeReadById(e.itemTypeId);
 						if (!itemType) {
-							throw new ServerError("Invalid Item Type Id, This Item Type does not exist.");
+							throw new ServerError("Invalid Item Type Id, This Item Type does not exist.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						}
 
 						if (!e.centric || e.centric === "TOPIC" || e.centric === "HYBRID") {
 							if (!e.messageStructure)
-								throw new ServerError(`Provide message structure for centric type ${e.centric ? e.centric : "TOPIC"}.`);
+								throw new ServerError(
+									`Provide message structure for centric type ${e.centric ? e.centric : "TOPIC"}.`,
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
 							if (!e.confMessageStructure)
-								throw new ServerError(`Provide confirmation message structure for centric type ${e.centric ? e.centric : "TOPIC"}.`);
+								throw new ServerError(
+									`Provide confirmation message structure for centric type ${e.centric ? e.centric : "TOPIC"}.`,
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
 						}
 
 						if (e.centric === "PAYLOAD" || e.centric === "HYBRID") {
-							if (!e.payloadCentricMessageStructure) throw new ServerError(`Provide message structure for centric type ${e.centric}.`);
+							if (!e.payloadCentricMessageStructure)
+								throw new ServerError(
+									`Provide message structure for centric type ${e.centric}.`,
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
 							if (!e.payloadCentricConfMessageStructure)
-								throw new ServerError(`Provide confirmation message structure for centric type ${e.centric}.`);
+								throw new ServerError(
+									`Provide confirmation message structure for centric type ${e.centric}.`,
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
 						}
 
 						if (e.protocol === "HTTP") {
@@ -239,7 +267,10 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 							(e.confMessageStructure && !e.confMessageStructure.match("@{transactionId}")) ||
 							(e.payloadCentricConfMessageStructure && !e.payloadCentricConfMessageStructure.match("@{transactionId}"))
 						) {
-							throw new ServerError("There is no @{transactionId} kept in confirmation message structure.");
+							throw new ServerError(
+								"There is no @{transactionId} kept in confirmation message structure.",
+								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+							);
 						}
 
 						const communicationPolicy = await srvcCommunicationPolicyCreate(
@@ -286,7 +317,6 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 		});
 		return createdCommunicationPolicies;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
@@ -315,6 +345,7 @@ export async function handleCommunicationPolicyUpdate(
 		itemTypeId: data.itemTypeId,
 		name: data.name,
 		protocol: data.protocol,
+		version: data.version,
 		messageFormat: data.messageFormat,
 		confMessageStructure: data.confMessageStructure,
 		messageStructure: data.messageStructure,
@@ -328,18 +359,30 @@ export async function handleCommunicationPolicyUpdate(
 	if (data.itemTypeId) {
 		const itemType = await srvcItemTypeReadById(data.itemTypeId);
 		if (!itemType) {
-			throw new ServerError("Invalid Item Type Id, This Item Type does not exist.");
+			throw new ServerError("Invalid Item Type Id, This Item Type does not exist.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 
 		if (!data.centric || data.centric === "TOPIC" || data.centric === "HYBRID") {
-			if (!data.messageStructure) throw new ServerError(`Provide message structure for centric type ${data.centric ? data.centric : "TOPIC"}.`);
+			if (!data.messageStructure)
+				throw new ServerError(
+					`Provide message structure for centric type ${data.centric ? data.centric : "TOPIC"}.`,
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+				);
 			if (!data.confMessageStructure)
-				throw new ServerError(`Provide confirmation message structure for centric type ${data.centric ? data.centric : "TOPIC"}.`);
+				throw new ServerError(
+					`Provide confirmation message structure for centric type ${data.centric ? data.centric : "TOPIC"}.`,
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+				);
 		}
 
 		if (data.centric === "PAYLOAD" || data.centric === "HYBRID") {
-			if (!data.payloadCentricMessageStructure) throw new ServerError(`Provide message structure for centric type ${data.centric}.`);
-			if (!data.payloadCentricConfMessageStructure) throw new ServerError(`Provide confirmation message structure for centric type ${data.centric}.`);
+			if (!data.payloadCentricMessageStructure)
+				throw new ServerError(`Provide message structure for centric type ${data.centric}.`, ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!data.payloadCentricConfMessageStructure)
+				throw new ServerError(
+					`Provide confirmation message structure for centric type ${data.centric}.`,
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+				);
 		}
 
 		if (communicationPolicy) {
@@ -350,7 +393,7 @@ export async function handleCommunicationPolicyUpdate(
 			(data.confMessageStructure && !data.confMessageStructure.match("@{transactionId}")) ||
 			(data.payloadCentricConfMessageStructure && !data.payloadCentricConfMessageStructure.match("@{transactionId}"))
 		) {
-			throw new ServerError("There is no @{transactionId} kept in confirmation message structure.");
+			throw new ServerError("There is no @{transactionId} kept in confirmation message structure.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 
 		//Retrieve parameters from messaging policies and validate if itemType supports these parameters.
@@ -376,7 +419,10 @@ export async function handleCommunicationPolicyUpdate(
 		let invalidParameters: Parameter[] = await validateParameterSet(itemType.parameterIds, communicationPolicyParameterIds);
 		if (invalidParameters.length > 0) {
 			let invalidParamNames = invalidParameters.map((e) => (e?.name ? e?.name : null));
-			throw new ServerError(`Item Type does not support some of the parameters included in the Messaging Policies: ${invalidParamNames}`);
+			throw new ServerError(
+				`Item Type does not support some of the parameters included in the Messaging Policies: ${invalidParamNames}`,
+				ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+			);
 		}
 	}
 	const updatedCommunicationPolicy = await srvcCommunicationPolicyUpdate({
@@ -426,7 +472,8 @@ export async function handleMessagingPolicyCreate(
 		updateMessagingPolicies: data.updateMessagingPolicies,
 		syncTimeout: data.syncTimeout,
 	};
-
+	let messageStructure = "";
+	let confMessageStructure = "";
 	let protocol = communicationPolicy?.protocol.toLowerCase();
 	try {
 		if (isValidTopicFormat(data.topic)) {
@@ -438,13 +485,13 @@ export async function handleMessagingPolicyCreate(
 				return e.topic === data.topic;
 			}).length > 0
 		)
-			throw new ServerError("Communication Policy already has this Messaging Policy Topic Registered");
+			throw new ServerError("Communication Policy already has this Messaging Policy Topic Registered", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		let messagePolicyTypes = communicationPolicy.Messages?.map((e) => e.policyType);
 		if (
 			(data.policyType === "SYNC" && messagePolicyTypes?.includes("SYNC")) ||
 			(data.policyType === "BOOT" && messagePolicyTypes?.includes("BOOT"))
 		) {
-			throw new ServerError("Messaging Policy Type already exists in this Communication Policy.");
+			throw new ServerError("Messaging Policy Type already exists in this Communication Policy.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		}
 		let parameters: string[] = [];
 
@@ -455,7 +502,7 @@ export async function handleMessagingPolicyCreate(
 				((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") &&
 					communicationPolicy.payloadCentricMessageStructure !== "@{payload}"))
 		) {
-			let messageStructure =
+			messageStructure =
 				communicationPolicy.messageStructure &&
 				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
 					? communicationPolicy.messageStructure
@@ -466,6 +513,7 @@ export async function handleMessagingPolicyCreate(
 					? communicationPolicy.payloadCentricMessageStructure
 					: messageStructure;
 			let communicationPolicyTemplate = messageStructure.replace(deviceRegex, (match) => `"${match}"`);
+			parameters = [...parameters, ...(data.payloadFormat.match(paramRegex)?.map((match) => match.slice(2, -1)) || [])];
 			let string = data.payloadFormat;
 			let matches = extractNestedStrings(string);
 
@@ -492,7 +540,7 @@ export async function handleMessagingPolicyCreate(
 			}
 			for (let key in extractedPayload) {
 				if (!extractedPayload[key][1] && extractedPayload[key][1] !== 0) {
-					throw new ServerError("Invalid payload structure has been sent");
+					throw new ServerError("Invalid payload structure has been sent", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				}
 			}
 		}
@@ -504,7 +552,7 @@ export async function handleMessagingPolicyCreate(
 				((communicationPolicy.centric === "PAYLOAD" || communicationPolicy.centric === "HYBRID") &&
 					communicationPolicy.payloadCentricConfMessageStructure !== "@{payload}"))
 		) {
-			let confMessageStructure =
+			confMessageStructure =
 				communicationPolicy.confMessageStructure &&
 				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
 					? communicationPolicy.confMessageStructure
@@ -515,6 +563,7 @@ export async function handleMessagingPolicyCreate(
 					? communicationPolicy.payloadCentricConfMessageStructure
 					: confMessageStructure;
 			let communicationPolicyTemplate = confMessageStructure.replace(deviceRegex, (match) => `"${match}"`);
+			parameters = [...parameters, ...(data.confPayloadFormat.match(paramRegex)?.map((match) => match.slice(2, -1)) || [])];
 			let string = data.confPayloadFormat;
 			let matches = extractNestedStrings(string);
 
@@ -541,122 +590,40 @@ export async function handleMessagingPolicyCreate(
 			}
 			for (let key in extractedPayload) {
 				if (!extractedPayload[key][1] && extractedPayload[key][1] !== 0) {
-					throw new ServerError("Invalid payload structure has been sent");
+					throw new ServerError("Invalid payload structure has been sent", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				}
 			}
 		}
 
-		// if (data.payloadFormat) {
-		// 	let payloadMessage = "";
-
-		// 	if (communicationPolicy.messageStructure !== "@{payload}") {
-		// 		let messagingPolicyPayloadTemplate = JSON.parse(
-		// 			data.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
-		// 		);
-		// 		let communicationPolicyTemplate = communicationPolicy.messageStructure
-		// 			.replace(paramRegex, (match) => `"${match}"`)
-		// 			.replace(deviceRegex, (match) => `"${match}"`);
-		// 		let extractedPayload: any = undefined;
-		// 		if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-		// 			extractedPayload = processSpreadOfPayload(
-		// 				communicationPolicyTemplate,
-		// 				messagingPolicyPayloadTemplate,
-		// 				communicationPolicy.messageFormat || "JSON"
-		// 			);
-		// 		} else {
-		// 			extractedPayload = extractDataFromObjectTemplate(
-		// 				JSON.parse(communicationPolicyTemplate),
-		// 				messagingPolicyPayloadTemplate,
-		// 				deviceRegex,
-		// 				extractData
-		// 			);
-		// 		}
-		// 		for (let key in extractedPayload) {
-		// 			if (!extractedPayload[key][1]) {
-		// 				throw new ServerError("Invalid payload structure has been sent");
-		// 			}
-		// 		}
-		// 		payloadMessage = JSON.stringify(extractedPayload["payload"][1])
-		// 			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-		// 			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
-		// 	} else {
-		// 		payloadMessage = data.payloadFormat;
-		// 	}
-
-		// 	if (payloadMessage.match("@{transactionId}")) {
-		// 		throw new ServerError(
-		// 			"@{transactionId} cannot be used in messaging policy @{payload}. If you want to use it, then add it in communicationPolicy messageStructure."
-		// 		);
-		// 	}
-		// 	let matched = payloadMessage.match(/\$\{([^}]+)\}/g);
-		// 	if (matched && matched.length > 0) {
-		// 		if (!data.parameterIds) {
-		// 			throw new ServerError("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
-		// 		}
-		// 		parameters = matched.map((e) => e.slice(2, -1));
-		// 	}
-		// }
-		// if (data.confPayloadFormat) {
-		// 	let payloadMessage = "";
-		// 	if (communicationPolicy.confMessageStructure !== "@{payload}") {
-		// 		let conf = quotePayloadTemplateValues(data.confPayloadFormat).result;
-		// 		let messagingPolicyPayloadTemplate = JSON.parse(quotePayloadTemplateValues(data.confPayloadFormat).result);
-		// 		let communicationPolicyTemplate = communicationPolicy.confMessageStructure
-		// 			.replace(paramRegex, (match) => `"${match}"`)
-		// 			.replace(deviceRegex, (match) => `"${match}"`);
-		// 		let extractedPayload: any = undefined;
-		// 		if (communicationPolicyTemplate.includes('..."@{payload}"')) {
-		// 			extractedPayload = processSpreadOfPayload(
-		// 				communicationPolicyTemplate,
-		// 				messagingPolicyPayloadTemplate,
-		// 				communicationPolicy.messageFormat || "JSON"
-		// 			);
-		// 		} else {
-		// 			extractedPayload = extractDataFromObjectTemplate(
-		// 				JSON.parse(communicationPolicyTemplate),
-		// 				messagingPolicyPayloadTemplate,
-		// 				deviceRegex,
-		// 				extractData
-		// 			);
-		// 		}
-		// 		for (let key in extractedPayload) {
-		// 			if (!extractedPayload[key][1]) {
-		// 				throw new ServerError("Invalid payload structure has been sent");
-		// 			}
-		// 		}
-
-		// 		payloadMessage = JSON.stringify(extractedPayload["payload"][1])
-		// 			.replace(paramWithQuotesRegex, (match) => match.slice(1, -1))
-		// 			.replace(deviceWithQuotesRegex, (match) => match.slice(1, -1));
-		// 	} else {
-		// 		payloadMessage = data.confPayloadFormat;
-		// 	}
-		// 	if (payloadMessage.match("@{transactionId}")) {
-		// 		throw new ServerError(
-		// 			"@{transactionId} cannot be used in messaging policy @{payload}. If you want to use it, then add it outside the @{payload} space."
-		// 		);
-		// 	}
-		// 	let matched = payloadMessage.match(/\$\{([^}]+)\}/g);
-		// 	if (matched && matched.length > 0) {
-		// 		parameters = matched.map((e) => e.slice(2, -1));
-		// 	}
-		// }
 		parameters = [...new Set(parameters)];
 		if (data.parameterIds) {
 			const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
-			if (!itemType) throw new ServerError("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
+			if (!itemType)
+				throw new ServerError(
+					"Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			const allIncluded = data.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 			if (!allIncluded) {
-				throw new ServerError("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
+				throw new ServerError(
+					"Invalid Parameters, Parameter is not associated with this Item Type or does not exist.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			}
 			if (parameters.length) {
 				let dbParameters = (await srvcParameterReadManyById(data.parameterIds)).filter((e) => e);
 				if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
-					throw new ServerError("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
+					throw new ServerError(
+						"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
+						ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+					);
 				}
 			}
 		} else if (parameters.length > 0) {
-			throw new ServerError("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
+			throw new ServerError(
+				"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
+				ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+			);
 		}
 
 		const modParameters =
@@ -693,7 +660,6 @@ export async function handleMessagingPolicyCreate(
 
 		return messagingPolicy;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
@@ -893,7 +859,8 @@ export async function handleMessagingPolicyCreateMany(
 						parameters = [...new Set(parameters)];
 						if (e.parameterIds) {
 							const itemType = await srvcItemTypeReadById(communicationPolicy.itemTypeId);
-							if (!itemType) throw new ServerError("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
+							if (!itemType)
+								throw new ServerError("Invalid ItemTypeId, ItemTypeId associated with the Communication Policy does not exist.");
 							const allIncluded = e.parameterIds.every((val: any) => itemType?.parameterIds.includes(val));
 							if (!allIncluded) {
 								throw new ServerError("Invalid Parameters, Parameter is not associated with this Item Type or does not exist.");
@@ -907,7 +874,9 @@ export async function handleMessagingPolicyCreateMany(
 								}
 							}
 						} else if (parameters.length > 0) {
-							throw new ServerError("PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.");
+							throw new ServerError(
+								"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload."
+							);
 						}
 
 						const modParameters =
@@ -942,9 +911,9 @@ export async function handleMessagingPolicyCreateMany(
 						);
 						return messagingPolicy;
 					} catch (err) {
-						handleError({err, shouldThrow: true});
-		//! Unreachable - But required because typescript is dumb.
-		throw err;
+						handleError({ err, shouldThrow: true });
+						//! Unreachable - But required because typescript is dumb.
+						throw err;
 					}
 				})
 			);
@@ -1227,7 +1196,7 @@ export async function handleMessagingPolicyUpdate(
 		});
 		return updatedMessagingPolicy;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
+		handleError({ err, shouldThrow: true });
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
@@ -1295,7 +1264,7 @@ export async function handleSessionConfigCreate(data: handleSessionConfigData) {
 
 		return sessionConfig;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
+		handleError({ err, shouldThrow: true });
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
@@ -1363,7 +1332,7 @@ export async function handleSessionConfigDelete(sessionConfig: DeviceSessionConf
 
 		return deletedSessionConfig;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
+		handleError({ err, shouldThrow: true });
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
@@ -1606,7 +1575,6 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 			};
 		}
 	} catch (err) {
-		handleError({err, shouldThrow: true});
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}

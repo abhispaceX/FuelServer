@@ -16,7 +16,7 @@ import { MongoPrismaTransaction } from "../../data/services/index";
 import { createThingType } from "../mqtt/ctrl-iot-thing";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 type handleItemTypeData = {
 	name: string;
@@ -29,7 +29,7 @@ type handleItemTypeUpdateData = {
 	name: string;
 	vendorId: string;
 	description?: string;
-	parameterIds?: string[] | {push?: string[], pop?: string[]};
+	parameterIds?: string[] | { push?: string[]; pop?: string[] };
 };
 
 /**
@@ -57,12 +57,17 @@ export async function handleItemTypeCreate(data: handleItemTypeData, organizatio
 		const { vendor, itemType } = await mongo.$transaction(
 			async (transaction) => {
 				const vendor = await srvcVendorReadById(data.vendorId);
-				if (!vendor) throw new ServerError("Invalid VendorId, Vendor doesnt exist");
+				if (!vendor) throw new ServerError("Invalid VendorId, Vendor doesnt exist", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				if (data.parameterIds && data.parameterIds.length > 0) {
 					const parameters = await srvcParameterReadManyById(data.parameterIds);
-					if (parameters.includes(null)) throw new ServerError("One or More of the Parameters does not exist.");
+					if (parameters.includes(null))
+						throw new ServerError("One or More of the Parameters does not exist.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 					const isCorrectVendor = parameters.every((val: any) => val.vendorId === data.vendorId || val.vendorId === "WAVEFUEL");
-					if (!isCorrectVendor) throw new ServerError("Invalid Parameters, Parameter is not associated with this Vendor.");
+					if (!isCorrectVendor)
+						throw new ServerError(
+							"Invalid Parameters, Parameter is not associated with this Vendor.",
+							ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+						);
 				}
 				const modParameterIds: string[] = await addBaseParameters({
 					parameterIds: data.parameterIds,
@@ -100,10 +105,15 @@ export async function handleItemTypeCreate(data: handleItemTypeData, organizatio
 
 		srvcItemTypeCache({ itemType: itemType, vendor: vendor }, "CREATE");
 
-		serverLogger.info("ItemType Successfully Generated: " + itemType.id);
+		serverLogger.info("ItemType Successfully Generated: " + itemType.id, {
+			documentId: itemType.id,
+			documentName: itemType.name,
+			operation: "CREATE",
+			context: { organizationId: itemType.organizationId, vendorId: itemType.vendorId },
+		});
 		return { itemType, vendor };
 	} catch (err) {
-		handleError({err, shouldThrow: true});
+		// handleError({err, shouldThrow: true});
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
@@ -123,12 +133,17 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], organ
 						};
 
 						const vendor = await srvcVendorReadById(e.vendorId);
-						if (!vendor) throw new ServerError("Invalid VendorId, Vendor does not exist");
+						if (!vendor) throw new ServerError("Invalid VendorId, Vendor does not exist", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						if (e.parameterIds && e.parameterIds.length > 0) {
 							const parameters = await srvcParameterReadManyById(e.parameterIds);
-							if (parameters.includes(null)) throw new ServerError("One or More of the Parameters does not exist.");
+							if (parameters.includes(null))
+								throw new ServerError("One or More of the Parameters does not exist.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 							const isCorrectVendor = parameters.every((val: any) => val.vendorId === e.vendorId || val.vendorId === "WAVEFUEL");
-							if (!isCorrectVendor) throw new ServerError("Invalid Parameters, Parameter is not associated with this Vendor.");
+							if (!isCorrectVendor)
+								throw new ServerError(
+									"Invalid Parameters, Parameter is not associated with this Vendor.",
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
 						}
 						const modParameterIds: string[] = await addBaseParameters({
 							parameterIds: e.parameterIds,
@@ -156,7 +171,12 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], organ
 							thingTypeName: itemType.id,
 							description: itemType.description || "",
 						});
-						serverLogger.info("ItemType Successfully Generated: " + itemType.id);
+						serverLogger.info("ItemType Successfully Generated: " + itemType.id, {
+							documentId: itemType.id,
+							documentName: itemType.name,
+							operation: "CREATE",
+							context: { organizationId: itemType.organizationId, vendorId: itemType.vendorId },
+						});
 						return { itemType, vendor, thingType };
 					})
 				);
@@ -178,7 +198,6 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], organ
 
 		return itemTypes;
 	} catch (err) {
-		handleError({err, shouldThrow: true});
 		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
@@ -198,42 +217,50 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], organ
  *
  */
 
-export async function handleItemTypeUpdate(params: {
-	itemType: ItemType & { CommunicationPolicies?: CommunicationPolicyRelation[] };
-	data: handleItemTypeUpdateData & { Parameters?: { connect: { id: string }[]; disconnect: { id: string }[] } };
-}, organizationId: string) {
+export async function handleItemTypeUpdate(
+	params: {
+		itemType: ItemType & { CommunicationPolicies?: CommunicationPolicyRelation[] };
+		data: handleItemTypeUpdateData & { Parameters?: { connect: { id: string }[]; disconnect: { id: string }[] } };
+	},
+	organizationId: string
+) {
 	params.data = {
 		name: params.data.name,
 		vendorId: params.data.vendorId,
 		description: params.data.description,
 		parameterIds: params.data.parameterIds,
 	};
-	if (params.data.vendorId) throw new ServerError("Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.");
+	if (params.data.vendorId)
+		throw new ServerError(
+			"Cannot change the Vendor Id once the Item Type is created, delete the Item Type if necessary.",
+			ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+		);
 	let parameterIds: string[] = [...params.itemType.parameterIds];
-	if(!(params.data.parameterIds instanceof Array)) {
-		if(params.data.parameterIds && params.data.parameterIds.push) {
+	if (!(params.data.parameterIds instanceof Array)) {
+		if (params.data.parameterIds && params.data.parameterIds.push) {
 			params.data.parameterIds.push.forEach((e: string) => {
-				if(!parameterIds.includes(e)) {
+				if (!parameterIds.includes(e)) {
 					parameterIds.push(e);
 				}
-			});	
+			});
 		}
-		if(params?.data?.parameterIds?.pop) {
+		if (params?.data?.parameterIds?.pop) {
 			params.data.parameterIds.pop.forEach((e: string) => {
-				if(parameterIds.includes(e)) {
+				if (parameterIds.includes(e)) {
 					let index = parameterIds.indexOf(e);
-					parameterIds.splice(index,1);
+					parameterIds.splice(index, 1);
 				}
 			});
 		}
 	} else {
-		parameterIds = params.data.parameterIds
+		parameterIds = params.data.parameterIds;
 	}
 	if (parameterIds && parameterIds.length > 0) {
 		const parameters = await srvcParameterReadManyById(parameterIds);
-		if (parameters.includes(null)) throw new ServerError("One or More of the Parameters does not exist.");
+		if (parameters.includes(null)) throw new ServerError("One or More of the Parameters does not exist.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		const isCorrectVendor = parameters.every((val: any) => val.vendorId === params.itemType.vendorId || val.vendorId === "WAVEFUEL");
-		if (!isCorrectVendor) throw new ServerError("Invalid Parameters, Parameter is not associated with this Vendor.");
+		if (!isCorrectVendor)
+			throw new ServerError("Invalid Parameters, Parameter is not associated with this Vendor.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		if (params.itemType.CommunicationPolicies?.length || 0 > 0) {
 			let messagingPolicies = await srvcMessagingPolicyReadMany({
 				where: {
@@ -265,7 +292,8 @@ export async function handleItemTypeUpdate(params: {
 			if (invalidParameters.length > 0) {
 				let invalidParamNames = invalidParameters.map((e) => (e?.name ? e?.name : null));
 				throw new ServerError(
-					`Item Type Parameters does not support some of the parameters included in the Messaging Policies: ${invalidParamNames}`
+					`Item Type Parameters does not support some of the parameters included in the Messaging Policies: ${invalidParamNames}`,
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
 				);
 			}
 		}
@@ -290,6 +318,13 @@ export async function handleItemTypeUpdate(params: {
 	const updatedItemType = await srvcItemTypeUpdate({
 		where: { id: params.itemType.id, organizationId: organizationId },
 		data: { ...params.data },
+	});
+
+	serverLogger.info("ItemType Successfully Updated: " + updatedItemType.id, {
+		documentId: updatedItemType.id,
+		documentName: updatedItemType.name,
+		operation: "UPDATE",
+		context: { organizationId: updatedItemType.organizationId, vendorId: updatedItemType.vendorId },
 	});
 
 	return updatedItemType;

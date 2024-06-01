@@ -53,7 +53,7 @@ import {
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 const router = express.Router({ mergeParams: true });
 
@@ -92,7 +92,7 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let { communicationPolicy, baseMessagingPolicies, itemType } = await handleCommunicationPolicyCreate(req.body, req.organization.id);
 			if (req.organization && communicationPolicy && itemType) {
 				await srvcCommunicationPolicyUpdateOrganization(req.organization);
@@ -100,7 +100,7 @@ router.post(
 			}
 			res.status(200).json({ data: { communicationPolicy }, message: "Communication Policy Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -125,7 +125,7 @@ router.get(
 		try {
 			res.status(200).json({ data: req.communicationPolicy, message: "Communication Policy Retrieved Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -171,10 +171,13 @@ router.patch(
 				});
 				res.status(200).json({ data: communicationPolicy, message: "Communication Policy Updated Successfully" });
 			} else {
-				throw new ServerError("Could not find the specified CommunicationPolicy. Check your url parameters.");
+				throw new ServerError(
+					"Could not find the specified CommunicationPolicy. Check your url parameters.",
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+				);
 			}
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -203,7 +206,8 @@ router.delete(
 		try {
 			if (req.communicationPolicy?.Items.length !== 0) {
 				throw new ServerError(
-					"This Communication Policy has Dependencies that need to be removed before it can be deleted. Delete or update the Items associated with this Communication Policy."
+					"This Communication Policy has Dependencies that need to be removed before it can be deleted. Delete or update the Items associated with this Communication Policy.",
+					ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 				);
 			}
 			let communicationPolicy = await srvcCommunicationPolicyDelete({
@@ -215,7 +219,7 @@ router.delete(
 			}
 			res.status(200).json({ data: communicationPolicy, message: "Communication Policy Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -267,10 +271,13 @@ router.post(
 					message: "MessagingPolicy Created Successfully",
 				});
 			} else {
-				throw new ServerError("Could not find the specified CommunicationPolicy. Check your url parameters.");
+				throw new ServerError(
+					"Could not find the specified CommunicationPolicy. Check your url parameters.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			}
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -302,7 +309,7 @@ router.get(
 				cache: true,
 			});
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -363,7 +370,7 @@ router.patch(
 				});
 			}
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -391,7 +398,7 @@ router.delete(
 			let messagingPolicy = { ...deletedMessagingPolicy, Parameters: undefined };
 			res.status(200).json({ data: messagingPolicy, message: "MessagingPolicy Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -438,10 +445,13 @@ router.post(
 					message: "Session Config Created Successfully",
 				});
 			} else {
-				throw new ServerError("Could not find the specified CommunicationPolicy. Check your url parameters.");
+				throw new ServerError(
+					"Could not find the specified CommunicationPolicy. Check your url parameters.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			}
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -472,7 +482,7 @@ router.get(
 				cache: true,
 			});
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -499,7 +509,7 @@ router.delete(
 			let sessionConfig = await handleSessionConfigDelete(req.sessionConfig);
 			res.status(200).json({ data: sessionConfig, message: "Session Config Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -535,9 +545,12 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 10) {
-				throw new ServerError("Max Limit Breach: No More than 10 Documents can be created at one time.");
+				throw new ServerError(
+					"Max Limit Breach: No More than 10 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleCommunicationPolicyCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
@@ -545,7 +558,7 @@ router.post(
 				  }>[]
 				| undefined;
 			if (!response)
-				throw new ServerError("No ItemTypes were created, something went wrong.");
+				throw new ServerError("No CommunicationPolicies were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let vendorIds = [...new Set(response.map((e) => e.value.communicationPolicy?.vendorId).filter((e) => e !== null || e !== undefined))];
 			if (req.organization && vendorIds.length !== 0) {
 				await srvcCommunicationPolicyUpdateOrganization(req.organization);
@@ -562,7 +575,7 @@ router.post(
 				message: "CommunicationPolicies Created Successfully",
 			});
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -600,8 +613,7 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(communicationPolicies), 90);
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Read Successfully" });
 		} catch (err) {
-			
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -638,7 +650,11 @@ router.patch(
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
 						let communicationPolicy = await srvcCommunicationPolicyReadById(e.id);
-						if (!communicationPolicy) throw new ServerError("Could not find the specified CommunicationPolicy. Check your url parameters.");
+						if (!communicationPolicy)
+							throw new ServerError(
+								"Could not find the specified CommunicationPolicy. Check your url parameters.",
+								ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+							);
 						let updatedCommunicationPolicy = await handleCommunicationPolicyUpdate(communicationPolicy, e);
 						documentStore.push({
 							documentId: updatedCommunicationPolicy.id,
@@ -660,7 +676,7 @@ router.patch(
 			// await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Updated Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -688,7 +704,8 @@ router.delete(
 				communicationPolicies.map((e) => {
 					if (e && e.Items.length !== 0) {
 						throw new ServerError(
-							`Communication Policy: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Items associated with this Communication Policy.`
+							`Communication Policy: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Items associated with this Communication Policy.`,
+							ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 						);
 					} else return e;
 				});
@@ -705,7 +722,7 @@ router.delete(
 			}
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -746,10 +763,13 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			}
 			if (!req.communicationPolicy) {
-				throw new ServerError("Invalid Communication Policy was sent!");
+				throw new ServerError("Invalid Communication Policy was sent!", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			}
 			let messagingPolicies = await handleMessagingPolicyCreateMany(req.communicationPolicy, req.body.data);
 			res.status(200).json({
@@ -757,7 +777,7 @@ router.post(
 				message: "MessagingPolicy Created Successfully",
 			});
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -804,7 +824,11 @@ router.patch(
 					req.body.data.map(async (e: any) => {
 						if (req.communicationPolicy) {
 							let messagingPolicy = await srvcMessagingPolicyReadById(e.id);
-							if (!messagingPolicy) throw new ServerError("Could not find the specified MessagingPolicy. Check your url parameters.");
+							if (!messagingPolicy)
+								throw new ServerError(
+									"Could not find the specified MessagingPolicy. Check your url parameters.",
+									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+								);
 							let updatedMessagingPolicy = await handleMessagingPolicyUpdate(messagingPolicy, req.communicationPolicy, e);
 							documentStore.push({
 								documentId: updatedMessagingPolicy.id,
@@ -827,7 +851,7 @@ router.patch(
 			await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: messagingPolicies, message: "MessagingPolicies Updated Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -855,11 +879,15 @@ router.delete(
 			let messagingPolicies = await srvcMessagingPolicyReadManyById(req.body.data.ids);
 			let response: any[] = [];
 			if (messagingPolicies && messagingPolicies.length > 0) {
-				response = await Promise.allSettled(messagingPolicies.map((e) => {if(e) handleMessagingPolicyDelete(e)}));
+				response = await Promise.allSettled(
+					messagingPolicies.map((e) => {
+						if (e) handleMessagingPolicyDelete(e);
+					})
+				);
 			}
 			res.status(200).json({ data: messagingPolicies, message: "MessagingPolicies Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -886,13 +914,14 @@ router.delete(
 router.param("communicationPolicyId", async (req, res, next) => {
 	try {
 		let communicationPolicy = await srvcCommunicationPolicyReadById(req.params.communicationPolicyId);
-		if (!communicationPolicy) throw new ServerError("Could not find the specified CommunicationPolicy. Check your url parameters.");
+		if (!communicationPolicy)
+			throw new ServerError("Could not find the specified CommunicationPolicy. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.communicationPolicy = communicationPolicy;
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -913,26 +942,28 @@ router.param("communicationPolicyId", async (req, res, next) => {
 router.param("messagingPolicyId", async (req, res, next) => {
 	try {
 		let messagingPolicy = await srvcMessagingPolicyReadById(req.params.messagingPolicyId);
-		if (!messagingPolicy) throw new ServerError("Could not find the specified MessagingPolicy. Check your url parameters.");
+		if (!messagingPolicy)
+			throw new ServerError("Could not find the specified MessagingPolicy. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.messagingPolicy = messagingPolicy;
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
 router.param("sessionConfigId", async (req, res, next) => {
 	try {
 		let sessionConfig = await srvcDeviceSessionConfigReadById(req.params.sessionConfigId);
-		if (!sessionConfig) throw new ServerError("Could not find the specified sessionConfig. Check your url parameters.");
+		if (!sessionConfig)
+			throw new ServerError("Could not find the specified sessionConfig. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.sessionConfig = sessionConfig;
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 

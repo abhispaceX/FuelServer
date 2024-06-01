@@ -8,6 +8,7 @@ import {
 	srvcVendorReadById,
 } from "../../data/services";
 import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 type handleParameterData = {
 	name: string;
@@ -57,6 +58,13 @@ export async function handleParameterCreate(data: handleParameterData, organizat
 		);
 
 		srvcParameterCache(parameter, "CREATE");
+
+		serverLogger.info("Parameter Successfully Generated: " + parameter.id, {
+			documentId: parameter.id,
+			documentName: parameter.name,
+			operation: "CREATE",
+			context: { organizationId: parameter.organizationId, vendorId: parameter.vendorId },
+		});
 
 		return { parameter, vendor };
 	} catch (err) {
@@ -111,6 +119,14 @@ export async function handleParameterUpdate(params: { parameter: Parameter; data
 			modData = validateParameterTypes(params.data);
 		}
 		const updatedParameter = await srvcParameterUpdate({ where: { id: params.parameter.id, organizationId: organizationId }, data: { ...modData } });
+
+		serverLogger.info("Parameter Successfully Updated: " + updatedParameter.id, {
+			documentId: updatedParameter.id,
+			documentName: updatedParameter.name,
+			operation: "UPDATE",
+			context: { organizationId: updatedParameter.organizationId, vendorId: updatedParameter.vendorId },
+		});
+
 		return updatedParameter;
 	} catch (err) {
 		// handleError({err, shouldThrow: true});

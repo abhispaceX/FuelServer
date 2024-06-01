@@ -6,7 +6,7 @@ import { mongo } from "../../data/prisma";
 
 export const validateCommunicationPolicyCreate = () => {
 	return [
-		body("name").isString().trim().notEmpty().withMessage("CommunicationPolicy array must not be empty"),
+		body("name").isString().trim().notEmpty().withMessage("CommunicationPolicy name must not be empty"),
 		body("protocol").isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("itemTypeId")
 			.isString()

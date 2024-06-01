@@ -36,6 +36,7 @@ export async function createPolicy(params: { policyName: string; policyDocument:
 			policyArn: policyArn || "",
 		};
 	} catch (error) {
+		//temp
 		throw new ServerError(`An error occurred while creating the policy`, ErrorCodes.FAILED_TO_CREATE_IN_AWS, {}, error);
 	}
 }

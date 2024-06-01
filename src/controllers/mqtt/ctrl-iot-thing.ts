@@ -760,7 +760,7 @@ export async function listThingGroupsForThing(
 		const result = await iotClient.send(command);
 		return result;
 	} catch (error) {
-		// Log the error and re-throw it for higher-level handling
+		// Log the error and re-throw it for higher-level handling ggd
 		throw new ServerError(`An error occurred while listing thing groups in thing ${thingName}`, ErrorCodes.FAILED_TO_GET_DATA_FROM_AWS, {}, error);
 	}
 }

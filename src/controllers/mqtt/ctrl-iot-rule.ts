@@ -86,6 +86,7 @@ export const createIoTRuleWithHttpAction = async (params: {
 		await iotClient.send(new CreateTopicRuleCommand(createTopicRuleParams));
 		serverLogger.info(`Successfully created rule ${params.ruleName}`);
 	} catch (error) {
+		//temps
 		throw new ServerError("An error occurred while creating the rule", ErrorCodes.FAILED_TO_CREATE_IN_AWS, {}, error);
 	}
 };

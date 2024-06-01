@@ -34,7 +34,7 @@ import {
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ErrorCodes, ServerError } from "../../middleware/errors/errorHandler";
 
 /**
  * This file contains routes related to Device API router
@@ -71,7 +71,7 @@ const router = express.Router({ mergeParams: true });
  */
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+		if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
 		let { device, components, connectionPolicy } = await handleDeviceCreate(req.body, req.organization.id);
 		if (req.organization && device) {
 			await srvcDeviceUpdateOrganization(req.organization);
@@ -82,8 +82,7 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateDeviceCr
 			message: "Device Created Successfully",
 		});
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		next(err)
 	}
 });
 
@@ -107,8 +106,8 @@ router.get(
 		try {
 			res.status(200).json({ data: req.device, message: "Device Retrieved Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -138,7 +137,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateDeviceUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.device) throw new Error("Invalid Device Id, Could not find Device.");
+			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.");
 			let updatedDevice = await handleDeviceUpdate({ device: req.device!, data: req.body });
 			await srvcRevisionCreate({
 				data: {
@@ -152,8 +151,8 @@ router.patch(
 			});
 			res.status(200).json({ data: updatedDevice, message: "Device Updated Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -176,7 +175,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateDeviceProvision())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.device) throw new Error("Invalid Device Id, Could not find Device.");
+			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.");
 			let provisionedDevice = await provisionDevice(req.device!);
 			await srvcRevisionCreate({
 				data: {
@@ -190,8 +189,8 @@ router.patch(
 			});
 			res.status(200).json({ data: provisionedDevice, message: "Device Provisioned Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -214,7 +213,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateDeviceDeProvision())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.device) throw new Error("Invalid Device Id, Could not find Device.");
+			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.");
 			let deProvisionedDevice = await deProvisionDevice(req.device!);
 			await srvcRevisionCreate({
 				data: {
@@ -228,8 +227,8 @@ router.patch(
 			});
 			res.status(200).json({ data: deProvisionedDevice, message: "Device De-Provisioned Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -264,14 +263,10 @@ router.delete(
 				}
 				res.status(200).json({ data: device, message: "Device Deleted Successfully" });
 			} else {
-				res.status(400).json({
-					data: null,
-					message: "Device Could not be Deleted, de-provision this device before running a delete operation.",
-				});
+				throw new ServerError("Device Could not be Deleted, de-provision this device before running a delete operation.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT, { deviceId: req.device?.id })
 			}
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -301,19 +296,19 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
 			let resp = await handleDeviceCreateMany({ data: req.body.data }, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						device: srvcDeviceCreateType;
-				  }>[]
+					device: srvcDeviceCreateType;
+				}>[]
 				| undefined;
 			if (!response)
 				throw {
 					status: 400,
-					err: new Error("No ItemTypes were created, something went wrong."),
+					err: new ServerError("No ItemTypes were created, something went wrong."),
 					data: resp,
 				};
 			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];
@@ -327,8 +322,8 @@ router.post(
 			}
 			res.status(200).json({ data: resp, message: "Devices Created Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -356,7 +351,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let devices = await srvcDeviceReadMany({
-				where: { ...req.body.where, itemId: { in: req.organization?.ItemIds } },
+				where: { ...req.body.where, organizationId: req.organization?.id },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -365,8 +360,8 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(devices), 120);
 			res.status(200).json({ data: devices, message: "Devices Read Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -402,7 +397,7 @@ router.patch(
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
 						let device = await srvcDeviceReadById(e.id);
-						if (!device) throw new Error("Could not find the specified Device. Check your url parameters.");
+						if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.");
 						let updatedDevice = await handleDeviceUpdate({ device, data: e });
 						documentStore.push({
 							documentId: updatedDevice.id,
@@ -424,8 +419,8 @@ router.patch(
 			// await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: devices, message: "Devices Updated Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -450,7 +445,7 @@ router.delete(
 		try {
 			let devices = await srvcDeviceReadMany({ where: { id: { in: req.body.data.ids } } });
 			if (!devices.every((e) => e.provisionState !== "COMPLETED" && e.provisionState !== "IN_PROGRESS"))
-				throw new Error("Cannot run this operation, One or more of the devices, are provisioned. DeProvision these devices first.");
+				throw new ServerError("Cannot run this operation, One or more of the devices, are provisioned. DeProvision these devices first.");
 			let deletedDevices = await srvcDeviceDeleteMany({
 				where: { id: { in: req.body.data.ids }, provisionState: { notIn: ["COMPLETED", "IN_PROGRESS"] } },
 			});
@@ -465,8 +460,8 @@ router.delete(
 			}
 			res.status(200).json({ data: deletedDevices, message: "Devices Deleted Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -488,14 +483,13 @@ router.delete(
 router.param("deviceId", async (req, res, next) => {
 	try {
 		let device: srvcDeviceReadByIdType = await srvcDeviceReadById(req.params.deviceId);
-		if (!device) throw new Error("Could not find the specified Device. Check your url parameters.");
+		if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.");
 		else {
 			req.device = device;
 			next();
 		}
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ err: err, message: "Could not find the specified Device. Check your url parameters." });
+		next(err)
 	}
 });
 

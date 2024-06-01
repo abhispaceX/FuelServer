@@ -15,7 +15,7 @@ import itemTypeRouter from "./rtr-itemType";
 import parameterRouter from "./rtr-parameter";
 import actionTemplateRouter from "./rtr-actionTemplate";
 import protectedRouter from "./protected";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 const router = express.Router();
 
@@ -33,7 +33,7 @@ router.use("/:organizationId/actionTemplate", actionTemplateRouter);
 router.param("organizationId", async (req, res, next) => {
 	try {
 		let org: srvcOrganizationReadByIdType = await srvcOrganizationReadById(req.params.organizationId);
-		if (!org) throw new Error("Could not find Organization. Check your url parameters.");
+		if (!org) throw new ServerError("Could not find Organization. Check your url parameters.");
 		else {
 			let vendors: string[] = org.Vendors.map((e) => e.id);
 			let accounts: string[] = org.Accounts.map((e) => e.id);
@@ -42,8 +42,7 @@ router.param("organizationId", async (req, res, next) => {
 			next();
 		}
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ err: err, message: "Could not find the specified Organization. Check your url parameters." });
+		next(err)
 	}
 });
 

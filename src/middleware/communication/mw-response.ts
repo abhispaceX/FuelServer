@@ -34,9 +34,7 @@ export const extendResponseJSON = (req: Request, res: Response, next: NextFuncti
 			const timestamp = new Date().toUTCString();
 			const message = () => {
 				if (response.message) return response.message;
-				else if (response.error) return response.error.stack;
-				else if (statusCode === 409 && !response.message) return "DB Duplication Error";
-				else if (statusCode === 422 && !response.message) return "Invalid Request Format";
+				else if (response.error) return response.error.message;
 				else return null;
 			};
 			// Combine all data into a single payload
@@ -46,7 +44,7 @@ export const extendResponseJSON = (req: Request, res: Response, next: NextFuncti
 				customStatus: response.status,
 				timestamp,
 				cache: response.cache || false,
-				error: { ...response.error, stack: response.error?.stack, message: response.error?.message } || null,
+				error: response.error || null,
 				message: message(),
 			};
 

@@ -1,8 +1,10 @@
 import { Action, Device } from "../../../data/prisma/generated/mongoClient";
 import { ActionSpec, PayloadValidation, fillPayloadTemplateValues, isValidMessage, processSubscribeData } from ".";
 
-import { getDeviceLogger, serverLogger } from "../../../middleware/logger/serverLogger";
+import { serverLogger } from "../../../middleware/logger/serverLogger";
 import { ComponentRelation, ConnectionPolicyRelation, ItemRelation } from "../../../data/services";
+import { getDeviceLogger } from "../../../middleware/logger/deviceLogger";
+import { ServerError, handleError } from "../../../middleware/errors/errorHandler";
 
 export const handleBLEMESHAction = async (
 	device: Device & { Components?: ComponentRelation[]; ConnectionPolicy?: ConnectionPolicyRelation | null; Item: ItemRelation },
@@ -39,17 +41,19 @@ export const handleBLEMESHAction = async (
 		} else {
 			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 			if (device.ConnectionPolicy?.connectionString)
-				getDeviceLogger(device.ConnectionPolicy?.connectionString).error(
+				getDeviceLogger(device)?.error(
 					`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`
 				);
-			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			throw new ServerError(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
 		serverLogger.error(`Error occured while creating the BLEMESH Action for ${device.id} : ${err}`);
 		if (device.ConnectionPolicy?.connectionString)
-			getDeviceLogger(device.ConnectionPolicy?.connectionString).error(
+			getDeviceLogger(device)?.error(
 				`Error occured while creating the BLEMESH Action for ${device.id} : ${err}`
 			);
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 };

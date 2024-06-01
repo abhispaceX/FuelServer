@@ -28,8 +28,8 @@ import { Iot } from "aws-sdk";
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcGatewayUpdate } from "../../data/services/srvc-gateway";
+import { ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 /**
  * This file contains routes related to Item API router
@@ -73,7 +73,7 @@ const router = express.Router({ mergeParams: true });
 
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+		if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
 		let { item, itemThingGroup, communicationPolicy } = await handleItemCreate(req.body, req.organization.id);
 		if (communicationPolicy && item) {
 			await srvcItemUpdateOrganization(req.organization);
@@ -81,8 +81,8 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateItemCrea
 		}
 		res.status(200).json({ data: { item, itemThingGroup }, message: "Item Created Successfully" });
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+
+		next(err)
 	}
 });
 
@@ -106,8 +106,8 @@ router.get(
 		try {
 			res.status(200).json({ data: req.item, message: "Item Type Policy Retrieved Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -147,7 +147,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.item) throw new Error("Invalid Item Id");
+			if (!req.item) throw new ServerError("Invalid Item Id");
 			let resp = await handleItemUpdate({ item: req.item, data: req.body });
 			await srvcRevisionCreate({
 				data: {
@@ -161,8 +161,8 @@ router.patch(
 			});
 			res.status(200).json({ data: resp, message: "Item Type Updated Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -193,9 +193,9 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateItemDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.item) throw new Error("Could not find Item. Invalid Read operation");
+			if (!req.item) throw new ServerError("Could not find Item. Invalid Read operation");
 			if (req.item.Devices.length > 0) {
-				throw new Error(
+				throw new ServerError(
 					"This Item has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item."
 				);
 			}
@@ -218,8 +218,8 @@ router.delete(
 			}
 			res.status(200).json({ data: item, message: "Item Type Deleted Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -259,20 +259,20 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
 			let resp = await handleItemCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						item: srvcItemCreateType;
-						itemThingGroup: Iot.CreateThingGroupResponse;
-				  }>[]
+					item: srvcItemCreateType;
+					itemThingGroup: Iot.CreateThingGroupResponse;
+				}>[]
 				| undefined;
 			if (!response)
 				throw {
 					status: 400,
-					err: new Error("No ItemTypes were created, something went wrong."),
+					err: new ServerError("No ItemTypes were created, something went wrong."),
 					data: resp,
 				};
 			let vendorIds = [...new Set(response.map((e) => e.value.item.vendorId).filter((e) => e !== null || e !== undefined))];
@@ -286,8 +286,8 @@ router.post(
 			}
 			res.status(200).json({ data: resp, message: "Items Created Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -315,7 +315,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let items = await srvcItemReadMany({
-				where: { ...req.body.where, vendorId: { in: req.organization?.VendorIds } },
+				where: { ...req.body.where, organizationId: req.organization?.id },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -324,8 +324,8 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items), 90);
 			res.status(200).json({ data: items, message: "Items Read Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -366,14 +366,14 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
 			let updatedItems = await handleItemUpdateMany({ data: req.body.data });
 			await srvcRevisionCreateMany({ data: updatedItems.documentStore });
 			res.status(200).json({ data: updatedItems.items, message: "Items Updated Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -400,7 +400,7 @@ router.delete(
 			if (items && items.length > 0) {
 				items.forEach((e) => {
 					if (e && e.Devices.length > 0) {
-						throw new Error(
+						throw new ServerError(
 							`Item: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item.`
 						);
 					}
@@ -432,8 +432,8 @@ router.delete(
 			}
 			res.status(200).json({ data: items, message: "Items Deleted Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -455,14 +455,13 @@ router.delete(
 router.param("itemId", async (req, res, next) => {
 	try {
 		let item: srvcItemReadByIdType = await srvcItemReadById(req.params.itemId);
-		if (!item) throw new Error("Could not find the specified Item. Check your url parameters.");
+		if (!item) throw new ServerError("Could not find the specified Item. Check your url parameters.");
 		else {
 			req.item = item;
 			next();
 		}
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ err: err, message: "Could not find the specified Item. Check your url parameters." });
+		next(err)
 	}
 });
 

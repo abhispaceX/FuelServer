@@ -1,0 +1,147 @@
+import path from "path";
+import { logger } from "wavefuel-utils";
+import { Client } from "@elastic/elasticsearch";
+import { ConnectionPolicyRelation, srvcDeviceReadByIdType } from "../../data/services";
+import { serverLogger } from "./serverLogger";
+import { Device } from "../../data/prisma/generated/mongoClient";
+
+const esClient = new Client({
+	node: process.env.HALO_ELASTICSEARCH_URL,
+	auth: {
+		apiKey: process.env.HALO_ELASTICSEARCH_API_KEY || '',
+	},
+});
+
+// Define a custom transformer function for log messages
+const customTransformer = (log: any) => {
+	const regexWithStack = /(\d+):: -- (.+) -- :: "(.*)"/;
+	const regex = /(\d+):: -- (.+)/;
+	let match = log.message.match(regexWithStack);
+	match = match ? match : log.message.match(regex);
+	const date = new Date().toISOString();
+	if (match) {
+		return {
+			severity: log.level,
+			timestamp: date,
+			processId: match[1],
+			message: match[2],
+			callStack: match[3],
+			metaData: log.meta.meta,
+		};
+	}
+	// If the log message does not match the expected format, return it as is
+	return {
+		severity: log.level,
+		timestamp: new Date().toISOString(),
+		processId: null,
+		message: log.message,
+		callStack: null,
+		metaData: {},
+	};
+};
+
+// Elasticsearch transport options
+const esTransportOpts = {
+	level: "debug",
+	client: esClient,
+	index: process.env.HALO_SERVER_ES_INDEX_DEVICE_PREFIX,
+	messageType: "log",
+	transformer: customTransformer,
+	useTransformer: true,
+	bufferLimit: 100, // Adjust based on your throughput needs
+	ensureIndexTemplate: true,
+	indexTemplate: {
+		"settings": {
+			"number_of_shards": 3,
+			"number_of_replicas": 1,
+			"index": {
+				"refresh_interval": "5s",
+				"analysis": {
+					"analyzer": {
+						"edge_ngram_analyzer": {
+							"type": "custom",
+							"tokenizer": "standard",
+							"filter": [
+								"lowercase",
+								"edge_ngram_filter"
+							]
+						},
+						"path_analyzer": {
+							"type": "custom",
+							"tokenizer": "path_hierarchy",
+							"filter": ["lowercase"]
+						}
+					},
+					"filter": {
+						"edge_ngram_filter": {
+							"type": "edge_ngram",
+							"min_gram": 1,
+							"max_gram": 20
+						}
+					}
+				}
+			}
+		},
+		"mappings": {
+			"properties": {
+				"@timestamp": {
+					"type": "date"
+				},
+				"severity": {
+					"type": "keyword",
+					"doc_values": true
+				},
+				"processId": {
+					"type": "integer"
+				},
+				"message": {
+					"type": "text",
+					"analyzer": "standard",
+					"search_analyzer": "edge_ngram_analyzer"
+				},
+				"callStack": {
+					"type": "text",
+					"analyzer": "path_analyzer",
+					"fields": {
+						"keyword": { "type": "keyword" }
+					}
+				},
+				"metadata": {
+					"type": "flattened",
+				}
+			}
+		}
+	},
+};
+
+const loggerOptions: any = {
+	isConsoleLog: false,
+	isStack: process.env.NODE_ENV === 'development' ? true : false,
+	rotate: true,
+	levels: {
+		error: { severity: 0, transport: true },
+		publish: { severity: 1, transport: false },
+		enrich: { severity: 1, transport: false },
+		subscribe: { severity: 1, transport: false },
+		connection: { severity: 1, transport: true },
+		warn: { severity: 3, transport: false },
+		info: { severity: 4, transport: true },
+		debug: { severity: 5, transport: false },
+		trace: { severity: 6, transport: true },
+	},
+}
+
+export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
+	ConnectionPolicy?: ConnectionPolicyRelation | null;
+}): Record<string, any> | null {
+	let connectionString = device?.ConnectionPolicy?.connectionString;
+	if (connectionString) {
+		let [initialSlash, communicationType, deviceString, deviceId] = connectionString.split('/')
+		const deviceRoot = path.join(__dirname, `../../../logs/device/${communicationType}/${deviceId}`);
+		loggerOptions.index = loggerOptions.indexPrefix + '-' + deviceId;
+		let deviceLogger = logger.initiateLogger(deviceRoot, loggerOptions);
+		return deviceLogger;
+	}
+	serverLogger.error('Device Logger could not be initialized, Invalid Device Variable.', { deviceId: device?.id })
+	return null;
+}

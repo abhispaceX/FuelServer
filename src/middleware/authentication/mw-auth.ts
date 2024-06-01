@@ -12,10 +12,11 @@ import {
 } from "../../data/services";
 
 import { serverLogger } from "../logger/serverLogger";
+import { ServerError, handleError } from "../errors/errorHandler";
 
 // Throw an error if AUTH_SECRET environment variable is not set
 if (!process.env.AUTH_SECRET) {
-	throw new Error("AUTH_SECRET environment variable is not set");
+	throw new ServerError("AUTH_SECRET environment variable is not set");
 }
 const SECRET_KEY = process.env.AUTH_SECRET;
 
@@ -46,9 +47,9 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 		if (authorization && authorization[0] === "Bearer") {
 			accessToken = authorization[1];
 			if (!accessToken) {
-				throw new Error("Access denied. No Access Token provided.");
+				throw new ServerError("Access denied. No Access Token provided.");
 			}
-			if (!req.organization) throw new Error("Invalid API Call, no Organization Id found");
+			if (!req.organization) throw new ServerError("Invalid API Call, no Organization Id found");
 			let parsedPath = parseRequestRoute(req.url);
 			let accessContext: any = await postgres.applicationAccessContext.findFirst({
 				where: { accessToken: accessToken },
@@ -60,7 +61,7 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 			if (!accessContext?.Account?.Organization || req.organization?.id !== accessContext?.Account?.Organization.id) {
 				throw {
 					status: 403,
-					error: new Error("Access Denied, Organization Id is not associated with this AccessToken. Please provide appropriate values"),
+					error: new ServerError("Access Denied, Organization Id is not associated with this AccessToken. Please provide appropriate values"),
 					data: null,
 				};
 			}
@@ -68,7 +69,7 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 				if (!(accessContext.FUS.methods as string[]).includes(req.method)) {
 					throw {
 						status: 403,
-						error: new Error("Access denied for this method."),
+						error: new ServerError("Access denied for this method."),
 						data: null,
 					};
 				}
@@ -89,7 +90,7 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 										accessContextParam?.includes("*")
 									)
 								) {
-									throw { status: 403, error: new Error("Access denied for this route."), data: null };
+									throw { status: 403, error: new ServerError("Access denied for this route."), data: null };
 								}
 							}
 						}
@@ -98,12 +99,12 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 					if (accessContext.Account) req.account = await srvcAccountReadById(accessContext.Account.id);
 					next();
 				} else {
-					throw { status: 403, error: new Error("Access denied for this route."), data: null };
+					throw { status: 403, error: new ServerError("Access denied for this route."), data: null };
 				}
 			} else {
 				throw {
 					stats: 401,
-					error: new Error(
+					error: new ServerError(
 						"Your Account Access Context is structured improperly, you do not have the right provisions to call this method/route."
 					),
 					data: null,
@@ -114,15 +115,15 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 			accessToken = authorization[1];
 			serverLogger.info(`Device: ${req.params.deviceId} Initiated a Server API Call.`);
 			if (!req.params.deviceId) {
-				throw new Error("Access denied. No Device Id provided.");
+				throw new ServerError("Access denied. No Device Id provided.");
 			}
 			if (!accessToken) {
-				throw new Error("Access denied. No Access Token provided.");
+				throw new ServerError("Access denied. No Access Token provided.");
 			}
-			if (!req.organization) throw new Error("Invalid API Call, no Organization Id found");
+			if (!req.organization) throw new ServerError("Invalid API Call, no Organization Id found");
 			let parsedPath = parseRequestRoute(req.url);
 			if(parsedPath !== 'download/recent') {
-				throw new Error("Access denied for this route.");
+				throw new ServerError("Access denied for this route.");
 			}
 			let auth: any = jwt.verify(accessToken, process.env.AUTH_SECRET!);
 			const certificate: any = await mongo.certificate.findFirst({
@@ -133,12 +134,12 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 				next();
 			}
 			else {
-				throw new Error('Invalid Auth Token, Access Denied.')
+				throw new ServerError('Invalid Auth Token, Access Denied.')
 			}
 		}
 		else {
 			serverLogger.error("Access denied. Token Header not Structured appropriately. Ensure your header is in this format eg: `Bearer {accessToken}`")
-			throw new Error(
+			throw new ServerError(
 				"Access denied. Token Header not Structured appropriately. Ensure your header is in this format eg: `Bearer {accessToken}`"
 			);
 		}
@@ -199,7 +200,8 @@ export const isActionAllowedByAccount = async (
 			else return false;
 		} else return false;
 	} catch (err) {
-		serverLogger.error(err);
+		handleError({ err, shouldThrow: true, metadata: { message: `Could not authenticate account to perform the following action.` } });
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 };

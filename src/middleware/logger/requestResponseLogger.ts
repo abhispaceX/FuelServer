@@ -19,7 +19,7 @@ const logRequestsAndResponse = (req: Request, res: Response, next: NextFunction)
 	res.locals.startEpoch = start;
 
 	// Log incoming request
-	serverLogger.request(`${method} -- ${originalUrl}`);
+	serverLogger.trace(`${method} -- ${originalUrl}`);
 	//serverLogger.info(`${method} -- ${originalUrl}`)
 
 	// Log outgoing response
@@ -28,7 +28,7 @@ const logRequestsAndResponse = (req: Request, res: Response, next: NextFunction)
 		const end = Date.now() - start;
 		httpRequestTimer.labels(req.method, req.route?.path, res.statusCode.toString()).observe(end);
 
-		serverLogger.response(`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`);
+		serverLogger.trace(`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`);
 		//serverLogger.info(`${method} -- ${originalUrl} -- ${statusCode} -- ${end}ms`)
 	});
 

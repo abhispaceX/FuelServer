@@ -19,6 +19,7 @@ import { ComponentRelation, ConnectionPolicyRelation, ItemRelation, MessagingPol
 import axios from "axios";
 import { handleVendorOAuth } from "../../event/ctrl-vendorAuth";
 import { serverLogger } from "../../../middleware/logger/serverLogger";
+import { ServerError, handleError } from "../../../middleware/errors/errorHandler";
 
 /**
  * Asynchronously handles an HTTP action for a given device based on specified action specifications.
@@ -112,7 +113,7 @@ export const handleHTTPAction = async (
 				});
 			} else {
 				serverLogger.error("Invalid Command Type for HTTP. Check your Messaging policy's Command Type!");
-				throw new Error("Invalid Command Type for HTTP. Check your Messaging policy's Command Type!");
+				throw new ServerError("Invalid Command Type for HTTP. Check your Messaging policy's Command Type!");
 			}
 			if (response) {
 				//Processing the response
@@ -183,10 +184,11 @@ export const handleHTTPAction = async (
 			};
 		} else {
 			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
-			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			throw new ServerError(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
-		serverLogger.error(err);
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 };

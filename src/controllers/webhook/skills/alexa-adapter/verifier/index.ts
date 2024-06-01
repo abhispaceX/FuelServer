@@ -10,6 +10,7 @@ import { RequestEnvelope } from "ask-sdk-model";
 import { gte } from "semver";
 import { pki } from "node-forge";
 import { serverLogger } from "../../../../../middleware/logger/serverLogger";
+import { ServerError } from "../../../../../middleware/errors/errorHandler";
 
 /**
  * Provide constant value
@@ -94,7 +95,7 @@ export class SkillRequestSignatureVerifier implements Verifier {
 			if (pemCert) this._validateRequestBody(pemCert, signature, requestEnvelope);
 			else {
 				serverLogger.error("Invalid Request Body, no Private Key Certificate Available.");
-				throw new Error("Invalid Request Body, no Private Key Certificate Available.");
+				throw new ServerError("Invalid Request Body, no Private Key Certificate Available.");
 			}
 		} catch (err: any) {
 			serverLogger.error(this.constructor.name, err.message);
@@ -214,7 +215,7 @@ export class SkillRequestSignatureVerifier implements Verifier {
 
 				if (!resp || resp.statusCode !== 200) {
 					statusCode = resp ? resp.statusCode : 0;
-					reject(new Error(`Unable to load x509 certificate from URL: ${signatureCertChainUrl}. Response status code: ${statusCode}`));
+					reject(new ServerError(`Unable to load x509 certificate from URL: ${signatureCertChainUrl}. Response status code: ${statusCode}`));
 				}
 				// A chunk of data has been received.
 				resp.setEncoding(CHARACTER_ENCODING);
@@ -228,7 +229,7 @@ export class SkillRequestSignatureVerifier implements Verifier {
 			});
 
 			clientRequest.on("error", (err) => {
-				reject(new Error(err.message));
+				reject(new ServerError(err.message));
 			});
 
 			clientRequest.end();
@@ -306,7 +307,7 @@ export class SkillRequestSignatureVerifier implements Verifier {
 		verifier.update(requestEnvelope, CHARACTER_ENCODING);
 
 		if (!verifier.verify(pemCert, signature, SIGNATURE_FORMAT)) {
-			throw new Error("request body and signature does not match");
+			throw new ServerError("request body and signature does not match");
 		}
 	}
 }

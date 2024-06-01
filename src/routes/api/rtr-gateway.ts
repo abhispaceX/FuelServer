@@ -21,7 +21,6 @@ import {
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { serverLogger } from "../../middleware/logger/serverLogger";
 import {
 	srvcGatewayCreateType,
 	srvcGatewayReadById,
@@ -29,6 +28,7 @@ import {
 	srvcGatewayReadMany,
 	srvcGatewayReadManyById,
 } from "../../data/services/srvc-gateway";
+import { ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 /**
  * This file contains routes related to Gateway API router
@@ -75,7 +75,7 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateGatewayCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
 			let { gateway, item, communicationPolicy } = await handleGatewayCreate(req.body, req.organization.id);
 			await srvcOrganizationUpdate({
 				where: {
@@ -99,8 +99,8 @@ router.post(
 			})
 			res.status(200).json({ data: { gateway, item }, message: "Gateway Created Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			
+			next(err)
 		}
 	}
 );
@@ -125,8 +125,8 @@ router.get(
 		try {
 			res.status(200).json({ data: req.gateway, message: "Gateway Type Policy Retrieved Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			
+			next(err)
 		}
 	}
 );
@@ -166,7 +166,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateGatewayUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.gateway) throw new Error("Invalid Gateway Id");
+			if (!req.gateway) throw new ServerError("Invalid Gateway Id");
 			let resp = await handleGatewayUpdate({ gateway: req.gateway, data: req.body });
 			await srvcRevisionCreate({
 				data: {
@@ -180,8 +180,8 @@ router.patch(
 			});
 			res.status(200).json({ data: resp, message: "Gateway Type Updated Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			
+			next(err)
 		}
 	}
 );
@@ -212,13 +212,13 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateGatewayDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
-			if (!req.gateway) throw new Error("Could not find Greway. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.gateway) throw new ServerError("Could not find Greway. Invalid Read operation");
 			let gateway = await handleGatewayDelete(req.gateway, req.organization!);
 			res.status(200).json({ data: gateway, message: "Gateway Type Deleted Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			
+			next(err)
 		}
 	}
 );
@@ -258,9 +258,9 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
 			let resp = await handleGatewayCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
@@ -270,7 +270,7 @@ router.post(
 			if (!response)
 				throw {
 					status: 400,
-					err: new Error("No Gateways were created, something went wrong."),
+					err: new ServerError("No Gateways were created, something went wrong."),
 					data: resp,
 				};
 			let vendorIds = [...new Set(response.map((e) => (e.value.gateway.Items).map((i) => i.vendorId)).filter((e) => e !== null || e !== undefined))];
@@ -286,8 +286,8 @@ router.post(
 			}
 			res.status(200).json({ data: resp, message: "Gateways Created Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			
+			next(err)
 		}
 	}
 );
@@ -324,8 +324,8 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(gateways), 90);
 			res.status(200).json({ data: gateways, message: "Gateways Read Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			
+			next(err)
 		}
 	}
 );
@@ -366,14 +366,14 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
 			let updatedGateways = await handleGatewayUpdateMany({ data: req.body.data });
 			await srvcRevisionCreateMany({ data: updatedGateways.documentStore });
 			res.status(200).json({ data: updatedGateways.gateways, message: "Gateways Updated Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			
+			next(err)
 		}
 	}
 );
@@ -404,8 +404,8 @@ router.delete(
 			}
 			res.status(200).json({ data: gateways, message: "Gateways Deleted Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			
+			next(err)
 		}
 	}
 );
@@ -427,15 +427,13 @@ router.delete(
 router.param("gatewayId", async (req, res, next) => {
 	try {
 		let gateway: srvcGatewayReadByIdType = await srvcGatewayReadById(req.params.gatewayId);
-		if (!gateway) throw new Error("Could not find the specified Gateway. Check your url parameters.");
+		if (!gateway) throw new ServerError("Could not find the specified Gateway. Check your url parameters.");
 		else {
 			req.gateway = gateway;
 			next();
 		}
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ err: err, message: "Could not find the specified Gateway. Check your url parameters." });
-	}
+		next(err)	}
 });
 
 export default router;

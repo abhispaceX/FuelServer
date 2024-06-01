@@ -26,7 +26,7 @@ import {
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 const router = express.Router({ mergeParams: true });
 
@@ -63,18 +63,17 @@ const router = express.Router({ mergeParams: true });
  */
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if (!req.organization) throw new Error("Could not find Organization. Invalid Create operation");
+		if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create operation");
 		if (req.account?.id && !req.body.accountId) {
 			req.body.accountId = req.account?.id;
 		}
-		if(!req.auth){ //! Change this error message later!
-			throw new Error("No authentication was sent!");
+		if (!req.auth) { //! Change this error message later!
+			throw new ServerError("No authentication was sent!");
 		}
 		let action: any = await handleActionRouting(req.body, req.auth);
 		res.status(200).json({ data: action[0].value, message: "Action Created Successfully" });
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ error: err, data: null });
+		next(err);
 	}
 });
 
@@ -97,8 +96,7 @@ router.get(
 		try {
 			res.status(200).json({ data: req.action, message: "Action Retrieved Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -143,8 +141,7 @@ router.patch(
 			});
 			res.status(200).json({ data: action, message: "Actions Created Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -174,8 +171,7 @@ router.delete(
 			let action = await srvcActionDelete({ where: { id: req.action?.id } });
 			res.status(200).json({ data: action, message: "Actions Created Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -211,22 +207,21 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
-			for(let i in req.body.data){
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			for (let i in req.body.data) {
 				if (req.account?.id && !req.body.data[i].action.accountId) {
 					req.body.data[i].action.accountId = req.account?.id;
 				}
 			}
-			if(!req.auth){ //! Change this error message later!
-				throw new Error("No authentication was sent!");
+			if (!req.auth) { //! Change this error message later!
+				throw new ServerError("No authentication was sent!");
 			}
 			let actions = await handleMultipleActionRouting(req.body.data, req.auth);
 			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -263,8 +258,7 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions), 90);
 			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -314,8 +308,7 @@ router.patch(
 			);
 			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -341,8 +334,7 @@ router.delete(
 			let action = await srvcActionDeleteMany({ where: { id: { in: req.body.data.ids } } });
 			res.status(200).json({ data: action, message: "Actions Created Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -364,14 +356,13 @@ router.delete(
 router.param("actionId", async (req, res, next) => {
 	try {
 		let action = await srvcActionReadById(req.params.actionId);
-		if (!action) throw new Error("Could not find the specified Action. Check your url parameters.");
+		if (!action) throw new ServerError("Could not find the specified Action. Check your url parameters.");
 		else {
 			req.action = action;
 			next();
 		}
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ err: err, message: "Could not find the specified Action. Check your url parameters." });
+		next(err)
 	}
 });
 

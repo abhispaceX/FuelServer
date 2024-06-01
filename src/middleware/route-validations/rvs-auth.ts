@@ -13,7 +13,7 @@ export const validateAdminSignup = () => {
 					name: true,
 				},
 			})
-			if(org) throw new Error('Organization Name Duplicate: Value Already Exists...');
+			if(org) throw new ServerError('Organization Name Duplicate: Value Already Exists...');
 		}),
 		body('email').exists().notEmpty().isString().trim().isEmail(),
 		body('phoneNumber').exists().notEmpty().isString().trim().isMobilePhone('any'),
@@ -33,7 +33,7 @@ export const validateSignin = () => {
 					name: true,
 				},
 			})
-			if(!org) throw new Error("Organization Name doesn't Exist");
+			if(!org) throw new ServerError("Organization Name doesn't Exist");
 		}),
 		body("email").exists().notEmpty().isString().trim().isEmail(),
 		body("password")

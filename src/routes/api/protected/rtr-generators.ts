@@ -3,6 +3,7 @@ import express, { NextFunction, Request, Response } from "express";
 
 import { mongo } from "../../../data/prisma";
 import { serverLogger } from "../../../middleware/logger/serverLogger";
+import { ServerError, handleError } from "../../../middleware/errors/errorHandler";
 
 const router = express.Router();
 router.post("/WebsocketGenerator", async (req: Request, res: Response, next: NextFunction) => {
@@ -30,7 +31,7 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 				}
 			})
 			if(!item){
-				throw new Error("Item not found!");
+				throw new ServerError("Item not found!");
 			}
 			let devices: Device[] = [];
 			serverLogger.info("Device Creation started!")
@@ -104,7 +105,7 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 			maxWait: 30000000
 		});
 	} catch (err) {
-		serverLogger.error(err);
+		
 	}
 });
 

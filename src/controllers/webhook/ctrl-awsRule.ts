@@ -8,6 +8,7 @@ import { handleActionRouting } from "../api/action";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { updateRuleDestination } from "../mqtt/ctrl-iot-rule";
+import { ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 function validateShadow(shadow: any) {
 	let flag = true;
@@ -118,8 +119,9 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
 			}
 		}
 	} catch (err) {
-		serverLogger.error(err);
-		throw err;
+		handleError({err, shouldThrow: true})
+		//! Unreachable - Required because typescript is dumb.
+		throw err
 	}
 };
 
@@ -147,8 +149,9 @@ export async function confirmHTTPRule(data: { arn: string; confirmationToken: st
 		}
 		return confirmation;
 	} catch (err) {
-		serverLogger.error(err);
-		throw err;
+		handleError({err, shouldThrow: true})
+		//! Unreachable - Required because typescript is dumb.
+		throw err
 	}
 }
 
@@ -168,15 +171,13 @@ export async function validateOta(body: any, thingId: string) {
 				isUserGenerated: true,
 				isAutomated: false,
 			};
-			handleActionRouting(actionPayload).catch((err) => {
-				serverLogger.error(err);
-			});
+			await handleActionRouting(actionPayload);
 		} else {
-			serverLogger.error("Secret keys doesnot match");
-			throw new Error("Secret keys doesnot match");
+			throw new ServerError("Secret keys does not match");
 		}
 	} catch (err) {
-		serverLogger.error(err);
-		throw err;
+		handleError({err, shouldThrow: true})
+		//! Unreachable - Required because typescript is dumb.
+		throw err
 	}
 }

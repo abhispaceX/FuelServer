@@ -26,6 +26,7 @@ import {
 	srvcGatewayUpdate,
 } from "../../data/services/srvc-gateway";
 import { handleItemCreate } from "./ctrl-item";
+import { ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 export async function handleGatewayCreate(
 	data: {
@@ -58,7 +59,7 @@ export async function handleGatewayCreate(
 					},
 					transaction
 				);
-				if (!communicationPolicy) throw new Error("Invalid CommunicationPolicy Id.");
+				if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.");
 				const itemTypeId = communicationPolicy.itemTypeId;
 				const vendorId = communicationPolicy.ItemType?.vendorId;
 				const modTags = data.tags
@@ -67,7 +68,7 @@ export async function handleGatewayCreate(
 					  })
 					: [];
 				if (!itemTypeId || !vendorId)
-					throw new Error("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
+					throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
 				let modData = {
 					name: data.gatewayName,
 					communicationPolicyId: data.communicationPolicyId,
@@ -111,6 +112,8 @@ export async function handleGatewayCreate(
 
 		return { gateway, item, communicationPolicy };
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -157,7 +160,7 @@ export async function handleGatewayCreateMany(
 								},
 								transaction
 							);
-							if (!communicationPolicy) throw new Error("Invalid CommunicationPolicy Id.");
+							if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.");
 							const itemTypeId = communicationPolicy.itemTypeId;
 							const vendorId = communicationPolicy.ItemType?.vendorId;
 							const modTags = data.tags
@@ -166,7 +169,7 @@ export async function handleGatewayCreateMany(
 								  })
 								: [];
 							if (!itemTypeId || !vendorId)
-								throw new Error("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
+								throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
 							let modData = {
 								name: data.gatewayName,
 								communicationPolicyId: data.communicationPolicyId,
@@ -219,6 +222,8 @@ export async function handleGatewayCreateMany(
 
 		return gateways;
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -257,7 +262,7 @@ export async function handleGatewayUpdate(params: {
 					tags: modTags,
 				};
 				if (params?.data?.primaryItemId && params?.data?.primaryItemId !== params?.gateway?.primaryItemId) {
-					throw new Error("Primary Item id cannot be changed.");
+					throw new ServerError("Primary Item id cannot be changed.");
 				}
 				if (
 					params.data.communicationPolicyId &&
@@ -271,11 +276,11 @@ export async function handleGatewayUpdate(params: {
 						},
 						transaction
 					);
-					if (!communicationPolicy) throw new Error("Invalid CommunicationPolicy Id.");
+					if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.");
 					const itemTypeId = communicationPolicy.itemTypeId;
 					const vendorId = communicationPolicy.ItemType?.vendorId;
 					if (!itemTypeId || !vendorId)
-						throw new Error("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
+						throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
 
 					let items = await srvcItemReadMany(
 						{
@@ -345,6 +350,8 @@ export async function handleGatewayUpdate(params: {
 
 		return { updatedGateway };
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -391,7 +398,7 @@ export async function handleGatewayUpdateMany(params: {
 								id: undefined,
 							};
 							if (data?.primaryItemId && data?.primaryItemId !== gateway?.primaryItemId) {
-								throw new Error("Primary Item id cannot be changed.");
+								throw new ServerError("Primary Item id cannot be changed.");
 							}
 							if (data.communicationPolicyId && gateway && data?.communicationPolicyId !== gateway?.communicationPolicyId) {
 								const communicationPolicy: srvcCommunicationPolicyReadFirstType = await srvcCommunicationPolicyReadFirst(
@@ -401,11 +408,11 @@ export async function handleGatewayUpdateMany(params: {
 									},
 									transaction
 								);
-								if (!communicationPolicy) throw new Error("Invalid CommunicationPolicy Id.");
+								if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.");
 								const itemTypeId = communicationPolicy.itemTypeId;
 								const vendorId = communicationPolicy.ItemType?.vendorId;
 								if (!itemTypeId || !vendorId)
-									throw new Error(
+									throw new ServerError(
 										"Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor."
 									);
 
@@ -486,6 +493,8 @@ export async function handleGatewayUpdateMany(params: {
 		});
 		return { gateways, documentStore };
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -548,7 +557,7 @@ export async function handleGatewayDelete(
 						include: { Devices: true },
 					});
 					if (_item.Devices.length > 0) {
-						throw new Error(
+						throw new ServerError(
 							"This Item has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item."
 						);
 					}
@@ -576,6 +585,8 @@ export async function handleGatewayDelete(
 
 		return deletedGateway;
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }

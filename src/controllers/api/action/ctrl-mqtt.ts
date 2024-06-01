@@ -2,8 +2,10 @@ import { Action, Device } from "../../../data/prisma/generated/mongoClient";
 import { ActionSpec, PayloadValidation, fillPayloadTemplateValues, isValidMessage, processSubscribeData } from ".";
 import { publishMessage, updateThingShadow } from "../../mqtt/ctrl-iot-shadow";
 
-import { getDeviceLogger, serverLogger } from "../../../middleware/logger/serverLogger";
+import { serverLogger } from "../../../middleware/logger/serverLogger";
 import { ComponentRelation, ConnectionPolicyRelation, ItemRelation } from "../../../data/services";
+import { getDeviceLogger } from "../../../middleware/logger/deviceLogger";
+import { ServerError, handleError } from "../../../middleware/errors/errorHandler";
 
 export const handleMQTTAction = async (
 	device: Device & { Components?: ComponentRelation[]; ConnectionPolicy?: ConnectionPolicyRelation | null; Item: ItemRelation },
@@ -60,7 +62,7 @@ export const handleMQTTAction = async (
 				updateThingShadow(device.id, desiredPayload);
 			}
 			const publishResponse = await publishMessage(actionSpec.topic, modPayload, actionSpec.options);
-			
+
 			let modTransaction = {
 				...transaction,
 				Action: {
@@ -75,19 +77,12 @@ export const handleMQTTAction = async (
 			}
 			return { modTransaction, publishResponse: { status: true, payload: modPayload, ...publishResponse }, actionSpec };
 		} else {
-			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
-			if (device.ConnectionPolicy?.connectionString)
-				getDeviceLogger(device.ConnectionPolicy?.connectionString).error(
-					`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`
-				);
-			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			throw new ServerError(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
-		serverLogger.error(`Error occured while creating the MQTT Action for ${device.id} : ${err}`);
-		if (device.ConnectionPolicy?.connectionString)
-			getDeviceLogger(device.ConnectionPolicy?.connectionString).error(
-				`Error occured while creating the MQTT Action for ${device.id} : ${err}`
-			);
+		let deviceLogger = device.ConnectionPolicy?.connectionString ? getDeviceLogger(device) : undefined
+		handleError({ err, shouldThrow: true, deviceLogger, metadata: { message: `Error occured while creating the MQTT Action for ${device.id}` } });
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 };

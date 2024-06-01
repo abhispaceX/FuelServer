@@ -3,9 +3,11 @@ import { ActionSpec, PayloadValidation, isValidMessage, processSubscribeData } f
 import { findWebsocketClient, sendWEBSOCKETMessage } from "../../websockets";
 
 import { handleCacheData } from "../../../data/caching/mw-cache";
-import { getDeviceLogger, serverLogger } from "../../../middleware/logger/serverLogger";
-import { ComponentRelation, ConnectionPolicyRelation, ItemRelation, MessagingPolicyRelation } from "../../../data/services";
+import { serverLogger } from "../../../middleware/logger/serverLogger";
+import { ComponentRelation, ConnectionPolicyRelation, ItemRelation, MessagingPolicyRelation, srvcDeviceReadByIdType } from "../../../data/services";
 import { sendAndAwaitForResponseFromSingleProcess } from "../../../..";
+import { getDeviceLogger } from "../../../middleware/logger/deviceLogger";
+import { ServerError, handleError } from "../../../middleware/errors/errorHandler";
 
 export const handleWEBSOCKETAction = async (
 	device: Device & {
@@ -65,12 +67,11 @@ export const handleWEBSOCKETAction = async (
 			}
 		} else {
 			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
-			if(device.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
-			throw new Error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			if (device) getDeviceLogger(device)?.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			throw new ServerError(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
-	} catch (err) {
-		serverLogger.error(err);
-		if(device.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).error(err);
-		throw err;
+	} catch (err: any) {
+		if (device.ConnectionPolicy?.connectionString) getDeviceLogger(device)?.error(err, { deviceId: device.id, actionSpec: actionSpec, stack: err?.stack });
+		handleError({err, metadata: { deviceId: device.id, actionSpec: actionSpec }, shouldThrow: true, isFatal: false})
 	}
 };

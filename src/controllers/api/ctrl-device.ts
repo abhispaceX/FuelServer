@@ -17,7 +17,8 @@ import {
 	updateThing,
 } from "../mqtt/ctrl-iot-thing";
 import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctrl-iot-rule";
-import { getDeviceLogger, serverLogger } from "../../middleware/logger/serverLogger";
+import { serverLogger } from "../../middleware/logger/serverLogger";
+import { getDeviceLogger } from "../../middleware/logger/deviceLogger";
 import {
 	MessagingPolicyRelation,
 	OrganizationRelation,
@@ -48,6 +49,7 @@ import { mongo } from "../../data/prisma";
 import * as crypto from "crypto";
 import { fillPayloadTemplateValues } from "./action";
 import { uploadCertificatesToS3 } from "../mqtt/ctrl-iot-firmware";
+import { ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 type handleDeviceCreate = {
 	deviceName: string;
@@ -82,20 +84,20 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 			async (transaction) => {
 				let item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
 				if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
-					throw new Error("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.");
+					throw new ServerError("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.");
 				if (item.gatewayId && !data.gatewayForeignId) {
-					throw new Error("Device's Item contains Gateway, provide its Gateway Serial Number");
+					throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number");
 				}
 				if (data.locationId) {
 					let location = await srvcLocationReadById(data.locationId);
 					if (!location) {
-						throw new Error("Invalid Location id, This Location Does not exist. Create one.");
+						throw new ServerError("Invalid Location id, This Location Does not exist. Create one.");
 					}
 				}
 				let vendor: (Vendor & { Organization: OrganizationRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
 				let project: srvcProjectReadByIdType = await srvcProjectReadById(data.projectId);
 				if (!project) {
-					throw new Error("Invalid Project Id, No Project Found. A Device Must be Associated with a Project");
+					throw new ServerError("Invalid Project Id, No Project Found. A Device Must be Associated with a Project");
 				}
 				let device: srvcDeviceCreateType = await srvcDeviceCreate(
 					{
@@ -151,11 +153,11 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 							communicationType: item.CommunicationPolicy.protocol,
 							connectionType: connectionType(),
 							deviceId: device.id,
-						},
+						}
 					},
 					transaction
 				);
-				if (!connectionPolicy) throw new Error("Something went wrong when setting up the connection Policy.");
+				if (!connectionPolicy) throw new ServerError("Something went wrong when setting up the connection Policy.");
 				const accessToken = jwt.sign(
 					{
 						deviceId: device.id,
@@ -220,9 +222,9 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 				];
 				await uploadCertificatesToS3(certificates, device.id, "file");
 				let createdComponents = components.map((component) => {
-					return {...component, Device: undefined}
+					return { ...component, Device: undefined }
 				})
-				let createdConnectionPolicy = {...connectionPolicy, Device: undefined }
+				let createdConnectionPolicy = { ...connectionPolicy, Device: undefined }
 				return { device, item, project, vendor, components: createdComponents, connectionPolicy: createdConnectionPolicy };
 			},
 			{
@@ -231,9 +233,9 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 			}
 		);
 		if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy)
-			throw new Error("Invalid Item, This Item is not structured appropriately to generate a Device. A Device Must be Associated with a Item.");
+			throw new ServerError("Invalid Item, This Item is not structured appropriately to generate a Device. A Device Must be Associated with a Item.");
 		if (!device && !components) {
-			throw new Error("Problem Occured when creating a Device, Try again.");
+			throw new ServerError("Problem Occured when creating a Device, Try again.");
 		}
 
 		srvcDeviceCache({ device: device, components: components, vendor: vendor, project: project, connectionPolicy: connectionPolicy }, "CREATE");
@@ -242,10 +244,12 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 				srvcTransactionCacheByObject(component.Transactions);
 			});
 		}
-		serverLogger.info("Device Successfully Generated: " + device.id);
-		getDeviceLogger(connectionPolicy.connectionString).connection("Device Successfully Generated: " + device.id);
+		serverLogger.info("Device Successfully Generated: " + device.id, { device: { id: device.id, deviceName: device.deviceName, itemId: device.itemId, deviceStatus: device.deviceStatus, organizationId: device.organizationId, projectId: device.projectId } });
+		getDeviceLogger(device)?.trace("Device Successfully Generated: " + device.id, { device: { id: device.id, deviceName: device.deviceName, itemId: device.itemId, deviceStatus: device.deviceStatus, organizationId: device.organizationId, projectId: device.projectId } });
 		return { device, components, connectionPolicy };
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -269,20 +273,20 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 
 						let item: srvcItemReadByIdType = await srvcItemReadById(e.itemId);
 						if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
-							throw new Error("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.");
+							throw new ServerError("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.");
 						if (item.gatewayId && e.gatewayForeignId) {
-								throw new Error("Device's Item contains Gateway, provide its Gateway Serial Number");
+							throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number");
 						}
 						if (e.locationId) {
 							let location = await srvcLocationReadById(e.locationId);
 							if (!location) {
-								throw new Error("Invalid Location id, This Location Does not exist. Create one.");
+								throw new ServerError("Invalid Location id, This Location Does not exist. Create one.");
 							}
 						}
 						let vendor: (Vendor & { Organization: OrganizationRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
 						let project: srvcProjectReadByIdType = await srvcProjectReadById(e.projectId);
 						if (!project) {
-							throw new Error("Invalid Project Id, No Project Found. A Device Must be Associated with a Project");
+							throw new ServerError("Invalid Project Id, No Project Found. A Device Must be Associated with a Project");
 						}
 						let device: srvcDeviceCreateType = await srvcDeviceCreate(
 							{
@@ -343,7 +347,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							},
 							transaction
 						);
-						if (!connectionPolicy) throw new Error("Something went wrong when setting up the connection Policy.");
+						if (!connectionPolicy) throw new ServerError("Something went wrong when setting up the connection Policy.");
 						const accessToken = jwt.sign(
 							{
 								deviceId: device.id,
@@ -407,15 +411,15 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 						];
 						await uploadCertificatesToS3(certificates, device.id, "file");
 						if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy)
-							throw new Error(
+							throw new ServerError(
 								"Invalid Item, This Item is not structured appropriately to generate a Device. A Device Must be Associated with a Item."
 							);
 						if (!device && !components) {
-							throw new Error("Problem Occured when creating a Device, Try again.");
+							throw new ServerError("Problem Occured when creating a Device, Try again.");
 						}
-						serverLogger.info("Device Successfully Generated: " + device.id);
-						getDeviceLogger(connectionPolicy.connectionString).connection("Device Successfully Generated: " + device.id);
-						let createdConnectionPolicy = {...connectionPolicy, Device: undefined }
+						serverLogger.info("Device Successfully Generated: " + device.id, { device: { id: device.id, deviceName: device.deviceName, itemId: device.itemId, deviceStatus: device.deviceStatus, organizationId: device.organizationId, projectId: device.projectId } });
+						getDeviceLogger(device)?.trace("Device Successfully Generated: " + device.id, { device: { id: device.id, deviceName: device.deviceName, itemId: device.itemId, deviceStatus: device.deviceStatus, organizationId: device.organizationId, projectId: device.projectId } });
+						let createdConnectionPolicy = { ...connectionPolicy, Device: undefined }
 						return { device, components, connectionPolicy: createdConnectionPolicy };
 					})
 				);
@@ -437,6 +441,8 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 		});
 		return devices;
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -444,38 +450,26 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 export async function provisionDevice(device: srvcDeviceReadByIdType) {
 	try {
 		if (!device) {
-			serverLogger.error("Invalid Device Id, Device Could not be found.");
-			throw new Error("Invalid Device Id, Device Could not be found.");
+			throw new ServerError("Provisioning Failed. Invalid Device Id, Device Could not be found.");
 		}
 		if (!device.ConnectionPolicy) {
-			serverLogger.error("Invalid Device, Could not find associated Connection Policy for this Device.");
-			throw new Error("Invalid Device, Could not find associated Connection Policy for this Device.");
+			throw new ServerError("Provisioning Failed. Invalid Device, Could not find associated Connection Policy for this Device.");
 		}
 		let item = await srvcItemReadById(device.itemId);
 		if (!item) {
-			serverLogger.error("Invalid Device, Could not find associated Item for this Device.");
-			getDeviceLogger(device.ConnectionPolicy.connectionString).error("Invalid Device, Could not find associated Item for this Device.");
-			throw new Error("Invalid Device, Could not find associated Item for this Device.");
+			throw new ServerError("Provisioning Failed. Invalid Device, Could not find associated Item for this Device.");
 		}
 		let vendor = await srvcVendorReadById(item?.vendorId);
 		if (!vendor) {
-			serverLogger.error("Invalid Vendor Id, could not create a Device Sync Link");
-			getDeviceLogger(device.ConnectionPolicy.connectionString).error("Invalid Vendor Id, could not create a Device Sync Link");
-			throw new Error("Invalid Vendor Id, could not create a Device Sync Link");
+			throw new ServerError("Provisioning Failed. Invalid Vendor Id, could not create a Device Sync Link");
 		}
 		let certificate = await srvcCertificateRead({ where: { connectionPolicyId: device.ConnectionPolicy.id } });
 		if (!certificate || !certificate.certificatePEM || !certificate.certificateARN) {
-			if (device?.ConnectionPolicy?.connectionString)
-				getDeviceLogger(device.ConnectionPolicy.connectionString).error(
-					"Something went wrong when creating the Device, Invalid Certificate Generation."
-				);
-			throw new Error("Something went wrong when creating the Device, Invalid Certificate Generation.");
+			throw new ServerError("Something went wrong when creating the Device, Invalid Certificate Generation.");
 		}
 		await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "IN_PROGRESS" } });
 		if (!item || !item.ItemType) {
-			if (device?.ConnectionPolicy?.connectionString)
-				getDeviceLogger(device.ConnectionPolicy.connectionString).error("Invalid ItemType. Something went wrong when creating this Item.");
-			throw new Error("Invalid ItemType. Something went wrong when creating this Item.");
+			throw new ServerError("Invalid ItemType. Something went wrong when creating this Item.");
 		}
 		if (device.ConnectionPolicy.connectionType === "MQTT") {
 			let thing = await createThing({
@@ -484,9 +478,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 				attributes: { projectId: device.projectId, organizationId: vendor.organizationId, itemId: item.id, vendorId: vendor.id },
 			});
 			if (!thing || !thing.thingName) {
-				if (device?.ConnectionPolicy?.connectionString)
-					getDeviceLogger(device.ConnectionPolicy.connectionString).error("Something went wrong when creating the Device.");
-				throw new Error("Something went wrong when creating the Device.");
+				throw new ServerError("Something went wrong when creating the Device.");
 			}
 			// await registerCertificate({
 			// 	certificatePem: certificate.certificatePEM,
@@ -510,7 +502,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 				}
 			}
 			if (isThingGroupExist.item) {
-				let {} = await addThingToThingGroup(thing.thingName, `${item.id}`);
+				await addThingToThingGroup(thing.thingName, `${item.id}`);
 			}
 			if (isThingGroupExist.project) {
 				await addThingToThingGroup(thing.thingName, `${device.projectId}`);
@@ -518,7 +510,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 			await attachPolicyToDevice("Test-Policy-ACS", certificate.certificateARN);
 			let confUrl = process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/" + device.id;
 			await createRuleDestination(confUrl);
-			let shadowArn = await createIoTRuleWithHttpAction({
+			await createIoTRuleWithHttpAction({
 				ruleType: "url",
 				ruleName: `https_shadow_update_${device.id}`,
 				sql: `SELECT * FROM '$aws/things/${device.id}/shadow/update'`,
@@ -562,9 +554,8 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 						if (communicationPolicy?.id) {
 							let arn = await createIoTRuleWithHttpAction({
 								ruleType: "url",
-								ruleName: `https_publish_${device.id}_${
-									communicationPolicy.id
-								}_Topic${communicationPolicy.payloadCentricTopics.indexOf(payloadCentricTopic)}`,
+								ruleName: `https_publish_${device.id}_${communicationPolicy.id
+									}_Topic${communicationPolicy.payloadCentricTopics.indexOf(payloadCentricTopic)}`,
 								sql: `SELECT * FROM '${modifiedTopic}'`,
 								url: process.env.FUELSERVERURL + `/hooks/aws/rule/payloadCentric/publish/${device.id}/${communicationPolicy.id}`,
 								confirmationUrl: process.env.FUELSERVERURL + `/hooks/aws/rule/payloadCentric/publish/${device.id}`,
@@ -576,26 +567,30 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 			}
 		}
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "COMPLETED" } });
-		getDeviceLogger(device.ConnectionPolicy.connectionString).info("Device Provisioned Successfully");
+		serverLogger.info("Device Provisioned Successfully", { device: { id: device.id, connectionString: device.ConnectionPolicy.connectionString, itemId: device.itemId, communicationPolicyId: device.Item.communicationPolicyId } })
+		getDeviceLogger(device)?.trace("Device Provisioned Successfully", { device: { id: device.id, connectionString: device.ConnectionPolicy.connectionString, itemId: device.itemId, communicationPolicyId: device.Item.communicationPolicyId } });
 		return updatedDevice;
 	} catch (err) {
 		if (device) await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "FAILED" } });
-		serverLogger.error(err);
-		if (device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).error(err);
+		if (device?.ConnectionPolicy?.connectionString) {
+			getDeviceLogger(device)?.error(err, { device: { id: device.id, connectionString: device.ConnectionPolicy.connectionString } });
+		}
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
 
 export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 	try {
-		if (!device || !device.ConnectionPolicy) throw new Error("Invalid Device.");
+		if (!device || !device.ConnectionPolicy) throw new ServerError("Invalid Device.");
 		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
 			let name: string = device.ConnectionPolicy?.connectionString;
 			if (global.wssDict[name]) {
 				let wss: WebSocketServer = global.wssDict[name];
 				wss.close(() => {
-					serverLogger.info(`WebSocket Server for ${name} successfully De-Provisioned.`);
-					if (device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).info(`WebSocket Server for ${name} successfully De-Provisioned.`);
+					serverLogger.info(`WebSocket Server for ${name} successfully De-Provisioned.`, { wss: { name }, device: { id: device.id, connectionPolicyId: device?.ConnectionPolicy?.id } });
+					if (device?.ConnectionPolicy?.connectionString) getDeviceLogger(device)?.trace(`WebSocket Server for ${name} successfully De-Provisioned.`);
 				});
 				global.wssDict[name] = undefined;
 			}
@@ -615,7 +610,7 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 					})
 				);
 			}
-			let nextToken: any= undefined;
+			let nextToken: any = undefined;
 			do {
 				const listRulesCommand = new ListTopicRuleDestinationsCommand({ nextToken: nextToken });
 				const listRulesResponse = await iotClient.send(listRulesCommand);
@@ -642,13 +637,15 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 				const response = await iotClient.send(detachThingPrincipalCommand);
 			}
 			await deleteThing({ thingName: device.id });
-			getDeviceLogger(device.ConnectionPolicy.connectionString).info("Device De-Provisioned Successfully");
+			serverLogger.info("Device De-Provisioned Successfully", {device: {id: device.id, connectionString: device.ConnectionPolicy.connectionString}})
+			getDeviceLogger(device)?.trace("Device De-Provisioned Successfully", {device: {id: device.id, connectionString: device.ConnectionPolicy.connectionString}});
 		}
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "PENDING" } });
 		return updatedDevice;
 	} catch (err) {
-		serverLogger.error(err);
-		if (device?.ConnectionPolicy?.connectionString) getDeviceLogger(device.ConnectionPolicy.connectionString).error(err);
+		let deviceLogger = device?.ConnectionPolicy?.connectionString ? getDeviceLogger(device)?.error(err) : null;
+		handleError({err, shouldThrow: true, deviceLogger});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -680,31 +677,31 @@ export async function handleDeviceUpdate(params: {
 	};
 
 	try {
-		if (!params.device) throw new Error("");
+		if (!params.device) throw new ServerError("");
 		if (params.data.locationId && params.device.locationId !== params.data.locationId) {
 			let location = await srvcLocationReadById(params.data.locationId);
 			if (!location) {
-				if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device.ConnectionPolicy.connectionString).error("Invalid Location id, This Location Does not exist. Create one.");
-				throw new Error("Invalid Location id, This Location Does not exist. Create one.");
+				if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device)?.error("Invalid Location id, This Location Does not exist. Create one.");
+				throw new ServerError("Invalid Location id, This Location Does not exist. Create one.");
 			}
 		}
 		if (params.data.projectId && params.device.projectId !== params.data.projectId) {
 			let project = await srvcProjectReadById(params.data.projectId);
 			if (!project) {
-				if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device.ConnectionPolicy.connectionString).error("Invalid Project id, This Project Does not exist. Create one.");
-				throw new Error("Invalid Project id, This Project Does not exist. Create one.");
+				if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device)?.error("Invalid Project id, This Project Does not exist. Create one.");
+				throw new ServerError("Invalid Project id, This Project Does not exist. Create one.");
 			}
 			const iotClient = new IoTClient({ region: "ap-south-1" });
 			await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: params.device.id, thingGroupName: params.device.projectId }));
 			await addThingToThingGroup(params.device.id, `${params.device.projectId}`);
 			let vendor = await srvcVendorReadById(params.device.Item.vendorId);
 			if (!vendor) {
-				if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device.ConnectionPolicy.connectionString).error("Invalid Item, No Vendor Id. Error When linking New Project.");
-				throw new Error("Invalid Item, No Vendor Id. Error When linking New Project.");
+				if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device)?.error("Invalid Item, No Vendor Id. Error When linking New Project.");
+				throw new ServerError("Invalid Item, No Vendor Id. Error When linking New Project.");
 			}
-			if (params.device.Item.gatewayId && (!params.device.gatewayForeignId && !params.data.gatewayForeignId)){
-				if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device.ConnectionPolicy.connectionString).error("Device's Item contains Gateway, provide its Gateway Serial Number");
-				throw new Error("Device's Item contains Gateway, provide its Gateway Serial Number");
+			if (params.device.Item.gatewayId && (!params.device.gatewayForeignId && !params.data.gatewayForeignId)) {
+				if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device)?.error("Device's Item contains Gateway, provide its Gateway Serial Number");
+				throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number");
 			}
 			await updateThing({
 				thingName: params.device.id,
@@ -729,9 +726,11 @@ export async function handleDeviceUpdate(params: {
 			params.data.metadata = params?.data?.metadata?.data;
 		}
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: params.device.id }, data: { ...params.data } });
-		if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device.ConnectionPolicy.connectionString).info(`Device ${params.device.id} Updated Successfully`);
+		if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device)?.info(`Device ${params.device.id} Updated Successfully`);
 		return updatedDevice;
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }

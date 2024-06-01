@@ -38,6 +38,7 @@ import { Stream } from "stream";
 import { fillPayloadTemplateValues } from "../api/action";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcDeviceReadFirst } from "../../data/services";
+import { ServerError } from "../../middleware/errors/errorHandler";
 
 var archiver = require("archiver");
 
@@ -485,7 +486,7 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 		throw {
 			httpCode: 500,
 			contextCode: 1307,
-			error: new Error(`Failed to generate Firmware: ${error}`),
+			error: new ServerError(`Failed to generate Firmware: ${error}`),
 			message: `Failed to generate Firmware: ${error}`,
 		};
 	}
@@ -508,7 +509,7 @@ export const downloadRecentFirmwareCode = async (deviceId: string, res: any) => 
 		// List objects in the S3 folder
 		const s3Objects = await s3.listObjectsV2({ Bucket: bucket, Prefix: deviceId }).promise();
 		if (!s3Objects.Contents || s3Objects.Contents.length === 0) {
-			throw new Error("No folders found with the specified prefix.");
+			throw new ServerError("No folders found with the specified prefix.");
 		}
 		// Find the most recent folder
 		let recentFiles: any = [];
@@ -530,7 +531,7 @@ export const downloadRecentFirmwareCode = async (deviceId: string, res: any) => 
 		throw {
 			httpCode: 500,
 			contextCode: 1306,
-			error: new Error(`Failed to download Firmware: ${err}`),
+			error: new ServerError(`Failed to download Firmware: ${err}`),
 			message: `Failed to download Firmware: ${err}`,
 		};
 	}
@@ -545,10 +546,10 @@ export const downloadRecentBinFirmware = async (deviceId: string, res: any) => {
 		// List objects in the S3 folder
 		const s3Objects = await s3.listObjectsV2({ Bucket: bucket, Prefix: deviceId }).promise();
 		if (!s3Objects.Contents || s3Objects.Contents.length === 0) {
-			throw new Error("No folders found with the specified prefix.");
+			throw new ServerError("No folders found with the specified prefix.");
 		}
 		let key = s3Objects.Contents[s3Objects.Contents.length - 1].Key;
-		if (!key) throw new Error("Firmware key not available.");
+		if (!key) throw new ServerError("Firmware key not available.");
 		// Find the most recent folder
 		const fileStream = s3.getObject({ Bucket: bucket, Key: key }).createReadStream();
 		const fileMetaData = await s3.headObject({ Bucket: bucket, Key: key }).promise();
@@ -575,7 +576,7 @@ export const downloadRecentBinFirmware = async (deviceId: string, res: any) => {
 		throw {
 			httpCode: 500,
 			contextCode: 1306,
-			error: new Error(`Failed to download Firmware: ${err}`),
+			error: new ServerError(`Failed to download Firmware: ${err}`),
 			message: `Failed to download Firmware: ${err}`,
 		};
 	}
@@ -617,7 +618,7 @@ export async function uploadFirmwareToS3(firmwares: { fileName: string; code: an
 		throw {
 			httpCode: 500,
 			contextCode: 1305,
-			error: new Error(`Failed to upload Firmware: ${err}`),
+			error: new ServerError(`Failed to upload Firmware: ${err}`),
 			message: `Failed to upload Firmware: ${err}`,
 		};
 	}
@@ -651,7 +652,7 @@ export async function uploadBinFirmwareToS3(filePath: string, deviceId: string):
 		throw {
 			httpCode: 500,
 			contextCode: 1305,
-			error: new Error(`Failed to upload Firmware: ${err}`),
+			error: new ServerError(`Failed to upload Firmware: ${err}`),
 			message: `Failed to upload Firmware: ${err}`,
 		};
 	}
@@ -678,7 +679,7 @@ export async function uploadCertificatesToS3(firmwares: { fileName: string; code
 					const s3ObjectUrl = `https://${bucketName}.s3.amazonaws.com/${firmwareKey}`;
 					return { fileName: firmware.fileName, url: s3ObjectUrl };
 				} else {
-					throw new Error("Invalid Filename or Data sent in payload.");
+					throw new ServerError("Invalid Filename or Data sent in payload.");
 				}
 			})
 		);
@@ -686,7 +687,7 @@ export async function uploadCertificatesToS3(firmwares: { fileName: string; code
 		throw {
 			httpCode: 500,
 			contextCode: 1305,
-			error: new Error(`Failed to upload Firmware: ${err}`),
+			error: new ServerError(`Failed to upload Firmware: ${err}`),
 			message: `Failed to upload Firmware: ${err}`,
 		};
 	}
@@ -711,13 +712,13 @@ export const getFirmwareAuthToken = async (deviceId: string) => {
 			},
 		});
 		if (!device.ConnectionPolicy.Certificate.accessToken)
-			throw new Error("Invalid Access Token, Device does not have an Access Token Available.");
+			throw new ServerError("Invalid Access Token, Device does not have an Access Token Available.");
 		return device?.ConnectionPolicy?.Certificate?.accessToken;
 	} catch (err) {
 		throw {
 			httpCode: 500,
 			contextCode: 1306,
-			error: new Error(`Failed to download Firmware: ${err}`),
+			error: new ServerError(`Failed to download Firmware: ${err}`),
 			message: `Failed to download Firmware: ${err}`,
 		};
 	}

@@ -6,14 +6,13 @@
 
 import { drainRedisPool, redisPool } from "./data/caching/redisConnectionHandler";
 import express, { Application } from "express";
-import { handleMonitors, logServerHealth } from "./monitors";
+import { handleMonitors } from "./monitors";
 import { initiatePrismaConnectors, mongo, postgres } from "./data/prisma";
 
 import AWS from "aws-sdk";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import dotenv from "dotenv";
 import { extendResponseJSON } from "./middleware/communication/mw-response";
 import helmet from "helmet";
 import { initiateWebsocketServer } from "./controllers/event/ctrl-connection";
@@ -24,157 +23,179 @@ import readline from "readline";
 import { serverLogger } from "./middleware/logger/serverLogger";
 import setRoutes from "./routes/index";
 import toobusy from "toobusy-js";
-dotenv.config();
+import { ErrorCodes, ServerError, handleError } from "./middleware/errors/errorHandler";
+import { errorHandlerMiddleware } from "./middleware/errors/errorMiddleware";
 /**
  * Start the server
  * @return {Application} Express application instance
  */
-export function startServer(): Application {
-	const port = process.env.PORT || 3001;
+export function startServer(): Application | any {
+	try {
+		const port = process.env.PORT || 3001;
 
-	/**
-	 * Rate Limiter Configuration
-	 */
-	const limiter = rateLimit({
-		windowMs: 1000,
-		limit: 20,
-		message: "Rate Limit Reached: You can only make 1000 requests",
-		validate: {
-			xForwardedForHeader: false,
-			default: true,
-		},
-	});
+		/**
+		 * Rate Limiter Configuration
+		 */
+		const limiter = rateLimit({
+			windowMs: 1000,
+			limit: 20,
+			message: "Rate Limit Reached: You can only make 1000 requests",
+			validate: {
+				xForwardedForHeader: false,
+				default: true,
+			},
+		});
 
-	// Initialize express application
-	const server = express();
-	/**
-	 * Middlewares
-	 */
-	server.use(cookieParser());
-	server.use(express.json());
-	server.use(express.urlencoded({ extended: true }));
-	server.use(extendResponseJSON);
-	server.use(helmet());
-	server.use(helmet.noSniff());
-	server.use(helmet.xssFilter());
-	server.use(helmet.frameguard());
-	server.use(logRequestsAndResponse);
-	server.use(compression());
-	server.use(limiter);
-	server.use(cors());
+		// Initialize express application
+		const server = express();
 
-	server.use(express.static(path.join(__dirname, "../logs")));
+		/**
+		 * Initialize Pre Middlewares
+		 */
+		server.use(cookieParser());
+		server.use(express.json());
+		server.use(express.urlencoded({ extended: true }));
+		server.use(extendResponseJSON);
+		server.use(helmet());
+		server.use(helmet.noSniff());
+		server.use(helmet.xssFilter());
+		server.use(helmet.frameguard());
+		server.use(logRequestsAndResponse);
+		server.use(compression());
+		server.use(limiter);
+		server.use(cors());
 
-	/**
-	 * CORS Configuration
-	 */
-	server.use((req, res, next) => {
-		res.header("Access-Control-Allow-Origin", "*");
-		res.header("Access-Control-Allow-Headers", "x-access-token, Origin, Content-Type, Accept");
-		res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
-		next();
-	});
+		server.use(express.static(path.join(__dirname, "../logs")));
 
-	server.use(function (req, res, next) {
-		if (toobusy()) {
-			res.status(503).send("Network Overload, please wait a few minutes since the server is experiencing a high volume of requests.");
-		} else {
+		/**
+		 * CORS Configuration
+		 */
+		server.use((req, res, next) => {
+			res.header("Access-Control-Allow-Origin", "*");
+			res.header("Access-Control-Allow-Headers", "x-access-token, Origin, Content-Type, Accept");
+			res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
 			next();
-		}
-	});
-
-	server.use("/docs", express.static(path.join(__dirname, "./docs")));
-
-	/**
-	 *  Configure AWS SDK using environment variables if production mode.
-	 * */
-	if (process.env.NODE_ENV === "production") {
-		AWS.config.update({
-			accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-			secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-			region: process.env.AWS_DEFAULT_REGION,
 		});
-	}
 
-	/**
-	 * Initiate Routers
-	 **/
-	setRoutes(server);
-
-	/**
-	 * Database Initialization
-	 **/
-	initiatePrismaConnectors()
-		.then(async ({ mongo, postgres }) => {
-			if (mongo && postgres) {
-				if (!redisPool) throw new Error("Invalid Setup, No Redis Pool Connection.");
-				await redisPool.ready();
-				initiateWebsocketServer(server);
-				serverLogger.info("Database Connectors Instantiated and Connected");
-			} else {
-				throw new Error("Database Connectors Unable to Instantiate");
+		server.use(function (req, res, next) {
+			try {
+				if (toobusy()) throw new ServerError("Network Overload, please wait a few minutes since the server is experiencing a high volume of requests.", ErrorCodes.SERVICE_UNAVAILABLE);
+				else next();
 			}
-		})
-		.catch((err) => {
-			serverLogger.error(err);
+			catch (error) {
+				handleError({ err: error, metadata: { ip: req.ip, url: req.url }, isFatal: true });
+				next(error); // Pass the error to the error-handling middleware
+			}
 		});
 
-	/**
-	 * Server Monitoring
-	 */
-	handleMonitors(server);
-	setInterval(logServerHealth, 60000);
+		server.use("/docs", express.static(path.join(__dirname, "./docs")));
+		/**
+		 *  Configure AWS SDK using environment variables if production mode.
+		 * */
+		if (process.env.NODE_ENV === "production") {
+			AWS.config.update({
+				accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+				secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+				region: process.env.AWS_DEFAULT_REGION,
+			});
+		}
 
-	/**
-	 * Listen on Port
-	 */
+		/**
+		 * Initiate Routers
+		 **/
+		setRoutes(server);
 
-	server.listen(port, () => serverLogger.info(`Worker Process started on Port: ${port} || PID: ${process.pid}`));
+		/**
+		 * Initialize Post Middlewares
+		 * Error Handler
+		 * ? -- Must be initialized after Routers for Next Function
+		 */
+		server.use(errorHandlerMiddleware)
+		/**
+		 * Database Initialization
+		 **/
+		initiatePrismaConnectors()
+			.then(async ({ mongo, postgres }) => {
+				if (mongo && postgres) {
+					if (!redisPool) throw new ServerError("Invalid Setup, No Redis Pool Connection.", ErrorCodes.REDIS_NOT_CONFIGURED);
+					await redisPool.ready();
+					initiateWebsocketServer(server);
+					serverLogger.trace("Database Connectors Instantiated and Connected");
+				} else {
+					throw new ServerError("Database Connectors Unable to Instantiate", ErrorCodes.PRISMA_NOT_CONFIGURED,);
+				}
+			})
+			.catch((err) => {
+				handleError({err, isFatal: true})
+			});
 
-	/**
-	 * Exit Handlers
-	 */
+		/**
+		 * Server Monitoring
+		 */
+		handleMonitors(server);
 
-	process.on("beforeExit", async (signal) => {
-		serverLogger.error(`Worked PID: ${process.pid}, before exited on signal: ${signal}`);
-	});
-	process.on("exit", (signal) => {
-		drainRedisPool();
-		mongo.$disconnect();
-		postgres.$disconnect();
-		serverLogger.error(`Worked PID: ${process.pid}, exited on signal: ${signal}`);
-		// Cleanup logic can be placed here
-	});
+		/**
+		 * Listen on Port
+		 */
+		server.listen(port, () => serverLogger.trace(`Worker Process started on Port: ${port} || PID: ${process.pid}`));
 
-	if (process.platform === "win32") {
-		const rl = readline.createInterface({
-			input: process.stdin,
-			output: process.stdout,
+		/** 
+		 * Global Error Handlers
+		 */
+		process.on('unhandledRejection', (reason: any, promise: Promise<any>) => {
+			serverLogger.fatal('Unhandled Rejection at:', { promise, reason });
+			// Optionally exit the process if the rejection is fatal
+			process.exit(1);
 		});
 
-		rl.on("SIGINT", () => {
-			process.emit("SIGINT");
+		process.on('uncaughtException', (error: Error) => {
+			serverLogger.fatal('Uncaught Exception:', { error });
+			// Optionally exit the process if the exception is fatal
+			process.exit(1);
+		});
+
+		/**
+		 * Exit Handlers
+		 */
+		process.on("beforeExit", async (signal) => {
+			serverLogger.fatal(`Worked PID: ${process.pid}, before exited on signal: ${signal}`);
+		});
+		process.on("exit", (signal) => {
+			drainRedisPool();
+			mongo.$disconnect();
+			postgres.$disconnect();
+			serverLogger.fatal(`Worked PID: ${process.pid}, exited on signal: ${signal}`);
 			// Cleanup logic can be placed here
 		});
+
+		if (process.platform === "win32") {
+			const rl = readline.createInterface({
+				input: process.stdin,
+				output: process.stdout,
+			});
+
+			rl.on("SIGINT", () => {
+				process.emit("SIGINT");
+				// Cleanup logic can be placed here
+			});
+		}
+
+		process.on("SIGINT", () => {
+			process.exit();
+			// Cleanup logic can be placed here
+		});
+
+		process.on("SIGTERM", () => {
+			process.exit();
+			// Cleanup logic can be placed here
+		});
+
+		process.setMaxListeners(100);
+		global.server = server;
+		return server;
 	}
-
-	process.on("SIGINT", () => {
+	catch (err) {
+		handleError({ err, isFatal: true })
 		process.exit();
-		// Cleanup logic can be placed here
-	});
-
-	process.on("SIGTERM", () => {
-		process.exit();
-		// Cleanup logic can be placed here
-	});
-
-	process.on("uncaughtException", (err) => {
-		serverLogger.error(err);
-		process.exit();
-		// Cleanup logic can be placed here
-	});
-
-	process.setMaxListeners(100);
-	global.server = server;
-	return server;
+	}
 }

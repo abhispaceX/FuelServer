@@ -33,8 +33,8 @@ import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { serverLogger } from "../../middleware/logger/serverLogger";
 import { ItemType } from "../../data/prisma/generated/mongoClient";
+import { ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 const router = express.Router();
 
@@ -66,7 +66,7 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Create operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create operation");
 			let resp = await handleItemTypeCreate(req.body, req.organization.id);
 			if (req.organization && resp.vendor) {
 				await srvcItemTypeUpdateOrganization(req.organization);
@@ -74,8 +74,8 @@ router.post(
 			}
 			res.status(200).json({ data: resp.itemType, message: "Item Type Created Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -99,8 +99,8 @@ router.get(
 		try {
 			res.status(200).json({ data: req.itemType, message: "Item Type Policy Retrieved Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+
+			next(err)
 		}
 	}
 );
@@ -126,8 +126,8 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Update operation");
-			if (!req.itemType) throw new Error("Invalid Item Type Id");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Update operation");
+			if (!req.itemType) throw new ServerError("Invalid Item Type Id");
 			let updatedItemType = await handleItemTypeUpdate({
 				itemType: req.itemType!,
 				data: req.body,
@@ -144,8 +144,7 @@ router.patch(
 			});
 			res.status(200).json({ data: updatedItemType, message: "Item Type Updated Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -167,9 +166,9 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.itemType) throw new Error("Could not find ItemType. Invalid Read operation");
+			if (!req.itemType) throw new ServerError("Could not find ItemType. Invalid Read operation");
 			if (req.itemType.CommunicationPolicies.length > 0 || req.itemType.Items.length > 0) {
-				throw new Error(
+				throw new ServerError(
 					"This ItemType has Dependencies that need to be removed before it can be deleted. Delete or update the Communication Policies or Items associated with this ItemType."
 				);
 			}
@@ -181,8 +180,7 @@ router.delete(
 			}
 			res.status(200).json({ data: itemType, message: "Item Type Deleted Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -211,21 +209,21 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new Error("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
 			}
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Create Many operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create Many operation");
 			let resp = await handleItemTypeCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						itemType: ItemType;
-						vendor: srvcVendorReadByIdType;
-						thingType: Iot.CreateThingTypeResponse;
-				  }>[]
+					itemType: ItemType;
+					vendor: srvcVendorReadByIdType;
+					thingType: Iot.CreateThingTypeResponse;
+				}>[]
 				| undefined;
 			if (!response)
 				throw {
 					status: 400,
-					err: new Error("No ItemTypes were created, something went wrong."),
+					err: new ServerError("No ItemTypes were created, something went wrong."),
 					data: resp,
 				};
 			let vendors = [...new Set(response.map((e) => e.value.vendor).filter((e) => e !== null || e !== undefined))];
@@ -239,8 +237,7 @@ router.post(
 			}
 			res.status(200).json({ data: resp, message: "ItemTypes Create Request Sent Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -267,9 +264,9 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
 			let itemTypes = await srvcItemTypeReadMany({
-				where: { ...req.body.where, vendorId: { in: req.organization?.VendorIds }, organizationId: req.organization.id },
+				where: { ...req.body.where, organizationId: req.organization.id },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -278,8 +275,7 @@ router.post(
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemTypes), 90);
 			res.status(200).json({ data: itemTypes, message: "ItemTypes Read Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -306,13 +302,13 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Update Many operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Update Many operation");
 			let documentStore: any[] = [];
 			let itemTypes = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
 						let itemType = await srvcItemTypeReadById(e.id);
-						if (!itemType) throw new Error("Could not find the specified ItemType. Check your url parameters.");
+						if (!itemType) throw new ServerError("Could not find the specified ItemType. Check your url parameters.");
 						let updatedItemType = await handleItemTypeUpdate({
 							itemType: itemType,
 							data: e,
@@ -337,8 +333,7 @@ router.patch(
 			await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: itemTypes, message: "ItemTypes Updated Successfully" });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -361,7 +356,7 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
 			let itemTypes = await mongo.itemType.findMany({
 				where: { id: { in: req.body.data.ids }, organizationId: req.organization.id },
 				include: { CommunicationPolicies: true, Items: true },
@@ -369,7 +364,7 @@ router.delete(
 			if (itemTypes && itemTypes.length > 0) {
 				itemTypes.map((e) => {
 					if (e.CommunicationPolicies.length > 0 || e.Items.length > 0) {
-						throw new Error(
+						throw new ServerError(
 							`ItemType: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Items or Communication Policies associated with this ItemType.`
 						);
 					} else return e;
@@ -387,10 +382,9 @@ router.delete(
 				}
 				res.status(200).json({ data: itemTypes, message: "ItemTypes Deleted Successfully" });
 			}
-			else throw new Error("No Item Types found with these ids.")
+			else throw new ServerError("No Item Types found with these ids.")
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ error: err, data: null });
+			next(err)
 		}
 	}
 );
@@ -412,14 +406,13 @@ router.delete(
 router.param("itemTypeId", async (req, res, next) => {
 	try {
 		let itemType = await srvcItemTypeReadById(req.params.itemTypeId);
-		if (!itemType) throw new Error("Could not find the specified ItemType. Check your url parameters.");
+		if (!itemType) throw new ServerError("Could not find the specified ItemType. Check your url parameters.");
 		else {
 			req.itemType = itemType;
 			next();
 		}
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ err: err, message: "Could not find the specified ItemType. Check your url parameters." });
+		next(err)
 	}
 });
 

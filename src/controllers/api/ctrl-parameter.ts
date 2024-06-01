@@ -7,6 +7,7 @@ import {
 	srvcParameterUpdate,
 	srvcVendorReadById,
 } from "../../data/services";
+import { ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 type handleParameterData = {
 	name: string;
@@ -40,11 +41,11 @@ export async function handleParameterCreate(data: handleParameterData, organizat
 			pinType: data.pinType,
 		};
 		const vendor = await srvcVendorReadById(data.vendorId);
-		if (!vendor) throw new Error("Invalid VendorId, review if Vendor Exists");
+		if (!vendor) throw new ServerError("Invalid VendorId, review if Vendor Exists");
 		const parameter = await mongo.$transaction(
 			async (transaction) => {
 				const isValidParamName = await srvcParameterReadFirst({ where: { name: data.name, vendorId: data.vendorId } });
-				if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
+				if (isValidParamName) throw new ServerError("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
 				const modData = validateParameterTypes(data);
 				const parameter = await srvcParameterCreate({ data: { ...modData, organizationId: organizationId} }, transaction);
 				return parameter;
@@ -59,6 +60,8 @@ export async function handleParameterCreate(data: handleParameterData, organizat
 
 		return { parameter, vendor };
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -88,11 +91,11 @@ export async function handleParameterUpdate(params: { parameter: Parameter; data
 		};
 
 		if (params.data.vendorId) {
-			throw new Error("VendorId Cannot be changed once Parameter is created, delete the Parameter if required.");
+			throw new ServerError("VendorId Cannot be changed once Parameter is created, delete the Parameter if required.");
 		}
 		if (params.data.name && params.data.name !== params.parameter.name) {
 			const isValidParamName = await srvcParameterReadFirst({ where: { name: params.data.name, vendorId: params.parameter.vendorId } });
-			if (isValidParamName) throw new Error("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
+			if (isValidParamName) throw new ServerError("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.");
 		}
 		let modData = params.data;
 		if (params.data.value && params.data.value !== params.parameter.value) {
@@ -110,6 +113,8 @@ export async function handleParameterUpdate(params: { parameter: Parameter; data
 		const updatedParameter = await srvcParameterUpdate({ where: { id: params.parameter.id, organizationId: organizationId }, data: { ...modData } });
 		return updatedParameter;
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -149,10 +154,10 @@ export function validateParameterTypes(data: handleParameterData) {
 					(data.type === "FLOAT" && typeof data.value !== "number") ||
 					(data.type === "JSON" && typeof data.value !== "object"))
 			) {
-				throw new Error("Invalid Value Field. Parameter Type and Value type do not match.");
+				throw new ServerError("Invalid Value Field. Parameter Type and Value type do not match.");
 			}
 			if (data.type === "ENUM" && !(data.value && Array.isArray(data.value)))
-				throw new Error("Invalid Value Field. Parameter Type Enum needs to be sent as an Array of available variables. eg: [1,'b',true]");
+				throw new ServerError("Invalid Value Field. Parameter Type Enum needs to be sent as an Array of available variables. eg: [1,'b',true]");
 			if (
 				data.type === "FLOAT_RANGE" &&
 				!(
@@ -163,7 +168,7 @@ export function validateParameterTypes(data: handleParameterData) {
 					data.value.maximumValue > data.value.minimumValue
 				)
 			)
-				throw new Error(
+				throw new ServerError(
 					"Invalid Value Field. Parameter Type Float Range needs to be sent as an Object with minimumValue and maximumValue fields. eg: {minimumValue: 0, maximumValue: 1}"
 				);
 			if (
@@ -178,7 +183,7 @@ export function validateParameterTypes(data: handleParameterData) {
 					data.value.maximumValue > data.value.minimumValue
 				)
 			) {
-				throw new Error(
+				throw new ServerError(
 					"Invalid Value Field. Parameter Type Integer Range needs to be sent as an Object with minimumValue and maximumValue fields. eg: {minimumValue: 0, maximumValue: 100}"
 				);
 			}
@@ -187,6 +192,8 @@ export function validateParameterTypes(data: handleParameterData) {
 		modData.value = modValue;
 		return modData;
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }

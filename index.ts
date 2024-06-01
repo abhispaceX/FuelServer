@@ -1,20 +1,48 @@
+//Initialize Context Env Variables
+import dotenv from "dotenv";
+dotenv.config()
+
+//Initialize APM Service
+require('elastic-apm-node').start({
+	serverUrl: process.env.HALO_APM_URL,
+	secretToken: process.env.HALO_APM_SECRET,
+	serviceName: `${process.env.APPLICATION_CODE}-${process.env.COMPANY_NAME}-${process.env.NODE_ENV}`,
+	environment: process.env.NODE_ENV || 'development',
+	active: true,
+	logLevel: 'off',
+	transactionSampleRate: 1.0,
+	captureHeaders: true,
+	captureBody: 'errors',
+	disableInstrumentations: ['http2'],
+	captureExceptions: true,
+	ignoreUrls: ['/health', '/static'],
+	ignoreUserAgents: ['curl', 'pingdom'],
+	serverTimeout: '30s'
+});
+//Initialize CRON Jobs
 const cron = require("node-cron");
 
-import { initiateDeviceConnections } from "./src/controllers/event/ctrl-connection";
-import cluster from "cluster";
-import { serverLogger } from "./src/middleware/logger/serverLogger";
-import { startServer } from "./src/server";
-import { sendWEBSOCKETMessage } from "./src/controllers/websockets";
-import { v4 as uuidv4 } from "uuid";
-import "./types/global"
+//Initialize Server Specific Packages
 import path from "path";
+import cluster from "cluster";
+import { v4 as uuidv4 } from "uuid";
+import { startServer } from "./src/server";
+import { serverLogger } from "./src/middleware/logger/serverLogger";
+import { initiateDeviceConnections } from "./src/controllers/event/ctrl-connection";
+import { sendWEBSOCKETMessage } from "./src/controllers/websockets";
 import { uploadFilesRecursivelyToS3 } from "./src/middleware/logger/archiveLogger";
 
+//Initialize Global Express Types
+import "./types/global"
+import { ErrorCodes, ServerError } from "./src/middleware/errors/errorHandler";
+
+//Constants for Cluster
 const port = process.env.PORT || 3001;
 const numCPUs = 10;
 
+//Spool Cluster Logic
 if (cluster.isPrimary && process.env.NODE_ENV === "production") {
-	serverLogger.info(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`);
+	serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`);
 	cluster.schedulingPolicy = cluster.SCHED_RR;
 	// Fork workers
 	for (let i = 0; i < numCPUs; i++) {
@@ -145,10 +173,11 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 
 	// When a worker exits, fork a new one
 	cluster.on("exit", (worker, code, signal) => {
-		serverLogger.info(`Worker PID:${worker.process.pid} died. Instantiating another Worker.`);
+		serverLogger.debug(`Worker PID:${worker.process.pid} died. Instantiating another Worker.`, { worker: { id: worker.id, pid: worker.process.pid }, code, signal });
 		cluster.fork();
 	});
 } else {
+	serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
 	// Start server and perform other tasks
 	startServer();
 	initiateDeviceConnections();
@@ -181,6 +210,7 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 	});
 }
 
+//Global Cluster Controllers and CRON Jobs
 export function handleLogArchival() {
 	const projectRoot = path.join(__dirname, `./logs`);
 	// Schedule the task to run daily at midnight
@@ -196,7 +226,6 @@ export function generateMessageId(workerId: any) {
 }
 
 export async function sendAndAwaitForResponseFromAllProcesses(message: any) {
-	serverLogger.error(`The cluster is ${cluster.isPrimary ? "Primary" : "Worker"}.`);
 	if (cluster.isWorker) {
 		// Wait for responses from all workers
 		const responsePromises = new Promise((resolve, reject) => {
@@ -228,12 +257,11 @@ export async function sendAndAwaitForResponseFromAllProcesses(message: any) {
 				payload: message,
 				id: msgId.value,
 			});
-			serverLogger.error(`Message sent to the process ${process.pid}. Message is ${message}`);
+			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to all Workers in Cluster.`, { message });
 		});
-
 		return await responsePromises;
 	} else {
-		throw new Error("Is not a primary cluster!");
+		throw new ServerError("Invalid worker, message tried to be sent through the master process.", ErrorCodes.INTERNAL_SERVER_ERROR);
 	}
 }
 
@@ -269,12 +297,11 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 				payload: message,
 				id: msgId.value,
 			});
-			serverLogger.error(`Message sent to the process ${process.pid}. Message is ${message}`);
+			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to Workers: ${receiverPID}.`, { message });
 		});
 
 		return await responsePromises;
 	} else {
-		serverLogger.error("Is not a primary cluster!");
-		throw new Error("Is not a primary cluster!");
+		throw new ServerError("Invalid worker, message tried to be sent through the master process.", ErrorCodes.INTERNAL_SERVER_ERROR);
 	}
 }

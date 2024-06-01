@@ -5,6 +5,7 @@ import { srvcVendorAuthTokenRead, srvcVendorAuthTokenUpdate } from "../../data/s
 import axios from "axios";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcVendorReadByIdType } from "../../data/services";
+import { ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 export async function handleVendorOAuth(
 	vendor: srvcVendorReadByIdType,
@@ -14,7 +15,7 @@ export async function handleVendorOAuth(
 	try {
 		if (!vendor || !vendor.VendorAuthToken) {
 			serverLogger.error("Error: Vendor does not have any Authentication Details associated with it, configure the Vendor Appropriately.");
-			throw new Error("Error: Vendor does not have any Authentication Details associated with it, configure the Vendor Appropriately.");
+			throw new ServerError("Error: Vendor does not have any Authentication Details associated with it, configure the Vendor Appropriately.");
 		}
 		let vendorAuthToken = await srvcVendorAuthTokenRead({
 			where: { vendorId: vendor.id },
@@ -38,15 +39,16 @@ export async function handleVendorOAuth(
 				return null;
 			} else {
 				serverLogger.error("Invalid Auth Type, Available Auth Types include: OAUTH2 | CREDENTIALS");
-				throw new Error("Invalid Auth Type, Available Auth Types include: OAUTH2 | CREDENTIALS");
+				throw new ServerError("Invalid Auth Type, Available Auth Types include: OAUTH2 | CREDENTIALS");
 			}
 		} else {
 			serverLogger.error("Error: No authorization code provided.");
-			throw new Error("Error: No authorization code provided.");
+			throw new ServerError("Error: No authorization code provided.");
 		}
 	} catch (err) {
-		serverLogger.error(err);
-		throw err;
+		handleError({err, shouldThrow: true})
+		//! Unreachable - Required because typescript is dumb.
+		throw err
 	}
 }
 
@@ -63,11 +65,12 @@ export async function handleOauth2(
 			return await handleAuthorizationCode(authorizationCode, vendorAuthToken);
 		} else {
 			serverLogger.error("Invalid Oauth Request, Vendor Auth Token may not be setup properly. Contact admin.");
-			throw new Error("Invalid Oauth Request, Vendor Auth Token may not be setup properly. Contact admin.");
+			throw new ServerError("Invalid Oauth Request, Vendor Auth Token may not be setup properly. Contact admin.");
 		}
 	} catch (err) {
-		serverLogger.error(err);
-		throw err;
+		handleError({err, shouldThrow: true})
+		//! Unreachable - Required because typescript is dumb.
+		throw err
 	}
 }
 
@@ -83,11 +86,11 @@ async function handleAuthorizationCode(
 	let today: Date = new Date();
 	if (!authorizationCode || !vendorAuthToken) {
 		serverLogger.error("Invalid Autorization Request, could not handle Oauth");
-		throw new Error("Invalid Autorization Request, could not handle Oauth");
+		throw new ServerError("Invalid Autorization Request, could not handle Oauth");
 	}
 	if (!vendorAuthToken.tokenUrl) {
 		serverLogger.error("Vendor does not have a Token URL, to request access token.");
-		throw new Error("Vendor does not have a Token URL, to request access token.");
+		throw new ServerError("Vendor does not have a Token URL, to request access token.");
 	}
 	let requestBody = {
 		grant_type: "authorization_code",
@@ -119,7 +122,7 @@ async function handleRefreshToken(vendorAuthToken: VendorAuthToken) {
 	let today: Date = new Date();
 	if (!vendorAuthToken || !vendorAuthToken.tokenUrl) {
 		serverLogger.error("Invalid Refresh Auth Request, could not handle Oauth.");
-		throw new Error("Invalid Refresh Auth Request, could not handle Oauth.");
+		throw new ServerError("Invalid Refresh Auth Request, could not handle Oauth.");
 	}
 	let requestBody = {
 		grant_type: "refresh_token",
@@ -135,7 +138,7 @@ async function handleRefreshToken(vendorAuthToken: VendorAuthToken) {
 	if (respBody.status === 200 && respBody.data.refresh_token) {
 		if (!respBody.data["expires_in"]) {
 			serverLogger.error("Invalid Response, no Expiration Time set");
-			throw new Error("Invalid Response, no Expiration Time set");
+			throw new ServerError("Invalid Response, no Expiration Time set");
 		}
 		let expiryDate = today.getTime() + respBody.data["expires_in"] * 1000;
 		let tokenVerification = {

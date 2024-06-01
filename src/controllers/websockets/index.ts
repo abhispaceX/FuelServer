@@ -25,6 +25,7 @@ import { sendUISocketMessage } from "./ctrl-socketCommunication";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import tls from "tls";
 import { handleCacheData } from "../../data/caching/mw-cache";
+import { ServerError } from "../../middleware/errors/errorHandler";
 
 global.wssDict = {};
 global.webSocketClients = []; // for cleanup only
@@ -72,10 +73,10 @@ export async function spawnWebsocketClient(
 	logger: any
 ) {
 	const connectionPolicy: srvcConnectionPolicyReadByIdType = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
-	if(!connectionPolicy) throw new Error("No ConnectionPolicy Found");
-	if(!connectionPolicy?.Certificate) throw new Error("No Certificate Found")
+	if(!connectionPolicy) throw new ServerError("No ConnectionPolicy Found");
+	if(!connectionPolicy?.Certificate) throw new ServerError("No Certificate Found")
 	const certificate: srvcCertificateReadByIdType = await srvcCertificateReadById(connectionPolicy.Certificate.id);
-	if (!(certificate?.certificatePEM && process.env.CACERT && certificate.privateKey)) throw new Error("");
+	if (!(certificate?.certificatePEM && process.env.CACERT && certificate.privateKey)) throw new ServerError("");
 	const wss = new WebSocket.Server({
 		noServer: true,
 	});

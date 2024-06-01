@@ -5,14 +5,6 @@ networks:
 volumes:
     prometheus_data: {}
     grafana_data: {}
-    # certbot-etc:
-    # certbot-var:
-    # web-root:
-    #     driver: local
-    #     driver_opts:
-    #         type: none
-    #         device: ./dist
-    #         o: bind
 services:
     prometheus:
         image: prom/prometheus:latest
@@ -30,32 +22,6 @@ services:
             - monitoring
         depends_on:
             - fuel-server-development
-    # postgres-exporter:
-    #     container_name: postgres-exporter
-    #     image: prometheuscommunity/postgres-exporter
-    #     ports:
-    #         - 9187:9187
-    #     expose:
-    #         - 9187
-    #     environment:
-    #       DATA_SOURCE_NAME: postgresql://ACS:WFPGACS123@ec2-13-201-158-186.ap-south-1.compute.amazonaws.com:5432/Wavefuel
-    #     links:
-    #         - prometheus
-    #     networks:
-    #         - monitoring
-    # mongodb-exporter:
-    #     image: percona/mongodb_exporter:0.40.0
-    #     container_name: mongodb-exporter
-    #     hostname: mongodb-exporter
-    #     ports:
-    #         - 9216:9216
-    #     expose:
-    #         - 9216
-    #     networks:
-    #         - monitoring
-    #     command:
-    #         - '--mongodb.uri=mongodb+srv://mrpurple:TXMGMH1OHDUmBrlG@wf-iot.pddojoy.mongodb.net/'
-    #     restart: unless-stopped
     grafana:
         image: grafana/grafana:7.1.5
         container_name: grafana
@@ -63,7 +29,7 @@ services:
             - "host.docker.internal:host-gateway"
         build:
             context: .
-            dockerfile: ./GRF-DOCKERFILE
+            dockerfile: ./DOCKERFILE-GRF
         volumes:
             - grafana_data:/var/lib/grafana
             - ./src/monitors/grafana/provisioning:/etc/grafana/provisioning
@@ -87,7 +53,7 @@ services:
         restart: on-failure
         build:
             context: .
-            dockerfile: ./FUS-DOCKERFILE
+            dockerfile: ./DOCKERFILE-FUS
         image: fuel-server-development:latest
         extra_hosts:
             - "host.docker.internal:host-gateway"
@@ -101,48 +67,3 @@ services:
             - 8080
         networks:
             - monitoring
-    # fuel-server-stage:
-    #     container_name: fuel-server-stage
-    #     restart: on-failure
-    #     build:
-    #         context: .
-    #         dockerfile: ./FUS-DOCKERFILE
-    #     image: fuel-server-stage:latest
-    #     extra_hosts:
-    #         - "host.docker.internal:host-gateway"
-    #     env_file:
-    #         - .env.prod
-    #     ports:
-    #         - "8001:8001"
-    #         - "8081:8081"
-    #     expose:
-    #         - 8001
-    #         - 8081
-    #     command: sh -c "npm run prod"
-    #     networks:
-    #         - monitoring
-    # nginx:
-    #     image: nginx:mainline-alpine
-    #     container_name: webserver
-    #     restart: unless-stopped
-    #     ports:
-    #         - "80:80"
-    #     volumes:
-    #         - web-root:/var/www/html
-    #         - ./nginx-conf:/etc/nginx/conf.d
-    #         - certbot-etc:/etc/letsencrypt
-    #         - certbot-var:/var/lib/letsencrypt
-    #     depends_on:
-    #         - fuel-server-development
-    #     networks:
-    #         - monitoring
-    # certbot:
-    #     image: certbot/certbot
-    #     container_name: certbot
-    #     volumes:
-    #         - certbot-etc:/etc/letsencrypt
-    #         - certbot-var:/var/lib/letsencrypt
-    #         - web-root:/var/www/html
-    #     depends_on:
-    #         - nginx
-    #     command: certonly --webroot --webroot-path=/var/www/html --email sammy@your_domain --agree-tos --no-eff-email --staging -d iotiqinnovations -d fus.iotiqinnovations.com

@@ -9,8 +9,8 @@ import { validateDownloadRecent, validateGenerate, validateUpload } from "../../
 
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcDeviceReadById } from "../../data/services";
+import { ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 const router = express.Router({ mergeParams: true });
 
@@ -35,8 +35,8 @@ router.post(
 			let filepath = await controller.generateArduinoFirmware(req.body, req.params.deviceId);
 			res.status(200).json({ data: "Successfully generated main.ino File." });
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ data: null, error: err });
+			
+			next(err)
 		}
 	}
 );
@@ -59,12 +59,12 @@ router.get(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.device) {
-				throw new Error("Invalid Device Id");
+				throw new ServerError("Invalid Device Id");
 			}
 			await controller.downloadRecentFirmwareCode(req.device?.id, res);
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ data: null, error: err });
+			
+			next(err)
 		}
 	}
 );
@@ -75,12 +75,12 @@ router.get(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.device) {
-				throw new Error("Invalid Device Id");
+				throw new ServerError("Invalid Device Id");
 			}
 			await controller.downloadRecentBinFirmware(req.device?.id, res);
 		} catch (err) {
-			serverLogger.error(err);
-			res.status(400).json({ data: null, error: err });
+			
+			next(err)
 		}
 	}
 );
@@ -88,28 +88,26 @@ router.get(
 router.post("/upload/bin/:deviceId", [authMiddleware, sanitizeAndValidate(validateUpload())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.device) {
-			throw new Error("Invalid Device Id");
+			throw new ServerError("Invalid Device Id");
 		}
 		let filepath = await controller.uploadBinFirmwareToS3(req.body.filePath, req.params.deviceId);
 		res.status(200).json({ data: { url: filepath?.url, message: "Use URL to OTA update firmware" } });
 	} catch (err) {
-		serverLogger.error(err);
-		res.status(400).json({ data: null, error: err });
+		
+		next(err)
 	}
 });
 
 router.param("deviceId", async (req, res, next) => {
 	try {
 		let device = await srvcDeviceReadById(req.params.deviceId);
-		if (!device) throw new Error("Could not find the specified Device. Check your url parameters.");
+		if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.");
 		else {
 			req.device = device;
 			next();
 		}
-	} catch (error) {
-		serverLogger.error(error);
-		res.status(400).json({ error: error, message: "Could not find the specified Device. Check your url parameters." });
-	}
+	} catch (err) {
+		next(err)	}
 });
 
 export default router;

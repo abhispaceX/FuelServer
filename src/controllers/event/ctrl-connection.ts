@@ -1,20 +1,25 @@
 import { Application, Request } from "express";
 import { Certificate, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
 import { WebSocket, WebSocketServer } from "ws";
-import { getDeviceLogger, serverLogger } from "../../middleware/logger/serverLogger";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 import jwt from "jsonwebtoken";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
 import {
 	ConnectionPolicyRelation,
 	srvcCertificateReadFirstorThrow,
 	srvcDeviceReadById,
+	srvcDeviceReadByIdType,
 	srvcDeviceReadMany,
 	srvcDeviceUpdateMany,
+	srvcMessagingPolicyReadFirst,
 } from "../../data/services";
 
 import { Server } from "http";
 import { mongo } from "../../data/prisma";
 import { isMongoId } from "../../middleware/route-validations";
+import { getDeviceLogger } from "../../middleware/logger/deviceLogger";
+import { CreateActionRequest, fillPayloadTemplateValues, handleActionRouting } from "../api/action";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 type decodedWSToken = {
 	deviceId?: string;
@@ -51,7 +56,7 @@ export function initiateWebsocketServer(server: Application) {
 	const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
 
 	let socketServer: Server = server.listen(ocppPort, () => {
-		serverLogger.info(`Socket Server started on port ${ocppPort}`);
+		serverLogger.trace(`Socket Server started on port ${ocppPort}`);
 	});
 
 	socketServer.on("upgrade", async function upgrade(request: Request, socket: any, head: Buffer) {
@@ -76,67 +81,66 @@ export function initiateWebsocketServer(server: Application) {
 				.split("/")
 				.pop();
 			if (!isMongoId(deviceId)) {
-				throw new Error("Invalid DeviceID sent in the URL!");
+				throw new ServerError("Invalid DeviceID sent in the URL!", ErrorCodes.UNIQUE_KEY_VALIDATION);
 			}
 			const device = await srvcDeviceReadById(deviceId!);
 
 			if (device?.Item?.isSecure) {
 				if (accessToken) {
-					try {
-						let decoded: string | decodedWSToken = jwt.verify(accessToken, process.env.AUTH_SECRET!);
-						if (typeof decoded === "string") throw new Error("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
+					let decoded: string | decodedWSToken = jwt.verify(accessToken, process.env.AUTH_SECRET!);
+					if (typeof decoded === "string") throw new ServerError("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.", ErrorCodes.AUTHENTICATION_FAILED, { request: request.url, accessToken: accessToken });
+					if (
+						!(
+							decoded.deviceId &&
+							decoded.certificateARN &&
+							decoded.certificateId &&
+							decoded.certificatePEM &&
+							decoded.connectionString &&
+							decoded.deviceId &&
+							decoded.connectionPolicyId &&
+							decoded.privateKey &&
+							decoded.publicKey
+						)
+					) {
+						throw new ServerError("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.", ErrorCodes.AUTHENTICATION_FAILED, { request: request.url, accessToken: decoded });
+					} else if (decoded.connectionString !== request.url.replace(/\/$/, "")) {
+						throw new ServerError(
+							"Unauthorized connection, Invalid Authorization Token. Connection String is not associated with this token.",
+							ErrorCodes.AUTHENTICATION_FAILED, { request: request.url, accessToken: decoded.connectionString });
+					} else {
+						let certificate: Certificate = await srvcCertificateReadFirstorThrow({ where: { certificateId: decoded.certificateId } });
 						if (
 							!(
-								decoded.deviceId &&
-								decoded.certificateARN &&
-								decoded.certificateId &&
-								decoded.certificatePEM &&
-								decoded.connectionString &&
-								decoded.deviceId &&
-								decoded.connectionPolicyId &&
-								decoded.privateKey &&
-								decoded.publicKey
+								certificate &&
+								certificate.accessToken === accessToken &&
+								decoded.privateKey === certificate.privateKey &&
+								decoded.certificatePEM === certificate.certificatePEM &&
+								decoded.publicKey === certificate.publicKey
 							)
 						) {
-							throw new Error("Unauthorized Connection, Invalid Authorization Token. Structure Invalid.");
-						} else if (decoded.connectionString !== request.url.replace(/\/$/, "")) {
-							throw new Error(
-								"Unauthorized connection, Invalid Authorization Token. Connection String is not associated with this token."
-							);
-						} else {
-							let certificate: Certificate = await srvcCertificateReadFirstorThrow({ where: { certificateId: decoded.certificateId } });
-							if (
-								!(
-									certificate &&
-									certificate.accessToken === accessToken &&
-									decoded.privateKey === certificate.privateKey &&
-									decoded.certificatePEM === certificate.certificatePEM &&
-									decoded.publicKey === certificate.publicKey
-								)
-							) {
-								throw new Error("Unauthorized Connection, Invalid Authorization Token.");
-							} else if (global.wssDict[pathname] && global.wssDict[pathname].clients.size > 2) {
-								throw new Error(pathname + " connection is not unauthorized, multiple logger connections tried to be established.");
-							}
+							throw new ServerError("Unauthorized Connection, Invalid Authorization Token. Certificate could not be authenticated.", ErrorCodes.AUTHENTICATION_FAILED, { request: request.url, accessToken: decoded.certificateId });
+						} else if (global.wssDict[pathname] && global.wssDict[pathname].clients.size > 2) {
+							throw new ServerError(pathname + " connection is not unauthorized, multiple logger connections tried to be established.", ErrorCodes.ACCESS_DENIED);
 						}
-					} catch (err: any) {
-						serverLogger.error(err);
 					}
+
 				} else {
 					socket.destroy();
-					serverLogger.error(pathname + " connection is not valid or unauthorized, socket connection destroyed.");
+					throw new ServerError(pathname + " connection is not valid or unauthorized, socket connection destroyed.", ErrorCodes.AUTHENTICATION_FAILED);
 				}
 			}
 			if (!global.wssDict[pathname]) {
-				if (!device) {
-					throw new Error("Unauthorized Connection, Device is not recognized in the server.");
+				if (!device || !device.ConnectionPolicy?.connectionString) {
+					throw new ServerError("Unauthorized Connection, Device is not recognized in the server.", ErrorCodes.ACCESS_DENIED);
 				}
 				if (device.provisionState !== "COMPLETED") {
-					throw new Error(
-						"Unprovisioned device is trying to connect to the server. First provision the device and then try connecting again."
+					throw new ServerError(
+						"Unprovisioned device is trying to connect to the server. First provision the device and then try connecting again.", ErrorCodes.ACCESS_DENIED
 					);
 				}
-				const logger = getDeviceLogger(device.ConnectionPolicy!.connectionString);
+				const logger = getDeviceLogger(device);
+				serverLogger.trace(`Initializing Websocket Server for Websocket Connection: ${device.ConnectionPolicy?.connectionString}`, { deviceId: device.id })
+				logger?.trace(`Initializing Websocket Server for Websocket Connection: ${device.ConnectionPolicy?.connectionString}`, { deviceId: device.id, organizationId: device.organizationId, projectId: device.projectId })
 				let wss: WebSocketServer = await spawnWebsocketClient(
 					device.ConnectionPolicy!.connectionString,
 					device as Device & { ConnectionPolicy: ConnectionPolicyRelation },
@@ -150,40 +154,18 @@ export function initiateWebsocketServer(server: Application) {
 				try {
 					global.wssDict[pathname].emit("connection", ws, request);
 				} catch (err) {
-					let msg = err ? err : "Something went wrong when connecting to Server. Try reconnecting...";
+					let msg = err ? err : new ServerError("Something went wrong when connecting to Server. Try reconnecting...", ErrorCodes.BAD_GATEWAY);
 					if (typeof msg === "string") {
 						ws.send(msg);
 					}
 					ws.close();
-					serverLogger.error(err);
+					handleError({ err, metadata: { context: 'Websocket Connection Emit Failed', connectionString: pathname } })
 				}
 			});
 		} catch (err) {
-			serverLogger.error(err);
+			handleError({ err, metadata: { headers: request.headers, ip: request.ip, url: request.url } })
 		}
 	});
-}
-
-/**
- * It spawns various types of connection means through which devices can connect to the server.
- * Example: Websockets
- *
- * @function
- * @exports
- *
- * @throws {Error} If there is an error while initiating websockets, it will throw an error.
- */
-export async function generateDeviceConnections(device: Device & { ConnectionPolicy: ConnectionPolicy }) {
-	if (device.ConnectionPolicy?.connectionString) {
-		let name: string = device.ConnectionPolicy?.connectionString;
-		// const deviceLogger = getDeviceLogger(name);
-		// serverLogger.info(`Available ${device.ConnectionPolicy.communicationType} Connection: ${name}`);
-		// deviceLogger.info(`${device.ConnectionPolicy.communicationType} Connection: ${name} Initialized...`);
-		return device.id;
-	} else {
-		serverLogger.error(device.deviceName + " has no appropriate Connection String, cannot create a Sync Event.");
-		return null;
-	}
 }
 
 export async function initiateDeviceConnections() {
@@ -191,16 +173,11 @@ export async function initiateDeviceConnections() {
 		let devices = await srvcDeviceReadMany({
 			where: {
 				provisionState: "COMPLETED",
-			},
-			include: {
-				ConnectionPolicy: true,
-			},
+			}
 		});
-		const deviceIds = await Promise.all(
-			devices.map(async (device) => {
-				return await generateDeviceConnections(device as Device & { ConnectionPolicy: ConnectionPolicy });
-			})
-		);
+		const deviceIds = devices.map((device) => {
+			return device.id;
+		});
 		const filteredDevices: any = deviceIds.filter((element) => element !== null);
 		await srvcDeviceUpdateMany({
 			data: {
@@ -212,7 +189,7 @@ export async function initiateDeviceConnections() {
 			},
 		});
 	} catch (err) {
-		serverLogger.error(err);
+		handleError({ err, shouldThrow: false, isFatal: true });
 	}
 }
 export async function deActivateDeviceConnections() {
@@ -245,6 +222,60 @@ export async function deActivateDeviceConnections() {
 			{ maxWait: 3000, timeout: 20000 }
 		);
 	} catch (err) {
-		serverLogger.error(err);
+		handleError({ err, shouldThrow: false, shouldLog: true });
+	}
+}
+
+export async function registerDevice(device: srvcDeviceReadByIdType, request: Request) {
+	try {
+		if (!device || !device.id || !device.ConnectionPolicy?.connectionString) {
+			throw new ServerError("Device Configuration is invalid, Something went Wrong.");
+		}
+		serverLogger.info('Registration Request Initiated by device: ' + device.id)
+		let messagingPolicy = await srvcMessagingPolicyReadFirst({
+			where: { communicationPolicyId: device?.Item?.communicationPolicyId, policyType: "REGISTER" },
+			select: {
+				topic: true,
+			},
+		});
+		if (!messagingPolicy) throw new ServerError('Invalid Device Configuration, Could not find Appropriate Messaging Policy of type "Register".');
+		const payloadData: Record<string, any> = {
+			// Data to be used for replacing values in the payload template
+			device: device.id,
+			deviceId: device.id,
+			operation: {
+				removeQuotes: (string: any) => {
+					return string;
+				},
+			},
+		};
+		let topic = messagingPolicy?.topic ? fillPayloadTemplateValues(messagingPolicy?.topic, payloadData).result : null;
+		if (!topic) throw new ServerError("Invalid Messaging Policy topic format. Something went Wrong.");
+		let actionPayload: CreateActionRequest = {
+			action: [
+				{
+					topic: topic,
+					payload: {
+						...request.query,
+						...request.body,
+					},
+					options: {
+						qos: 1,
+						retain: true,
+						isForwardPayload: false,
+					},
+				},
+			],
+			isUserGenerated: true,
+			isAutomated: false,
+			actionType: "CONNECTION",
+		};
+		let action: any = await handleActionRouting(actionPayload);
+		if (!action) throw new ServerError("Action Could not be processed, Something went Wrong.");
+		serverLogger.info('Registration Action Success: ' + JSON.stringify(action[0]?.value[0]?.value?.confMessage))
+		return action;
+	}
+	catch (err) {
+		handleError({ err, shouldThrow: true });
 	}
 }

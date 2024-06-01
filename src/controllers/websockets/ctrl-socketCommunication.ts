@@ -1,8 +1,9 @@
 export {};
 
-import * as WebSocket from "ws"
+import WebSocket from "ws"
 
-import { serverLogger as logger } from "../../middleware/logger/serverLogger";
+import { serverLogger as logger, serverLogger } from "../../middleware/logger/serverLogger";
+import { handleError } from "../../middleware/errors/errorHandler";
 
 /**
  * Sends a message to the user interface WebSocket.
@@ -21,7 +22,7 @@ export const sendUISocketMessage = function(wss: any, message: any) {
                         wsUI.send(message);
                     }
                     else {
-                        logger.error('UI Websocket is not Valid or the Connection is having an Issue');
+                        serverLogger.error('UI Websocket is not Valid or the Connection is having an Issue');
                         return;
                     } 
                 });
@@ -30,7 +31,7 @@ export const sendUISocketMessage = function(wss: any, message: any) {
         else return;
     }
     catch(err) {
-        logger.error(err);
+        handleError({err, shouldThrow: false})
     }
 }
 

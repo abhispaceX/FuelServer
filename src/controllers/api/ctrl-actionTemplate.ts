@@ -22,6 +22,7 @@ import {
 import { srvcActionTemplateParameterCreate, srvcActionTemplateParameterUpdate } from "../../data/services/srvc-actionTemplateParameter";
 import { CreateActionRequest, fillPayloadTemplateValues, handleActionRouting } from "./action";
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../data/prisma/generated/postgresClient";
+import { ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 export function isParameterTypeCheck(parameter: srvcParameterReadByIdType, value: any) {
 	if (
@@ -76,15 +77,15 @@ export async function handleActionTemplateCreate(data: {
 		const { actionTemplate } = await mongo.$transaction(
 			async (transaction) => {
 				const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId, transaction);
-				if (!messagingPolicy) throw new Error("Invalid Messaging Policy Id.");
+				if (!messagingPolicy) throw new ServerError("Invalid Messaging Policy Id.");
 				const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId, transaction);
-				if (!item) throw new Error("Invalid Item Id.");
+				if (!item) throw new ServerError("Invalid Item Id.");
 				if (messagingPolicy.communicationPolicyId !== item.communicationPolicyId)
-					throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+					throw new ServerError("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
 				if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
 					data.actionTemplateParameters.map((actionTemplateParameter) => {
 						if (!messagingPolicy.parameterIds.includes(actionTemplateParameter.parameterId)) {
-							throw new Error("Parameter Ids are not in Messaging Policy's Parameters");
+							throw new ServerError("Parameter Ids are not in Messaging Policy's Parameters");
 						}
 					});
 				}
@@ -105,19 +106,19 @@ export async function handleActionTemplateCreate(data: {
 					await Promise.all(
 						data.actionTemplateParameters.map(async (actionTemplateParameter) => {
 							let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId, transaction);
-							if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
+							if (!parameter) throw new ServerError("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
 							if (
 								actionTemplateParameter.isParamsPredefined &&
 								(actionTemplateParameter.value === undefined || actionTemplateParameter.value === null)
 							)
-								throw new Error("Provide Parameter Value");
+								throw new ServerError("Provide Parameter Value");
 							let value: Record<string, any> = {};
 							if (
 								actionTemplateParameter.isParamsPredefined &&
 								actionTemplateParameter.value !== undefined &&
 								actionTemplateParameter.value !== null
 							) {
-								if (!isParameterTypeCheck(parameter, actionTemplateParameter.value)) throw new Error("Invalid Parameter Value Sent");
+								if (!isParameterTypeCheck(parameter, actionTemplateParameter.value)) throw new ServerError("Invalid Parameter Value Sent");
 								value[parameter.type] = actionTemplateParameter.value;
 							}
 							let parameterValue: any = parameter.value;
@@ -128,8 +129,8 @@ export async function handleActionTemplateCreate(data: {
 										type: parameter.type,
 										value:
 											actionTemplateParameter.isParamsPredefined &&
-											actionTemplateParameter.value !== undefined &&
-											actionTemplateParameter.value !== null
+												actionTemplateParameter.value !== undefined &&
+												actionTemplateParameter.value !== null
 												? value
 												: parameterValue,
 										actionTemplateId: actionTemplate.id,
@@ -149,15 +150,15 @@ export async function handleActionTemplateCreate(data: {
 				timeout: 10000,
 			}
 		);
-		serverLogger.info("ActionTemplate Successfully Generated: " + actionTemplate.id);
-
 		srvcActionTemplateCache(
 			{ item: actionTemplate.Item, actionTemplate: actionTemplate, messagingPolicy: actionTemplate.MessagingPolicy },
 			"CREATE"
 		);
-
+		serverLogger.info(`ActionTemplate Successfully Generated: ${actionTemplate.id}`, { actionTemplate: { id: actionTemplate.id, name: actionTemplate.name, actionTemplateType: actionTemplate.actionTemplateType } });
 		return { actionTemplate };
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -204,15 +205,15 @@ export async function handleActionTemplateCreateMany(
 								actionTemplateType: data.actionTemplateType,
 							};
 							const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId);
-							if (!messagingPolicy) throw new Error("Invalid Messaging Policy Id.");
+							if (!messagingPolicy) throw new ServerError("Invalid Messaging Policy Id.");
 							const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
-							if (!item) throw new Error("Invalid Item Id.");
+							if (!item) throw new ServerError("Invalid Item Id.");
 							if (messagingPolicy.communicationPolicyId !== item.communicationPolicyId)
-								throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+								throw new ServerError("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
 							if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
 								data.actionTemplateParameters.map((actionTemplateParameter) => {
 									if (!messagingPolicy.parameterIds.includes(actionTemplateParameter.parameterId)) {
-										throw new Error("Parameter Ids are not in Messaging Policy's Parameters");
+										throw new ServerError("Parameter Ids are not in Messaging Policy's Parameters");
 									}
 								});
 							}
@@ -234,12 +235,12 @@ export async function handleActionTemplateCreateMany(
 									data.actionTemplateParameters.map(async (actionTemplateParameter) => {
 										let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId);
 										if (!parameter)
-											throw new Error("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
+											throw new ServerError("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
 										if (
 											actionTemplateParameter.isParamsPredefined &&
 											(actionTemplateParameter.value === undefined || actionTemplateParameter.value === null)
 										)
-											throw new Error("Provide Parameter Value");
+											throw new ServerError("Provide Parameter Value");
 										let value: Record<string, any> = {};
 										if (
 											actionTemplateParameter.isParamsPredefined &&
@@ -247,7 +248,7 @@ export async function handleActionTemplateCreateMany(
 											actionTemplateParameter.value !== null
 										) {
 											if (!isParameterTypeCheck(parameter, actionTemplateParameter.value))
-												throw new Error("Invalid Parameter Value Sent");
+												throw new ServerError("Invalid Parameter Value Sent");
 											value[parameter.type] = actionTemplateParameter.value;
 										}
 										let parameterValue: any = parameter.value;
@@ -258,8 +259,8 @@ export async function handleActionTemplateCreateMany(
 													type: parameter.type,
 													value:
 														actionTemplateParameter.isParamsPredefined &&
-														actionTemplateParameter.value !== undefined &&
-														actionTemplateParameter.value !== null
+															actionTemplateParameter.value !== undefined &&
+															actionTemplateParameter.value !== null
 															? value
 															: parameterValue,
 													actionTemplateId: actionTemplate.id,
@@ -301,6 +302,8 @@ export async function handleActionTemplateCreateMany(
 
 		return actionTemplates;
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -325,21 +328,21 @@ export async function handleActionTemplateUpdate(params: {
 		};
 		const { updatedActionTemplate } = await mongo.$transaction(
 			async (transaction) => {
-				if (!params.actionTemplate) throw new Error("Invalid Action Template Id.");
+				if (!params.actionTemplate) throw new ServerError("Invalid Action Template Id.");
 				let messagingPolicy = params.actionTemplate.MessagingPolicy;
 				let item = params.actionTemplate.Item;
 				if (params?.data?.messagingPolicyId && params?.data?.messagingPolicyId !== params?.actionTemplate?.messagingPolicyId) {
 					const messagingPolicyInput: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(params.data.messagingPolicyId);
-					if (!messagingPolicyInput) throw new Error("Invalid Messaging Policy Id.");
+					if (!messagingPolicyInput) throw new ServerError("Invalid Messaging Policy Id.");
 					messagingPolicy = messagingPolicyInput;
 				}
 				if (params?.data?.itemId && params?.data?.itemId !== params?.actionTemplate?.itemId) {
 					const itemInput: srvcItemReadByIdType = await srvcItemReadById(params.data.itemId);
-					if (!itemInput) throw new Error("Invalid Item Id.");
+					if (!itemInput) throw new ServerError("Invalid Item Id.");
 					item = itemInput;
 				}
 				if (messagingPolicy.communicationPolicyId !== item.communicationPolicyId)
-					throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+					throw new ServerError("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
 				const updatedActionTemplate = await srvcActionTemplateUpdate(
 					{
 						where: { id: params.actionTemplate!.id },
@@ -362,6 +365,8 @@ export async function handleActionTemplateUpdate(params: {
 
 		return { updatedActionTemplate };
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -391,19 +396,19 @@ export async function handleActionTemplateUpdateMany(params: {
 							actionTemplateType?: $Enums.ActionTemplateType;
 						}) => {
 							let actionTemplate = await srvcActionTemplateReadById(data.id);
-							if (!actionTemplate) throw new Error("Invalid Action Template Id.");
+							if (!actionTemplate) throw new ServerError("Invalid Action Template Id.");
 							let messagingPolicy = actionTemplate.MessagingPolicy;
 							let item = actionTemplate.Item;
 							if (data?.messagingPolicyId && data?.messagingPolicyId !== actionTemplate?.messagingPolicyId) {
 								const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId);
-								if (!messagingPolicy) throw new Error("Invalid Messaging Policy Id.");
+								if (!messagingPolicy) throw new ServerError("Invalid Messaging Policy Id.");
 							}
 							if (data?.itemId && data?.itemId !== actionTemplate?.itemId) {
 								const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
-								if (!item) throw new Error("Invalid Item Id.");
+								if (!item) throw new ServerError("Invalid Item Id.");
 							}
 							if (messagingPolicy.communicationPolicyId !== item.communicationPolicyId)
-								throw new Error("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+								throw new ServerError("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
 							let updateData = {
 								name: data.name,
 								utterences: data.utterences,
@@ -444,6 +449,8 @@ export async function handleActionTemplateUpdateMany(params: {
 		});
 		return { actionTemplates, documentStore };
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -468,6 +475,8 @@ export async function handleActionTemplateDelete(actionTemplate: srvcActionTempl
 
 		return deletedActionTemplate;
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -482,9 +491,9 @@ export async function handleActionTemplateTrigger(
 	}
 ) {
 	try {
-		if (!actionTemplate) throw new Error("No Action Template found");
-		if (!device) throw new Error("No Device Template found");
-		if (device.itemId !== actionTemplate.itemId) throw new Error("Provided Device is not belongs to the actionTemplate's Item");
+		if (!actionTemplate) throw new ServerError("No Action Template found");
+		if (!device) throw new ServerError("No Device Template found");
+		if (device.itemId !== actionTemplate.itemId) throw new ServerError("Provided Device is not belongs to the actionTemplate's Item");
 		const messagingPolicy = await srvcMessagingPolicyReadById(actionTemplate.MessagingPolicy.id);
 		const deviceData: Record<string, any> = {
 			// Data to be used for replacing values in the payload template
@@ -526,6 +535,8 @@ export async function handleActionTemplateTrigger(
 		const triggerActionTemplate = await handleActionRouting(actionBody, auth);
 		return triggerActionTemplate;
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -544,11 +555,11 @@ export async function handleActionTemplateParameterCreate(
 		const { actionTemplateParameter } = await mongo.$transaction(
 			async (transaction) => {
 				let parameter = await srvcParameterReadById(data.parameterId);
-				if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + data.parameterId);
-				if (data.isParamsPredefined && (data.value === undefined || data.value === null)) throw new Error("Provide Parameter Value");
+				if (!parameter) throw new ServerError("No Parameter found of provided ParameterId: " + data.parameterId);
+				if (data.isParamsPredefined && (data.value === undefined || data.value === null)) throw new ServerError("Provide Parameter Value");
 				let value: Record<string, any> = {};
 				if (data.isParamsPredefined && data.value !== undefined && data.value !== null) {
-					if (!isParameterTypeCheck(parameter, data.value)) throw new Error("Invalid Parameter Value Sent");
+					if (!isParameterTypeCheck(parameter, data.value)) throw new ServerError("Invalid Parameter Value Sent");
 					value[parameter.type] = data.value;
 				}
 				let parameterValue: any = parameter.value;
@@ -573,10 +584,12 @@ export async function handleActionTemplateParameterCreate(
 				timeout: 10000,
 			}
 		);
-		serverLogger.info("ActionTemplate Successfully Generated: " + actionTemplate.id);
+		serverLogger.info(`ActionTemplate Parameter Successfully Generated: ${actionTemplateParameter.id}`, { actionTemplateParameter: { id: actionTemplateParameter.id, name: actionTemplateParameter.name, type: actionTemplateParameter.type, value: actionTemplateParameter.value } });
 
 		return { actionTemplateParameter };
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -597,11 +610,11 @@ export async function handleActionTemplateParameterCreateMany(
 							isParamsPredefined: data.isParamsPredefined,
 						};
 						let parameter = await srvcParameterReadById(data.parameterId);
-						if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + data.parameterId);
-						if (data.isParamsPredefined && (data.value === undefined || data.value === null)) throw new Error("Provide Parameter Value");
+						if (!parameter) throw new ServerError("No Parameter found of provided ParameterId: " + data.parameterId);
+						if (data.isParamsPredefined && (data.value === undefined || data.value === null)) throw new ServerError("Provide Parameter Value");
 						let value: Record<string, any> = {};
 						if (data.isParamsPredefined && data.value !== undefined && data.value !== null) {
-							if (!isParameterTypeCheck(parameter, data.value)) throw new Error("Invalid Parameter Value Sent");
+							if (!isParameterTypeCheck(parameter, data.value)) throw new ServerError("Invalid Parameter Value Sent");
 							value[parameter.type] = data.value;
 						}
 						let parameterValue: any = parameter.value;
@@ -637,6 +650,8 @@ export async function handleActionTemplateParameterCreateMany(
 
 		return actionTemplateParameters;
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -654,15 +669,15 @@ export async function handleActionTemplateParameterUpdate(
 
 	try {
 		let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId);
-		if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + data.parameterId);
+		if (!parameter) throw new ServerError("No Parameter found of provided ParameterId: " + data.parameterId);
 		if (data.parameterId && data.parameterId !== actionTemplateParameter.parameterId) {
 			parameter = await srvcParameterReadById(data.parameterId);
-			if (!parameter) throw new Error("No Parameter found of provided ParameterId: " + data.parameterId);
+			if (!parameter) throw new ServerError("No Parameter found of provided ParameterId: " + data.parameterId);
 		}
-		if (data.isParamsPredefined && (data.value === undefined || data.value === null)) throw new Error("Provide Parameter Value");
+		if (data.isParamsPredefined && (data.value === undefined || data.value === null)) throw new ServerError("Provide Parameter Value");
 		let value: Record<string, any> = {};
 		if (data.isParamsPredefined && data.value !== undefined && data.value !== null) {
-			if (!isParameterTypeCheck(parameter, data.value)) throw new Error("Invalid Parameter Value Sent");
+			if (!isParameterTypeCheck(parameter, data.value)) throw new ServerError("Invalid Parameter Value Sent");
 			value[parameter.type] = data.value;
 		}
 		if (data.isParamsPredefined === false) {
@@ -684,6 +699,8 @@ export async function handleActionTemplateParameterUpdate(
 		});
 		return actionTemplateParameterUpdate;
 	} catch (err) {
+		handleError({err, shouldThrow: true});
+		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }

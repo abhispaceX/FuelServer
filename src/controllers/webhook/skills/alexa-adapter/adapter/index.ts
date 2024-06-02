@@ -13,7 +13,7 @@ export class ExpressAdapter {
 		this.skill = skill;
 		this.verifiers = verifiers;
 		if (!this.skill) {
-			serverLogger.error(this.constructor.name, "The input skill cannot be empty");
+			serverLogger.error("The input skill cannot be empty");
 			throw createAskSdkError(this.constructor.name, "The input skill cannot be empty");
 		}
 		skill.appendAdditionalUserAgent("ask-express-adapter");

@@ -138,4 +138,23 @@ const loggerOptions: any = {
 	elastic: esTransportOpts,
 };
 
-export const serverLogger = logger.initiateLogger(projectRoot, loggerOptions);
+interface MetadataOptions {
+	operation: string,
+	documentId?: string,
+	documentName?: string,
+	documentType?: string,
+	ref?: any,
+	context?: any,
+	[key: string]: any
+}
+
+/**
+ * Initiate a Logger
+ *
+ * @param {string} fileUrl - URL of File for storage.
+ * @returns logger object
+ */
+
+type LoggerFunctionType = (args: any, meta?: MetadataOptions) => void;
+
+export const serverLogger: Record<string, LoggerFunctionType> = logger.initiateLogger(projectRoot, loggerOptions);

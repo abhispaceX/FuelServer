@@ -63,7 +63,7 @@ export const updateThingShadow = async (thingName: string, payload: UpdateThingS
 		if (payload) {
 			// The payload is a DataView. Convert it to a string and then parse it as JSON.
 			const shadowDocument = JSON.parse(new TextDecoder().decode(payload));
-			serverLogger.info(`Successfully updated shadow for thing: ${thingName}`, {});
+			serverLogger.info(`Successfully updated shadow for thing: ${thingName}`);
 			return shadowDocument;
 		} else {
 			serverLogger.warn(`Shadow document for thing '${thingName}' not updated or Undefined.`);
@@ -197,7 +197,7 @@ export const publishMessage = async (
 		serverLogger.info(`Successfully published message to topic: ${topic}`);
 		let publish = await iotDataPlaneClient.send(command);
 		return publish
-	} 
+	}
 	catch (error) {
 		serverLogger.error(`Error publishing message to topic '${topic}'`);
 		throw new ServerError(`Error publishing message to topic '${topic}'`, ErrorCodes.FAILED_TO_PUBLISH, {}, error);

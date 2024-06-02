@@ -71,7 +71,7 @@ export const handleWEBSOCKETAction = async (
 			throw new ServerError(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err: any) {
-		if (device.ConnectionPolicy?.connectionString) getDeviceLogger(device)?.error(err, { deviceId: device.id, actionSpec: actionSpec, stack: err?.stack });
-		handleError({err, metadata: { deviceId: device.id, actionSpec: actionSpec }, shouldThrow: true, isFatal: false})
+		let deviceLogger = getDeviceLogger(device);
+		handleError({ err, metadata: { deviceId: device.id, actionSpec: actionSpec }, shouldThrow: true, isFatal: false, deviceLogger: deviceLogger })
 	}
 };

@@ -82,11 +82,11 @@ export class SkillRequestSignatureVerifier implements Verifier {
 			}
 		}
 		if (!signatureCertChainUrl) {
-			serverLogger.error(this.constructor.name, "Missing Certificate for the skill request");
+			serverLogger.error("Missing Certificate for the skill request");
 			throw createAskSdkError(this.constructor.name, "Missing Certificate for the skill request");
 		}
 		if (!signature) {
-			serverLogger.error(this.constructor.name, "Missing Signature for the skill request");
+			serverLogger.error("Missing Signature for the skill request");
 			throw createAskSdkError(this.constructor.name, "Missing Signature for the skill request");
 		}
 		try {
@@ -98,7 +98,7 @@ export class SkillRequestSignatureVerifier implements Verifier {
 				throw new ServerError("Invalid Request Body, no Private Key Certificate Available.");
 			}
 		} catch (err: any) {
-			serverLogger.error(this.constructor.name, err.message);
+			serverLogger.error(err.message);
 			throw createAskSdkError(this.constructor.name, err.message);
 		}
 	}
@@ -133,7 +133,7 @@ export class SkillRequestSignatureVerifier implements Verifier {
 		// Validate the protocol
 		const protocol: string | null = urlObj.protocol;
 		if (protocol && protocol.toLowerCase() !== VALID_SIGNING_CERT_CHAIN_PROTOCOL) {
-			serverLogger.error(this.constructor.name,
+			serverLogger.error(
 				`SignatureCertChainUrl contains an unsupported protocol ${protocol}.` + ` Expecting ${VALID_SIGNING_CERT_CHAIN_PROTOCOL}`)
 			throw createAskSdkError(
 				this.constructor.name,
@@ -144,7 +144,7 @@ export class SkillRequestSignatureVerifier implements Verifier {
 		// Validate the hostname
 		const hostname: string | null = urlObj.hostname;
 		if (hostname !== VALID_SIGNING_CERT_CHAIN_URL_HOST_NAME) {
-			serverLogger.error(this.constructor.name,
+			serverLogger.error(
 				`SignatureCertChainUrl has invalid host name: ${hostname}.` + ` Expecting ${VALID_SIGNING_CERT_CHAIN_URL_HOST_NAME}`
 			)
 			throw createAskSdkError(
@@ -156,7 +156,7 @@ export class SkillRequestSignatureVerifier implements Verifier {
 		// Validate the path prefix
 		const path: string | null = urlObj.pathname;
 		if (path && !path.startsWith(VALID_SIGNING_CERT_CHAIN_URL_PATH_PREFIX)) {
-			serverLogger.error(this.constructor.name,
+			serverLogger.error(
 				`SignatureCertChainUrl has invalid path: ${path}.` + ` Expecting the path to start with ${VALID_SIGNING_CERT_CHAIN_URL_PATH_PREFIX}`
 			)
 			throw createAskSdkError(
@@ -168,7 +168,7 @@ export class SkillRequestSignatureVerifier implements Verifier {
 		// Validate the port uses the default of 443 for HTTPS if explicitly defined in the URL
 		const port: number = Number(urlObj.port);
 		if (port && port !== CERT_CHAIN_URL_PORT) {
-			serverLogger.error(this.constructor.name, `SignatureCertChainUrl has invalid port: ${port}.` + ` Expecting ${CERT_CHAIN_URL_PORT}`)
+			serverLogger.error(`SignatureCertChainUrl has invalid port: ${port}.` + ` Expecting ${CERT_CHAIN_URL_PORT}`)
 			throw createAskSdkError(this.constructor.name, `SignatureCertChainUrl has invalid port: ${port}.` + ` Expecting ${CERT_CHAIN_URL_PORT}`);
 		}
 	}
@@ -255,7 +255,7 @@ export class SkillRequestSignatureVerifier implements Verifier {
 		const notBefore: number = new Date(cert.validity.notBefore).getTime();
 
 		if (!(now <= notAfter && now >= notBefore)) {
-			serverLogger.error(this.constructor.name, "Signing Certificate expired or not started")
+			serverLogger.error("Signing Certificate expired or not started")
 			throw createAskSdkError(this.constructor.name, "Signing Certificate expired or not started");
 		}
 
@@ -264,14 +264,13 @@ export class SkillRequestSignatureVerifier implements Verifier {
 		const keyName = "altNames";
 		const domainExist = (domain: any) => domain.value === CERT_CHAIN_DOMAIN;
 		if (subjectAltNameExtension && !subjectAltNameExtension[keyName].some(domainExist)) {
-			serverLogger.error(this.constructor.name, `${CERT_CHAIN_DOMAIN} domain missing in Signature Certificate Chain.`)
+			serverLogger.error(`${CERT_CHAIN_DOMAIN} domain missing in Signature Certificate Chain.`)
 			throw createAskSdkError(this.constructor.name, `${CERT_CHAIN_DOMAIN} domain missing in Signature Certificate Chain.`);
 		}
 
 		// check whether the node version is greater or equal to 12.3.0
 		if (!gte(process.version, REQUIRED_NODE_VERSION)) {
 			serverLogger.error(
-				this.constructor.name,
 				`ask-sdk-express-adapter package require node version ${REQUIRED_NODE_VERSION} or later, your current node version is ${process.version}. Please update your node version.`
 			)
 			throw createAskSdkError(
@@ -288,7 +287,7 @@ export class SkillRequestSignatureVerifier implements Verifier {
 		try {
 			pki.verifyCertificateChain(caStore, certChain);
 		} catch (err: any) {
-			serverLogger.error(this.constructor.name, err.message)
+			serverLogger.error(err.message)
 			throw createAskSdkError(this.constructor.name, err.message);
 		}
 	}
@@ -326,7 +325,7 @@ export class TimestampVerifier implements Verifier {
 			tolerance = MAXIMUM_NORMAL_REQUEST_TOLERANCE_IN_MILLIS;
 		}
 		if (tolerance < 0) {
-			serverLogger.error(this.constructor.name, `Negative tolerance values not supported`)
+			serverLogger.error(`Negative tolerance values not supported`)
 			throw createAskSdkError(this.constructor.name, `Negative tolerance values not supported`);
 		}
 		this.toleranceInMillis = tolerance;
@@ -344,7 +343,7 @@ export class TimestampVerifier implements Verifier {
 	public async verify(requestEnvelope: string): Promise<void> {
 		const requestEnvelopeJson: RequestEnvelope = JSON.parse(requestEnvelope);
 		if (!(requestEnvelopeJson.request && requestEnvelopeJson.request.timestamp)) {
-			serverLogger.error(this.constructor.name, "Timestamp is not present in request")
+			serverLogger.error("Timestamp is not present in request")
 			throw createAskSdkError(this.constructor.name, "Timestamp is not present in request");
 		}
 		const requestTimeStamp = new Date(requestEnvelopeJson.request.timestamp);
@@ -357,7 +356,7 @@ export class TimestampVerifier implements Verifier {
 			) {
 				return;
 			}
-			serverLogger.error(this.constructor.name, "Timestamp verification failed")
+			serverLogger.error("Timestamp verification failed")
 			throw createAskSdkError(this.constructor.name, "Timestamp verification failed");
 		}
 	}

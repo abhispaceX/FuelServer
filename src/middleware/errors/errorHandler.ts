@@ -36,7 +36,7 @@ export enum ErrorCodes {
     INVALID_REDIS_CLIENT = 1217,
     DATABASE_TRANSACTION_FAILED = 1218,
     DATABASE_TIMEOUT = 1219,
-    KNOWN_PRISMA_ERROR=1220,
+    KNOWN_PRISMA_ERROR = 1220,
 
     // AWS 1300-1399
     FAILED_TO_CREATE_IN_AWS = 1301,
@@ -187,11 +187,11 @@ export const handleError = ({ err, metadata = {}, shouldLog = true, shouldThrow 
     //Handle Server Error Logging
     if (err instanceof ServerError && shouldLog) {
         if (isFatal) {
-            serverLogger.fatal(err.message, { code: err.code, reason: err.reason, context: {...metadata, ...err.metadata, stack: err.stack} });
-            if (deviceLogger) deviceLogger.fatal(err.message, { code: err.code, reason: err.reason, context: {...metadata, ...err.metadata, stack: err.stack} })
+            serverLogger.fatal(err.message, { operation: 'FATAL_ERROR', code: err.code, reason: err.reason, context: { ...metadata, ...err.metadata, stack: err.stack } });
+            if (deviceLogger) deviceLogger.fatal(err.message, { code: err.code, reason: err.reason, context: { ...metadata, ...err.metadata, stack: err.stack } })
         } else {
-            serverLogger.error(err.message, { code: err.code, reason: err.reason, context: {...metadata, ...err.metadata, stack: err.stack} });
-            if (deviceLogger) deviceLogger.error(err.message, { code: err.code, reason: err.reason, context: {...metadata, ...err.metadata, stack: err.stack} })
+            serverLogger.error(err.message, { operation: 'ERROR', code: err.code, reason: err.reason, context: { ...metadata, ...err.metadata, stack: err.stack } });
+            if (deviceLogger) deviceLogger.error(err.message, { code: err.code, reason: err.reason, context: { ...metadata, ...err.metadata, stack: err.stack } })
         }
     }
 

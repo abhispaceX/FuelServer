@@ -42,7 +42,7 @@ const numCPUs = 10;
 
 //Spool Cluster Logic
 if (cluster.isPrimary && process.env.NODE_ENV === "production") {
-	serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`);
+	serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, { operation: 'CONNECT' });
 	cluster.schedulingPolicy = cluster.SCHED_RR;
 	// Fork workers
 	for (let i = 0; i < numCPUs; i++) {
@@ -173,7 +173,7 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 
 	// When a worker exits, fork a new one
 	cluster.on("exit", (worker, code, signal) => {
-		serverLogger.debug(`Worker PID:${worker.process.pid} died. Instantiating another Worker.`, { worker: { id: worker.id, pid: worker.process.pid }, code, signal });
+		serverLogger.debug(`Worker PID:${worker.process.pid} died. Instantiating another Worker.`, { operation: 'CLUSTER', context: { worker: { id: worker.id, pid: worker.process.pid }, code, signal } });
 		cluster.fork();
 	});
 } else {
@@ -257,7 +257,7 @@ export async function sendAndAwaitForResponseFromAllProcesses(message: any) {
 				payload: message,
 				id: msgId.value,
 			});
-			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to all Workers in Cluster.`, { message });
+			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to all Workers in Cluster.`, { operation: 'CLUSTER', ref: message, context: { pid: process.pid } });
 		});
 		return await responsePromises;
 	} else {
@@ -297,7 +297,7 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 				payload: message,
 				id: msgId.value,
 			});
-			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to Workers: ${receiverPID}.`, { message });
+			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to Workers: ${receiverPID}.`, { operation: 'CLUSTER', context: { message } });
 		});
 
 		return await responsePromises;

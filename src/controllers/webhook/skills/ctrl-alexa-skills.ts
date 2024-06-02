@@ -11,10 +11,12 @@ const LogRequestInterceptor = {
 	process(handlerInput: HandlerInput) {
 		// Log Request
 		serverLogger.info(
-			`ASK Request Recieved: {SessionId: ${handlerInput.requestEnvelope.session?.sessionId}, ApplicationId: ${
-				handlerInput.requestEnvelope.session?.application.applicationId
+			`ASK Request Recieved: {SessionId: ${handlerInput.requestEnvelope.session?.sessionId}, ApplicationId: ${handlerInput.requestEnvelope.session?.application.applicationId
 			}, UserId: ${handlerInput.requestEnvelope.session?.user.userId}, Request: ${JSON.stringify(handlerInput.requestEnvelope.request)}}`,
-			handlerInput.requestEnvelope
+			{
+				operation: 'ALEXA',
+				context: { request: handlerInput.requestEnvelope }
+			}
 		);
 	},
 };
@@ -23,7 +25,10 @@ const LogRequestInterceptor = {
  */
 const LogResponseInterceptor: ResponseInterceptor = {
 	process(handlerInput: HandlerInput, response) {
-		serverLogger.info(`ASK Request Sent for ${handlerInput.requestEnvelope.session?.sessionId}`, response);
+		serverLogger.info(`ASK Request Sent for ${handlerInput.requestEnvelope.session?.sessionId}`, {
+			operation: 'ALEXA',
+			context: { request: handlerInput.requestEnvelope, response }
+		});
 	},
 };
 

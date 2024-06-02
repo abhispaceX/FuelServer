@@ -107,7 +107,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 				if (!project) {
 					throw new ServerError("Invalid Project Id, No Project Found. A Device Must be Associated with a Project");
 				}
-				if(data.spaceId) {
+				if (data.spaceId) {
 					let space: srvcSpaceReadByIdType = await srvcSpaceReadById(data.spaceId);
 					if (!space) {
 						throw new ServerError("Invalid Space Id, No Space Found. A Device Must be Associated with a Space");
@@ -115,17 +115,17 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 					if (space.projectId !== project.id) {
 						throw new ServerError("Invalid Space Id, Space does not belongs to the project provided.");
 					}
-					if(data.segmentId) {
+					if (data.segmentId) {
 						let segment: srvcSegmentReadByIdType = await srvcSegmentReadById(data.segmentId);
-						if(!segment) {
+						if (!segment) {
 							throw new ServerError("Invalid Segment Id, No Segment Found. A Device Must be Associated with a Segment");
 						}
-						if(space.id !== segment.spaceId) {
+						if (space.id !== segment.spaceId) {
 							throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.");
 						}
 					}
 				}
-				if(!data.spaceId && data.segmentId) {
+				if (!data.spaceId && data.segmentId) {
 					throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.");
 				}
 				let device: srvcDeviceCreateType = await srvcDeviceCreate(
@@ -275,11 +275,20 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 				srvcTransactionCacheByObject(component.Transactions);
 			});
 		}
-		serverLogger.info("Device Successfully Generated: " + device.id, { device: { id: device.id, deviceName: device.deviceName, itemId: device.itemId, deviceStatus: device.deviceStatus, organizationId: device.organizationId, projectId: device.projectId } });
-		getDeviceLogger(device)?.trace("Device Successfully Generated: " + device.id, { device: { id: device.id, deviceName: device.deviceName, itemId: device.itemId, deviceStatus: device.deviceStatus, organizationId: device.organizationId, projectId: device.projectId } });
+		serverLogger.info("Device Successfully Generated: " + device.id, {
+			documentId: device.id,
+			documentName: device.deviceName,
+			operation: "CREATE",
+			context: { id: device.id, itemId: device.itemId, deviceStatus: device.deviceStatus, provisionState: device.provisionState, organizationId: device.organizationId, projectId: device.projectId },
+		});
+		getDeviceLogger(device)?.trace("Device Successfully Generated: " + device.id, {
+			documentId: device.id,
+			documentName: device.deviceName,
+			operation: "CREATE"
+		});
 		return { device, components, connectionPolicy };
 	} catch (err) {
-		
+
 		throw err;
 	}
 }
@@ -320,7 +329,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 						if (!project) {
 							throw new ServerError("Invalid Project Id, No Project Found. A Device Must be Associated with a Project");
 						}
-						if(e.spaceId) {
+						if (e.spaceId) {
 							let space: srvcSpaceReadByIdType = await srvcSpaceReadById(e.spaceId);
 							if (!space) {
 								throw new ServerError("Invalid Space Id, No Space Found. A Device Must be Associated with a Space");
@@ -328,17 +337,17 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							if (space.projectId !== project.id) {
 								throw new ServerError("Invalid Space Id, Space does not belongs to the project provided.");
 							}
-							if(e.segmentId) {
+							if (e.segmentId) {
 								let segment: srvcSegmentReadByIdType = await srvcSegmentReadById(e.segmentId);
-								if(!segment) {
+								if (!segment) {
 									throw new ServerError("Invalid Segment Id, No Segment Found. A Device Must be Associated with a Segment");
 								}
-								if(space.id !== segment.spaceId) {
+								if (space.id !== segment.spaceId) {
 									throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.");
 								}
 							}
 						}
-						if(!e.spaceId && e.segmentId) {
+						if (!e.spaceId && e.segmentId) {
 							throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.");
 						}
 						let device: srvcDeviceCreateType = await srvcDeviceCreate(
@@ -472,8 +481,17 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 						if (!device && !components) {
 							throw new ServerError("Problem Occured when creating a Device, Try again.");
 						}
-						serverLogger.info("Device Successfully Generated: " + device.id, { device: { id: device.id, deviceName: device.deviceName, itemId: device.itemId, deviceStatus: device.deviceStatus, organizationId: device.organizationId, projectId: device.projectId } });
-						getDeviceLogger(device)?.trace("Device Successfully Generated: " + device.id, { device: { id: device.id, deviceName: device.deviceName, itemId: device.itemId, deviceStatus: device.deviceStatus, organizationId: device.organizationId, projectId: device.projectId } });
+						serverLogger.info("Device Successfully Generated: " + device.id, {
+							documentId: device.id,
+							documentName: device.deviceName,
+							operation: "CREATE",
+							context: { id: device.id, itemId: device.itemId, deviceStatus: device.deviceStatus, provisionState: device.provisionState, organizationId: device.organizationId, projectId: device.projectId },
+						});
+						getDeviceLogger(device)?.trace("Device Successfully Generated: " + device.id, {
+							documentId: device.id,
+							documentName: device.deviceName,
+							operation: "CREATE"
+						});
 						let createdConnectionPolicy = { ...connectionPolicy, Device: undefined }
 						return { device, components, connectionPolicy: createdConnectionPolicy };
 					})
@@ -496,7 +514,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 		});
 		return devices;
 	} catch (err) {
-		
+
 		throw err;
 	}
 }
@@ -621,13 +639,27 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 			}
 		}
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "COMPLETED" } });
-		serverLogger.info("Device Provisioned Successfully", { device: { id: device.id, connectionString: device.ConnectionPolicy.connectionString, itemId: device.itemId, communicationPolicyId: device.Item.communicationPolicyId } })
-		getDeviceLogger(device)?.trace("Device Provisioned Successfully", { device: { id: device.id, connectionString: device.ConnectionPolicy.connectionString, itemId: device.itemId, communicationPolicyId: device.Item.communicationPolicyId } });
+		serverLogger.info("Device Provisioned Successfully" + device.id, {
+			documentId: updatedDevice.id,
+			documentName: updatedDevice.deviceName,
+			operation: "PROVISION",
+			context: { id: updatedDevice.id, itemId: updatedDevice.itemId, deviceStatus: updatedDevice.deviceStatus, provisionState: updatedDevice.provisionState, organizationId: updatedDevice.organizationId, projectId: updatedDevice.projectId },
+		});
+		getDeviceLogger(updatedDevice)?.trace("Device Provisioned Successfully" + updatedDevice.id, {
+			documentId: updatedDevice.id,
+			documentName: updatedDevice.deviceName,
+			operation: "PROVISION"
+		});
 		return updatedDevice;
 	} catch (err) {
-		if (device) await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "FAILED" } });
-		getDeviceLogger(device)?.error(err, { device: { id: device?.id, connectionString: device?.ConnectionPolicy?.connectionString } });
-		
+		if (device) {
+			let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "FAILED" } });
+			getDeviceLogger(updatedDevice)?.error('Device Provision Failed', {
+				documentId: updatedDevice?.id,
+				documentName: updatedDevice?.deviceName,
+				operation: "PROVISION_FAILED"
+			})
+		}
 		throw err;
 	}
 }
@@ -640,8 +672,19 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 			if (global.wssDict[name]) {
 				let wss: WebSocketServer = global.wssDict[name];
 				wss.close(() => {
-					serverLogger.info(`WebSocket Server for ${name} successfully De-Provisioned.`, { wss: { name }, device: { id: device.id, connectionPolicyId: device?.ConnectionPolicy?.id } });
-					 getDeviceLogger(device)?.trace(`WebSocket Server for ${name} successfully De-Provisioned.`);
+					serverLogger.info("WebSocket Server for ${name} successfully De-Provisioned." + device.id, {
+						documentId: device.id,
+						documentName: device.deviceName,
+						operation: "DEPROVISION",
+						context: {
+							wss: { name }, device: { wss: { name }, device: { id: device.id, connectionPolicyId: device?.ConnectionPolicy?.id } },
+						}
+					});
+					getDeviceLogger(device)?.trace(`WebSocket Server successfully De-Provisioned.`, {
+						documentId: device?.id,
+						documentName: device?.deviceName,
+						operation: "DEPROVISION"
+					})
 				});
 				global.wssDict[name] = undefined;
 			}
@@ -688,15 +731,24 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 				const response = await iotClient.send(detachThingPrincipalCommand);
 			}
 			await deleteThing({ thingName: device.id });
-			serverLogger.info("Device De-Provisioned Successfully", {device: {id: device.id, connectionString: device.ConnectionPolicy.connectionString}})
-			getDeviceLogger(device)?.trace("Device De-Provisioned Successfully", {device: {id: device.id, connectionString: device.ConnectionPolicy.connectionString}});
 		}
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "PENDING" } });
+		serverLogger.info("Device De-Provisioned Successfully" + updatedDevice.id, {
+			documentId: updatedDevice.id,
+			documentName: updatedDevice.deviceName,
+			operation: "DEPROVISION",
+			context: {
+				device: { updatedDevice: { id: updatedDevice.id, connectionPolicyId: updatedDevice?.ConnectionPolicy?.id } },
+			}
+		});
+		getDeviceLogger(updatedDevice)?.trace(`Device De-Provisioned Successfully`, {
+			documentId: updatedDevice?.id,
+			documentName: updatedDevice?.deviceName,
+			operation: "DEPROVISION"
+		})
 		return updatedDevice;
 	} catch (err) {
-		let deviceLogger = device?.ConnectionPolicy?.connectionString ? getDeviceLogger(device)?.error(err) : null;
-		handleError({err, shouldThrow: true, deviceLogger});
-		//! Unreachable - But required because typescript is dumb.
+		getDeviceLogger(device)?.error('Device De-Provisioning Unsuccessful, something went wrong.');
 		throw err;
 	}
 }
@@ -736,17 +788,15 @@ export async function handleDeviceUpdate(params: {
 		if (params.data.locationId && params.device.locationId !== params.data.locationId) {
 			let location = await srvcLocationReadById(params.data.locationId);
 			if (!location) {
-				if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device)?.error("Invalid Location id, This Location Does not exist. Create one.");
 				throw new ServerError("Invalid Location id, This Location Does not exist. Create one.");
 			}
 		}
 		if (params.data.projectId && params.device.projectId !== params.data.projectId) {
 			let project = await srvcProjectReadById(params.data.projectId);
 			if (!project) {
-				if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device)?.error.error("Invalid Project id, This Project Does not exist. Create one.");
 				throw new ServerError("Invalid Project id, This Project Does not exist. Create one.");
 			}
-			if(params.data.spaceId) {
+			if (params.data.spaceId) {
 				let space: srvcSpaceReadByIdType = await srvcSpaceReadById(params.data.spaceId);
 				if (!space) {
 					throw new ServerError("Invalid Space Id, No Space Found. A Device Must be Associated with a Space");
@@ -754,17 +804,17 @@ export async function handleDeviceUpdate(params: {
 				if (space.projectId !== project.id) {
 					throw new ServerError("Invalid Space Id, Space does not belongs to the project provided.");
 				}
-				if(params.data.segmentId) {
+				if (params.data.segmentId) {
 					let segment: srvcSegmentReadByIdType = await srvcSegmentReadById(params.data.segmentId);
-					if(!segment) {
+					if (!segment) {
 						throw new ServerError("Invalid Segment Id, No Segment Found. A Device Must be Associated with a Segment");
 					}
-					if(space.id !== segment.spaceId) {
+					if (space.id !== segment.spaceId) {
 						throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.");
 					}
 				}
 			}
-			if(!params.data.spaceId && params.data.segmentId) {
+			if (!params.data.spaceId && params.data.segmentId) {
 				throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.");
 			}
 			const iotClient = new IoTClient({ region: "ap-south-1" });
@@ -772,11 +822,9 @@ export async function handleDeviceUpdate(params: {
 			await addThingToThingGroup(params.device.id, `${params.device.projectId}`);
 			let vendor = await srvcVendorReadById(params.device.Item.vendorId);
 			if (!vendor) {
-				if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device)?.error("Invalid Item, No Vendor Id. Error When linking New Project.");
 				throw new ServerError("Invalid Item, No Vendor Id. Error When linking New Project.");
 			}
 			if (params.device.Item.gatewayId && (!params.device.gatewayForeignId && !params.data.gatewayForeignId)) {
-				if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device)?.error("Device's Item contains Gateway, provide its Gateway Serial Number");
 				throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number");
 			}
 			await updateThing({
@@ -802,10 +850,21 @@ export async function handleDeviceUpdate(params: {
 			params.data.metadata = params?.data?.metadata?.data;
 		}
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: params.device.id }, data: { ...params.data } });
-		if (params.device?.ConnectionPolicy?.connectionString) getDeviceLogger(params.device)?.info(`Device ${params.device.id} Updated Successfully`);
+		serverLogger.info("Device Updated Successfully" + updatedDevice.id, {
+			documentId: updatedDevice.id,
+			documentName: updatedDevice.deviceName,
+			operation: "UPDATE",
+			context: {
+				device: { updatedDevice: { id: updatedDevice.id, connectionPolicyId: updatedDevice?.ConnectionPolicy?.id } },
+			}
+		});
+		getDeviceLogger(updatedDevice)?.trace(`Device Updated Successfully`, {
+			documentId: updatedDevice?.id,
+			documentName: updatedDevice?.deviceName,
+			operation: "UPDATE"
+		})
 		return updatedDevice;
 	} catch (err) {
-		
 		throw err;
 	}
 }

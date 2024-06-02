@@ -23,7 +23,7 @@ import {
 import { srvcActionTemplateParameterCreate, srvcActionTemplateParameterUpdate } from "../../data/services/srvc-actionTemplateParameter";
 import { CreateActionRequest, fillPayloadTemplateValues, handleActionRouting } from "./action";
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../data/prisma/generated/postgresClient";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 export function isParameterTypeCheck(parameter: srvcParameterReadByIdType, value: any) {
 	if (
@@ -106,41 +106,46 @@ export async function handleActionTemplateCreate(data: {
 				if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
 					await Promise.all(
 						data.actionTemplateParameters.map(async (actionTemplateParameter) => {
-							let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId, transaction);
-							if (!parameter) throw new ServerError("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
-							if (
-								actionTemplateParameter.isParamsPredefined &&
-								(actionTemplateParameter.value === undefined || actionTemplateParameter.value === null)
-							)
-								throw new ServerError("Provide Parameter Value");
-							let value: Record<string, any> = {};
-							if (
-								actionTemplateParameter.isParamsPredefined &&
-								actionTemplateParameter.value !== undefined &&
-								actionTemplateParameter.value !== null
-							) {
-								if (!isParameterTypeCheck(parameter, actionTemplateParameter.value)) throw new ServerError("Invalid Parameter Value Sent");
-								value[parameter.type] = actionTemplateParameter.value;
-							}
-							let parameterValue: any = parameter.value;
-							await srvcActionTemplateParameterCreate(
-								{
-									data: {
-										name: actionTemplateParameter.name || parameter.name,
-										type: parameter.type,
-										value:
-											actionTemplateParameter.isParamsPredefined &&
-												actionTemplateParameter.value !== undefined &&
-												actionTemplateParameter.value !== null
-												? value
-												: parameterValue,
-										actionTemplateId: actionTemplate.id,
-										parameterId: parameter.id,
-										isParamsPredefined: actionTemplateParameter.isParamsPredefined,
+							try {
+								let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId, transaction);
+								if (!parameter) throw new ServerError("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
+								if (
+									actionTemplateParameter.isParamsPredefined &&
+									(actionTemplateParameter.value === undefined || actionTemplateParameter.value === null)
+								)
+									throw new ServerError("Provide Parameter Value");
+								let value: Record<string, any> = {};
+								if (
+									actionTemplateParameter.isParamsPredefined &&
+									actionTemplateParameter.value !== undefined &&
+									actionTemplateParameter.value !== null
+								) {
+									if (!isParameterTypeCheck(parameter, actionTemplateParameter.value)) throw new ServerError("Invalid Parameter Value Sent");
+									value[parameter.type] = actionTemplateParameter.value;
+								}
+								let parameterValue: any = parameter.value;
+								await srvcActionTemplateParameterCreate(
+									{
+										data: {
+											name: actionTemplateParameter.name || parameter.name,
+											type: parameter.type,
+											value:
+												actionTemplateParameter.isParamsPredefined &&
+													actionTemplateParameter.value !== undefined &&
+													actionTemplateParameter.value !== null
+													? value
+													: parameterValue,
+											actionTemplateId: actionTemplate.id,
+											parameterId: parameter.id,
+											isParamsPredefined: actionTemplateParameter.isParamsPredefined,
+										},
 									},
-								},
-								transaction
-							);
+									transaction
+								);
+							}
+							catch (err) {
+								handleError({ err, shouldThrow: true })
+							}
 						})
 					);
 				}
@@ -155,10 +160,15 @@ export async function handleActionTemplateCreate(data: {
 			{ item: actionTemplate.Item, actionTemplate: actionTemplate, messagingPolicy: actionTemplate.MessagingPolicy },
 			"CREATE"
 		);
-		serverLogger.info(`ActionTemplate Successfully Generated: ${actionTemplate.id}`, { actionTemplate: { id: actionTemplate.id, name: actionTemplate.name, actionTemplateType: actionTemplate.actionTemplateType } });
+		serverLogger.info(`ActionTemplate Successfully Generated: ${actionTemplate.id}`, {
+			documentId: actionTemplate.id,
+			documentName: actionTemplate.name,
+			documentType: 'ACTION_TEMPLATE',
+			operation: "CREATE",
+			context: { actionTemplate: { id: actionTemplate.id, name: actionTemplate.name, actionTemplateType: actionTemplate.actionTemplateType } }
+		});
 		return { actionTemplate };
 	} catch (err) {
-		
 		throw err;
 	}
 }
@@ -233,46 +243,58 @@ export async function handleActionTemplateCreateMany(
 							if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
 								await Promise.allSettled(
 									data.actionTemplateParameters.map(async (actionTemplateParameter) => {
-										let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId);
-										if (!parameter)
-											throw new ServerError("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
-										if (
-											actionTemplateParameter.isParamsPredefined &&
-											(actionTemplateParameter.value === undefined || actionTemplateParameter.value === null)
-										)
-											throw new ServerError("Provide Parameter Value");
-										let value: Record<string, any> = {};
-										if (
-											actionTemplateParameter.isParamsPredefined &&
-											actionTemplateParameter.value !== undefined &&
-											actionTemplateParameter.value !== null
-										) {
-											if (!isParameterTypeCheck(parameter, actionTemplateParameter.value))
-												throw new ServerError("Invalid Parameter Value Sent");
-											value[parameter.type] = actionTemplateParameter.value;
-										}
-										let parameterValue: any = parameter.value;
-										await srvcActionTemplateParameterCreate(
-											{
-												data: {
-													name: actionTemplateParameter.name || parameter.name,
-													type: parameter.type,
-													value:
-														actionTemplateParameter.isParamsPredefined &&
-															actionTemplateParameter.value !== undefined &&
-															actionTemplateParameter.value !== null
-															? value
-															: parameterValue,
-													actionTemplateId: actionTemplate.id,
-													parameterId: parameter.id,
-													isParamsPredefined: actionTemplateParameter.isParamsPredefined,
+										try {
+											let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId);
+											if (!parameter)
+												throw new ServerError("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
+											if (
+												actionTemplateParameter.isParamsPredefined &&
+												(actionTemplateParameter.value === undefined || actionTemplateParameter.value === null)
+											)
+												throw new ServerError("Provide Parameter Value");
+											let value: Record<string, any> = {};
+											if (
+												actionTemplateParameter.isParamsPredefined &&
+												actionTemplateParameter.value !== undefined &&
+												actionTemplateParameter.value !== null
+											) {
+												if (!isParameterTypeCheck(parameter, actionTemplateParameter.value))
+													throw new ServerError("Invalid Parameter Value Sent");
+												value[parameter.type] = actionTemplateParameter.value;
+											}
+											let parameterValue: any = parameter.value;
+											await srvcActionTemplateParameterCreate(
+												{
+													data: {
+														name: actionTemplateParameter.name || parameter.name,
+														type: parameter.type,
+														value:
+															actionTemplateParameter.isParamsPredefined &&
+																actionTemplateParameter.value !== undefined &&
+																actionTemplateParameter.value !== null
+																? value
+																: parameterValue,
+														actionTemplateId: actionTemplate.id,
+														parameterId: parameter.id,
+														isParamsPredefined: actionTemplateParameter.isParamsPredefined,
+													},
 												},
-											},
-											transaction
-										);
+												transaction
+											);
+										}
+										catch (err) {
+											handleError({ err, shouldThrow: true })
+										}
 									})
 								);
 							}
+							serverLogger.info(`ActionTemplate Successfully Generated: ${actionTemplate.id}`, {
+								documentId: actionTemplate.id,
+								documentName: actionTemplate.name,
+								documentType: 'ACTION_TEMPLATE',
+								operation: "CREATE",
+								context: { actionTemplate: { id: actionTemplate.id, name: actionTemplate.name, actionTemplateType: actionTemplate.actionTemplateType } }
+							});
 							return { actionTemplate };
 						}
 					)
@@ -302,7 +324,7 @@ export async function handleActionTemplateCreateMany(
 
 		return actionTemplates;
 	} catch (err) {
-		
+
 		throw err;
 	}
 }
@@ -349,6 +371,13 @@ export async function handleActionTemplateUpdate(params: {
 					},
 					transaction
 				);
+				serverLogger.info(`ActionTemplate Successfully Updated: ${updatedActionTemplate.id}`, {
+					documentId: updatedActionTemplate.id,
+					documentName: updatedActionTemplate.name,
+					documentType: 'ACTION_TEMPLATE',
+					operation: "UPDATE",
+					context: { actionTemplate: { id: updatedActionTemplate.id, name: updatedActionTemplate.name, actionTemplateType: updatedActionTemplate.actionTemplateType } }
+				});
 				return { updatedActionTemplate };
 			},
 			{
@@ -364,7 +393,7 @@ export async function handleActionTemplateUpdate(params: {
 
 		return { updatedActionTemplate };
 	} catch (err) {
-		
+
 		throw err;
 	}
 }
@@ -421,6 +450,13 @@ export async function handleActionTemplateUpdateMany(params: {
 								},
 								transaction
 							);
+							serverLogger.info(`ActionTemplate Successfully Updated: ${updatedActionTemplate.id}`, {
+								documentId: updatedActionTemplate.id,
+								documentName: updatedActionTemplate.name,
+								operation: "UPDATE",
+								documentType: 'ACTION_TEMPLATE',
+								context: { actionTemplate: { id: updatedActionTemplate.id, name: updatedActionTemplate.name, actionTemplateType: updatedActionTemplate.actionTemplateType } }
+							});
 							return { updatedActionTemplate };
 						}
 					)
@@ -447,7 +483,7 @@ export async function handleActionTemplateUpdateMany(params: {
 		});
 		return { actionTemplates, documentStore };
 	} catch (err) {
-		
+
 		throw err;
 	}
 }
@@ -462,6 +498,13 @@ export async function handleActionTemplateDelete(actionTemplate: srvcActionTempl
 					},
 					transaction
 				);
+				serverLogger.info(`ActionTemplate Successfully Deleted: ${deletedActionTemplate.id}`, {
+					documentId: deletedActionTemplate.id,
+					documentName: deletedActionTemplate.name,
+					operation: "DELETE",
+					documentType: 'ACTION_TEMPLATE',
+					context: { actionTemplate: { id: deletedActionTemplate.id, name: deletedActionTemplate.name, actionTemplateType: deletedActionTemplate.actionTemplateType } }
+				});
 				return { deletedActionTemplate };
 			},
 			{
@@ -472,7 +515,7 @@ export async function handleActionTemplateDelete(actionTemplate: srvcActionTempl
 
 		return deletedActionTemplate;
 	} catch (err) {
-		
+
 		throw err;
 	}
 }
@@ -529,10 +572,16 @@ export async function handleActionTemplateTrigger(
 				}
 			}
 		});
+		serverLogger.info(`ActionTemplate Successfully Triggered: ${actionTemplate.id}`, {
+			documentId: actionTemplate.id,
+			documentName: actionTemplate.name,
+			operation: "TRIGGER",
+			documentType: 'ACTION_TEMPLATE',
+			context: { actionTemplate: { id: actionTemplate.id, name: actionTemplate.name, actionTemplateType: actionTemplate.actionTemplateType }, action: actionBody }
+		});
 		const triggerActionTemplate = await handleActionRouting(actionBody, auth);
 		return triggerActionTemplate;
 	} catch (err) {
-		
 		throw err;
 	}
 }
@@ -580,11 +629,16 @@ export async function handleActionTemplateParameterCreate(
 				timeout: 10000,
 			}
 		);
-		serverLogger.info(`ActionTemplate Parameter Successfully Generated: ${actionTemplateParameter.id}`, { actionTemplateParameter: { id: actionTemplateParameter.id, name: actionTemplateParameter.name, type: actionTemplateParameter.type, value: actionTemplateParameter.value } });
-
+		serverLogger.info(`ActionTemplateParameter Successfully Generated: ${actionTemplateParameter.id}`, {
+			documentId: actionTemplateParameter.id,
+			documentName: actionTemplateParameter.name,
+			operation: "CREATE",
+			documentType: 'ACTION_TEMPLATE_PARAMETER',
+			context: { actionTemplateParameter: { id: actionTemplateParameter.id, name: actionTemplateParameter.name, actionTemplateParameter: actionTemplate.actionTemplateType } }
+		});
 		return { actionTemplateParameter };
 	} catch (err) {
-		
+
 		throw err;
 	}
 }
@@ -627,6 +681,12 @@ export async function handleActionTemplateParameterCreateMany(
 							},
 							transaction
 						);
+						serverLogger.info(`ActionTemplateParameter Successfully Generated: ${actionTemplateParameter.id}`, {
+							documentId: actionTemplateParameter.id,
+							documentName: actionTemplateParameter.name,
+							operation: "CREATE",
+							context: { actionTemplateParameter: { id: actionTemplateParameter.id, name: actionTemplateParameter.name, actionTemplateParameter: actionTemplate.actionTemplateType } }
+						});
 						return { actionTemplateParameter };
 					})
 				);
@@ -642,10 +702,9 @@ export async function handleActionTemplateParameterCreateMany(
 			},
 			{ maxWait: 3000, timeout: 10000 }
 		);
-
 		return actionTemplateParameters;
 	} catch (err) {
-		
+
 		throw err;
 	}
 }
@@ -691,9 +750,14 @@ export async function handleActionTemplateParameterUpdate(
 			},
 			data: actionTemplateParameterData,
 		});
+		serverLogger.info(`ActionTemplateParameter Successfully Updated: ${actionTemplateParameterUpdate.id}`, {
+			documentId: actionTemplateParameterUpdate.id,
+			documentName: actionTemplateParameterUpdate.name,
+			operation: "UPDATE",
+			context: { actionTemplateParameter: { id: actionTemplateParameterUpdate.id, name: actionTemplateParameterUpdate.name } }
+		});
 		return actionTemplateParameterUpdate;
 	} catch (err) {
-		
 		throw err;
 	}
 }

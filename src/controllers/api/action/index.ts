@@ -183,58 +183,77 @@ export async function handleActionRouting(
 						},
 					},
 				});
+				serverLogger.info(`Action Successfully Generated: ${action.id}`, {
+					documentId: action.id,
+					operation: "CREATE",
+					documentType: 'ACTION',
+					ref: { id: action.id, isAutomated: action.isAutomated, isUserGenerated: action.isUserGenerated, actionType: action.actionType, accountId: action.accountId, deviceIds: deviceIds },
+					context: { devices, connectionPolicies }
+				});
 				const publishResponses = devices.map(async (device) => {
-					if (device) {
-						const connectionPolicy = device.ConnectionPolicy?.id
-							? await srvcConnectionPolicyReadById(device.ConnectionPolicy?.id)
-							: undefined;
-						const communicationType = connectionPolicy?.communicationType;
-						const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device.id));
-						if (actionSpecs.length > 0) {
-							const protocolHandler = actionSpecs.map(async (e, i) => {
-								let publishResponse: any;
-								if (e && e.protocol === "mqtt") {
-									publishResponse = await handleMQTTAction(device, e, action);
-								}
-								if (e && e.protocol === "websocket") {
-									publishResponse = await handleWEBSOCKETAction(device, e, action);
-								}
-								if (e && e.protocol === "http") {
-									publishResponse = await handleHTTPAction(device, e, action);
-								}
-								if (e && e.protocol === "zigbee") {
-									publishResponse = await handleMQTTAction(device, e, action);
-								}
-								if (e && e.protocol === "blemesh") {
-									publishResponse = await handleMQTTAction(device, e, action);
-								}
-								if (e && e.protocol === "xmpp") {
-									publishResponse = await handleMQTTAction(device, e, action);
-								}
-								if (e && e.protocol === "amqp") {
-									publishResponse = await handleMQTTAction(device, e, action);
-								}
-								if (e && e.protocol === "coap") {
-									publishResponse = await handleMQTTAction(device, e, action);
-								}
-								const updatedAction = await srvcActionUpdate({ where: { id: action.id }, data: { isValid: true } });
-								if (device.ConnectionPolicy?.connectionString)
-									getDeviceLogger(device)?.subscribe(
-										"Message Sent to " + device.id, {
-										deviceId: device.id,
-										payload: (publishResponse?.publishResponse?.payload
-											? JSON.stringify(publishResponse?.publishResponse?.payload)
-											: publishResponse?.publishResponse?.payload)
-									});
-								return publishResponse;
-							});
-							return (await Promise.allSettled(protocolHandler)).map((protocolHandler) => {
-								if (protocolHandler.status === "rejected" && protocolHandler.reason) {
-									protocolHandler.reason = { message: protocolHandler.reason.message, stack: protocolHandler.reason.stack };
-								}
-								return protocolHandler;
-							});
+					try {
+						if (device) {
+							const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device.id));
+							if (actionSpecs.length > 0) {
+								const protocolHandler = actionSpecs.map(async (e, i) => {
+									try {
+										let publishResponse: any;
+										if (e && e.protocol === "mqtt") {
+											publishResponse = await handleMQTTAction(device, e, action);
+										}
+										if (e && e.protocol === "websocket") {
+											publishResponse = await handleWEBSOCKETAction(device, e, action);
+										}
+										if (e && e.protocol === "http") {
+											publishResponse = await handleHTTPAction(device, e, action);
+										}
+										if (e && e.protocol === "zigbee") {
+											publishResponse = await handleMQTTAction(device, e, action);
+										}
+										if (e && e.protocol === "blemesh") {
+											publishResponse = await handleMQTTAction(device, e, action);
+										}
+										if (e && e.protocol === "xmpp") {
+											publishResponse = await handleMQTTAction(device, e, action);
+										}
+										if (e && e.protocol === "amqp") {
+											publishResponse = await handleMQTTAction(device, e, action);
+										}
+										if (e && e.protocol === "coap") {
+											publishResponse = await handleMQTTAction(device, e, action);
+										}
+										const updatedAction = await srvcActionUpdate({ where: { id: action.id }, data: { isValid: true } });
+										getDeviceLogger(device)?.message(
+											`Subscribed Message: ${JSON.stringify(e.payload, null, 2)}`, {
+											operation: 'SUBSCRIBE',
+											ref: { enrich: true, payload: e.payload, topic: e.topic, protocol: e.protocol, actionType: e.actionType },
+											context: { action: updatedAction }
+										});
+										return publishResponse;
+									}
+									catch (err) {
+										let error = new ServerError(`Could not Process Publish Message for this device: ${device.id}`, ErrorCodes.FAILED_TO_PUBLISH, { message: `Could not Process Publish Message for this device: ${device.id}` }, err)
+										getDeviceLogger(device)?.error(
+											`Server tried to Publish message but failed`, {
+											operation: 'SUBSCRIBE',
+											ref: { enrich: true, isValid: false, payload: e.payload, topic: e.topic, protocol: e.protocol, actionType: e.actionType },
+											context: { action: action }
+										});
+										handleError({ err: error, shouldThrow: true })
+									}
+								});
+								return (await Promise.allSettled(protocolHandler)).map((protocolHandler) => {
+									if (protocolHandler.status === "rejected" && protocolHandler.reason) {
+										protocolHandler.reason = { message: protocolHandler.reason.message, stack: protocolHandler.reason.stack };
+									}
+									return protocolHandler;
+								});
+							}
 						}
+						throw new ServerError('Invalid Device Id, Could not Process Publish Message.', ErrorCodes.FAILED_TO_PUBLISH)
+					}
+					catch (err) {
+						handleError({ err, shouldThrow: true })
 					}
 				});
 				return (await Promise.allSettled(publishResponses)).map((publishResponse) => {
@@ -246,8 +265,6 @@ export async function handleActionRouting(
 			}
 		}
 	} catch (err) {
-		handleError({ err, shouldThrow: true });
-		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -291,7 +308,6 @@ export async function handleMultipleActionRouting(
  *   The error message indicates the invalid parameter, expected rules, and received value.
  *   Example: `Error: Invalid Parameter Value sent! Parameter Name: paramName. Expected parameter rules: Parameter Type: STRING. Parameter Value: "receivedValue".`
  */
-
 export async function isValidMessage(
 	device: Device & { Components?: ComponentRelation[]; ConnectionPolicy?: ConnectionPolicyRelation | null; Item: ItemRelation },
 	message: { topic: string; payload: Record<string, any> }
@@ -349,9 +365,6 @@ export async function isValidMessage(
 			);
 		}
 	} catch (err) {
-		let deviceLogger = device?.ConnectionPolicy?.connectionString ? getDeviceLogger(device) : null
-		handleError({ err, shouldThrow: true, deviceLogger, metadata: { message: `Error occured When Validating Payload, check your Request.` } });
-		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -468,6 +481,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 				deviceIds,
 			};
 		});
+		serverLogger.info('Retrieved Action Context Data', { operation: 'ACTION_CONTEXT', context: { raw: data, actionContext } })
 		const retrieveDeviceIds = await Promise.all(
 			actionContext.map(async (e, i) => {
 				if (e.topicType === "device") {
@@ -498,8 +512,6 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 		const modConnectionPolicies = removeDuplicatesFromObjectArray(connectionPolicies, "id");
 		return { connectionPolicies: modConnectionPolicies, devices, actionContext, deviceIds };
 	} catch (err) {
-		handleError({ err, shouldThrow: true, metadata: { message: `An error when Retrieving Action Context, check your request.` } });
-		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -549,10 +561,14 @@ export const createTransaction = async (
 				isConfirmation: isConfirmation || false,
 			},
 		});
+		serverLogger.info(`Transaction Successfully Generated: ${transaction.id}`, {
+			documentId: transaction.id,
+			operation: "CREATE",
+			documentType: 'TRANSACTION',
+			ref: { payload: transaction.payload, isConfirmation: transaction.isConfirmation, topic: transaction.topic, qos: transaction.QOS },
+		});
 		return transaction;
 	} catch (err) {
-		handleError({ err, shouldThrow: true, metadata: { message: `Error in creating Transaction for ${deviceId}` } });
-		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 };
@@ -569,9 +585,6 @@ export const processSubscribeData = async (
 	messagingPolicy: srvcMessagingPolicyReadFirstType
 ) => {
 	if (!messagingPolicy) {
-		serverLogger.error("Invalid Messaging Policy, Could not process Payload appropriately.");
-		if (device.ConnectionPolicy?.connectionString)
-			getDeviceLogger(device)?.error("Invalid Messaging Policy, Could not process Payload appropriately.");
 		throw new ServerError("Invalid Messaging Policy, Could not process Payload appropriately.");
 	}
 	let otaUrl: string = `${process.env.FUELSERVERURL}/api/${device.organizationId}/firmware/download/recent/bin/${device.id}`;
@@ -692,16 +705,24 @@ export const processSubscribeData = async (
 		}
 
 		data.transactionId = transaction?.id || Date.now();
-
-		getDeviceLogger(device)?.info(
-			"Message Format sending to Device " + device.id + ": " + modMessagingPolicy.payloadFormat
+		getDeviceLogger(device)?.message(
+			"Receiving Message for MessagingPolicy: " + modMessagingPolicy.id
+			, {
+				operation: 'SUBSCRIBE',
+				ref: { enrich: false, isConfirmation: transaction?.isConfirmation, payloadFormat: modMessagingPolicy.payloadFormat, topic: modMessagingPolicy.topic, commandType: modMessagingPolicy.commandType, policyType: modMessagingPolicy.policyType },
+			}
 		);
 		let { result, modifiedValues, parameters } = fillPayloadTemplateValues(modMessagingPolicy.payloadFormat, data, actionSpec.payload, {
 			isSecureMessage: device.Item.isSecure,
 		}); // Filling the payload data.
 
-		getDeviceLogger(device)?.enrich(
-			"Enriched payload of Message Sending by Server to " + device.id + ": " + result
+		getDeviceLogger(device)?.message(
+			"Enriched Message: " + result,
+			{
+				operation: 'SUBSCRIBE',
+				ref: { enrich: true, isConfirmation: transaction?.isConfirmation, payload: result, topic: modMessagingPolicy.topic, commandType: modMessagingPolicy.commandType, policyType: modMessagingPolicy.policyType },
+				context: { modifiedValues, parameters }
+			}
 		);
 		searchedComponents = [...new Set(data.modifiedComponents)];
 		let uniqueKey = modifiedValues.sessionId || null;
@@ -723,7 +744,6 @@ export const processSubscribeData = async (
 		} else if (communicationPolicy.messageFormat === "ARRAY") {
 			data.payload = JSON.parse(result);
 		} else {
-			serverLogger.error("Invalid Message Structure! Change message structure of this device's communication policy.");
 			if (device.ConnectionPolicy?.connectionString)
 				getDeviceLogger(device)?.error(
 					"Invalid Message Structure! Change message structure of this device's communication policy."
@@ -758,19 +778,30 @@ export const processSubscribeData = async (
 					id: transaction.id,
 				},
 			}).catch((err) => {
-				serverLogger.error(err);
-				if (device.ConnectionPolicy?.connectionString) getDeviceLogger(device)?.error(err);
+				let deviceLogger = getDeviceLogger(device);
+				handleError({ err, shouldLog: true, deviceLogger })
 			});
 		}
 	}
 
 	if (modMessagingPolicy.confPayloadFormat && communicationPolicy.confMessageStructure !== "@{payload}") {
+		getDeviceLogger(device)?.message(
+			"Receiving Message for MessagingPolicy: " + modMessagingPolicy.id
+			, {
+				operation: 'SUBSCRIBE',
+				ref: { enrich: false, isConfirmation: transaction?.isConfirmation, confPayloadFormat: modMessagingPolicy.confPayloadFormat, topic: modMessagingPolicy.topic, commandType: modMessagingPolicy.commandType, policyType: modMessagingPolicy.policyType },
+			}
+		);
 		let { result, modifiedValues } = fillPayloadTemplateValues(modMessagingPolicy.confPayloadFormat, data, actionSpec.payload, {
 			isSecureMessage: false,
 		}); // Filling the payload data.
-
-		getDeviceLogger(device)?.enrich(
-			"Enriched payload of Message Sending by Server to " + device.id + ": " + result
+		getDeviceLogger(device)?.message(
+			"Enriched Message: " + result,
+			{
+				operation: 'SUBSCRIBE',
+				ref: { enrich: true, isConfirmation: transaction?.isConfirmation, payload: result, topic: modMessagingPolicy.topic, commandType: modMessagingPolicy.commandType, policyType: modMessagingPolicy.policyType },
+				context: { modifiedValues }
+			}
 		);
 		confMessagingStructure = result;
 		let searchedConfComponents: any = [...new Set(data.modifiedComponents)];
@@ -789,7 +820,6 @@ export const processSubscribeData = async (
 			));
 		}
 	}
-
 	return {
 		message,
 		session,
@@ -851,14 +881,44 @@ export async function processPublishData(
 			throw new ServerError("Communication Policy not found!");
 		}
 		if (typeof msg === "string") {
-			serverLogger.info(`Raw Message Received to Server: ${msg}`, { ref: 'Subscribe', context: {raw: msg, deviceId: device.id, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType, itemId: device.itemId, deviceForeignId: device.foreignId }});
+			serverLogger.info(`Message Received to Server: ${msg}`, {
+				operation: 'SUBSCRIBE',
+				ref: {
+					enrich: false,
+					deviceId: device.id,
+					communicationPolicyId: communicationPolicy.id,
+					messagingPolicyId: modMessagingPolicy?.id,
+					commandType: modMessagingPolicy?.commandType,
+					connectionType: connectionPolicy?.connectionType,
+				},
+				context: {
+					raw: msg,
+					itemId: device.itemId,
+					foreignId: device.foreignId
+				}
+			});
 			if (!communicationPolicy.messageFormat) {
 				throw new ServerError("No Communication policy message format found!");
 			}
 			message = convertMessage(msg, communicationPolicy.messageFormat);
 		} else {
 			message = msg;
-			serverLogger.info(`Raw Message Received to Server: ${JSON.stringify(msg, null, 2)}`, { ref: 'Subscribe', context: {raw: msg, deviceId: device.id, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType, itemId: device.itemId, deviceForeignId: device.foreignId }});
+			serverLogger.info(`Message Received to Server: ${JSON.stringify(msg, null, 2)}`, {
+				operation: 'SUBSCRIBE',
+				ref: {
+					enrich: false,
+					deviceId: device.id,
+					communicationPolicyId: communicationPolicy.id,
+					messagingPolicyId: modMessagingPolicy?.id,
+					commandType: modMessagingPolicy?.commandType,
+					connectionType: connectionPolicy?.connectionType,
+				},
+				context: {
+					raw: msg,
+					itemId: device.itemId,
+					foreignId: device.foreignId
+				}
+			});
 		}
 		let messageStructure =
 			communicationPolicy.messageStructure &&
@@ -932,8 +992,34 @@ export async function processPublishData(
 			topic = messagingPolicy.topic;
 			payload = message;
 		}
-		serverLogger.info(`Subscribed Message: ${msg}`, { ref: 'subscribe', context: {payload: message, raw: msg, deviceId: device.id, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType, itemId: device.itemId, deviceForeignId: device.foreignId }});
-		getDeviceLogger(device)?.message(`Device Published A Message to Server: ${msg}`, { type: 'publish', enrich: false, payload: message, raw: msg, deviceId: device.id, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType, itemId: device.itemId, deviceForeignId: device.foreignId });
+		serverLogger.info(`"Receiving Message from Device: ": ${device.id}`, {
+			operation: 'SUBSCRIBE',
+			ref: { enrich: false, isConfirmation: transaction?.isConfirmation, payload: message, raw: msg },
+			context: {
+				payload: message,
+				raw: msg,
+				deviceId: device.id,
+				communicationPolicyId: communicationPolicy.id,
+				messagingPolicyId: modMessagingPolicy?.id,
+				commandType: modMessagingPolicy?.commandType,
+				connectionType: connectionPolicy?.connectionType,
+				itemId: device.itemId,
+				deviceForeignId: device.foreignId
+			}
+		});
+		getDeviceLogger(device)?.message(`Device Published A Message to Server.`, {
+			operation: 'PUBLISH',
+			ref: {
+				enrich: false,
+				payload: message,
+				raw: msg,
+				isConfirmation: transaction?.isConfirmation,
+				confPayloadFormat: modMessagingPolicy?.confPayloadFormat,
+				topic: modMessagingPolicy?.topic,
+				commandType: modMessagingPolicy?.commandType,
+				policyType: modMessagingPolicy?.policyType
+			}
+		});
 		if (modMessagingPolicy?.payloadFormat) {
 			let messagingPolicyPayloadTemplate = JSON.parse(
 				modMessagingPolicy.payloadFormat.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
@@ -960,7 +1046,7 @@ export async function processPublishData(
 
 		//Sets the messaging policy, topic and payload.
 		if (topic && payload && modMessagingPolicy) {
-			serverLogger.info(`Processing Publish Message from ${device.id} for ${topic}`, { context: { topic, payload, modMessagingPolicy } })
+			serverLogger.info(`Processing Subscribed Message from ${device.id} for ${topic}`, { operation: 'SUBSCRIBE', ref: { payload, enrich: false, topic }, context: { messagingPolicy: modMessagingPolicy } })
 			let payloadTemplateObject = JSON.parse(
 				modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 			);
@@ -1082,6 +1168,7 @@ export async function processPublishData(
 				session = resp.session;
 			}
 			if (!action) {
+				serverLogger.info(`Could not find an associated Action for this paylod, Creating a new Action for ${device.id}`, { operation: 'CREATE', documentType: 'ACTION', context: { payload, message } });
 				action = await srvcActionCreate({
 					data: {
 						componentIds: components.filter((e) => e).map((e) => e!.id),
@@ -1096,11 +1183,9 @@ export async function processPublishData(
 						},
 					},
 				});
-				serverLogger.info(`Could not find an associated Action for this paylod, Creating a new Action for ${device.id}`, { context: payload, message });
 			}
 			data.actionId = action.id;
 			data.action = { id: action.id, actionType: action.actionType, status: action.status };
-			serverLogger.info(`Processed Data for ${action.id}, creating a Transaction.`, { action: data.action, context: { payload, message } })
 			let payloadTopic = fillPayloadTemplateValues(modMessagingPolicy.topic, data).result
 			if (modMessagingPolicy.retain) {
 				transaction = await createTransaction(
@@ -1117,9 +1202,8 @@ export async function processPublishData(
 			}
 			getDeviceLogger(device)?.message(`Enriched Payload: ${JSON.stringify(message, null, 2)}`,
 				{
-					type: 'publish', enrich: true, isValid: true,
-					payload: { message: message, raw: msg, actionId: action.id, topic: payloadTopic, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType },
-					device: { id: device.id, name: device.deviceName, number: device.serialNumber, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, itemId: device.itemId, deviceForeignId: device.foreignId }
+					operation: 'PUBLISH', ref: { enrich: true, isValid: true, payload: message },
+					context: { payload: message, raw: msg, actionId: action.id, topic: payloadTopic, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType },
 				}
 			);
 			if (!extractedCommunicationPolicyData["transactionId"]) {
@@ -1162,9 +1246,15 @@ export async function processPublishData(
 					getDeviceLogger(device)?.state(
 						`Device State Updated for due to ${action?.commandType} Action: ${action.id}`,
 						{
-							state: deviceState,
-							payload: { message: message, actionId: action.id, topic: payloadTopic, commandType: action?.commandType, connectionType: action?.connectionType },
-							device: { id: device.id, name: device.deviceName, number: device.serialNumber, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, itemId: device.itemId, deviceForeignId: device.foreignId }
+							operation: 'STATE_CHANGE',
+							context: {
+								state: deviceState,
+								payload: message,
+								actionId: action.id,
+								topic: payloadTopic,
+								commandType: action?.commandType,
+								connectionType: action?.connectionType,
+							},
 						}
 					);
 				});
@@ -1195,16 +1285,15 @@ export async function processPublishData(
 			);
 			getDeviceLogger(device)?.message(`Unexpected Message, Could not identify a messaging policy for this Payload: ${JSON.stringify(message, null, 2)}`,
 				{
-					type: 'publish', enrich: true, isValid: false,
-					payload: { message: message, raw: msg, actionId: action.id, topic: payloadTopic, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType },
-					device: { id: device.id, name: device.deviceName, number: device.serialNumber, communicationPolicyId: communicationPolicy.id, messagingPolicyId: modMessagingPolicy?.id, itemId: device.itemId, deviceForeignId: device.foreignId }
+					operation: 'PUBLISH', ref: { enrich: true, isValid: false, payload: message },
+					context: { raw: msg, actionId: action.id, topic: payloadTopic, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType },
 				}
 			);
 		}
 		return { action, device, transaction, confTransaction, session, globalSession };
 	} catch (err) {
 		let deviceLogger = getDeviceLogger(device);
-		handleError({err, shouldThrow: false, deviceLogger})
+		handleError({ err, shouldThrow: false, deviceLogger })
 		throw err;
 	}
 }

@@ -126,7 +126,7 @@ export function startServer(): Application | any {
 				}
 			})
 			.catch((err) => {
-				handleError({err, isFatal: true})
+				handleError({ err, isFatal: true })
 			});
 
 		/**
@@ -143,13 +143,13 @@ export function startServer(): Application | any {
 		 * Global Error Handlers
 		 */
 		process.on('unhandledRejection', (reason: any, promise: Promise<any>) => {
-			serverLogger.fatal('Unhandled Rejection at:', { promise, reason });
+			serverLogger.fatal('Unhandled Rejection at:', { operation: 'UNHANDLED_REJECTION', promise, reason });
 			// Optionally exit the process if the rejection is fatal
 			process.exit(1);
 		});
 
 		process.on('uncaughtException', (error: Error) => {
-			serverLogger.fatal('Uncaught Exception:', { error });
+			serverLogger.fatal('Uncaught Exception:', { operation: 'UNHANDLED_EXCEPTIONS', error });
 			// Optionally exit the process if the exception is fatal
 			process.exit(1);
 		});

@@ -1,9 +1,9 @@
 import path from "path";
 import { logger } from "wavefuel-utils";
 import { Client } from "@elastic/elasticsearch";
-import { ConnectionPolicyRelation, srvcDeviceReadByIdType } from "../../data/services";
+import { ConnectionPolicyRelation, ItemRelation, srvcDeviceReadByIdType } from "../../data/services";
 import { serverLogger } from "./serverLogger";
-import { Device } from "../../data/prisma/generated/mongoClient";
+import { Device, ProvisionState } from "../../data/prisma/generated/mongoClient";
 
 const esClient = new Client({
 	node: process.env.HALO_ELASTICSEARCH_URL,
@@ -137,17 +137,45 @@ const loggerOptions: any = {
 	},
 }
 
+interface MetadataOptions {
+	operation: string,
+	documentId?: string,
+	documentName?: string,
+	documentType?: string,
+	ref?: any,
+	context?: any,
+	[key: string]: any
+}
+
+
+type LoggerFunctionType = (args: any, meta?: MetadataOptions) => void;
+
 export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 	ConnectionPolicy?: ConnectionPolicyRelation | null;
-}): Record<string, any> | null {
+	Item?: ItemRelation;
+}): Record<string, LoggerFunctionType> | null {
 	let connectionString = device?.ConnectionPolicy?.connectionString;
-	if (connectionString) {
+	if (device && connectionString) {
 		let [initialSlash, communicationType, deviceString, deviceId] = connectionString.split('/')
 		const deviceRoot = path.join(__dirname, `../../../logs/device/${communicationType}/${deviceId}`);
 		loggerOptions.index = loggerOptions.indexPrefix + '-' + deviceId;
-		let deviceLogger = logger.initiateLogger(deviceRoot, loggerOptions);
+		let deviceLogger = logger.initiateLogger(deviceRoot, loggerOptions, undefined, {
+			device: {
+				id: device.id,
+				name: device.deviceName,
+				connectionString: connectionString,
+				status: device.deviceStatus,
+				provisionState: device.provisionState,
+				foreignId: device.foreignId,
+				serialNumber: device.serialNumber,
+				itemId: device.itemId,
+				organizationId: device.organizationId,
+				projectId: device.projectId,
+				vendorId: device?.Item?.vendorId
+			}
+		});
 		return deviceLogger;
 	}
-	serverLogger.error('Device Logger could not be initialized, Invalid Device Variable.', { deviceId: device?.id })
+	serverLogger.error('Device Logger could not be initialized, Invalid Device Variable.', { operation: 'ERROR' })
 	return null;
 }

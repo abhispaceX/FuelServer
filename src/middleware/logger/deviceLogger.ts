@@ -159,7 +159,7 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 	if (device && connectionString) {
 		let [initialSlash, communicationType, deviceString, deviceId] = connectionString.split('/')
 		const deviceRoot = path.join(__dirname, `../../../logs/device/${communicationType}/${deviceId}`);
-		loggerOptions.index = loggerOptions.indexPrefix + '-' + deviceId;
+		loggerOptions.indexPrefix = loggerOptions.indexPrefix + '-' + deviceId;
 		let deviceLogger = logger.initiateLogger(deviceRoot, loggerOptions, undefined, {
 			device: {
 				id: device.id,

@@ -80,9 +80,6 @@ export const handleMQTTAction = async (
 			throw new ServerError(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
-		let deviceLogger = device.ConnectionPolicy?.connectionString ? getDeviceLogger(device) : undefined
-		handleError({ err, shouldThrow: true, deviceLogger, metadata: { message: `Error occured while creating the MQTT Action for ${device.id}` } });
-		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 };

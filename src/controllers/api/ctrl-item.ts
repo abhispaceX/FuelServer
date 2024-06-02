@@ -34,7 +34,7 @@ import { createThingGroup, deleteThingGroup } from "../mqtt/ctrl-iot-thing";
 import { mongo } from "../../data/prisma";
 import { serverLogger } from "../../middleware/logger/serverLogger";
 import { srvcGatewayReadById, srvcGatewayUpdate } from "../../data/services/srvc-gateway";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 export async function handleItemCreate(
 	data: {
@@ -69,15 +69,17 @@ export async function handleItemCreate(
 			gatewayId: data.gatewayId,
 			isGateway: data.isGateway,
 		};
-		const { item, itemConfiguration, itemParamConfigurations, communicationPolicy } = await mongo.$transaction(
+		const { item, itemConfiguration, itemParamConfigurations, communicationPolicy, itemThingGroup } = await mongo.$transaction(
 			async (transaction) => {
 				if (data.gatewayId) {
 					let gateway = await srvcGatewayReadById(data.gatewayId, gatewayTransaction ? gatewayTransaction : transaction);
 					if (gateway) data.communicationPolicyId = gateway.communicationPolicyId;
-					else throw new ServerError("Invalid Gateway Id.");
-					if (data.isGateway && gateway.primaryItemId) throw new ServerError("Provided Gateway already has a Primary Item.");
+					else throw new ServerError("Invalid Gateway Id.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+					if (data.isGateway && gateway.primaryItemId)
+						throw new ServerError("Provided Gateway already has a Primary Item.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				}
-				if (data.isGateway && !data.gatewayId) throw new ServerError("This is Primary Item of a Gateway. Provide Its Gateway Id");
+				if (data.isGateway && !data.gatewayId)
+					throw new ServerError("This is Primary Item of a Gateway. Provide Its Gateway Id", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				const communicationPolicy: srvcCommunicationPolicyReadFirstType = await srvcCommunicationPolicyReadFirst(
 					{
 						where: { id: data.communicationPolicyId },
@@ -85,7 +87,7 @@ export async function handleItemCreate(
 					},
 					gatewayTransaction ? gatewayTransaction : transaction
 				);
-				if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.");
+				if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				const itemTypeId = communicationPolicy.itemTypeId;
 				const vendorId = communicationPolicy.ItemType?.vendorId;
 				const modTags = data.tags
@@ -94,7 +96,10 @@ export async function handleItemCreate(
 					  })
 					: [];
 				if (!itemTypeId || !vendorId)
-					throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
+					throw new ServerError(
+						"Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.",
+						ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+					);
 				let modData = {
 					name: data.name,
 					communicationPolicyId: data.communicationPolicyId,
@@ -118,41 +123,59 @@ export async function handleItemCreate(
 					gatewayTransaction ? gatewayTransaction : transaction
 				);
 				if (data.componentCount && (data.componentCount < 1 || data.componentCount > 10))
-					throw new ServerError("Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten.");
+					throw new ServerError(
+						"Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten.",
+						ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+					);
 				if (!data.componentCount) data["componentCount"] = 1;
 				transaction = gatewayTransaction ? gatewayTransaction : transaction;
 				let { itemConfiguration, itemParamConfigurations } = await handleItemConfigCreate({ item, communicationPolicy, data, transaction });
-				return { item, itemConfiguration, itemParamConfigurations, communicationPolicy };
+				const vendor = await srvcVendorReadById(item.vendorId);
+				if (!vendor)
+					throw new ServerError("Invalid Vendor Id Found, Problem when creating Item Thing Group.", ErrorCodes.FAILED_TO_CREATE_IN_AWS);
+				const ThingGroupModTags = data.tags
+					? data.tags.map((e, i) => {
+							return { Key: `${e.key}`, Value: `${e.value}` };
+					  })
+					: [];
+				const itemThingGroup = await createThingGroup({
+					thingGroupName: `${item.id}`,
+					description: item.description || "",
+					tags: ThingGroupModTags,
+					attributes: {
+						communicationPolicyId: item.communicationPolicyId,
+						itemTypeId: item.itemTypeId,
+						vendorId: item.ItemType?.vendorId ? item.ItemType?.vendorId : "WAVEFUEL",
+					},
+				});
+				return { item, itemConfiguration, itemParamConfigurations, communicationPolicy, itemThingGroup };
 			},
 			{
 				maxWait: 3000,
 				timeout: 10000,
 			}
 		);
-		const vendor = await srvcVendorReadById(item.vendorId);
-		if (!vendor) throw new ServerError("Invalid Vendor Id Found, Problem when creating Item.");
-		const modTags = data.tags
-			? data.tags.map((e, i) => {
-					return { Key: `${e.key}`, Value: `${e.value}` };
-			  })
-			: [];
-		const itemThingGroup = await createThingGroup({
-			thingGroupName: `${item.id}`,
-			description: item.description || "",
-			tags: modTags,
-			attributes: {
-				communicationPolicyId: item.communicationPolicyId,
-				itemTypeId: item.itemTypeId,
-				vendorId: item.ItemType?.vendorId ? item.ItemType?.vendorId : "WAVEFUEL",
-			},
-		});
-		serverLogger.info("Item Successfully Generated: " + item.id);
 
 		srvcItemCache({ item: item, itemConfiguration: itemConfiguration, itemParamConfigurations: itemParamConfigurations }, "CREATE");
 
-		return { item, itemThingGroup, communicationPolicy };
+		serverLogger.info("Item Successfully Generated: " + item.id, {
+			documentId: item.id,
+			documentName: item.name,
+			documentType: "ITEM",
+			operation: "CREATE",
+			context: {
+				organizationId: item.organizationId,
+				vendorId: item.vendorId,
+				itemTypeId: item.itemTypeId,
+				communicationPolicyId: item.communicationPolicyId,
+				gatewayId: item?.gatewayId,
+				isSecure: item.isSecure,
+				isGateway: item.isGateway,
+			},
+		});
+
+		return { item, itemThingGroup, communicationPolicy, itemParamConfigurations };
 	} catch (err) {
-		
 		throw err;
 	}
 }
@@ -210,10 +233,15 @@ export async function handleItemCreateMany(
 							if (_item.gatewayId) {
 								let gateway = await srvcGatewayReadById(_item.gatewayId);
 								if (gateway) _item.communicationPolicyId = gateway.communicationPolicyId;
-								else throw new ServerError("Invalid Gateway Id.");
-								if (_item.isGateway && gateway.primaryItemId) throw new ServerError("Provided Gateway already has a Primary Item.");
+								else throw new ServerError("Invalid Gateway Id.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+								if (_item.isGateway && gateway.primaryItemId)
+									throw new ServerError("Provided Gateway already has a Primary Item.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 							}
-							if (_item.isGateway && !_item.gatewayId) throw new ServerError("This is Primary Item of a Gateway. Provide Its Gateway Id");
+							if (_item.isGateway && !_item.gatewayId)
+								throw new ServerError(
+									"This is Primary Item of a Gateway. Provide Its Gateway Id",
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
 							const communicationPolicy: srvcCommunicationPolicyReadFirstType = await srvcCommunicationPolicyReadFirst(
 								{
 									where: { id: _item.communicationPolicyId },
@@ -222,7 +250,7 @@ export async function handleItemCreateMany(
 								transaction
 							);
 							if (!communicationPolicy) {
-								throw new ServerError("Invalid CommunicationPolicy Id.");
+								throw new ServerError("Invalid CommunicationPolicy Id.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 							}
 							const itemTypeId = communicationPolicy.itemTypeId;
 							const vendorId = communicationPolicy.ItemType?.vendorId;
@@ -232,7 +260,10 @@ export async function handleItemCreateMany(
 								  })
 								: [];
 							if (!itemTypeId || !vendorId) {
-								throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
+								throw new ServerError(
+									"Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.",
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
 							}
 							let modData = {
 								name: _item.name,
@@ -256,10 +287,11 @@ export async function handleItemCreateMany(
 							);
 							if (_item.componentCount && (_item.componentCount < 1 || _item.componentCount > 10))
 								throw new ServerError(
-									"Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten."
+									"Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten.",
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 								);
 							if (!_item.componentCount) _item["componentCount"] = 1;
-							await handleItemConfigCreate({
+							let { itemConfiguration, itemParamConfigurations } = await handleItemConfigCreate({
 								item,
 								communicationPolicy,
 								data: {
@@ -270,7 +302,11 @@ export async function handleItemCreateMany(
 							});
 
 							const vendor = await srvcVendorReadById(item.vendorId);
-							if (!vendor) throw new ServerError("Invalid Vendor Id Found, Problem when creating Item.");
+							if (!vendor)
+								throw new ServerError(
+									"Invalid Vendor Id Found, Problem when creating Item Thing Group.",
+									ErrorCodes.FAILED_TO_CREATE_IN_AWS
+								);
 							const _modTags = _item.tags
 								? _item.tags.map((e, i) => {
 										return { Key: `${e.key}`, Value: `${e.value}` };
@@ -286,8 +322,22 @@ export async function handleItemCreateMany(
 									vendorId: item.ItemType?.vendorId ? item.ItemType?.vendorId : "WAVEFUEL",
 								},
 							});
-							serverLogger.info("Item Successfully Generated: " + item.id);
-							return { item, itemThingGroup };
+							serverLogger.info("Item Successfully Generated: " + item.id, {
+								documentId: item.id,
+								documentName: item.name,
+								documentType: "ITEM",
+								operation: "CREATE",
+								context: {
+									organizationId: item.organizationId,
+									vendorId: item.vendorId,
+									itemTypeId: item.itemTypeId,
+									communicationPolicyId: item.communicationPolicyId,
+									gatewayId: item?.gatewayId,
+									isSecure: item.isSecure,
+									isGateway: item.isGateway,
+								},
+							});
+							return { item, itemThingGroup, itemConfiguration, itemParamConfigurations };
 						}
 					)
 				);
@@ -309,7 +359,6 @@ export async function handleItemCreateMany(
 
 		return items;
 	} catch (err) {
-		
 		throw err;
 	}
 }
@@ -332,7 +381,7 @@ export async function handleItemConfigCreate(params: {
 		params.transaction
 	);
 	let itemParamConfigurations;
-	if (!params.communicationPolicy) throw new ServerError("No Communication Policy Found");
+	if (!params.communicationPolicy) throw new ServerError("No Communication Policy Found", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 	const communicationPolicy = await srvcCommunicationPolicyReadById(params.communicationPolicy.id);
 	if (itemConfiguration && communicationPolicy && communicationPolicy.isFirmwareControlled && params.data.parameterConfiguration) {
 		itemParamConfigurations = await Promise.all(
@@ -344,11 +393,14 @@ export async function handleItemConfigCreate(params: {
 					});
 					communicationPolicyParameterIds = [...new Set(communicationPolicyParameterIds)];
 					if (!communicationPolicyParameterIds.includes(e.parameterId))
-						throw new ServerError("This Parameter cannot be associated with this Item");
+						throw new ServerError("This Parameter cannot be associated with this Item", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 					if (e.componentNumber) {
 						let itemConfigurationComponentCount = itemConfiguration.componentCount ? itemConfiguration.componentCount : 1;
 						if (!(e.componentNumber >= 0 && e.componentNumber <= itemConfigurationComponentCount))
-							throw new ServerError("Invalid Component Number, it may be greater than the provided Component Count or is an Invalid Value.");
+							throw new ServerError(
+								"Invalid Component Number, it may be greater than the provided Component Count or is an Invalid Value.",
+								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+							);
 						e.type = "COMPONENT";
 					} else {
 						e.type = "DEVICE";
@@ -363,6 +415,18 @@ export async function handleItemConfigCreate(params: {
 			})
 		);
 	}
+	serverLogger.info("ItemConfiguration Successfully Generated: " + itemConfiguration.id, {
+		documentId: itemConfiguration.id,
+		documentType: "ITEMCONFIGURATION",
+		operation: "CREATE",
+		context: {
+			organizationId: itemConfiguration?.Item?.organizationId,
+			vendorId: itemConfiguration?.Item?.vendorId,
+			itemTypeId: itemConfiguration?.Item?.itemTypeId,
+			communicationPolicyId: itemConfiguration?.Item?.communicationPolicyId,
+			componentCount: itemConfiguration?.componentCount
+		},
+	});
 	return { itemConfiguration, itemParamConfigurations };
 }
 
@@ -400,25 +464,29 @@ export async function handleItemUpdate(params: {
 		};
 		const { updatedItem, newThingGroup, components, itemConfiguration, newItemConfig } = await mongo.$transaction(
 			async (transaction) => {
-				if (!params.item) throw new ServerError("No Item Found");
+				if (!params.item) throw new ServerError("No Item Found", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 				if (params.data.gatewayId) {
 					let gateway = await srvcGatewayReadById(params.data.gatewayId);
 					if (gateway) params.data.communicationPolicyId = gateway.communicationPolicyId;
-					else throw new ServerError("Invalid Gateway Id.");
+					else throw new ServerError("Invalid Gateway Id.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 					if (params.data.isGateway && gateway.primaryItemId && gateway.primaryItemId !== params?.item?.id)
-						throw new ServerError("Provided Gateway already has a Primary Item.");
+						throw new ServerError("Provided Gateway already has a Primary Item.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 				}
 				if (params.data.isGateway && !params.data.gatewayId && !params.item?.gatewayId)
-					throw new ServerError("This is Primary Item of a Gateway. Provide Its Gateway Id");
+					throw new ServerError("This is Primary Item of a Gateway. Provide Its Gateway Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 				if (params.data.isGateway && params.item?.gatewayId) {
 					if (params.item.Gateway?.primaryItemId && params.item.Gateway?.primaryItemId !== params?.item?.id)
-						throw new ServerError("Provided Gateway already has a Primary Item.");
+						throw new ServerError("Provided Gateway already has a Primary Item.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 				}
 				let newThingGroup: any, components: any;
 				let itemConfiguration: (ItemConfiguration & { ItemConfigParameters: ItemConfigParameter[] }) | null =
 					await srvcItemConfigurationReadById(params.item.ItemConfiguration!.id);
 				let newItemConfig: any = null;
-				if (!itemConfiguration) throw new ServerError("Invalid Item Configuration, Something went wrong when creating Item.");
+				if (!itemConfiguration)
+					throw new ServerError(
+						"Invalid Item Configuration, Something went wrong when creating Item.",
+						ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+					);
 				const modTags = params.data.tags
 					? params.data.tags.map((e) => {
 							return e.value;
@@ -432,7 +500,10 @@ export async function handleItemUpdate(params: {
 					id: undefined,
 				};
 				if (params.data.communicationPolicyId && !params.data.parameterConfiguration)
-					throw new ServerError("To change the Communication Policy Id a Parameter Configuration Object Needs to be sent in the Request.");
+					throw new ServerError(
+						"To change the Communication Policy Id a Parameter Configuration Object Needs to be sent in the Request.",
+						ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+					);
 				if (!params.data.communicationPolicyId && params.data.parameterConfiguration) {
 					let contextData = { componentCount: params.data.componentCount, parameterConfiguration: params.data.parameterConfiguration };
 					let newItemConfiguration = await handleItemParameterConfigurationUpdate({
@@ -501,9 +572,24 @@ export async function handleItemUpdate(params: {
 
 		srvcItemCache({ item: updatedItem, itemConfiguration: itemConfiguration, components: components, newItemConfig: newItemConfig }, "UPDATE");
 
+		serverLogger.info("Item Successfully UPDATED: " + updatedItem.id, {
+			documentId: updatedItem.id,
+			documentName: updatedItem.name,
+			documentType: "ITEM",
+			operation: "UPDATE",
+			context: {
+				organizationId: updatedItem.organizationId,
+				vendorId: updatedItem.vendorId,
+				itemTypeId: updatedItem.itemTypeId,
+				communicationPolicyId: updatedItem.communicationPolicyId,
+				gatewayId: updatedItem?.gatewayId,
+				isSecure: updatedItem.isSecure,
+				isGateway: updatedItem.isGateway,
+			},
+		});
+
 		return { updatedItem, thingGroup: newThingGroup, components };
 	} catch (err) {
-		
 		throw err;
 	}
 }
@@ -547,7 +633,11 @@ export async function handleItemUpdateMany(params: {
 							isGateway?: boolean;
 						}) => {
 							let item = await srvcItemReadById(_item.id);
-							if (!item) throw new ServerError("Could not find the specified Item. Check your url parameters.");
+							if (!item)
+								throw new ServerError(
+									"Could not find the specified Item. Check your url parameters.",
+									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+								);
 							_item = {
 								id: _item.id,
 								name: _item.name,
@@ -566,21 +656,28 @@ export async function handleItemUpdateMany(params: {
 							if (_item.gatewayId) {
 								let gateway = await srvcGatewayReadById(_item.gatewayId);
 								if (gateway) _item.communicationPolicyId = gateway.communicationPolicyId;
-								else throw new ServerError("Invalid Gateway Id.");
+								else throw new ServerError("Invalid Gateway Id.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 								if (_item.isGateway && gateway.primaryItemId && gateway.primaryItemId !== item.id)
-									throw new ServerError("Provided Gateway already has a Primary Item.");
+									throw new ServerError("Provided Gateway already has a Primary Item.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 							}
 							if (_item.isGateway && !_item.gatewayId && !item?.gatewayId)
-								throw new ServerError("This is Primary Item of a Gateway. Provide Its Gateway Id");
+								throw new ServerError(
+									"This is Primary Item of a Gateway. Provide Its Gateway Id",
+									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+								);
 							if (_item.isGateway && item?.gatewayId) {
 								if (item?.Gateway?.primaryItemId && item.Gateway?.primaryItemId !== item?.id)
-									throw new ServerError("Provided Gateway already has a Primary Item.");
+									throw new ServerError("Provided Gateway already has a Primary Item.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 							}
 							let newThingGroup: any, components: any;
 							let itemConfiguration: (ItemConfiguration & { ItemConfigParameters: ItemConfigParameter[] }) | null =
 								await srvcItemConfigurationReadById(item.ItemConfiguration!.id);
 							let newItemConfig: any = null;
-							if (!itemConfiguration) throw new ServerError("Invalid Item Configuration, Something went wrong when creating Item.");
+							if (!itemConfiguration)
+								throw new ServerError(
+									"Invalid Item Configuration, Something went wrong when creating Item.",
+									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+								);
 							const modTags = _item.tags
 								? _item.tags.map((e) => {
 										return e.value;
@@ -595,7 +692,8 @@ export async function handleItemUpdateMany(params: {
 							};
 							if (_item.communicationPolicyId && !_item.parameterConfiguration)
 								throw new ServerError(
-									"To change the Communication Policy Id a Parameter Configuration Object Needs to be sent in the Request."
+									"To change the Communication Policy Id a Parameter Configuration Object Needs to be sent in the Request.",
+									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
 								);
 							if (!_item.communicationPolicyId && _item.parameterConfiguration) {
 								let contextData = { componentCount: _item.componentCount, parameterConfiguration: _item.parameterConfiguration };
@@ -667,6 +765,21 @@ export async function handleItemUpdateMany(params: {
 								requestedUpdate: params.data,
 								documentName: "ITEM",
 							});
+							serverLogger.info("Item Successfully UPDATED: " + updatedItem.id, {
+								documentId: updatedItem.id,
+								documentName: updatedItem.name,
+								documentType: "ITEM",
+								operation: "UPDATE",
+								context: {
+									organizationId: updatedItem.organizationId,
+									vendorId: updatedItem.vendorId,
+									itemTypeId: updatedItem.itemTypeId,
+									communicationPolicyId: updatedItem.communicationPolicyId,
+									gatewayId: updatedItem?.gatewayId,
+									isSecure: updatedItem.isSecure,
+									isGateway: updatedItem.isGateway,
+								},
+							});
 							return { updatedItem, newThingGroup, components, itemConfiguration, newItemConfig };
 						}
 					)
@@ -696,7 +809,6 @@ export async function handleItemUpdateMany(params: {
 		});
 		return { items, documentStore };
 	} catch (err) {
-		
 		throw err;
 	}
 }
@@ -718,10 +830,11 @@ async function handleItemCommunicationPolicyUpdate(params: {
 			parameterConfiguration: params.data.parameterConfiguration,
 			componentCount: params.data.componentCount,
 		};
-		if (!params.item) throw new ServerError("No Item Found");
+		if (!params.item) throw new ServerError("No Item Found", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		if (params.item.Devices && params.item.Devices.length > 0)
 			throw new ServerError(
-				"Item has Devices associated with it, cannot update the Communication Policy. Delete these devices or Create a new Item for the required specifications."
+				"Item has Devices associated with it, cannot update the Communication Policy. Delete these devices or Create a new Item for the required specifications.",
+				ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
 			);
 		const communicationPolicy = await srvcCommunicationPolicyReadById(params.data.communicationPolicyId);
 		if (
@@ -731,7 +844,7 @@ async function handleItemCommunicationPolicyUpdate(params: {
 			!communicationPolicy.ItemType.id ||
 			!communicationPolicy.ItemType.vendorId
 		)
-			throw new ServerError("Invalid CommunicationPolicy");
+			throw new ServerError("Invalid CommunicationPolicy", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		const newItemTypeId = communicationPolicy.ItemType.id;
 		const newVendorId = communicationPolicy.ItemType.vendorId;
 		let newItemConfiguration = await handleItemParameterConfigurationUpdate({
@@ -742,7 +855,8 @@ async function handleItemCommunicationPolicyUpdate(params: {
 		});
 		let newVendor = await srvcVendorReadById(newVendorId);
 		let oldVendor = await srvcVendorReadById(params.item.ItemType.vendorId);
-		if (!oldVendor || !newVendor) throw new ServerError("Invalid Vendor Id Found, Problem When Updating Items Communication Policy");
+		if (!oldVendor || !newVendor)
+			throw new ServerError("Invalid Vendor Id Found, Problem When Updating Items Communication Policy", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		await deleteThingGroup(`${params.item?.id}`);
 		const itemThingGroup = await createThingGroup({
 			thingGroupName: `${params.item?.id}`,
@@ -756,7 +870,6 @@ async function handleItemCommunicationPolicyUpdate(params: {
 		});
 		return { communicationPolicy, newItemConfiguration, itemThingGroup };
 	} catch (err) {
-		
 		throw err;
 	}
 }
@@ -776,10 +889,11 @@ async function handleItemParameterConfigurationUpdate(params: {
 			parameterConfiguration: params.data.parameterConfiguration,
 			componentCount: params.data.componentCount,
 		};
-		if (!params.item) throw new ServerError("No Item Found");
+		if (!params.item) throw new ServerError("No Item Found", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		if (params.item.Devices && params.item.Devices.length > 0)
 			throw new ServerError(
-				"Item has Devices associated with it, cannot update the Communication Policy. Delete these devices or Create a new Item for the required specifications."
+				"Item has Devices associated with it, cannot update the Communication Policy. Delete these devices or Create a new Item for the required specifications.",
+				ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
 			);
 		let currentComponentCount = params.itemConfiguration.componentCount ? params.itemConfiguration.componentCount : 1;
 		let newItemConfigData = {
@@ -796,7 +910,6 @@ async function handleItemParameterConfigurationUpdate(params: {
 		});
 		return newItemConfig;
 	} catch (err) {
-		
 		throw err;
 	}
 }
@@ -815,11 +928,14 @@ async function handleItemComponentCountUpdate(params: {
 		parameterConfiguration: params.data.parameterConfiguration,
 	};
 	let components;
-	if (!params.item) throw new ServerError("No Item Found");
+	if (!params.item) throw new ServerError("No Item Found", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 	if (!params.data.componentCount || !params.data.parameterConfiguration)
-		throw new ServerError("Invalid Request, No Component Count or Parameter Configuration Field Provided.");
+		throw new ServerError("Invalid Request, No Component Count or Parameter Configuration Field Provided.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 	if (params.data.componentCount < 1 || params.data.componentCount > 10)
-		throw new ServerError("Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten.");
+		throw new ServerError(
+			"Invalid Component Count, Component Count needs to be greater than or equal to Zero. And less than Ten.",
+			ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+		);
 	if (params.item.Devices && params.item.Devices.length > 0) {
 		const itemConfigurationComponentCount: number = params.itemConfiguration.componentCount ? params.itemConfiguration.componentCount : 1;
 		if (params.data.componentCount > itemConfigurationComponentCount) {
@@ -846,7 +962,8 @@ async function handleItemComponentCountUpdate(params: {
 			});
 			if (!itemConfigParamIncluded) {
 				throw new ServerError(
-					"Invalid Component Count, Some Item Parameters are configured with Components. Remove this relation before modifying the Component Count."
+					"Invalid Component Count, Some Item Parameters are configured with Components. Remove this relation before modifying the Component Count.",
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
 				);
 			} else {
 				return await srvcComponentDeleteMany(

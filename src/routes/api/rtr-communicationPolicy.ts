@@ -54,6 +54,7 @@ import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router({ mergeParams: true });
 
@@ -123,6 +124,21 @@ router.get(
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			serverLogger.info("CommunicationPolicy Successfully Retrieved", {
+				documentId: req?.communicationPolicy?.id,
+				documentName: req?.communicationPolicy?.name,
+				documentType: "COMMUNICATION_POLICY",
+				operation: "READ",
+				context: {
+					organizationId: req?.communicationPolicy?.organizationId,
+					vendorId: req?.communicationPolicy?.vendorId,
+					itemTypeId: req?.communicationPolicy?.itemTypeId,
+					protocol: req?.communicationPolicy?.protocol,
+					centric: req?.communicationPolicy?.centric,
+					messageFormat: req?.communicationPolicy?.messageFormat,
+					version: req?.communicationPolicy?.version,
+				},
+			});
 			res.status(200).json({ data: req.communicationPolicy, message: "Communication Policy Retrieved Successfully" });
 		} catch (err) {
 			next(err);
@@ -217,6 +233,21 @@ router.delete(
 				await srvcCommunicationPolicyUpdateOrganization(req.organization);
 				await srvcCommunicationPolicyUpdateVendor(req.communicationPolicy.vendorId);
 			}
+			serverLogger.info("CommunicationPolicy Successfully Deleted", {
+				documentId: communicationPolicy?.id,
+				documentName: communicationPolicy?.name,
+				documentType: "COMMUNICATION_POLICY",
+				operation: "DELETE",
+				context: {
+					organizationId: communicationPolicy?.organizationId,
+					vendorId: communicationPolicy?.vendorId,
+					itemTypeId: communicationPolicy?.itemTypeId,
+					protocol: communicationPolicy?.protocol,
+					centric: communicationPolicy?.centric,
+					messageFormat: communicationPolicy?.messageFormat,
+					version: communicationPolicy?.version,
+				},
+			});
 			res.status(200).json({ data: communicationPolicy, message: "Communication Policy Deleted Successfully" });
 		} catch (err) {
 			next(err);
@@ -303,6 +334,23 @@ router.get(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicy = { ...req.messagingPolicy, Parameters: undefined };
+			serverLogger.info("Messaging Policy Successfully Retrieved: " + messagingPolicy.id, {
+				documentId: messagingPolicy.id,
+				documentName: messagingPolicy.topic,
+				documentType: "MESSAGING_POLICY",
+				operation: "READ",
+				context: {
+					organizationId: req?.communicationPolicy?.organizationId,
+					vendorId: req?.communicationPolicy?.vendorId,
+					itemTypeId: req?.communicationPolicy?.itemTypeId,
+					protocol: req?.communicationPolicy?.protocol,
+					topic: messagingPolicy.topic,
+					isTopicUnique: messagingPolicy.isTopicUnique,
+					commandType: messagingPolicy.commandType,
+					messageType: messagingPolicy.messageType,
+					qos: messagingPolicy.QOS
+				},
+			});
 			res.status(200).json({
 				data: { messagingPolicy: messagingPolicy },
 				message: "MessagingPolicy Retrieved Successfully",
@@ -476,6 +524,11 @@ router.get(
 	[authMiddleware, sanitizeAndValidate(validateSessionConfigRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			serverLogger.info("Session Successfully Generated: " + req?.sessionConfig?.id, {
+				documentId: req?.sessionConfig?.id,
+				documentType: "DEVICE_SESSION_CONFIG",
+				operation: "CREATE",
+			});
 			res.status(200).json({
 				data: { sessionConfig: req.sessionConfig },
 				message: "SessionConfig Retrieved Successfully",
@@ -611,6 +664,19 @@ router.post(
 				take: req.body.take,
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(communicationPolicies), 90);
+			serverLogger.info("CommunicationPolicies Successfully Retrieved", {
+				documentType: "COMMUNICATION_POLICY",
+				operation: "READMANY",
+				context: {
+					query: {
+						where: { ...req.body.where },
+						select: req.body.select,
+						orderBy: req.body.orderBy,
+						skip: req.body.skip,
+						take: req.body.take,
+					},
+				},
+			});
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Read Successfully" });
 		} catch (err) {
 			next(err);
@@ -661,7 +727,7 @@ router.patch(
 							newDocument: updatedCommunicationPolicy,
 							oldDocument: communicationPolicy,
 							requestedUpdate: e,
-							documentName: "COMMUNICATIONPOLICY",
+							documentName: "COMMUNICATION_POLICY",
 							accountId: req.account?.id,
 						});
 						return updatedCommunicationPolicy;
@@ -719,6 +785,11 @@ router.delete(
 						})
 					);
 				}
+				serverLogger.info("CommunicationPolicies Successfully Deleted", {
+					documentIds: req.body.data.ids,
+					documentType: "COMMUNICATION_POLICY",
+					operation: "DELETEMANY",
+				});
 			}
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Deleted Successfully" });
 		} catch (err) {
@@ -835,7 +906,7 @@ router.patch(
 								newDocument: updatedMessagingPolicy,
 								oldDocument: messagingPolicy,
 								requestedUpdate: e,
-								documentName: "MESSAGINGPOLICY",
+								documentName: "MESSAGING_POLICY",
 								accountId: req.account?.id,
 							});
 							return updatedMessagingPolicy;
@@ -877,7 +948,7 @@ router.delete(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicies = await srvcMessagingPolicyReadManyById(req.body.data.ids);
-			let result: any[] = []
+			let result: any[] = [];
 			let response: any[] = [];
 			if (messagingPolicies && messagingPolicies.length > 0) {
 				response = await Promise.allSettled(
@@ -949,7 +1020,10 @@ router.param("messagingPolicyId", async (req, res, next) => {
 		if (!messagingPolicy)
 			throw new ServerError("Could not find the specified MessagingPolicy. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		if (messagingPolicy.communicationPolicyId !== req.communicationPolicy?.id)
-			throw new ServerError("MessagingPolicy does not belongs to the provided CommunicationPolicy. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+			throw new ServerError(
+				"MessagingPolicy does not belongs to the provided CommunicationPolicy. Check your url parameters.",
+				ErrorCodes.FAILED_TO_READ_DOCUMENT
+			);
 		else {
 			req.messagingPolicy = messagingPolicy;
 			next();

@@ -29,7 +29,8 @@ import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { srvcGatewayUpdate } from "../../data/services/srvc-gateway";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 /**
  * This file contains routes related to Item API router
@@ -73,16 +74,15 @@ const router = express.Router({ mergeParams: true });
 
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
-		let { item, itemThingGroup, communicationPolicy } = await handleItemCreate(req.body, req.organization.id);
+		if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+		let { item, itemThingGroup, communicationPolicy, itemParamConfigurations } = await handleItemCreate(req.body, req.organization.id);
 		if (communicationPolicy && item) {
 			await srvcItemUpdateOrganization(req.organization);
 			await srvcItemUpdateVendor(item.vendorId);
 		}
-		res.status(200).json({ data: { item, itemThingGroup }, message: "Item Created Successfully" });
+		res.status(200).json({ data: { item, itemThingGroup, itemParamConfigurations }, message: "Item Created Successfully" });
 	} catch (err) {
-
-		next(err)
+		next(err);
 	}
 });
 
@@ -104,10 +104,24 @@ router.get(
 	[authMiddleware, sanitizeAndValidate(validateItemRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			serverLogger.info("Item Successfully Retrieved: " + req?.item?.id, {
+				documentId: req?.item?.id,
+				documentName: req?.item?.name,
+				documentType: "ITEM",
+				operation: "READ",
+				context: {
+					organizationId: req?.item?.organizationId,
+					vendorId: req?.item?.vendorId,
+					itemTypeId: req?.item?.itemTypeId,
+					communicationPolicyId: req?.item?.communicationPolicyId,
+					gatewayId: req?.item?.gatewayId,
+					isSecure: req?.item?.isSecure,
+					isGateway: req?.item?.isGateway,
+				},
+			});
 			res.status(200).json({ data: req.item, message: "Item Type Policy Retrieved Successfully" });
 		} catch (err) {
-
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -147,7 +161,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.item) throw new ServerError("Invalid Item Id");
+			if (!req.item) throw new ServerError("Invalid Item Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let resp = await handleItemUpdate({ item: req.item, data: req.body });
 			await srvcRevisionCreate({
 				data: {
@@ -161,8 +175,7 @@ router.patch(
 			});
 			res.status(200).json({ data: resp, message: "Item Type Updated Successfully" });
 		} catch (err) {
-
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -193,10 +206,11 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateItemDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.item) throw new ServerError("Could not find Item. Invalid Read operation");
+			if (!req.item) throw new ServerError("Could not find Item. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			if (req.item.Devices.length > 0) {
 				throw new ServerError(
-					"This Item has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item."
+					"This Item has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item.",
+					ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 				);
 			}
 			let item = await srvcItemDelete({ where: { id: req.item?.id } });
@@ -216,10 +230,24 @@ router.delete(
 				await srvcItemUpdateOrganization(req.organization);
 				await srvcItemUpdateVendor(item.vendorId);
 			}
+			serverLogger.info("Item Successfully Deleted: " + item?.id, {
+				documentId: item?.id,
+				documentName: item?.name,
+				documentType: "ITEM",
+				operation: "DELETE",
+				context: {
+					organizationId: item?.organizationId,
+					vendorId: item?.vendorId,
+					itemTypeId: item?.itemTypeId,
+					communicationPolicyId: item?.communicationPolicyId,
+					gatewayId: item?.gatewayId,
+					isSecure: item?.isSecure,
+					isGateway: item?.isGateway,
+				},
+			});
 			res.status(200).json({ data: item, message: "Item Type Deleted Successfully" });
 		} catch (err) {
-
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -259,22 +287,20 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleItemCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					item: srvcItemCreateType;
-					itemThingGroup: Iot.CreateThingGroupResponse;
-				}>[]
+						item: srvcItemCreateType;
+						itemThingGroup: Iot.CreateThingGroupResponse;
+				  }>[]
 				| undefined;
-			if (!response)
-				throw {
-					status: 400,
-					err: new ServerError("No ItemTypes were created, something went wrong."),
-					data: resp,
-				};
+			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let vendorIds = [...new Set(response.map((e) => e.value.item.vendorId).filter((e) => e !== null || e !== undefined))];
 			if (req.organization && vendorIds.length !== 0) {
 				await srvcItemUpdateOrganization(req.organization);
@@ -286,8 +312,7 @@ router.post(
 			}
 			res.status(200).json({ data: resp, message: "Items Created Successfully" });
 		} catch (err) {
-
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -322,9 +347,22 @@ router.post(
 				take: req.body.take,
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(items), 90);
+			serverLogger.info("Items Successfully Retrieved.", {
+				documentType: "ITEM",
+				operation: "READMANY",
+				context: {
+					query: {
+						where: { ...req.body.where, organizationId: req.organization?.id },
+						select: req.body.select,
+						orderBy: req.body.orderBy,
+						skip: req.body.skip,
+						take: req.body.take,
+					},
+				},
+			});
 			res.status(200).json({ data: items, message: "Items Read Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -365,13 +403,16 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+				);
 			}
 			let updatedItems = await handleItemUpdateMany({ data: req.body.data });
 			await srvcRevisionCreateMany({ data: updatedItems.documentStore });
 			res.status(200).json({ data: updatedItems.items, message: "Items Updated Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -399,7 +440,8 @@ router.delete(
 				items.forEach((e) => {
 					if (e && e.Devices.length > 0) {
 						throw new ServerError(
-							`Item: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item.`
+							`Item: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item.`,
+							ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 						);
 					}
 				});
@@ -428,9 +470,14 @@ router.delete(
 					);
 				}
 			}
+			serverLogger.info("Items Successfully Deleted", {
+				documentIds: req.body.data.ids,
+				documentType: "ITEM",
+				operation: "DELETEMANY",
+			});
 			res.status(200).json({ data: items, message: "Items Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -452,13 +499,13 @@ router.delete(
 router.param("itemId", async (req, res, next) => {
 	try {
 		let item: srvcItemReadByIdType = await srvcItemReadById(req.params.itemId);
-		if (!item) throw new ServerError("Could not find the specified Item. Check your url parameters.");
+		if (!item) throw new ServerError("Could not find the specified Item. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.item = item;
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 

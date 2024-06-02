@@ -108,6 +108,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData, organizatio
 		serverLogger.info("ItemType Successfully Generated: " + itemType.id, {
 			documentId: itemType.id,
 			documentName: itemType.name,
+			documentType: "ITEM_TYPE",
 			operation: "CREATE",
 			context: { organizationId: itemType.organizationId, vendorId: itemType.vendorId },
 		});
@@ -172,6 +173,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], organ
 						serverLogger.info("ItemType Successfully Generated: " + itemType.id, {
 							documentId: itemType.id,
 							documentName: itemType.name,
+							documentType: "ITEM_TYPE",
 							operation: "CREATE",
 							context: { organizationId: itemType.organizationId, vendorId: itemType.vendorId },
 						});
@@ -320,6 +322,7 @@ export async function handleItemTypeUpdate(
 	serverLogger.info("ItemType Successfully Updated: " + updatedItemType.id, {
 		documentId: updatedItemType.id,
 		documentName: updatedItemType.name,
+		documentType: "ITEM_TYPE",
 		operation: "UPDATE",
 		context: { organizationId: updatedItemType.organizationId, vendorId: updatedItemType.vendorId },
 	});

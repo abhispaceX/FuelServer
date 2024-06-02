@@ -179,6 +179,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				serverLogger.info("Communication Policy Successfully Generated: " + communicationPolicy.id, {
 					documentId: communicationPolicy.id,
 					documentName: communicationPolicy.name,
+					documentType: "COMMUNICATION_POLICY",
 					operation: "CREATE",
 					context: {
 						organizationId: communicationPolicy.organizationId,
@@ -205,7 +206,6 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 
 		return { communicationPolicy, baseMessagingPolicies, itemType };
 	} catch (err) {
-		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -300,6 +300,7 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 						serverLogger.info("Communication Policy Successfully Generated: " + communicationPolicy.id, {
 							documentId: communicationPolicy.id,
 							documentName: communicationPolicy.name,
+							documentType: "COMMUNICATION_POLICY",
 							operation: "CREATE",
 							context: {
 								organizationId: communicationPolicy.organizationId,
@@ -346,7 +347,6 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 		});
 		return createdCommunicationPolicies;
 	} catch (err) {
-		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -461,6 +461,7 @@ export async function handleCommunicationPolicyUpdate(
 	serverLogger.info("Communication Policy Successfully Updated: " + updatedCommunicationPolicy.id, {
 		documentId: updatedCommunicationPolicy.id,
 		documentName: updatedCommunicationPolicy.name,
+		documentType: "COMMUNICATION_POLICY",
 		operation: "UPDATE",
 		context: {
 			organizationId: updatedCommunicationPolicy.organizationId,
@@ -704,6 +705,7 @@ export async function handleMessagingPolicyCreate(
 		serverLogger.info("Messaging Policy Successfully Generated: " + messagingPolicy.id, {
 			documentId: messagingPolicy.id,
 			documentName: messagingPolicy.topic,
+			documentType: "MESSAGING_POLICY",
 			operation: "CREATE",
 			context: {
 				organizationId: communicationPolicy.organizationId,
@@ -720,7 +722,6 @@ export async function handleMessagingPolicyCreate(
 
 		return messagingPolicy;
 	} catch (err) {
-		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -989,6 +990,7 @@ export async function handleMessagingPolicyCreateMany(
 						serverLogger.info("Messaging Policy Successfully Generated: " + messagingPolicy.id, {
 							documentId: messagingPolicy.id,
 							documentName: messagingPolicy.topic,
+							documentType: "MESSAGING_POLICY",
 							operation: "CREATE",
 							context: {
 								organizationId: communicationPolicy.organizationId,
@@ -1004,7 +1006,6 @@ export async function handleMessagingPolicyCreateMany(
 						});
 						return messagingPolicy;
 					} catch (err) {
-						//! Unreachable - But required because typescript is dumb.
 						throw err;
 					}
 				})
@@ -1318,6 +1319,7 @@ export async function handleMessagingPolicyUpdate(
 		serverLogger.info("Messaging Policy Successfully Updated: " + updatedMessagingPolicy?.id, {
 			documentId: updatedMessagingPolicy?.id,
 			documentName: updatedMessagingPolicy?.topic,
+			documentType: "MESSAGING_POLICY",
 			operation: "UPDATE",
 			context: {
 				organizationId: communicationPolicy?.organizationId,
@@ -1333,7 +1335,6 @@ export async function handleMessagingPolicyUpdate(
 		});
 		return updatedMessagingPolicy;
 	} catch (err) {
-		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -1365,6 +1366,7 @@ export async function handleMessagingPolicyDelete(messagingPolicy: MessagingPoli
 	serverLogger.info("Messaging Policy Successfully Deleted: " + deletedMessagingPolicy?.id, {
 		documentId: deletedMessagingPolicy?.id,
 		documentName: deletedMessagingPolicy?.topic,
+		documentType: "MESSAGING_POLICY",
 		operation: "DELETE",
 		context: {
 			organizationId: deletedMessagingPolicy?.CommunicationPolicy?.organizationId,
@@ -1421,12 +1423,12 @@ export async function handleSessionConfigCreate(data: handleSessionConfigData) {
 
 		serverLogger.info("Session Successfully Generated: " + sessionConfig?.id, {
 			documentId: sessionConfig?.id,
+			documentType: "DEVICE_SESSION_CONFIG",
 			operation: "CREATE",
 		});
 
 		return sessionConfig;
 	} catch (err) {
-		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -1484,6 +1486,7 @@ export async function handleSessionConfigDelete(sessionConfig: DeviceSessionConf
 				);
 				serverLogger.info("Session Successfully Deleted: " + sessionConfig?.id, {
 					documentId: sessionConfig?.id,
+					documentType: "DEVICE_SESSION_CONFIG",
 					operation: "DELETE",
 				});
 				return {
@@ -1498,7 +1501,6 @@ export async function handleSessionConfigDelete(sessionConfig: DeviceSessionConf
 
 		return deletedSessionConfig;
 	} catch (err) {
-		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }
@@ -1740,7 +1742,6 @@ export async function generateBaseMessagingPolicies(communicationPolicy: Communi
 			};
 		}
 	} catch (err) {
-		//! Unreachable - But required because typescript is dumb.
 		throw err;
 	}
 }

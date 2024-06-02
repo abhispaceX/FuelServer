@@ -35,6 +35,7 @@ import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ItemType } from "../../data/prisma/generated/mongoClient";
 import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router();
 
@@ -66,15 +67,16 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.organization)
+				throw new ServerError("Could not find Organization. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleItemTypeCreate(req.body, req.organization.id);
 			if (req.organization && resp.vendor) {
 				await srvcItemTypeUpdateOrganization(req.organization);
-				await srvcItemTypeUpdateVendor(resp.vendor); 
+				await srvcItemTypeUpdateVendor(resp.vendor);
 			}
 			res.status(200).json({ data: resp.itemType, message: "Item Type Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -96,9 +98,16 @@ router.get(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			serverLogger.info("ItemType Successfully Read: " + req?.itemType?.id, {
+				documentId: req?.itemType?.id,
+				documentName: req?.itemType?.name,
+				documentType: "ITEM_TYPE",
+				operation: "READ",
+				context: { organizationId: req?.itemType?.organizationId, vendorId: req?.itemType?.vendorId },
+			});
 			res.status(200).json({ data: req.itemType, message: "Item Type Policy Retrieved Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -124,12 +133,16 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.organization)
+				throw new ServerError("Could not find Organization. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			if (!req.itemType) throw new ServerError("Invalid Item Type Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			let updatedItemType = await handleItemTypeUpdate({
-				itemType: req.itemType!,
-				data: req.body,
-			}, req.organization.id);
+			let updatedItemType = await handleItemTypeUpdate(
+				{
+					itemType: req.itemType!,
+					data: req.body,
+				},
+				req.organization.id
+			);
 			await srvcRevisionCreate({
 				data: {
 					documentId: updatedItemType.id,
@@ -142,7 +155,7 @@ router.patch(
 			});
 			res.status(200).json({ data: updatedItemType, message: "Item Type Updated Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -167,7 +180,8 @@ router.delete(
 			if (!req.itemType) throw new ServerError("Could not find ItemType. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			if (req.itemType.CommunicationPolicies.length > 0 || req.itemType.Items.length > 0) {
 				throw new ServerError(
-					"This ItemType has Dependencies that need to be removed before it can be deleted. Delete or update the Communication Policies or Items associated with this ItemType.", ErrorCodes.FAILED_TO_DELETE_DOCUMENT
+					"This ItemType has Dependencies that need to be removed before it can be deleted. Delete or update the Communication Policies or Items associated with this ItemType.",
+					ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 				);
 			}
 			let vendor = await srvcVendorReadById(req.itemType.vendorId);
@@ -176,9 +190,16 @@ router.delete(
 				await srvcItemTypeUpdateOrganization(req.organization);
 				await srvcItemTypeUpdateVendor(vendor);
 			}
+			serverLogger.info("ItemType Successfully Deleted: " + itemType?.id, {
+				documentId: itemType?.id,
+				documentName: itemType?.name,
+				documentType: "ITEM_TYPE",
+				operation: "DELETE",
+				context: { organizationId: itemType?.organizationId, vendorId: itemType?.vendorId },
+			});
 			res.status(200).json({ data: itemType, message: "Item Type Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -207,16 +228,20 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.organization)
+				throw new ServerError("Could not find Organization. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleItemTypeCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					itemType: ItemType;
-					vendor: srvcVendorReadByIdType;
-					thingType: Iot.CreateThingTypeResponse;
-				}>[]
+						itemType: ItemType;
+						vendor: srvcVendorReadByIdType;
+						thingType: Iot.CreateThingTypeResponse;
+				  }>[]
 				| undefined;
 			if (!response)
 				throw {
@@ -235,7 +260,7 @@ router.post(
 			}
 			res.status(200).json({ data: resp, message: "ItemTypes Create Request Sent Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -271,9 +296,22 @@ router.post(
 				take: req.body.take,
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(itemTypes), 90);
+			serverLogger.info("ItemTypes Successfully Read", {
+				documentType: "ITEM_TYPE",
+				operation: "READMANY",
+				context: {
+					query: {
+						where: { ...req.body.where, organizationId: req.organization.id },
+						select: req.body.select,
+						orderBy: req.body.orderBy,
+						skip: req.body.skip,
+						take: req.body.take,
+					},
+				},
+			});
 			res.status(200).json({ data: itemTypes, message: "ItemTypes Read Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -300,23 +338,31 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.organization)
+				throw new ServerError("Could not find Organization. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let documentStore: any[] = [];
 			let itemTypes = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
 						let itemType = await srvcItemTypeReadById(e.id);
-						if (!itemType) throw new ServerError("Could not find the specified ItemType. Check your url parameters.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-						let updatedItemType = await handleItemTypeUpdate({
-							itemType: itemType,
-							data: e,
-						}, req.organization!.id);
+						if (!itemType)
+							throw new ServerError(
+								"Could not find the specified ItemType. Check your url parameters.",
+								ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+							);
+						let updatedItemType = await handleItemTypeUpdate(
+							{
+								itemType: itemType,
+								data: e,
+							},
+							req.organization!.id
+						);
 						documentStore.push({
 							documentId: updatedItemType.id,
 							newDocument: updatedItemType,
 							oldDocument: itemType,
 							requestedUpdate: e,
-							documentName: "ITEMTYPE",
+							documentName: "ITEM_TYPE",
 							accountId: req.account?.id,
 						});
 						return updatedItemType;
@@ -331,7 +377,7 @@ router.patch(
 			await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: itemTypes, message: "ItemTypes Updated Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -363,7 +409,8 @@ router.delete(
 				itemTypes.map((e) => {
 					if (e.CommunicationPolicies.length > 0 || e.Items.length > 0) {
 						throw new ServerError(
-							`ItemType: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Items or Communication Policies associated with this ItemType.`, ErrorCodes.FAILED_TO_DELETE_DOCUMENT
+							`ItemType: ${e.name} has Dependencies that need to be removed before it can be deleted. Delete or update the Items or Communication Policies associated with this ItemType.`,
+							ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 						);
 					} else return e;
 				});
@@ -378,11 +425,15 @@ router.delete(
 						})
 					);
 				}
+				serverLogger.info("ItemTypes Successfully Deleted", {
+					documentIds: req.body.data.ids,
+					documentType: "ITEM_TYPE",
+					operation: "DELETEMANY",
+				});
 				res.status(200).json({ data: itemTypes, message: "ItemTypes Deleted Successfully" });
-			}
-			else throw new ServerError("No Item Types found with these ids.", ErrorCodes.FAILED_TO_DELETE_DOCUMENT)
+			} else throw new ServerError("No Item Types found with these ids.", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -410,7 +461,7 @@ router.param("itemTypeId", async (req, res, next) => {
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 

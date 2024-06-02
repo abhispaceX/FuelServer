@@ -53,7 +53,7 @@ export const validateItemCreate = () => {
 			.custom(isParameterValid)
 			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("parameterConfiguration.*.pins").optional().isArray().withMessage("Pins should be an array in Parameter Configuration."),
-		body("parameterConfiguration.*.pins.*").isNumeric().withMessage("All values inside pins array should be number."),
+		body("parameterConfiguration.*.pins.*"),
 		body("parameterConfiguration.*.type")
 			.optional()
 			.isString()
@@ -129,7 +129,7 @@ export const validateItemUpdate = () => {
 			.custom(isParameterValid)
 			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
 		body("parameterConfiguration.*.pins").optional().isArray().withMessage("Pins should be an array in Parameter Configuration."),
-		body("parameterConfiguration.*.pins.*").isNumeric().withMessage("All values inside pins array should be number."),
+		body("parameterConfiguration.*.pins.*"),
 		body("parameterConfiguration.*.type")
 			.optional()
 			.isString()

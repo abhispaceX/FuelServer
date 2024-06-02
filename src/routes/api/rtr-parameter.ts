@@ -34,6 +34,7 @@ import { cacheRoute } from "../../data/caching/mw-cache";
 import { mongo } from "../../data/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router({ mergeParams: true });
 
@@ -98,6 +99,18 @@ router.get(
 	[authMiddleware, sanitizeAndValidate(validateParameterRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			serverLogger.info("Parameter Successfully Read: " + req?.parameter?.id, {
+				documentId: req?.parameter?.id,
+				documentName: req?.parameter?.name,
+				documentType: "PARAMETER",
+				operation: "READ",
+				context: {
+					organizationId: req?.parameter?.organizationId,
+					vendorId: req?.parameter?.vendorId,
+					type: req?.parameter?.type,
+					value: req?.parameter?.value,
+				},
+			});
 			res.status(200).json({ data: req.parameter, message: "Parameter Retrieved Successfully" });
 		} catch (err) {
 			next(err);
@@ -191,6 +204,14 @@ router.delete(
 				await srvcParameterUpdateVendor(vendor);
 			}
 
+			serverLogger.info("Parameter Successfully Deleted: " + parameter?.id, {
+				documentId: parameter?.id,
+				documentName: parameter?.name,
+				documentType: "PARAMETER",
+				operation: "DELETE",
+				context: { organizationId: parameter?.organizationId, vendorId: parameter?.vendorId, type: parameter?.type, value: parameter?.value },
+			});
+
 			res.status(200).json({ data: parameter, message: "Parameter Deleted Successfully" });
 		} catch (err) {
 			next(err);
@@ -235,7 +256,7 @@ router.post(
 				if (resp.status === "rejected" && resp.reason) {
 					resp.reason = { status: "rejected", message: resp.reason.message };
 					parameters.push(resp.reason);
-					new ServerError("Failed to Create Parameter", ErrorCodes.FAILED_TO_CREATE_DOCUMENT)
+					new ServerError("Failed to Create Parameter", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				} else if (resp.status === "fulfilled" && resp.value) {
 					parameters.push({ status: "fullfilled", ...resp.value.parameter });
 				}
@@ -298,6 +319,17 @@ router.post(
 				take: req.body.take,
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(parameters), 90);
+			serverLogger.info("Parameters Successfully Read.", {
+				documentType: "PARAMETER",
+				operation: "READMANY",
+				context: {
+					where: { ...req.body.where, organizationId: req.organization.id },
+					select: req.body.select,
+					orderBy: req.body.orderBy,
+					skip: req.body.skip,
+					take: req.body.take,
+				},
+			});
 			res.status(200).json({ data: parameters, message: "Parameters Read Successfully" });
 		} catch (err) {
 			next(err);
@@ -356,7 +388,7 @@ router.patch(
 				}
 				return parameter;
 			});
-			await srvcRevisionCreateMany({ data: documentStore });
+			// await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: parameters, message: "Parameters Updated Successfully" });
 		} catch (err) {
 			next(err);
@@ -410,6 +442,11 @@ router.delete(
 						})
 					);
 				}
+				serverLogger.info("Parameters Successfully Deleted.", {
+					documentType: "PARAMETER",
+					documentIds: req.body.data.ids,
+					operation: "DELETEMANY",
+				});
 				res.status(200).json({ data: parameters, message: "Parameters Deleted Successfully" });
 			} else throw new ServerError("No Parameters found with these ids.", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 		} catch (err) {

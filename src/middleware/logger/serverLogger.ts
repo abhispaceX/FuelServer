@@ -126,7 +126,7 @@ const esTransportOpts = {
 						},
 						"ref": {
 							"type": "object",
-							"dynamic": "true",
+							"dynamic": true,
 						},
 						"context": {
 							"type": "object",

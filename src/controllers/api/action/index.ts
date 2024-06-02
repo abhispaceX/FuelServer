@@ -188,7 +188,6 @@ export async function handleActionRouting(
 					operation: "CREATE",
 					documentType: 'ACTION',
 					ref: { id: action.id, isAutomated: action.isAutomated, isUserGenerated: action.isUserGenerated, actionType: action.actionType, accountId: action.accountId, deviceIds: deviceIds },
-					context: { devices, connectionPolicies }
 				});
 				const publishResponses = devices.map(async (device) => {
 					try {
@@ -481,7 +480,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 				deviceIds,
 			};
 		});
-		serverLogger.info('Retrieved Action Context Data', { operation: 'ACTION_CONTEXT', context: { raw: data, actionContext } })
+		serverLogger.info('Retrieved Action Context Data', { operation: 'ACTION_CONTEXT' })
 		const retrieveDeviceIds = await Promise.all(
 			actionContext.map(async (e, i) => {
 				if (e.topicType === "device") {
@@ -891,7 +890,6 @@ export async function processPublishData(
 					connectionType: connectionPolicy?.connectionType,
 				},
 				context: {
-					raw: msg,
 					itemId: device.itemId,
 					foreignId: device.foreignId
 				}
@@ -913,7 +911,6 @@ export async function processPublishData(
 					connectionType: connectionPolicy?.connectionType,
 				},
 				context: {
-					raw: msg,
 					itemId: device.itemId,
 					foreignId: device.foreignId
 				}
@@ -1006,10 +1003,9 @@ export async function processPublishData(
 		});
 		serverLogger.info(`"Receiving Message from Device: ": ${device.id}`, {
 			operation: 'SUBSCRIBE',
-			ref: { enrich: false, isConfirmation: transaction?.isConfirmation, payload: message, raw: msg, session: null },
+			ref: { enrich: false, isConfirmation: transaction?.isConfirmation, payload: message, session: null },
 			context: {
 				payload: message,
-				raw: msg,
 				deviceId: device.id,
 				communicationPolicyId: communicationPolicy.id,
 				messagingPolicyId: modMessagingPolicy?.id,
@@ -1045,7 +1041,7 @@ export async function processPublishData(
 
 		//Sets the messaging policy, topic and payload.
 		if (topic && payload && modMessagingPolicy) {
-			serverLogger.info(`Processing Subscribed Message from ${device.id} for ${topic}`, { operation: 'SUBSCRIBE', ref: { payload, enrich: false, topic }, context: { messagingPolicy: modMessagingPolicy } })
+			serverLogger.info(`Processing Subscribed Message from ${device.id} for ${topic}`, { operation: 'SUBSCRIBE', ref: { payload, enrich: false, topic } })
 			let payloadTemplateObject = JSON.parse(
 				modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 			);
@@ -1167,7 +1163,7 @@ export async function processPublishData(
 				session = resp.session;
 			}
 			if (!action) {
-				serverLogger.info(`Could not find an associated Action for this paylod, Creating a new Action for ${device.id}`, { operation: 'CREATE', documentType: 'ACTION', context: { payload, message } });
+				serverLogger.info(`Could not find an associated Action for this paylod, Creating a new Action for ${device.id}`, { operation: 'CREATE', documentType: 'ACTION', context: { payload } });
 				action = await srvcActionCreate({
 					data: {
 						componentIds: components.filter((e) => e).map((e) => e!.id),
@@ -1202,7 +1198,7 @@ export async function processPublishData(
 			serverLogger.info(`Enriched Payload: ${JSON.stringify(message, null, 2)}`,
 				{
 					operation: 'SUBSCRIBE', ref: { enrich: true, isValid: true, payload: message },
-					context: { payload: message, raw: msg, actionId: action.id, topic: payloadTopic, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType },
+					context: { payload: message, actionId: action.id, topic: payloadTopic, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType },
 
 				})
 			getDeviceLogger(device)?.message(`Enriched Payload: ${JSON.stringify(message, null, 2)}`,
@@ -1332,8 +1328,7 @@ async function handleStartSession(
 			documentId: action.id,
 			operation: "CREATE",
 			documentType: 'ACTION',
-			ref: { id: action.id, isAutomated: action.isAutomated, isUserGenerated: action.isUserGenerated, actionType: action.actionType, accountId: action.accountId, deviceIds: [device.id] },
-			context: { device, messagingPolicy, sessionConfig }
+			ref: { id: action.id, isAutomated: action.isAutomated, isUserGenerated: action.isUserGenerated, actionType: action.actionType, accountId: action.accountId, deviceIds: [device.id] }
 		});
 	}
 	await srvcDeviceSessionUpdateMany({
@@ -1351,7 +1346,7 @@ async function handleStartSession(
 			},
 		},
 	});
-	serverLogger.info(`Updated Previous Session to Inactive based on Action: ${action?.id}`, { operation: 'UPDATE', documentType: 'DEVICE_SESSION', ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id }, context: { sessionConfig, action, messagingPolicy } })
+	serverLogger.info(`Updated Previous Session to Inactive based on Action: ${action?.id}`, { operation: 'UPDATE', documentType: 'DEVICE_SESSION', ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id } })
 	session = await srvcDeviceSessionCreate({
 		data: {
 			deviceSessionConfigId: sessionConfig.id,
@@ -1364,7 +1359,7 @@ async function handleStartSession(
 			sessionType: messagingPolicy.policyType,
 		},
 	});
-	serverLogger.info(`Starting Session based on Action: ${action?.id}`, { operation: 'CREATE', documentType: 'DEVICE_SESSION', documentId: session.id, ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id }, context: { sessionConfig, action, messagingPolicy } })
+	serverLogger.info(`Starting Session based on Action: ${action?.id}`, { operation: 'CREATE', documentType: 'DEVICE_SESSION', documentId: session.id, ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id } })
 	return { action, session };
 }
 
@@ -1396,7 +1391,7 @@ async function handleStopSession(action: Action | null | undefined, device: Devi
 					id: session.id,
 				},
 			});
-			serverLogger.info(`Updated Previous Session to Inactive based on Action: ${action?.id}`, { operation: 'UPDATE', documentType: 'DEVICE_SESSION', documentId: session.id, ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id }, context: { sessionConfig, action } })
+			serverLogger.info(`Updated Previous Session to Inactive based on Action: ${action?.id}`, { operation: 'UPDATE', documentType: 'DEVICE_SESSION', documentId: session.id, ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id } })
 			let sessions = await srvcDeviceSessionReadMany({
 				where: {
 					isActive: true,
@@ -1413,7 +1408,7 @@ async function handleStopSession(action: Action | null | undefined, device: Devi
 						isValid: false,
 					},
 				});
-				serverLogger.info(`Updated Previous Action: ${action?.id}`, { operation: 'UPDATE', documentType: 'ACTION', ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id }, context: { sessionConfig, action } })
+				serverLogger.info(`Updated Previous Action: ${action?.id}`, { operation: 'UPDATE', documentType: 'ACTION', ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id } })
 			}
 		}
 	}
@@ -1438,7 +1433,7 @@ async function handleUpdateSession(action: Action | null | undefined, device: De
 	if (session) {
 		action = (await srvcActionReadById(session.activeActionId))!;
 	}
-	serverLogger.info(`Retreived Device Session due to Action: ${action?.id}`, { operation: 'READ', documentType: 'DEVICE_SESSION', ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id }, context: { sessionConfig, action } })
+	serverLogger.info(`Retreived Device Session due to Action: ${action?.id}`, { operation: 'READ', documentType: 'DEVICE_SESSION', ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id } })
 	return { action, session };
 }
 
@@ -1455,7 +1450,6 @@ export const findActiveSessionsAndActions = async (
 	if (messagingPolicy.sessionConfigId) {
 		//! Or, change the if condition to if there is a sessionId, then check for sessionConfig.
 		// Create a session, create an action, get the unique sessionId from the data and store it in the session.
-		serverLogger
 		sessionConfig = await srvcDeviceSessionConfigReadFirst({
 			where: {
 				id: messagingPolicy.sessionConfigId, //! Either this, or if you are not confident about sessionConfigId value present in messagingpolicy, change this code to search all sessionConfigs that might contain this messaging policy Id

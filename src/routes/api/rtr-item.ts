@@ -409,7 +409,7 @@ router.patch(
 				);
 			}
 			let updatedItems = await handleItemUpdateMany({ data: req.body.data });
-			await srvcRevisionCreateMany({ data: updatedItems.documentStore });
+			if(updatedItems.documentStore && updatedItems.documentStore.length > 0) await srvcRevisionCreateMany({ data: updatedItems.documentStore });
 			res.status(200).json({ data: updatedItems.items, message: "Items Updated Successfully" });
 		} catch (err) {
 			next(err);

@@ -109,14 +109,31 @@ const esTransportOpts = {
 					}
 				},
 				"metadata": {
-					"type": "object",
 					"properties": {
+						"databaseId": {
+							"type": "text"
+						},
+						"databaseName": {
+							"type": "text"
+						},
+						"databaseType": {
+							"type": "keyword",
+							"doc_values": true
+						},
+						"operation": {
+							"type": "keyword",
+							"doc_values": true
+						},
+						"ref": {
+							"type": "object",
+							"dynamic": "true",
+						},
 						"context": {
 							"type": "object",
 							"enabled": false
+
 						}
-					},
-					"dynamic": true
+					}
 				}
 			}
 		}

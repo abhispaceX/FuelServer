@@ -108,14 +108,82 @@ const esTransportOpts = {
 					}
 				},
 				"metadata": {
-					"type": "object",
 					"properties": {
+						"databaseId": {
+							"type": "text"
+						},
+						"databaseName": {
+							"type": "text"
+						},
+						"databaseType": {
+							"type": "keyword",
+							"doc_values": true
+						},
+						"operation": {
+							"type": "keyword",
+							"doc_values": true
+						},
+						"ref": {
+							"type": "object",
+							"dynamic": "true",
+						},
 						"context": {
 							"type": "object",
 							"enabled": false
+						},
+						"device": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "keyword",
+									"doc_values": true
+								},
+								"name": {
+									"type": "text",
+									"fields": {
+										"keyword": {
+											"type": "keyword",
+										}
+									}
+								},
+								"connectionString": {
+									"type": "text",
+									"analyzer": "path_analyzer",
+									"fields": {
+										"keyword": {
+											"type": "keyword",
+										}
+									}
+								},
+								"status": {
+									"type": "keyword",
+									"doc_values": true
+								},
+								"provisionState": {
+									"type": "keyword",
+									"doc_values": true
+								},
+								"foreignId": {
+									"type": "keyword",
+								},
+								"serialNumber": {
+									"type": "keyword",
+								},
+								"itemId": {
+									"type": "keyword",
+								},
+								"organizationId": {
+									"type": "keyword",
+								},
+								"projectId": {
+									"type": "keyword",
+								},
+								"vendorId": {
+									"type": "keyword",
+								}
+							}
 						}
-					},
-					"dynamic": true
+					}
 				}
 			}
 		}

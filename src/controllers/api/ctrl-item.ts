@@ -588,7 +588,7 @@ export async function handleItemUpdate(params: {
 			},
 		});
 
-		return { updatedItem, thingGroup: newThingGroup, components };
+		return { updatedItem, thingGroup: newThingGroup, components, newItemConfig };
 	} catch (err) {
 		throw err;
 	}
@@ -800,7 +800,6 @@ export async function handleItemUpdateMany(params: {
 					"UPDATE_MANY"
 				);
 				item.value.itemConfiguration = item.value.newItemConfig;
-				delete item.value.newItemConfig;
 			}
 			if (item.status === "rejected" && item.reason) {
 				item.reason = { message: item.reason.message, stack: item.reason.stack };

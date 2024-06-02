@@ -34,7 +34,7 @@ import {
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { ErrorCodes, ServerError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 /**
  * This file contains routes related to Device API router
@@ -390,18 +390,24 @@ router.patch(
 			let devices = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
-						let device = await srvcDeviceReadById(e.id);
-						if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.");
-						let updatedDevice = await handleDeviceUpdate({ device, data: e });
-						documentStore.push({
-							documentId: updatedDevice.id,
-							newDocument: updatedDevice,
-							oldDocument: device,
-							requestedUpdate: e,
-							documentName: "DEVICE",
-							accountId: req.account?.id,
-						});
-						return updatedDevice;
+						try {
+							let device = await srvcDeviceReadById(e.id);
+							if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.");
+							let updatedDevice = await handleDeviceUpdate({ device, data: e });
+							documentStore.push({
+								documentId: updatedDevice.id,
+								newDocument: updatedDevice,
+								oldDocument: device,
+								requestedUpdate: e,
+								documentName: "DEVICE",
+								accountId: req.account?.id,
+							});
+							return updatedDevice;
+						}
+						catch (err) {
+							handleError({ err, shouldLog: true, shouldThrow: true })
+						}
+
 					})
 				)
 			).map((device) => {

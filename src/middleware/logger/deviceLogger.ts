@@ -44,7 +44,8 @@ const customTransformer = (log: any) => {
 const esTransportOpts = {
 	level: "debug",
 	client: esClient,
-	index: process.env.HALO_SERVER_ES_INDEX_DEVICE_PREFIX,
+	indexPrefix: process.env.HALO_SERVER_ES_INDEX_DEVICE_PREFIX,
+	indexSuffixPattern: 'YYYY.MM.DD',
 	messageType: "log",
 	transformer: customTransformer,
 	useTransformer: true,

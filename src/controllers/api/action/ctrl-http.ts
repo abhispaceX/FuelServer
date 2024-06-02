@@ -112,7 +112,6 @@ export const handleHTTPAction = async (
 					},
 				});
 			} else {
-				serverLogger.error("Invalid Command Type for HTTP. Check your Messaging policy's Command Type!");
 				throw new ServerError("Invalid Command Type for HTTP. Check your Messaging policy's Command Type!");
 			}
 			if (response) {
@@ -183,11 +182,9 @@ export const handleHTTPAction = async (
 				actionSpec,
 			};
 		} else {
-			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 			throw new ServerError(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
 		}
 	} catch (err) {
-		
 		throw err;
 	}
 };

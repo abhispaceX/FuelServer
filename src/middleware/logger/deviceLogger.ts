@@ -45,8 +45,7 @@ const customTransformer = (log: any) => {
 const esTransportOpts = {
 	level: "debug",
 	client: esClient,
-	indexPrefix: process.env.HALO_SERVER_ES_INDEX_DEVICE_PREFIX,
-	indexSuffixPattern: 'YYYY.MM.DD',
+	index: process.env.HALO_SERVER_ES_INDEX_DEVICE_PREFIX,
 	messageType: "log",
 	transformer: customTransformer,
 	useTransformer: true,
@@ -205,6 +204,7 @@ const loggerOptions: any = {
 		debug: { severity: 5, transport: false },
 		trace: { severity: 6, transport: true },
 	},
+	elastic: esTransportOpts,
 }
 
 interface MetadataOptions {
@@ -229,7 +229,7 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 		if (device && connectionString) {
 			let [initialSlash, communicationType, deviceString, deviceId] = connectionString.split('/')
 			const deviceRoot = path.join(__dirname, `../../../logs/device/${communicationType}/${deviceId}`);
-			loggerOptions.indexPrefix = loggerOptions.indexPrefix + '-' + deviceId;
+			loggerOptions.elastic.index = loggerOptions.elastic.index + '-' + deviceId;
 			let deviceLogger = logger.initiateLogger(deviceRoot, loggerOptions, undefined, {
 				device: {
 					id: device.id,

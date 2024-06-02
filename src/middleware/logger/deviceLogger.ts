@@ -41,172 +41,6 @@ const customTransformer = (log: any) => {
 	};
 };
 
-// Elasticsearch transport options
-const esTransportOpts = {
-	level: "debug",
-	client: esClient,
-	index: process.env.HALO_SERVER_ES_INDEX_DEVICE_PREFIX,
-	messageType: "log",
-	transformer: customTransformer,
-	useTransformer: true,
-	bufferLimit: 100, // Adjust based on your throughput needs
-	ensureIndexTemplate: true,
-	indexTemplate: {
-		"settings": {
-			"number_of_shards": 3,
-			"number_of_replicas": 1,
-			"index": {
-				"refresh_interval": "5s",
-				"analysis": {
-					"analyzer": {
-						"edge_ngram_analyzer": {
-							"type": "custom",
-							"tokenizer": "standard",
-							"filter": [
-								"lowercase",
-								"edge_ngram_filter"
-							]
-						},
-						"path_analyzer": {
-							"type": "custom",
-							"tokenizer": "path_hierarchy",
-							"filter": ["lowercase"]
-						}
-					},
-					"filter": {
-						"edge_ngram_filter": {
-							"type": "edge_ngram",
-							"min_gram": 1,
-							"max_gram": 20
-						}
-					}
-				}
-			}
-		},
-		"mappings": {
-			"properties": {
-				"@timestamp": {
-					"type": "date"
-				},
-				"severity": {
-					"type": "keyword",
-					"doc_values": true
-				},
-				"processId": {
-					"type": "integer"
-				},
-				"message": {
-					"type": "text",
-					"analyzer": "standard",
-					"search_analyzer": "edge_ngram_analyzer"
-				},
-				"callStack": {
-					"type": "text",
-					"analyzer": "path_analyzer",
-					"fields": {
-						"keyword": { "type": "keyword" }
-					}
-				},
-				"metadata": {
-					"properties": {
-						"databaseId": {
-							"type": "text"
-						},
-						"databaseName": {
-							"type": "text"
-						},
-						"databaseType": {
-							"type": "keyword",
-							"doc_values": true
-						},
-						"operation": {
-							"type": "keyword",
-							"doc_values": true
-						},
-						"ref": {
-							"type": "object",
-							"dynamic": true,
-						},
-						"context": {
-							"type": "object",
-							"enabled": false
-						},
-						"device": {
-							"type": "object",
-							"properties": {
-								"id": {
-									"type": "keyword",
-									"doc_values": true
-								},
-								"name": {
-									"type": "text",
-									"fields": {
-										"keyword": {
-											"type": "keyword",
-										}
-									}
-								},
-								"connectionString": {
-									"type": "text",
-									"analyzer": "path_analyzer",
-									"fields": {
-										"keyword": {
-											"type": "keyword",
-										}
-									}
-								},
-								"status": {
-									"type": "keyword",
-									"doc_values": true
-								},
-								"provisionState": {
-									"type": "keyword",
-									"doc_values": true
-								},
-								"foreignId": {
-									"type": "keyword",
-								},
-								"serialNumber": {
-									"type": "keyword",
-								},
-								"itemId": {
-									"type": "keyword",
-								},
-								"organizationId": {
-									"type": "keyword",
-								},
-								"projectId": {
-									"type": "keyword",
-								},
-								"vendorId": {
-									"type": "keyword",
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-	},
-};
-
-const loggerOptions: any = {
-	isConsoleLog: false,
-	isStack: process.env.NODE_ENV === 'development' ? true : false,
-	rotate: true,
-	levels: {
-		error: { severity: 0, transport: true },
-		message: { severity: 1, transport: false },
-		connection: { severity: 1, transport: true },
-		state: { severity: 1, transport: true },
-		warn: { severity: 3, transport: false },
-		info: { severity: 4, transport: true },
-		debug: { severity: 5, transport: false },
-		trace: { severity: 6, transport: true },
-	},
-	elastic: esTransportOpts,
-}
-
 interface MetadataOptions {
 	operation: string,
 	documentId?: string,
@@ -225,6 +59,170 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 	Item?: ItemRelation;
 }): Record<string, LoggerFunctionType> | null | undefined {
 	try {
+		// Elasticsearch transport options
+		const esTransportOpts = {
+			level: "debug",
+			client: esClient,
+			index: process.env.HALO_SERVER_ES_INDEX_DEVICE_PREFIX,
+			messageType: "log",
+			transformer: customTransformer,
+			useTransformer: true,
+			bufferLimit: 100, // Adjust based on your throughput needs
+			ensureIndexTemplate: true,
+			indexTemplate: {
+				"settings": {
+					"number_of_shards": 3,
+					"number_of_replicas": 1,
+					"index": {
+						"refresh_interval": "5s",
+						"analysis": {
+							"analyzer": {
+								"edge_ngram_analyzer": {
+									"type": "custom",
+									"tokenizer": "standard",
+									"filter": [
+										"lowercase",
+										"edge_ngram_filter"
+									]
+								},
+								"path_analyzer": {
+									"type": "custom",
+									"tokenizer": "path_hierarchy",
+									"filter": ["lowercase"]
+								}
+							},
+							"filter": {
+								"edge_ngram_filter": {
+									"type": "edge_ngram",
+									"min_gram": 1,
+									"max_gram": 20
+								}
+							}
+						}
+					}
+				},
+				"mappings": {
+					"properties": {
+						"@timestamp": {
+							"type": "date"
+						},
+						"severity": {
+							"type": "keyword",
+							"doc_values": true
+						},
+						"processId": {
+							"type": "integer"
+						},
+						"message": {
+							"type": "text",
+							"analyzer": "standard",
+							"search_analyzer": "edge_ngram_analyzer"
+						},
+						"callStack": {
+							"type": "text",
+							"analyzer": "path_analyzer",
+							"fields": {
+								"keyword": { "type": "keyword" }
+							}
+						},
+						"metadata": {
+							"properties": {
+								"databaseId": {
+									"type": "text"
+								},
+								"databaseName": {
+									"type": "text"
+								},
+								"databaseType": {
+									"type": "keyword",
+									"doc_values": true
+								},
+								"operation": {
+									"type": "keyword",
+									"doc_values": true
+								},
+								"ref": {
+									"type": "object",
+									"dynamic": true,
+								},
+								"context": {
+									"type": "object",
+									"enabled": false
+								},
+								"device": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "keyword",
+											"doc_values": true
+										},
+										"name": {
+											"type": "text",
+											"fields": {
+												"keyword": {
+													"type": "keyword",
+												}
+											}
+										},
+										"connectionString": {
+											"type": "text",
+											"analyzer": "path_analyzer",
+											"fields": {
+												"keyword": {
+													"type": "keyword",
+												}
+											}
+										},
+										"status": {
+											"type": "keyword",
+											"doc_values": true
+										},
+										"provisionState": {
+											"type": "keyword",
+											"doc_values": true
+										},
+										"foreignId": {
+											"type": "keyword",
+										},
+										"serialNumber": {
+											"type": "keyword",
+										},
+										"itemId": {
+											"type": "keyword",
+										},
+										"organizationId": {
+											"type": "keyword",
+										},
+										"projectId": {
+											"type": "keyword",
+										},
+										"vendorId": {
+											"type": "keyword",
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+		};
+		const loggerOptions: any = {
+			isConsoleLog: false,
+			isStack: process.env.NODE_ENV === 'development' ? true : false,
+			rotate: true,
+			levels: {
+				error: { severity: 0, transport: true },
+				message: { severity: 1, transport: false },
+				connection: { severity: 1, transport: true },
+				state: { severity: 1, transport: true },
+				warn: { severity: 3, transport: false },
+				info: { severity: 4, transport: true },
+				debug: { severity: 5, transport: false },
+				trace: { severity: 6, transport: true },
+			},
+			elastic: esTransportOpts,
+		}
 		let connectionString = device?.ConnectionPolicy?.connectionString;
 		if (device && connectionString) {
 			let [initialSlash, communicationType, deviceString, deviceId] = connectionString.split('/')

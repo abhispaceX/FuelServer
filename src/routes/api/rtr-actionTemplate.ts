@@ -10,11 +10,7 @@ import {
 	handleActionTemplateUpdate,
 	handleActionTemplateUpdateMany,
 } from "../../controllers/api/ctrl-actionTemplate";
-import {
-	srvcDeviceReadById,
-	srvcRevisionCreate,
-	srvcRevisionCreateMany,
-} from "../../data/services";
+import { srvcDeviceReadById, srvcRevisionCreate, srvcRevisionCreateMany } from "../../data/services";
 import {
 	validateActionTemplateCreate,
 	validateActionTemplateDelete,
@@ -39,7 +35,7 @@ import {
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { srvcActionTemplateParameterReadManyById } from '../../data/services/srvc-actionTemplateParameter';
+import { srvcActionTemplateParameterReadManyById } from "../../data/services/srvc-actionTemplateParameter";
 import {
 	srvcActionTemplateCreateType,
 	srvcActionTemplateReadById,
@@ -53,7 +49,8 @@ import {
 	srvcActionTemplateParameterReadById,
 	srvcActionTemplateParameterReadMany,
 } from "../../data/services/srvc-actionTemplateParameter";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 /**
  * This file contains routes related to ActionTemplate API router
@@ -66,11 +63,11 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let actionTemplate = await handleActionTemplateCreate(req.body);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -80,9 +77,20 @@ router.get(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			serverLogger.info(`ActionTemplate Successfully Retrieved: ${req?.actionTemplate?.id}`, {
+				documentId: req?.actionTemplate?.id,
+				documentName: req?.actionTemplate?.name,
+				documentType: "ACTION_TEMPLATE",
+				operation: "READ",
+				context: {
+					itemId: req?.actionTemplate?.itemId,
+					messagingPolicyId: req?.actionTemplate?.messagingPolicyId,
+					actionTemplateType: req?.actionTemplate?.actionTemplateType,
+				},
+			});
 			res.status(200).json({ data: req.actionTemplate, message: "ActionTemplate Type Policy Retrieved Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -92,7 +100,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.actionTemplate) throw new ServerError("Invalid ActionTemplate Id");
+			if (!req.actionTemplate) throw new ServerError("Invalid ActionTemplate Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let resp = await handleActionTemplateUpdate({ actionTemplate: req.actionTemplate, data: req.body });
 			await srvcRevisionCreate({
 				data: {
@@ -100,13 +108,13 @@ router.patch(
 					newDocument: resp.updatedActionTemplate,
 					oldDocument: req.actionTemplate,
 					requestedUpdate: req.body,
-					documentName: "GATEWAY",
+					documentName: "ACTIONTEMPLATE",
 					accountId: req.account?.id,
 				},
 			});
 			res.status(200).json({ data: resp, message: "ActionTemplate Type Updated Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -116,12 +124,12 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
-			if (!req.actionTemplate) throw new ServerError("Invalid Action Template was sent!");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
+			if (!req.actionTemplate) throw new ServerError("Invalid Action Template was sent!", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			let actionTemplate = await handleActionTemplateDelete(req.actionTemplate);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Type Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -131,13 +139,14 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateTrigger())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
-			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation");
-			if (!req.actionTemplate) throw new ServerError("Could not find ActionTemplate. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+			if (!req.actionTemplate)
+				throw new ServerError("Could not find ActionTemplate. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			let actionTemplate = await handleActionTemplateTrigger(req.body, req.actionTemplate, req.device, req.auth);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -147,8 +156,8 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateDeviceTrigger())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new Error("Could not find Organization. Invalid Read operation");
-			if (!req.device) throw new Error("Could not find Device. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			let actionTemplate = await srvcActionTemplateReadFirst({
 				where: {
 					itemId: req.device.Item.id,
@@ -158,13 +167,13 @@ router.post(
 				},
 				include: {
 					MessagingPolicy: true,
-					ActionTemplateParameters: true
-				}
+					ActionTemplateParameters: true,
+				},
 			});
 			let triggerActionTemplate = await handleActionTemplateTrigger(req.body, actionTemplate, req.device, req.auth);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -175,24 +184,22 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleActionTemplateCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					actionTemplate: srvcActionTemplateCreateType;
-				}>[]
+						actionTemplate: srvcActionTemplateCreateType;
+				  }>[]
 				| undefined;
-			if (!response)
-				throw {
-					status: 400,
-					err: new ServerError("No ActionTemplates were created, something went wrong."),
-					data: resp,
-				};
+			if (!response) throw (new ServerError("No ActionTemplates were created, something went wrong."), ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "ActionTemplates Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -210,9 +217,22 @@ router.post(
 				take: req.body.take,
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actionTemplates), 90);
+			serverLogger.info(`ActionTemplates Successfully Retrieved`, {
+				documentType: "ACTION_TEMPLATE",
+				operation: "READMANY",
+				context: {
+					query: {
+						where: { ...req.body.where },
+						select: req.body.select,
+						orderBy: req.body.orderBy,
+						skip: req.body.skip,
+						take: req.body.take,
+					},
+				},
+			});
 			res.status(200).json({ data: actionTemplates, message: "ActionTemplates Read Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -223,12 +243,15 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+				);
 			}
 			let updatedActionTemplates = await handleActionTemplateUpdateMany({ data: req.body.data });
 			res.status(200).json({ data: updatedActionTemplates.actionTemplates, message: "ActionTemplates Updated Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -246,7 +269,7 @@ router.delete(
 			}
 			res.status(200).json({ data: actionTemplates, message: "ActionTemplates Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -264,10 +287,13 @@ router.post(
 					message: "Action Template Parameter Created Successfully",
 				});
 			} else {
-				throw new ServerError("Could not find the specified ActionTemplate. Check your url parameters.");
+				throw new ServerError(
+					"Could not find the specified ActionTemplate. Check your url parameters.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			}
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -277,13 +303,25 @@ router.get(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateParameterRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			serverLogger.info(`ActionTemplateParameter Successfully Retrieved: ${req?.actionTemplateParameter?.id}`, {
+				documentId: req?.actionTemplateParameter?.id,
+				documentName: req?.actionTemplateParameter?.name,
+				documentType: "ACTION_TEMPLATE_PARAMETER",
+				operation: "READ",
+				context: {
+					actionTemplateId: req?.actionTemplateParameter?.actionTemplateId,
+					parameterId: req?.actionTemplateParameter?.parameterId,
+					type: req?.actionTemplateParameter?.type,
+					value: req?.actionTemplateParameter?.value
+				},
+			});
 			res.status(200).json({
 				data: { actionTemplateParameter: req.actionTemplateParameter },
 				message: "MessagingPolicy Retrieved Successfully",
 				cache: true,
 			});
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -295,7 +333,6 @@ router.patch(
 		try {
 			if (req.actionTemplate && req.actionTemplateParameter) {
 				let actionTemplateParameter = await handleActionTemplateParameterUpdate(req.actionTemplateParameter!, req.body);
-				//! add ACTIONTEMPLATE and ACTIONTEMPLATEPARAMETER in revision model
 				await srvcRevisionCreate({
 					data: {
 						documentId: actionTemplateParameter.id,
@@ -313,7 +350,7 @@ router.patch(
 				});
 			}
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -328,9 +365,21 @@ router.delete(
 					id: req.actionTemplateParameter!.id,
 				},
 			});
+			serverLogger.info(`ActionTemplateParameter Successfully Deleted: ${req?.actionTemplateParameter?.id}`, {
+				documentId: req?.actionTemplateParameter?.id,
+				documentName: req?.actionTemplateParameter?.name,
+				documentType: "ACTION_TEMPLATE_PARAMETER",
+				operation: "DELETE",
+				context: {
+					actionTemplateId: req?.actionTemplateParameter?.actionTemplateId,
+					parameterId: req?.actionTemplateParameter?.parameterId,
+					type: req?.actionTemplateParameter?.type,
+					value: req?.actionTemplateParameter?.value
+				},
+			});
 			res.status(200).json({ data: actionTemplateParameter, message: "ActionTemplateParameter Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -340,11 +389,14 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateParametersCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			// if (req.body.data.length > 20) {
-			// 	throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
-			// }
+			if (req.body.data.length > 20) {
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
+			}
 			if (!req.actionTemplate) {
-				throw new ServerError("Invalid Communication Policy was sent!");
+				throw new ServerError("Invalid Communication Policy was sent!", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			}
 			let actionTemplateParameters = await handleActionTemplateParameterCreateMany(req.actionTemplate, req.body.data);
 			res.status(200).json({
@@ -352,7 +404,7 @@ router.post(
 				message: "MessagingPolicy Created Successfully",
 			});
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -369,16 +421,19 @@ router.patch(
 						if (req.actionTemplate) {
 							let actionTemplateParameter = await srvcActionTemplateParameterReadById(e.id);
 							if (!actionTemplateParameter)
-								throw new ServerError("Could not find the specified actionTemplateParameter. Check your url parameters.");
+								throw new ServerError(
+									"Could not find the specified actionTemplateParameter. Check your url parameters.",
+									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+								);
 							let updatedMessagingPolicy = await handleActionTemplateParameterUpdate(actionTemplateParameter, e);
-							// documentStore.push({
-							// 	documentId: updatedMessagingPolicy.id,
-							// 	newDocument: updatedMessagingPolicy,
-							// 	oldDocument: actionTemplateParameter,
-							// 	requestedUpdate: e,
-							// 	documentName: "MESSAGINGPOLICY",
-							// 	accountId: req.account?.id,
-							// });
+							documentStore.push({
+								documentId: updatedMessagingPolicy.id,
+								newDocument: updatedMessagingPolicy,
+								oldDocument: actionTemplateParameter,
+								requestedUpdate: e,
+								documentName: "MESSAGINGPOLICY",
+								accountId: req.account?.id,
+							});
 							return updatedMessagingPolicy;
 						}
 					})
@@ -389,11 +444,10 @@ router.patch(
 				}
 				return actionTemplateParameter;
 			});
-			// await srvcRevisionCreateMany({ data: documentStore });
-			// let actionTemplateParameters = await srvcMessagingPolicyUpdateMany({ where: {actionTemplateId: req.actionTemplate, ...req.body.where}, data: req.body.data });
+			if (documentStore && documentStore.length > 0) await srvcRevisionCreateMany({ data: documentStore });
 			res.status(200).json({ data: actionTemplateParameters, message: "MessagingPolicies Updated Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -403,7 +457,8 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateParametersReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.actionTemplate) throw new ServerError("Could not find the specified actionTemplate. Check your url parameters.");
+			if (!req.actionTemplate)
+				throw new ServerError("Could not find the specified actionTemplate. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			let actionTemplates = await srvcActionTemplateParameterReadMany({
 				where: { ...req.body.where, actionTemplateId: req.actionTemplate?.id },
 				select: req.body.select,
@@ -411,10 +466,23 @@ router.post(
 				skip: req.body.skip,
 				take: req.body.take,
 			});
+			//!mani
+			serverLogger.info(`ActionTemplateParameter Successfully Retrieved: ${req?.actionTemplateParameter?.id}`, {
+				documentId: req?.actionTemplateParameter?.id,
+				documentName: req?.actionTemplateParameter?.name,
+				documentType: "ACTION_TEMPLATE_PARAMETER",
+				operation: "READ",
+				context: {
+					actionTemplateId: req?.actionTemplateParameter?.actionTemplateId,
+					parameterId: req?.actionTemplateParameter?.parameterId,
+					type: req?.actionTemplateParameter?.type,
+					value: req?.actionTemplateParameter?.value
+				},
+			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actionTemplates), 90);
 			res.status(200).json({ data: actionTemplates, message: "ActionTemplates Read Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -429,17 +497,31 @@ router.delete(
 			if (actionTemplateParameters && actionTemplateParameters.length > 0) {
 				response = await Promise.allSettled(
 					actionTemplateParameters.map((e) => {
-						if (e) srvcActionTemplateParameterDelete({
-							where: {
-								id: e.id,
-							},
-						})
+						if (e) {
+							srvcActionTemplateParameterDelete({
+								where: {
+									id: e.id,
+								},
+							});
+							serverLogger.info(`ActionTemplateParameter Successfully Deleted: ${req?.actionTemplateParameter?.id}`, {
+								documentId: req?.actionTemplateParameter?.id,
+								documentName: req?.actionTemplateParameter?.name,
+								documentType: "ACTION_TEMPLATE_PARAMETER",
+								operation: "DELETE",
+								context: {
+									actionTemplateId: req?.actionTemplateParameter?.actionTemplateId,
+									parameterId: req?.actionTemplateParameter?.parameterId,
+									type: req?.actionTemplateParameter?.type,
+									value: req?.actionTemplateParameter?.value
+								},
+							});
+						}
 					})
 				);
 			}
 			res.status(200).json({ data: actionTemplateParameters, message: "MessagingPolicies Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -447,39 +529,41 @@ router.delete(
 router.param("actionTemplateId", async (req, res, next) => {
 	try {
 		let actionTemplate: srvcActionTemplateReadByIdType = await srvcActionTemplateReadById(req.params.actionTemplateId);
-		if (!actionTemplate) throw new ServerError("Could not find the specified ActionTemplate. Check your url parameters.");
+		if (!actionTemplate)
+			throw new ServerError("Could not find the specified ActionTemplate. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.actionTemplate = actionTemplate;
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
 router.param("actionTemplateParameterId", async (req, res, next) => {
 	try {
 		let actionTemplateParameter = await srvcActionTemplateParameterReadById(req.params.actionTemplateParameterId);
-		if (!actionTemplateParameter) throw new ServerError("Could not find the specified MessagingPolicy. Check your url parameters.");
+		if (!actionTemplateParameter)
+			throw new ServerError("Could not find the specified MessagingPolicy. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.actionTemplateParameter = actionTemplateParameter;
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
 router.param("deviceId", async (req, res, next) => {
 	try {
 		let device = await srvcDeviceReadById(req.params.deviceId);
-		if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.");
+		if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.device = device;
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 

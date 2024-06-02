@@ -28,7 +28,8 @@ import {
 	srvcGatewayReadMany,
 	srvcGatewayReadManyById,
 } from "../../data/services/srvc-gateway";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 /**
  * This file contains routes related to Gateway API router
@@ -75,7 +76,7 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateGatewayCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let { gateway, item, communicationPolicy } = await handleGatewayCreate(req.body, req.organization.id);
 			await srvcOrganizationUpdate({
 				where: {
@@ -122,6 +123,19 @@ router.get(
 	[authMiddleware, sanitizeAndValidate(validateGatewayRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			serverLogger.info("Gateway Successfully Read: " + req?.gateway?.id, {
+				documentId: req?.gateway?.id,
+				documentName: req?.gateway?.name,
+				documentType: "GATEWAY",
+				operation: "READ",
+				context: {
+					organizationId: req?.gateway?.CommunicationPolicy.organizationId,
+					vendorId: req?.gateway?.CommunicationPolicy.vendorId,
+					primaryItemId: req?.gateway?.primaryItemId,
+					communicationPolicyId: req?.gateway?.communicationPolicyId,
+					connectionProtocol: req?.gateway?.connectionProtocol
+				},
+			});
 			res.status(200).json({ data: req.gateway, message: "Gateway Type Policy Retrieved Successfully" });
 		} catch (err) {
 			next(err)
@@ -164,7 +178,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateGatewayUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.gateway) throw new ServerError("Invalid Gateway Id");
+			if (!req.gateway) throw new ServerError("Invalid Gateway Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let resp = await handleGatewayUpdate({ gateway: req.gateway, data: req.body });
 			await srvcRevisionCreate({
 				data: {
@@ -209,8 +223,8 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateGatewayDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
-			if (!req.gateway) throw new ServerError("Could not find Greway. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
+			if (!req.gateway) throw new ServerError("Could not find Gateway. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			let gateway = await handleGatewayDelete(req.gateway, req.organization!);
 			res.status(200).json({ data: gateway, message: "Gateway Type Deleted Successfully" });
 		} catch (err) {
@@ -254,9 +268,9 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleGatewayCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
@@ -264,11 +278,7 @@ router.post(
 				  }>[]
 				| undefined;
 			if (!response)
-				throw {
-					status: 400,
-					err: new ServerError("No Gateways were created, something went wrong."),
-					data: resp,
-				};
+				throw new ServerError("No Gateways were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT)
 			let vendorIds = [...new Set(response.map((e) => (e.value.gateway.Items).map((i) => i.vendorId)).filter((e) => e !== null || e !== undefined))];
 			if (req.organization && vendorIds.length !== 0) {
 				await srvcItemUpdateOrganization(req.organization);
@@ -317,6 +327,19 @@ router.post(
 				take: req.body.take,
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(gateways), 90);
+			serverLogger.info("Gateways Successfully Retrieved", {
+				documentType: "GATEWAY",
+				operation: "READMANY",
+				context: {
+					query: {
+						where: { ...req.body.where },
+						select: req.body.select,
+						orderBy: req.body.orderBy,
+						skip: req.body.skip,
+						take: req.body.take,
+					}
+				},
+			});
 			res.status(200).json({ data: gateways, message: "Gateways Read Successfully" });
 		} catch (err) {
 			next(err)
@@ -360,7 +383,7 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 			let updatedGateways = await handleGatewayUpdateMany({ data: req.body.data });
 			await srvcRevisionCreateMany({ data: updatedGateways.documentStore });
@@ -395,6 +418,11 @@ router.delete(
 					if(e) await handleGatewayDelete(e, req.organization!);
 				});
 			}
+			serverLogger.info("Gateways Successfully Deleted", {
+				documentIds: req.body.data.ids,
+				documentType: "GATEWAY",
+				operation: "DELETEMANY",
+			});
 			res.status(200).json({ data: gateways, message: "Gateways Deleted Successfully" });
 		} catch (err) {
 			next(err)
@@ -419,7 +447,7 @@ router.delete(
 router.param("gatewayId", async (req, res, next) => {
 	try {
 		let gateway: srvcGatewayReadByIdType = await srvcGatewayReadById(req.params.gatewayId);
-		if (!gateway) throw new ServerError("Could not find the specified Gateway. Check your url parameters.");
+		if (!gateway) throw new ServerError("Could not find the specified Gateway. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.gateway = gateway;
 			next();

@@ -78,15 +78,18 @@ export async function handleActionTemplateCreate(data: {
 		const { actionTemplate } = await mongo.$transaction(
 			async (transaction) => {
 				const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId, transaction);
-				if (!messagingPolicy) throw new ServerError("Invalid Messaging Policy Id.");
+				if (!messagingPolicy) throw new ServerError("Invalid Messaging Policy Id.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId, transaction);
-				if (!item) throw new ServerError("Invalid Item Id.");
+				if (!item) throw new ServerError("Invalid Item Id.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				if (messagingPolicy.communicationPolicyId !== item.communicationPolicyId)
-					throw new ServerError("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+					throw new ServerError(
+						"ItemId and MessagiingPolicyId does not belong to same Communication Policy",
+						ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+					);
 				if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
 					data.actionTemplateParameters.map((actionTemplateParameter) => {
 						if (!messagingPolicy.parameterIds.includes(actionTemplateParameter.parameterId)) {
-							throw new ServerError("Parameter Ids are not in Messaging Policy's Parameters");
+							throw new ServerError("Parameter Ids are not in Messaging Policy's Parameters", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						}
 					});
 				}
@@ -108,19 +111,24 @@ export async function handleActionTemplateCreate(data: {
 						data.actionTemplateParameters.map(async (actionTemplateParameter) => {
 							try {
 								let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId, transaction);
-								if (!parameter) throw new ServerError("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
+								if (!parameter)
+									throw new ServerError(
+										"No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId,
+										ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+									);
 								if (
 									actionTemplateParameter.isParamsPredefined &&
 									(actionTemplateParameter.value === undefined || actionTemplateParameter.value === null)
 								)
-									throw new ServerError("Provide Parameter Value");
+									throw new ServerError("Provide Parameter Value", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 								let value: Record<string, any> = {};
 								if (
 									actionTemplateParameter.isParamsPredefined &&
 									actionTemplateParameter.value !== undefined &&
 									actionTemplateParameter.value !== null
 								) {
-									if (!isParameterTypeCheck(parameter, actionTemplateParameter.value)) throw new ServerError("Invalid Parameter Value Sent");
+									if (!isParameterTypeCheck(parameter, actionTemplateParameter.value))
+										throw new ServerError("Invalid Parameter Value Sent", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 									value[parameter.type] = actionTemplateParameter.value;
 								}
 								let parameterValue: any = parameter.value;
@@ -131,8 +139,8 @@ export async function handleActionTemplateCreate(data: {
 											type: parameter.type,
 											value:
 												actionTemplateParameter.isParamsPredefined &&
-													actionTemplateParameter.value !== undefined &&
-													actionTemplateParameter.value !== null
+												actionTemplateParameter.value !== undefined &&
+												actionTemplateParameter.value !== null
 													? value
 													: parameterValue,
 											actionTemplateId: actionTemplate.id,
@@ -142,9 +150,8 @@ export async function handleActionTemplateCreate(data: {
 									},
 									transaction
 								);
-							}
-							catch (err) {
-								handleError({ err, shouldThrow: true })
+							} catch (err) {
+								handleError({ err, shouldThrow: true });
 							}
 						})
 					);
@@ -163,9 +170,13 @@ export async function handleActionTemplateCreate(data: {
 		serverLogger.info(`ActionTemplate Successfully Generated: ${actionTemplate.id}`, {
 			documentId: actionTemplate.id,
 			documentName: actionTemplate.name,
-			documentType: 'ACTION_TEMPLATE',
+			documentType: "ACTION_TEMPLATE",
 			operation: "CREATE",
-			context: { actionTemplate: { id: actionTemplate.id, name: actionTemplate.name, actionTemplateType: actionTemplate.actionTemplateType } }
+			context: {
+				itemId: actionTemplate?.itemId,
+				messagingPolicyId: actionTemplate?.messagingPolicyId,
+				actionTemplateType: actionTemplate?.actionTemplateType,
+			},
 		});
 		return { actionTemplate };
 	} catch (err) {
@@ -215,15 +226,21 @@ export async function handleActionTemplateCreateMany(
 								actionTemplateType: data.actionTemplateType,
 							};
 							const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId);
-							if (!messagingPolicy) throw new ServerError("Invalid Messaging Policy Id.");
+							if (!messagingPolicy) throw new ServerError("Invalid Messaging Policy Id.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 							const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
-							if (!item) throw new ServerError("Invalid Item Id.");
+							if (!item) throw new ServerError("Invalid Item Id.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 							if (messagingPolicy.communicationPolicyId !== item.communicationPolicyId)
-								throw new ServerError("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+								throw new ServerError(
+									"ItemId and MessagiingPolicyId does not belong to same Communication Policy",
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
 							if (data.actionTemplateParameters && data.actionTemplateParameters.length > 0) {
 								data.actionTemplateParameters.map((actionTemplateParameter) => {
 									if (!messagingPolicy.parameterIds.includes(actionTemplateParameter.parameterId)) {
-										throw new ServerError("Parameter Ids are not in Messaging Policy's Parameters");
+										throw new ServerError(
+											"Parameter Ids are not in Messaging Policy's Parameters",
+											ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+										);
 									}
 								});
 							}
@@ -246,12 +263,15 @@ export async function handleActionTemplateCreateMany(
 										try {
 											let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId);
 											if (!parameter)
-												throw new ServerError("No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId);
+												throw new ServerError(
+													"No Parameter found of provided ParameterId: " + actionTemplateParameter.parameterId,
+													ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+												);
 											if (
 												actionTemplateParameter.isParamsPredefined &&
 												(actionTemplateParameter.value === undefined || actionTemplateParameter.value === null)
 											)
-												throw new ServerError("Provide Parameter Value");
+												throw new ServerError("Provide Parameter Value", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 											let value: Record<string, any> = {};
 											if (
 												actionTemplateParameter.isParamsPredefined &&
@@ -259,7 +279,7 @@ export async function handleActionTemplateCreateMany(
 												actionTemplateParameter.value !== null
 											) {
 												if (!isParameterTypeCheck(parameter, actionTemplateParameter.value))
-													throw new ServerError("Invalid Parameter Value Sent");
+													throw new ServerError("Invalid Parameter Value Sent", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 												value[parameter.type] = actionTemplateParameter.value;
 											}
 											let parameterValue: any = parameter.value;
@@ -270,8 +290,8 @@ export async function handleActionTemplateCreateMany(
 														type: parameter.type,
 														value:
 															actionTemplateParameter.isParamsPredefined &&
-																actionTemplateParameter.value !== undefined &&
-																actionTemplateParameter.value !== null
+															actionTemplateParameter.value !== undefined &&
+															actionTemplateParameter.value !== null
 																? value
 																: parameterValue,
 														actionTemplateId: actionTemplate.id,
@@ -281,9 +301,8 @@ export async function handleActionTemplateCreateMany(
 												},
 												transaction
 											);
-										}
-										catch (err) {
-											handleError({ err, shouldThrow: true })
+										} catch (err) {
+											handleError({ err, shouldThrow: true });
 										}
 									})
 								);
@@ -291,9 +310,13 @@ export async function handleActionTemplateCreateMany(
 							serverLogger.info(`ActionTemplate Successfully Generated: ${actionTemplate.id}`, {
 								documentId: actionTemplate.id,
 								documentName: actionTemplate.name,
-								documentType: 'ACTION_TEMPLATE',
+								documentType: "ACTION_TEMPLATE",
 								operation: "CREATE",
-								context: { actionTemplate: { id: actionTemplate.id, name: actionTemplate.name, actionTemplateType: actionTemplate.actionTemplateType } }
+								context: {
+									itemId: actionTemplate?.itemId,
+									messagingPolicyId: actionTemplate?.messagingPolicyId,
+									actionTemplateType: actionTemplate?.actionTemplateType,
+								},
 							});
 							return { actionTemplate };
 						}
@@ -324,7 +347,6 @@ export async function handleActionTemplateCreateMany(
 
 		return actionTemplates;
 	} catch (err) {
-
 		throw err;
 	}
 }
@@ -349,21 +371,24 @@ export async function handleActionTemplateUpdate(params: {
 		};
 		const { updatedActionTemplate } = await mongo.$transaction(
 			async (transaction) => {
-				if (!params.actionTemplate) throw new ServerError("Invalid Action Template Id.");
+				if (!params.actionTemplate) throw new ServerError("Invalid Action Template Id.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 				let messagingPolicy = params.actionTemplate.MessagingPolicy;
 				let item = params.actionTemplate.Item;
 				if (params?.data?.messagingPolicyId && params?.data?.messagingPolicyId !== params?.actionTemplate?.messagingPolicyId) {
 					const messagingPolicyInput: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(params.data.messagingPolicyId);
-					if (!messagingPolicyInput) throw new ServerError("Invalid Messaging Policy Id.");
+					if (!messagingPolicyInput) throw new ServerError("Invalid Messaging Policy Id.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 					messagingPolicy = messagingPolicyInput;
 				}
 				if (params?.data?.itemId && params?.data?.itemId !== params?.actionTemplate?.itemId) {
 					const itemInput: srvcItemReadByIdType = await srvcItemReadById(params.data.itemId);
-					if (!itemInput) throw new ServerError("Invalid Item Id.");
+					if (!itemInput) throw new ServerError("Invalid Item Id.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 					item = itemInput;
 				}
 				if (messagingPolicy.communicationPolicyId !== item.communicationPolicyId)
-					throw new ServerError("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+					throw new ServerError(
+						"ItemId and MessagiingPolicyId does not belong to same Communication Policy",
+						ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+					);
 				const updatedActionTemplate = await srvcActionTemplateUpdate(
 					{
 						where: { id: params.actionTemplate!.id },
@@ -374,9 +399,13 @@ export async function handleActionTemplateUpdate(params: {
 				serverLogger.info(`ActionTemplate Successfully Updated: ${updatedActionTemplate.id}`, {
 					documentId: updatedActionTemplate.id,
 					documentName: updatedActionTemplate.name,
-					documentType: 'ACTION_TEMPLATE',
+					documentType: "ACTION_TEMPLATE",
 					operation: "UPDATE",
-					context: { actionTemplate: { id: updatedActionTemplate.id, name: updatedActionTemplate.name, actionTemplateType: updatedActionTemplate.actionTemplateType } }
+					context: {
+						itemId: updatedActionTemplate?.itemId,
+						messagingPolicyId: updatedActionTemplate?.messagingPolicyId,
+						actionTemplateType: updatedActionTemplate?.actionTemplateType,
+					},
 				});
 				return { updatedActionTemplate };
 			},
@@ -393,7 +422,6 @@ export async function handleActionTemplateUpdate(params: {
 
 		return { updatedActionTemplate };
 	} catch (err) {
-
 		throw err;
 	}
 }
@@ -423,19 +451,22 @@ export async function handleActionTemplateUpdateMany(params: {
 							actionTemplateType?: $Enums.ActionTemplateType;
 						}) => {
 							let actionTemplate = await srvcActionTemplateReadById(data.id);
-							if (!actionTemplate) throw new ServerError("Invalid Action Template Id.");
+							if (!actionTemplate) throw new ServerError("Invalid Action Template Id.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 							let messagingPolicy = actionTemplate.MessagingPolicy;
 							let item = actionTemplate.Item;
 							if (data?.messagingPolicyId && data?.messagingPolicyId !== actionTemplate?.messagingPolicyId) {
 								const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId);
-								if (!messagingPolicy) throw new ServerError("Invalid Messaging Policy Id.");
+								if (!messagingPolicy) throw new ServerError("Invalid Messaging Policy Id.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 							}
 							if (data?.itemId && data?.itemId !== actionTemplate?.itemId) {
 								const item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
-								if (!item) throw new ServerError("Invalid Item Id.");
+								if (!item) throw new ServerError("Invalid Item Id.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 							}
 							if (messagingPolicy.communicationPolicyId !== item.communicationPolicyId)
-								throw new ServerError("ItemId and MessagiingPolicyId does not belong to same Communication Policy");
+								throw new ServerError(
+									"ItemId and MessagiingPolicyId does not belong to same Communication Policy",
+									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+								);
 							let updateData = {
 								name: data.name,
 								utterences: data.utterences,
@@ -454,8 +485,12 @@ export async function handleActionTemplateUpdateMany(params: {
 								documentId: updatedActionTemplate.id,
 								documentName: updatedActionTemplate.name,
 								operation: "UPDATE",
-								documentType: 'ACTION_TEMPLATE',
-								context: { actionTemplate: { id: updatedActionTemplate.id, name: updatedActionTemplate.name, actionTemplateType: updatedActionTemplate.actionTemplateType } }
+								documentType: "ACTION_TEMPLATE",
+								context: {
+									itemId: updatedActionTemplate?.itemId,
+									messagingPolicyId: updatedActionTemplate?.messagingPolicyId,
+									actionTemplateType: updatedActionTemplate?.actionTemplateType,
+								},
 							});
 							return { updatedActionTemplate };
 						}
@@ -483,7 +518,6 @@ export async function handleActionTemplateUpdateMany(params: {
 		});
 		return { actionTemplates, documentStore };
 	} catch (err) {
-
 		throw err;
 	}
 }
@@ -502,8 +536,12 @@ export async function handleActionTemplateDelete(actionTemplate: srvcActionTempl
 					documentId: deletedActionTemplate.id,
 					documentName: deletedActionTemplate.name,
 					operation: "DELETE",
-					documentType: 'ACTION_TEMPLATE',
-					context: { actionTemplate: { id: deletedActionTemplate.id, name: deletedActionTemplate.name, actionTemplateType: deletedActionTemplate.actionTemplateType } }
+					documentType: "ACTION_TEMPLATE",
+					context: {
+						itemId: deletedActionTemplate?.itemId,
+						messagingPolicyId: deletedActionTemplate?.messagingPolicyId,
+						actionTemplateType: deletedActionTemplate?.actionTemplateType,
+					},
 				});
 				return { deletedActionTemplate };
 			},
@@ -515,7 +553,6 @@ export async function handleActionTemplateDelete(actionTemplate: srvcActionTempl
 
 		return deletedActionTemplate;
 	} catch (err) {
-
 		throw err;
 	}
 }
@@ -530,10 +567,12 @@ export async function handleActionTemplateTrigger(
 	}
 ) {
 	try {
-		if (!actionTemplate) throw new ServerError("No Action Template found");
-		if (!device) throw new ServerError("No Device Template found");
-		if (device.itemId !== actionTemplate.itemId) throw new ServerError("Provided Device is not belongs to the actionTemplate's Item");
-		if (!actionTemplate.MessagingPolicy?.id) throw new ServerError("No Messaging Policy found to the actionTemplate");
+		if (!actionTemplate) throw new ServerError("No Action Template found", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+		if (!device) throw new ServerError("No Device Template found", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+		if (device.itemId !== actionTemplate.itemId)
+			throw new ServerError("Provided Device is not belongs to the actionTemplate's Item", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+		if (!actionTemplate.MessagingPolicy?.id)
+			throw new ServerError("No Messaging Policy found to the actionTemplate", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		const messagingPolicy = await srvcMessagingPolicyReadById(actionTemplate.MessagingPolicy.id);
 		const deviceData: Record<string, any> = {
 			// Data to be used for replacing values in the payload template
@@ -576,8 +615,13 @@ export async function handleActionTemplateTrigger(
 			documentId: actionTemplate.id,
 			documentName: actionTemplate.name,
 			operation: "TRIGGER",
-			documentType: 'ACTION_TEMPLATE',
-			context: { actionTemplate: { id: actionTemplate.id, name: actionTemplate.name, actionTemplateType: actionTemplate.actionTemplateType }, action: actionBody }
+			documentType: "ACTION_TEMPLATE",
+			context: {
+				itemId: actionTemplate?.itemId,
+				messagingPolicyId: actionTemplate?.messagingPolicyId,
+				actionTemplateType: actionTemplate?.actionTemplateType,
+				action: actionBody,
+			},
 		});
 		const triggerActionTemplate = await handleActionRouting(actionBody, auth);
 		return triggerActionTemplate;
@@ -600,11 +644,14 @@ export async function handleActionTemplateParameterCreate(
 		const { actionTemplateParameter } = await mongo.$transaction(
 			async (transaction) => {
 				let parameter = await srvcParameterReadById(data.parameterId);
-				if (!parameter) throw new ServerError("No Parameter found of provided ParameterId: " + data.parameterId);
-				if (data.isParamsPredefined && (data.value === undefined || data.value === null)) throw new ServerError("Provide Parameter Value");
+				if (!parameter)
+					throw new ServerError("No Parameter found of provided ParameterId: " + data.parameterId, ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+				if (data.isParamsPredefined && (data.value === undefined || data.value === null))
+					throw new ServerError("Provide Parameter Value", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				let value: Record<string, any> = {};
 				if (data.isParamsPredefined && data.value !== undefined && data.value !== null) {
-					if (!isParameterTypeCheck(parameter, data.value)) throw new ServerError("Invalid Parameter Value Sent");
+					if (!isParameterTypeCheck(parameter, data.value))
+						throw new ServerError("Invalid Parameter Value Sent", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 					value[parameter.type] = data.value;
 				}
 				let parameterValue: any = parameter.value;
@@ -633,12 +680,16 @@ export async function handleActionTemplateParameterCreate(
 			documentId: actionTemplateParameter.id,
 			documentName: actionTemplateParameter.name,
 			operation: "CREATE",
-			documentType: 'ACTION_TEMPLATE_PARAMETER',
-			context: { actionTemplateParameter: { id: actionTemplateParameter.id, name: actionTemplateParameter.name, actionTemplateParameter: actionTemplate.actionTemplateType } }
+			documentType: "ACTION_TEMPLATE_PARAMETER",
+			context: {
+				actionTemplateId: actionTemplateParameter?.actionTemplateId,
+				parameterId: actionTemplateParameter?.parameterId,
+				type: actionTemplateParameter?.type,
+				value: actionTemplateParameter?.value,
+			},
 		});
 		return { actionTemplateParameter };
 	} catch (err) {
-
 		throw err;
 	}
 }
@@ -659,11 +710,17 @@ export async function handleActionTemplateParameterCreateMany(
 							isParamsPredefined: data.isParamsPredefined,
 						};
 						let parameter = await srvcParameterReadById(data.parameterId);
-						if (!parameter) throw new ServerError("No Parameter found of provided ParameterId: " + data.parameterId);
-						if (data.isParamsPredefined && (data.value === undefined || data.value === null)) throw new ServerError("Provide Parameter Value");
+						if (!parameter)
+							throw new ServerError(
+								"No Parameter found of provided ParameterId: " + data.parameterId,
+								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+							);
+						if (data.isParamsPredefined && (data.value === undefined || data.value === null))
+							throw new ServerError("Provide Parameter Value", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						let value: Record<string, any> = {};
 						if (data.isParamsPredefined && data.value !== undefined && data.value !== null) {
-							if (!isParameterTypeCheck(parameter, data.value)) throw new ServerError("Invalid Parameter Value Sent");
+							if (!isParameterTypeCheck(parameter, data.value))
+								throw new ServerError("Invalid Parameter Value Sent", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 							value[parameter.type] = data.value;
 						}
 						let parameterValue: any = parameter.value;
@@ -685,7 +742,12 @@ export async function handleActionTemplateParameterCreateMany(
 							documentId: actionTemplateParameter.id,
 							documentName: actionTemplateParameter.name,
 							operation: "CREATE",
-							context: { actionTemplateParameter: { id: actionTemplateParameter.id, name: actionTemplateParameter.name, actionTemplateParameter: actionTemplate.actionTemplateType } }
+							context: {
+								actionTemplateId: actionTemplateParameter?.actionTemplateId,
+								parameterId: actionTemplateParameter?.parameterId,
+								type: actionTemplateParameter?.type,
+								value: actionTemplateParameter?.value,
+							},
 						});
 						return { actionTemplateParameter };
 					})
@@ -704,7 +766,6 @@ export async function handleActionTemplateParameterCreateMany(
 		);
 		return actionTemplateParameters;
 	} catch (err) {
-
 		throw err;
 	}
 }
@@ -722,15 +783,19 @@ export async function handleActionTemplateParameterUpdate(
 
 	try {
 		let parameter = await srvcParameterReadById(actionTemplateParameter.parameterId);
-		if (!parameter) throw new ServerError("No Parameter found of provided ParameterId: " + data.parameterId);
+		if (!parameter)
+			throw new ServerError("No Parameter found of provided ParameterId: " + data.parameterId, ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		if (data.parameterId && data.parameterId !== actionTemplateParameter.parameterId) {
 			parameter = await srvcParameterReadById(data.parameterId);
-			if (!parameter) throw new ServerError("No Parameter found of provided ParameterId: " + data.parameterId);
+			if (!parameter)
+				throw new ServerError("No Parameter found of provided ParameterId: " + data.parameterId, ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
-		if (data.isParamsPredefined && (data.value === undefined || data.value === null)) throw new ServerError("Provide Parameter Value");
+		if (data.isParamsPredefined && (data.value === undefined || data.value === null))
+			throw new ServerError("Provide Parameter Value", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		let value: Record<string, any> = {};
 		if (data.isParamsPredefined && data.value !== undefined && data.value !== null) {
-			if (!isParameterTypeCheck(parameter, data.value)) throw new ServerError("Invalid Parameter Value Sent");
+			if (!isParameterTypeCheck(parameter, data.value))
+				throw new ServerError("Invalid Parameter Value Sent", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			value[parameter.type] = data.value;
 		}
 		if (data.isParamsPredefined === false) {
@@ -754,7 +819,12 @@ export async function handleActionTemplateParameterUpdate(
 			documentId: actionTemplateParameterUpdate.id,
 			documentName: actionTemplateParameterUpdate.name,
 			operation: "UPDATE",
-			context: { actionTemplateParameter: { id: actionTemplateParameterUpdate.id, name: actionTemplateParameterUpdate.name } }
+			context: {
+				actionTemplateId: actionTemplateParameterUpdate?.actionTemplateId,
+				parameterId: actionTemplateParameterUpdate?.parameterId,
+				type: actionTemplateParameterUpdate?.type,
+				value: actionTemplateParameterUpdate?.value,
+			},
 		});
 		return actionTemplateParameterUpdate;
 	} catch (err) {

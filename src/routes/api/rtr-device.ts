@@ -35,6 +35,7 @@ import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 /**
  * This file contains routes related to Device API router
@@ -104,6 +105,19 @@ router.get(
 	[authMiddleware, sanitizeAndValidate(validateDeviceRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			serverLogger.info("Device Successfully Read: " + req?.device?.id, {
+				documentId: req?.device?.id,
+				documentName: req?.device?.deviceName,
+				operation: "CREATE",
+				context: {
+					id: req?.device?.id,
+					itemId: req?.device?.itemId,
+					deviceStatus: req?.device?.deviceStatus,
+					provisionState: req?.device?.provisionState,
+					organizationId: req?.device?.organizationId,
+					projectId: req?.device?.projectId,
+				},
+			});
 			res.status(200).json({ data: req.device, message: "Device Retrieved Successfully" });
 		} catch (err) {
 			next(err)

@@ -105,7 +105,7 @@ export async function handleParameterUpdate(params: { parameter: Parameter; data
 			if (isValidParamName) throw new ServerError("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 		let modData = params.data;
-		if (params.data.value && params.data.value !== params.parameter.value) {
+		if (params.data.value!==undefined && params.data.value!==null && params.data.value !== params.parameter.value) {
 			if (!params.data.type) params.data.type = params.parameter.type;
 			modData = validateParameterTypes(params.data);
 		}

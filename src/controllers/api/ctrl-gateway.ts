@@ -26,7 +26,7 @@ import {
 	srvcGatewayUpdate,
 } from "../../data/services/srvc-gateway";
 import { handleItemCreate } from "./ctrl-item";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 export async function handleGatewayCreate(
 	data: {
@@ -59,7 +59,7 @@ export async function handleGatewayCreate(
 					},
 					transaction
 				);
-				if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.");
+				if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				const itemTypeId = communicationPolicy.itemTypeId;
 				const vendorId = communicationPolicy.ItemType?.vendorId;
 				const modTags = data.tags
@@ -68,7 +68,7 @@ export async function handleGatewayCreate(
 					  })
 					: [];
 				if (!itemTypeId || !vendorId)
-					throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
+					throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				let modData = {
 					name: data.gatewayName,
 					communicationPolicyId: data.communicationPolicyId,
@@ -99,6 +99,19 @@ export async function handleGatewayCreate(
 					},
 				};
 				gateway = await srvcGatewayUpdate(updateData, transaction);
+				serverLogger.info("Gateway Successfully Generated: " + gateway.id, {
+					documentId: gateway.id,
+					documentName: gateway.name,
+					documentType: "GATEWAY",
+					operation: "CREATE",
+					context: {
+						organizationId: gateway.CommunicationPolicy.organizationId,
+						vendorId: gateway.CommunicationPolicy.vendorId,
+						primaryItemId: gateway.primaryItemId,
+						communicationPolicyId: gateway.communicationPolicyId,
+						connectionProtocol: gateway.connectionProtocol
+					},
+				});
 				return { gateway, item, communicationPolicy };
 			},
 			{
@@ -159,7 +172,7 @@ export async function handleGatewayCreateMany(
 								},
 								transaction
 							);
-							if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.");
+							if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 							const itemTypeId = communicationPolicy.itemTypeId;
 							const vendorId = communicationPolicy.ItemType?.vendorId;
 							const modTags = data.tags
@@ -168,7 +181,7 @@ export async function handleGatewayCreateMany(
 								  })
 								: [];
 							if (!itemTypeId || !vendorId)
-								throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
+								throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 							let modData = {
 								name: data.gatewayName,
 								communicationPolicyId: data.communicationPolicyId,
@@ -199,6 +212,19 @@ export async function handleGatewayCreateMany(
 								},
 							};
 							gateway = await srvcGatewayUpdate(updateData);
+							serverLogger.info("Gateway Successfully Generated: " + gateway.id, {
+								documentId: gateway.id,
+								documentName: gateway.name,
+								documentType: "GATEWAY",
+								operation: "CREATE",
+								context: {
+									organizationId: gateway.CommunicationPolicy.organizationId,
+									vendorId: gateway.CommunicationPolicy.vendorId,
+									primaryItemId: gateway.primaryItemId,
+									communicationPolicyId: gateway.communicationPolicyId,
+									connectionProtocol: gateway.connectionProtocol
+								},
+							});
 							return { gateway, item, communicationPolicy };
 						}
 					)
@@ -260,7 +286,7 @@ export async function handleGatewayUpdate(params: {
 					tags: modTags,
 				};
 				if (params?.data?.primaryItemId && params?.data?.primaryItemId !== params?.gateway?.primaryItemId) {
-					throw new ServerError("Primary Item id cannot be changed.");
+					throw new ServerError("Primary Item id cannot be changed.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 				}
 				if (
 					params.data.communicationPolicyId &&
@@ -274,11 +300,11 @@ export async function handleGatewayUpdate(params: {
 						},
 						transaction
 					);
-					if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.");
+					if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 					const itemTypeId = communicationPolicy.itemTypeId;
 					const vendorId = communicationPolicy.ItemType?.vendorId;
 					if (!itemTypeId || !vendorId)
-						throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.");
+						throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 
 					let items = await srvcItemReadMany(
 						{
@@ -336,6 +362,19 @@ export async function handleGatewayUpdate(params: {
 					},
 					transaction
 				);
+				serverLogger.info("Gateway Successfully Updated: " + updatedGateway?.id, {
+					documentId: updatedGateway?.id,
+					documentName: updatedGateway?.name,
+					documentType: "GATEWAY",
+					operation: "UPDATE",
+					context: {
+						organizationId: updatedGateway?.CommunicationPolicy?.organizationId,
+						vendorId: updatedGateway?.CommunicationPolicy?.vendorId,
+						primaryItemId: updatedGateway?.primaryItemId,
+						communicationPolicyId: updatedGateway?.communicationPolicyId,
+						connectionProtocol: updatedGateway?.connectionProtocol
+					},
+				});
 				return { updatedGateway };
 			},
 			{
@@ -395,7 +434,7 @@ export async function handleGatewayUpdateMany(params: {
 								id: undefined,
 							};
 							if (data?.primaryItemId && data?.primaryItemId !== gateway?.primaryItemId) {
-								throw new ServerError("Primary Item id cannot be changed.");
+								throw new ServerError("Primary Item id cannot be changed.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 							}
 							if (data.communicationPolicyId && gateway && data?.communicationPolicyId !== gateway?.communicationPolicyId) {
 								const communicationPolicy: srvcCommunicationPolicyReadFirstType = await srvcCommunicationPolicyReadFirst(
@@ -405,12 +444,12 @@ export async function handleGatewayUpdateMany(params: {
 									},
 									transaction
 								);
-								if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.");
+								if (!communicationPolicy) throw new ServerError("Invalid CommunicationPolicy Id.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 								const itemTypeId = communicationPolicy.itemTypeId;
 								const vendorId = communicationPolicy.ItemType?.vendorId;
 								if (!itemTypeId || !vendorId)
 									throw new ServerError(
-										"Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor."
+										"Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
 									);
 
 								let items = await srvcItemReadMany(
@@ -466,6 +505,19 @@ export async function handleGatewayUpdateMany(params: {
 								},
 								transaction
 							);
+							serverLogger.info("Gateway Successfully Updated: " + updatedGateway?.id, {
+								documentId: updatedGateway?.id,
+								documentName: updatedGateway?.name,
+								documentType: "GATEWAY",
+								operation: "UPDATE",
+								context: {
+									organizationId: updatedGateway?.CommunicationPolicy?.organizationId,
+									vendorId: updatedGateway?.CommunicationPolicy?.vendorId,
+									primaryItemId: updatedGateway?.primaryItemId,
+									communicationPolicyId: updatedGateway?.communicationPolicyId,
+									connectionProtocol: updatedGateway?.connectionProtocol
+								},
+							});
 							return { updatedGateway };
 						}
 					)
@@ -554,7 +606,7 @@ export async function handleGatewayDelete(
 					});
 					if (_item.Devices.length > 0) {
 						throw new ServerError(
-							"This Item has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item."
+							"This Item has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item.", ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 						);
 					}
 					if(_item.id) {
@@ -571,6 +623,19 @@ export async function handleGatewayDelete(
 					},
 					transaction
 				);
+				serverLogger.info("Gateway Successfully Updated: " + deletedGateway?.id, {
+					documentId: deletedGateway?.id,
+					documentName: deletedGateway?.name,
+					documentType: "GATEWAY",
+					operation: "DELETE",
+					context: {
+						organizationId: deletedGateway?.CommunicationPolicy?.organizationId,
+						vendorId: deletedGateway?.CommunicationPolicy?.vendorId,
+						primaryItemId: deletedGateway?.primaryItemId,
+						communicationPolicyId: deletedGateway?.communicationPolicyId,
+						connectionProtocol: deletedGateway?.connectionProtocol
+					},
+				});
 				return { deletedGateway };
 			},
 			{

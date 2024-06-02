@@ -72,7 +72,7 @@ const router = express.Router({ mergeParams: true });
  */
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+		if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		let { device, components, connectionPolicy } = await handleDeviceCreate(req.body, req.organization.id);
 		if (req.organization && device) {
 			await srvcDeviceUpdateOrganization(req.organization);
@@ -110,7 +110,7 @@ router.get(
 				documentName: req?.device?.deviceName,
 				documentType: "DEVICE",
 				operation: "READ",
-				context: {
+				ref: {
 					id: req?.device?.id,
 					itemId: req?.device?.itemId,
 					deviceStatus: req?.device?.deviceStatus,
@@ -151,7 +151,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateDeviceUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.");
+			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let updatedDevice = await handleDeviceUpdate({ device: req.device!, data: req.body });
 			await srvcRevisionCreate({
 				data: {
@@ -188,7 +188,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateDeviceProvision())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.");
+			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let provisionedDevice = await provisionDevice(req.device!);
 			await srvcRevisionCreate({
 				data: {
@@ -225,7 +225,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateDeviceDeProvision())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.");
+			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let deProvisionedDevice = await deProvisionDevice(req.device!);
 			await srvcRevisionCreate({
 				data: {
@@ -277,7 +277,7 @@ router.delete(
 					documentName: device.deviceName,
 					documentType: "DEVICE",
 					operation: "DELETE",
-					context: {
+					ref: {
 						id: device.id,
 						itemId: device.itemId,
 						deviceStatus: device.deviceStatus,
@@ -290,7 +290,7 @@ router.delete(
 			} else {
 				throw new ServerError(
 					"Device Could not be Deleted, de-provision this device before running a delete operation.",
-					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT,
+					ErrorCodes.FAILED_TO_DELETE_DOCUMENT,
 					{ deviceId: req.device?.id }
 				);
 			}
@@ -325,21 +325,19 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleDeviceCreateMany({ data: req.body.data }, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						device: srvcDeviceCreateType;
 				  }>[]
 				| undefined;
-			if (!response)
-				throw {
-					status: 400,
-					err: new ServerError("No ItemTypes were created, something went wrong."),
-					data: resp,
-				};
+			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];
 			if (req.organization && projectIds.length !== 0) {
 				await srvcDeviceUpdateOrganization(req.organization);
@@ -389,11 +387,13 @@ router.post(
 				documentType: "DEVICE",
 				operation: "READMANY",
 				context: {
-					where: { ...req.body.where, organizationId: req.organization?.id },
-					select: req.body.select,
-					orderBy: req.body.orderBy,
-					skip: req.body.skip,
-					take: req.body.take,
+					query: JSON.stringify({
+						where: { ...req.body.where, organizationId: req.organization?.id },
+						select: req.body.select,
+						orderBy: req.body.orderBy,
+						skip: req.body.skip,
+						take: req.body.take,
+					}),
 				},
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(devices), 120);
@@ -436,7 +436,11 @@ router.patch(
 					req.body.data.map(async (e: any) => {
 						try {
 							let device = await srvcDeviceReadById(e.id);
-							if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.");
+							if (!device)
+								throw new ServerError(
+									"Could not find the specified Device. Check your url parameters.",
+									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+								);
 							let updatedDevice = await handleDeviceUpdate({ device, data: e });
 							documentStore.push({
 								documentId: updatedDevice.id,
@@ -486,7 +490,10 @@ router.delete(
 		try {
 			let devices = await srvcDeviceReadMany({ where: { id: { in: req.body.data.ids } } });
 			if (!devices.every((e) => e.provisionState !== "COMPLETED" && e.provisionState !== "IN_PROGRESS"))
-				throw new ServerError("Cannot run this operation, One or more of the devices, are provisioned. DeProvision these devices first.");
+				throw new ServerError(
+					"Cannot run this operation, One or more of the devices, are provisioned. DeProvision these devices first.",
+					ErrorCodes.FAILED_TO_DELETE_DOCUMENT
+				);
 			let deletedDevices = await srvcDeviceDeleteMany({
 				where: { id: { in: req.body.data.ids }, provisionState: { notIn: ["COMPLETED", "IN_PROGRESS"] } },
 			});
@@ -528,7 +535,7 @@ router.delete(
 router.param("deviceId", async (req, res, next) => {
 	try {
 		let device: srvcDeviceReadByIdType = await srvcDeviceReadById(req.params.deviceId);
-		if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.");
+		if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.device = device;
 			next();

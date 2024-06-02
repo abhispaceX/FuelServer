@@ -82,7 +82,7 @@ router.get(
 				documentName: req?.actionTemplate?.name,
 				documentType: "ACTION_TEMPLATE",
 				operation: "READ",
-				context: {
+				ref: {
 					itemId: req?.actionTemplate?.itemId,
 					messagingPolicyId: req?.actionTemplate?.messagingPolicyId,
 					actionTemplateType: req?.actionTemplate?.actionTemplateType,
@@ -221,13 +221,13 @@ router.post(
 				documentType: "ACTION_TEMPLATE",
 				operation: "READMANY",
 				context: {
-					query: {
+					query: JSON.stringify({
 						where: { ...req.body.where },
 						select: req.body.select,
 						orderBy: req.body.orderBy,
 						skip: req.body.skip,
 						take: req.body.take,
-					},
+					}),
 				},
 			});
 			res.status(200).json({ data: actionTemplates, message: "ActionTemplates Read Successfully" });
@@ -308,11 +308,11 @@ router.get(
 				documentName: req?.actionTemplateParameter?.name,
 				documentType: "ACTION_TEMPLATE_PARAMETER",
 				operation: "READ",
-				context: {
+				ref: {
 					actionTemplateId: req?.actionTemplateParameter?.actionTemplateId,
 					parameterId: req?.actionTemplateParameter?.parameterId,
 					type: req?.actionTemplateParameter?.type,
-					value: req?.actionTemplateParameter?.value
+					value: JSON.stringify(req?.actionTemplateParameter?.value),
 				},
 			});
 			res.status(200).json({
@@ -370,11 +370,11 @@ router.delete(
 				documentName: req?.actionTemplateParameter?.name,
 				documentType: "ACTION_TEMPLATE_PARAMETER",
 				operation: "DELETE",
-				context: {
+				ref: {
 					actionTemplateId: req?.actionTemplateParameter?.actionTemplateId,
 					parameterId: req?.actionTemplateParameter?.parameterId,
 					type: req?.actionTemplateParameter?.type,
-					value: req?.actionTemplateParameter?.value
+					value: JSON.stringify(req?.actionTemplateParameter?.value),
 				},
 			});
 			res.status(200).json({ data: actionTemplateParameter, message: "ActionTemplateParameter Deleted Successfully" });
@@ -418,23 +418,27 @@ router.patch(
 			let actionTemplateParameters = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
-						if (req.actionTemplate) {
-							let actionTemplateParameter = await srvcActionTemplateParameterReadById(e.id);
-							if (!actionTemplateParameter)
-								throw new ServerError(
-									"Could not find the specified actionTemplateParameter. Check your url parameters.",
-									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
-								);
-							let updatedMessagingPolicy = await handleActionTemplateParameterUpdate(actionTemplateParameter, e);
-							documentStore.push({
-								documentId: updatedMessagingPolicy.id,
-								newDocument: updatedMessagingPolicy,
-								oldDocument: actionTemplateParameter,
-								requestedUpdate: e,
-								documentName: "MESSAGINGPOLICY",
-								accountId: req.account?.id,
-							});
-							return updatedMessagingPolicy;
+						try {
+							if (req.actionTemplate) {
+								let actionTemplateParameter = await srvcActionTemplateParameterReadById(e.id);
+								if (!actionTemplateParameter)
+									throw new ServerError(
+										"Could not find the specified actionTemplateParameter. Check your url parameters.",
+										ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+									);
+								let updatedMessagingPolicy = await handleActionTemplateParameterUpdate(actionTemplateParameter, e);
+								documentStore.push({
+									documentId: updatedMessagingPolicy.id,
+									newDocument: updatedMessagingPolicy,
+									oldDocument: actionTemplateParameter,
+									requestedUpdate: e,
+									documentName: "MESSAGINGPOLICY",
+									accountId: req.account?.id,
+								});
+								return updatedMessagingPolicy;
+							}
+						} catch (err) {
+							handleError({ err, shouldLog: true, shouldThrow: true });
 						}
 					})
 				)
@@ -466,17 +470,17 @@ router.post(
 				skip: req.body.skip,
 				take: req.body.take,
 			});
-			//!mani
-			serverLogger.info(`ActionTemplateParameter Successfully Retrieved: ${req?.actionTemplateParameter?.id}`, {
-				documentId: req?.actionTemplateParameter?.id,
-				documentName: req?.actionTemplateParameter?.name,
+			serverLogger.info(`ActionTemplateParameters Successfully Retrieved`, {
 				documentType: "ACTION_TEMPLATE_PARAMETER",
-				operation: "READ",
+				operation: "READMANY",
 				context: {
-					actionTemplateId: req?.actionTemplateParameter?.actionTemplateId,
-					parameterId: req?.actionTemplateParameter?.parameterId,
-					type: req?.actionTemplateParameter?.type,
-					value: req?.actionTemplateParameter?.value
+					query: JSON.stringify({
+						where: { ...req.body.where, actionTemplateId: req.actionTemplate?.id },
+						select: req.body.select,
+						orderBy: req.body.orderBy,
+						skip: req.body.skip,
+						take: req.body.take,
+					}),
 				},
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actionTemplates), 90);
@@ -497,24 +501,28 @@ router.delete(
 			if (actionTemplateParameters && actionTemplateParameters.length > 0) {
 				response = await Promise.allSettled(
 					actionTemplateParameters.map((e) => {
-						if (e) {
-							srvcActionTemplateParameterDelete({
-								where: {
-									id: e.id,
-								},
-							});
-							serverLogger.info(`ActionTemplateParameter Successfully Deleted: ${req?.actionTemplateParameter?.id}`, {
-								documentId: req?.actionTemplateParameter?.id,
-								documentName: req?.actionTemplateParameter?.name,
-								documentType: "ACTION_TEMPLATE_PARAMETER",
-								operation: "DELETE",
-								context: {
-									actionTemplateId: req?.actionTemplateParameter?.actionTemplateId,
-									parameterId: req?.actionTemplateParameter?.parameterId,
-									type: req?.actionTemplateParameter?.type,
-									value: req?.actionTemplateParameter?.value
-								},
-							});
+						try {
+							if (e) {
+								srvcActionTemplateParameterDelete({
+									where: {
+										id: e.id,
+									},
+								});
+								serverLogger.info(`ActionTemplateParameter Successfully Deleted: ${req?.actionTemplateParameter?.id}`, {
+									documentId: req?.actionTemplateParameter?.id,
+									documentName: req?.actionTemplateParameter?.name,
+									documentType: "ACTION_TEMPLATE_PARAMETER",
+									operation: "DELETE",
+									ref: {
+										actionTemplateId: req?.actionTemplateParameter?.actionTemplateId,
+										parameterId: req?.actionTemplateParameter?.parameterId,
+										type: req?.actionTemplateParameter?.type,
+										value: JSON.stringify(req?.actionTemplateParameter?.value),
+									},
+								});
+							}
+						} catch (err) {
+							handleError({ err, shouldLog: true, shouldThrow: true });
 						}
 					})
 				);

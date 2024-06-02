@@ -6,7 +6,14 @@ import {
 	handleGatewayUpdate,
 	handleGatewayUpdateMany,
 } from "../../controllers/api/ctrl-gateway";
-import { srvcItemUpdateOrganization, srvcItemUpdateVendor, srvcOrganizationUpdate, srvcRevisionCreate, srvcRevisionCreateMany, srvcVendorUpdate } from "../../data/services";
+import {
+	srvcItemUpdateOrganization,
+	srvcItemUpdateVendor,
+	srvcOrganizationUpdate,
+	srvcRevisionCreate,
+	srvcRevisionCreateMany,
+	srvcVendorUpdate,
+} from "../../data/services";
 import {
 	validateGatewayCreate,
 	validateGatewayDelete,
@@ -85,22 +92,22 @@ router.post(
 				data: {
 					ItemIds: {
 						push: item.item.id,
-					}
-				}
-			})
+					},
+				},
+			});
 			await srvcVendorUpdate({
 				where: {
 					id: item.item.vendorId,
 				},
 				data: {
 					ItemIds: {
-						push: item.item.id
-					}
-				}
-			})
+						push: item.item.id,
+					},
+				},
+			});
 			res.status(200).json({ data: { gateway, item }, message: "Gateway Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -128,17 +135,17 @@ router.get(
 				documentName: req?.gateway?.name,
 				documentType: "GATEWAY",
 				operation: "READ",
-				context: {
+				ref: {
 					organizationId: req?.gateway?.CommunicationPolicy.organizationId,
 					vendorId: req?.gateway?.CommunicationPolicy.vendorId,
 					primaryItemId: req?.gateway?.primaryItemId,
 					communicationPolicyId: req?.gateway?.communicationPolicyId,
-					connectionProtocol: req?.gateway?.connectionProtocol
+					connectionProtocol: req?.gateway?.connectionProtocol,
 				},
 			});
 			res.status(200).json({ data: req.gateway, message: "Gateway Type Policy Retrieved Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -192,7 +199,7 @@ router.patch(
 			});
 			res.status(200).json({ data: resp, message: "Gateway Type Updated Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -228,7 +235,7 @@ router.delete(
 			let gateway = await handleGatewayDelete(req.gateway, req.organization!);
 			res.status(200).json({ data: gateway, message: "Gateway Type Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -268,7 +275,10 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			}
 			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleGatewayCreateMany(req.body.data, req.organization.id);
@@ -277,22 +287,23 @@ router.post(
 						gateway: srvcGatewayCreateType;
 				  }>[]
 				| undefined;
-			if (!response)
-				throw new ServerError("No Gateways were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT)
-			let vendorIds = [...new Set(response.map((e) => (e.value.gateway.Items).map((i) => i.vendorId)).filter((e) => e !== null || e !== undefined))];
+			if (!response) throw new ServerError("No Gateways were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let vendorIds = [
+				...new Set(response.map((e) => e.value.gateway.Items.map((i) => i.vendorId)).filter((e) => e !== null || e !== undefined)),
+			];
 			if (req.organization && vendorIds.length !== 0) {
 				await srvcItemUpdateOrganization(req.organization);
 				await Promise.all(
 					vendorIds.map(async (e) => {
-						e.map(async(i) => {
+						e.map(async (i) => {
 							return await srvcItemUpdateVendor(i);
-						})
+						});
 					})
 				);
 			}
 			res.status(200).json({ data: resp, message: "Gateways Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -331,18 +342,18 @@ router.post(
 				documentType: "GATEWAY",
 				operation: "READMANY",
 				context: {
-					query: {
+					query: JSON.stringify({
 						where: { ...req.body.where },
 						select: req.body.select,
 						orderBy: req.body.orderBy,
 						skip: req.body.skip,
 						take: req.body.take,
-					}
+					}),
 				},
 			});
 			res.status(200).json({ data: gateways, message: "Gateways Read Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -383,13 +394,16 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+				);
 			}
 			let updatedGateways = await handleGatewayUpdateMany({ data: req.body.data });
 			await srvcRevisionCreateMany({ data: updatedGateways.documentStore });
 			res.status(200).json({ data: updatedGateways.gateways, message: "Gateways Updated Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -415,7 +429,7 @@ router.delete(
 			let gateways = await srvcGatewayReadManyById(req.body.data.ids);
 			if (gateways && gateways.length > 0) {
 				gateways.forEach(async (e) => {
-					if(e) await handleGatewayDelete(e, req.organization!);
+					if (e) await handleGatewayDelete(e, req.organization!);
 				});
 			}
 			serverLogger.info("Gateways Successfully Deleted", {
@@ -425,7 +439,7 @@ router.delete(
 			});
 			res.status(200).json({ data: gateways, message: "Gateways Deleted Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -453,7 +467,8 @@ router.param("gatewayId", async (req, res, next) => {
 			next();
 		}
 	} catch (err) {
-		next(err)	}
+		next(err);
+	}
 });
 
 export default router;

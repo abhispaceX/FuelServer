@@ -53,7 +53,7 @@ import { mongo } from "../../data/prisma";
 import * as crypto from "crypto";
 import { fillPayloadTemplateValues } from "./action";
 import { uploadCertificatesToS3 } from "../mqtt/ctrl-iot-firmware";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 type handleDeviceCreate = {
 	deviceName: string;
@@ -92,41 +92,41 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 			async (transaction) => {
 				let item: srvcItemReadByIdType = await srvcItemReadById(data.itemId);
 				if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
-					throw new ServerError("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.");
+					throw new ServerError("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				if (item.gatewayId && !data.gatewayForeignId) {
-					throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number");
+					throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				}
 				if (data.locationId) {
 					let location = await srvcLocationReadById(data.locationId);
 					if (!location) {
-						throw new ServerError("Invalid Location id, This Location Does not exist. Create one.");
+						throw new ServerError("Invalid Location id, This Location Does not exist. Create one.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 					}
 				}
 				let vendor: (Vendor & { Organization: OrganizationRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
 				let project: srvcProjectReadByIdType = await srvcProjectReadById(data.projectId);
 				if (!project) {
-					throw new ServerError("Invalid Project Id, No Project Found. A Device Must be Associated with a Project");
+					throw new ServerError("Invalid Project Id, No Project Found. A Device Must be Associated with a Project", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				}
 				if (data.spaceId) {
 					let space: srvcSpaceReadByIdType = await srvcSpaceReadById(data.spaceId);
 					if (!space) {
-						throw new ServerError("Invalid Space Id, No Space Found. A Device Must be Associated with a Space");
+						throw new ServerError("Invalid Space Id, No Space Found. A Device Must be Associated with a Space", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 					}
 					if (space.projectId !== project.id) {
-						throw new ServerError("Invalid Space Id, Space does not belongs to the project provided.");
+						throw new ServerError("Invalid Space Id, Space does not belongs to the project provided.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 					}
 					if (data.segmentId) {
 						let segment: srvcSegmentReadByIdType = await srvcSegmentReadById(data.segmentId);
 						if (!segment) {
-							throw new ServerError("Invalid Segment Id, No Segment Found. A Device Must be Associated with a Segment");
+							throw new ServerError("Invalid Segment Id, No Segment Found. A Device Must be Associated with a Segment", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						}
 						if (space.id !== segment.spaceId) {
-							throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.");
+							throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						}
 					}
 				}
 				if (!data.spaceId && data.segmentId) {
-					throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.");
+					throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				}
 				let device: srvcDeviceCreateType = await srvcDeviceCreate(
 					{
@@ -188,7 +188,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 					},
 					transaction
 				);
-				if (!connectionPolicy) throw new ServerError("Something went wrong when setting up the connection Policy.");
+				if (!connectionPolicy) throw new ServerError("Something went wrong when setting up the connection Policy.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				const accessToken = jwt.sign(
 					{
 						deviceId: device.id,
@@ -265,10 +265,10 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 		);
 		if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy)
 			throw new ServerError(
-				"Invalid Item, This Item is not structured appropriately to generate a Device. A Device Must be Associated with a Item."
+				"Invalid Item, This Item is not structured appropriately to generate a Device. A Device Must be Associated with a Item.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 			);
 		if (!device && !components) {
-			throw new ServerError("Problem Occured when creating a Device, Try again.");
+			throw new ServerError("Problem Occured when creating a Device, Try again.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		}
 
 		srvcDeviceCache({ device: device, components: components, vendor: vendor, project: project, connectionPolicy: connectionPolicy }, "CREATE");
@@ -280,15 +280,16 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 		serverLogger.info("Device Successfully Generated: " + device.id, {
 			documentId: device.id,
 			documentName: device.deviceName,
+			documentType: "DEVICE",
 			operation: "CREATE",
-			context: {
+			ref: {
 				id: device.id,
 				itemId: device.itemId,
 				deviceStatus: device.deviceStatus,
 				provisionState: device.provisionState,
 				organizationId: device.organizationId,
 				projectId: device.projectId,
-			},
+			}
 		});
 		getDeviceLogger(device)?.trace("Device Successfully Generated: " + device.id, {
 			documentId: device.id,
@@ -322,41 +323,41 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 
 						let item: srvcItemReadByIdType = await srvcItemReadById(e.itemId);
 						if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy || !item.vendorId)
-							throw new ServerError("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.");
+							throw new ServerError("Invalid Item Id, No Item Found. A Device Must be Associated with a Item.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						if (item.gatewayId && e.gatewayForeignId) {
-							throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number");
+							throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						}
 						if (e.locationId) {
 							let location = await srvcLocationReadById(e.locationId);
 							if (!location) {
-								throw new ServerError("Invalid Location id, This Location Does not exist. Create one.");
+								throw new ServerError("Invalid Location id, This Location Does not exist. Create one.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 							}
 						}
 						let vendor: (Vendor & { Organization: OrganizationRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
 						let project: srvcProjectReadByIdType = await srvcProjectReadById(e.projectId);
 						if (!project) {
-							throw new ServerError("Invalid Project Id, No Project Found. A Device Must be Associated with a Project");
+							throw new ServerError("Invalid Project Id, No Project Found. A Device Must be Associated with a Project", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						}
 						if (e.spaceId) {
 							let space: srvcSpaceReadByIdType = await srvcSpaceReadById(e.spaceId);
 							if (!space) {
-								throw new ServerError("Invalid Space Id, No Space Found. A Device Must be Associated with a Space");
+								throw new ServerError("Invalid Space Id, No Space Found. A Device Must be Associated with a Space", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 							}
 							if (space.projectId !== project.id) {
-								throw new ServerError("Invalid Space Id, Space does not belongs to the project provided.");
+								throw new ServerError("Invalid Space Id, Space does not belongs to the project provided.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 							}
 							if (e.segmentId) {
 								let segment: srvcSegmentReadByIdType = await srvcSegmentReadById(e.segmentId);
 								if (!segment) {
-									throw new ServerError("Invalid Segment Id, No Segment Found. A Device Must be Associated with a Segment");
+									throw new ServerError("Invalid Segment Id, No Segment Found. A Device Must be Associated with a Segment", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 								}
 								if (space.id !== segment.spaceId) {
-									throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.");
+									throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 								}
 							}
 						}
 						if (!e.spaceId && e.segmentId) {
-							throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.");
+							throw new ServerError("Invalid segment Id, Segment does not belongs to the Space provided.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						}
 						let device: srvcDeviceCreateType = await srvcDeviceCreate(
 							{
@@ -419,7 +420,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							},
 							transaction
 						);
-						if (!connectionPolicy) throw new ServerError("Something went wrong when setting up the connection Policy.");
+						if (!connectionPolicy) throw new ServerError("Something went wrong when setting up the connection Policy.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						const accessToken = jwt.sign(
 							{
 								deviceId: device.id,
@@ -484,16 +485,17 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 						await uploadCertificatesToS3(certificates, device.id, "file");
 						if (!item || !item.ItemType || !item.ItemConfiguration || !item.CommunicationPolicy)
 							throw new ServerError(
-								"Invalid Item, This Item is not structured appropriately to generate a Device. A Device Must be Associated with a Item."
+								"Invalid Item, This Item is not structured appropriately to generate a Device. A Device Must be Associated with a Item.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 							);
 						if (!device && !components) {
-							throw new ServerError("Problem Occured when creating a Device, Try again.");
+							throw new ServerError("Problem Occured when creating a Device, Try again.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						}
 						serverLogger.info("Device Successfully Generated: " + device.id, {
 							documentId: device.id,
 							documentName: device.deviceName,
+							documentType: "DEVICE",
 							operation: "CREATE",
-							context: {
+							ref: {
 								id: device.id,
 								itemId: device.itemId,
 								deviceStatus: device.deviceStatus,
@@ -536,26 +538,26 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 export async function provisionDevice(device: srvcDeviceReadByIdType) {
 	try {
 		if (!device) {
-			throw new ServerError("Provisioning Failed. Invalid Device Id, Device Could not be found.");
+			throw new ServerError("Provisioning Failed. Invalid Device Id, Device Could not be found.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 		if (!device.ConnectionPolicy) {
-			throw new ServerError("Provisioning Failed. Invalid Device, Could not find associated Connection Policy for this Device.");
+			throw new ServerError("Provisioning Failed. Invalid Device, Could not find associated Connection Policy for this Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 		let item = await srvcItemReadById(device.itemId);
 		if (!item) {
-			throw new ServerError("Provisioning Failed. Invalid Device, Could not find associated Item for this Device.");
+			throw new ServerError("Provisioning Failed. Invalid Device, Could not find associated Item for this Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 		let vendor = await srvcVendorReadById(item?.vendorId);
 		if (!vendor) {
-			throw new ServerError("Provisioning Failed. Invalid Vendor Id, could not create a Device Sync Link");
+			throw new ServerError("Provisioning Failed. Invalid Vendor Id, could not create a Device Sync Link", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 		let certificate = await srvcCertificateRead({ where: { connectionPolicyId: device.ConnectionPolicy.id } });
 		if (!certificate || !certificate.certificatePEM || !certificate.certificateARN) {
-			throw new ServerError("Something went wrong when creating the Device, Invalid Certificate Generation.");
+			throw new ServerError("Something went wrong when creating the Device, Invalid Certificate Generation.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 		await srvcDeviceUpdate({ where: { id: device.id }, data: { provisionState: "IN_PROGRESS" } });
 		if (!item || !item.ItemType) {
-			throw new ServerError("Invalid ItemType. Something went wrong when creating this Item.");
+			throw new ServerError("Invalid ItemType. Something went wrong when creating this Item.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 		if (device.ConnectionPolicy.connectionType === "MQTT") {
 			let thing = await createThing({
@@ -564,7 +566,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 				attributes: { projectId: device.projectId, organizationId: vendor.organizationId, itemId: item.id, vendorId: vendor.id },
 			});
 			if (!thing || !thing.thingName) {
-				throw new ServerError("Something went wrong when creating the Device.");
+				throw new ServerError("Something went wrong when creating the Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 			// await registerCertificate({
 			// 	certificatePem: certificate.certificatePEM,
@@ -657,8 +659,9 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 		serverLogger.info("Device Provisioned Successfully" + device.id, {
 			documentId: updatedDevice.id,
 			documentName: updatedDevice.deviceName,
+			documentType: "DEVICE",
 			operation: "PROVISION",
-			context: {
+			ref: {
 				id: updatedDevice.id,
 				itemId: updatedDevice.itemId,
 				deviceStatus: updatedDevice.deviceStatus,
@@ -688,7 +691,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 
 export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 	try {
-		if (!device || !device.ConnectionPolicy) throw new ServerError("Invalid Device.");
+		if (!device || !device.ConnectionPolicy) throw new ServerError("Invalid Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		if (device.ConnectionPolicy.communicationType === "WEBSOCKET" && device.ConnectionPolicy.connectionType === "WEBSOCKET") {
 			let name: string = device.ConnectionPolicy?.connectionString;
 			if (global.wssDict[name]) {
@@ -698,7 +701,7 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 						documentId: device.id,
 						documentName: device.deviceName,
 						operation: "DEPROVISION",
-						context: {
+						ref: {
 							wss: { name },
 							device: { wss: { name }, device: { id: device.id, connectionPolicyId: device?.ConnectionPolicy?.id } },
 						},
@@ -759,8 +762,9 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 		serverLogger.info("Device De-Provisioned Successfully" + updatedDevice.id, {
 			documentId: updatedDevice.id,
 			documentName: updatedDevice.deviceName,
+			documentType: "DEVICE",
 			operation: "DEPROVISION",
-			context: {
+			ref: {
 				device: { updatedDevice: { id: updatedDevice.id, connectionPolicyId: updatedDevice?.ConnectionPolicy?.id } },
 			},
 		});
@@ -807,11 +811,11 @@ export async function handleDeviceUpdate(params: {
 	};
 
 	try {
-		if (!params.device) throw new ServerError("");
+		if (!params.device) throw new ServerError("No Device Found", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		if (params.data.locationId && params.device.locationId !== params.data.locationId) {
 			let location = await srvcLocationReadById(params.data.locationId);
 			if (!location) {
-				throw new ServerError("Invalid Location id, This Location Does not exist. Create one.");
+				throw new ServerError("Invalid Location id, This Location Does not exist. Create one.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 		}
 		let project: srvcProjectReadByIdType = null;
@@ -819,45 +823,45 @@ export async function handleDeviceUpdate(params: {
 		if (params.data.projectId && params.device.projectId !== params.data.projectId) {
 			project = await srvcProjectReadById(params.data.projectId);
 			if (!project) {
-				throw new ServerError("Invalid Project id, This Project Does not exist. Create one.");
+				throw new ServerError("Invalid Project id, This Project Does not exist. Create one.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 			if (!params.data.spaceId && params.device.spaceId) {
 				let space = await srvcSpaceReadById(params.device.spaceId);
 				if (params.data.projectId !== space?.projectId) {
-					throw new ServerError("This Device already exists Space which belongs to another Project.");
+					throw new ServerError("This Device already exists Space which belongs to another Project.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 				}
 			}
 		}
 		if (params.data.spaceId) {
 			space = await srvcSpaceReadById(params.data.spaceId);
 			if (!space) {
-				throw new ServerError("Invalid Space Id, No Space Found. A Device Must be Associated with a Space");
+				throw new ServerError("Invalid Space Id, No Space Found. A Device Must be Associated with a Space", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 			if (!project && params.device.projectId) {
 				project = await srvcProjectReadById(params.device.projectId);
-				if (!project) throw new ServerError("Invalid Project Id stored in Device");
+				if (!project) throw new ServerError("Invalid Project Id stored in Device", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 			if (project && space.projectId !== project.id) {
-				throw new ServerError("Invalid Space Id, Space does not belongs to the project provided.");
+				throw new ServerError("Invalid Space Id, Space does not belongs to the project provided.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 			if(!project) {
-				throw new ServerError("Device does not associated with Project. Provide Project Id before associating ith Space");
+				throw new ServerError("Device does not associated with Project. Provide Project Id before associating ith Space", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 		}
 		if (params.data.segmentId) {
 			let segment = await srvcSegmentReadById(params.data.segmentId);
 			if (!segment) {
-				throw new ServerError("Invalid Segment Id, No Segment Found. A Device Must be Associated with a Segment");
+				throw new ServerError("Invalid Segment Id, No Segment Found. A Device Must be Associated with a Segment", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 			if (!space && params.device.spaceId) {
 				space = await srvcSpaceReadById(params.device.spaceId);
-				if (!space) throw new ServerError("Invalid Space Id stored in Device");
+				if (!space) throw new ServerError("Invalid Space Id stored in Device", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 			if (space && segment.spaceId !== space.id) {
-				throw new ServerError("Invalid Segment Id, Segment does not belongs to the space provided.");
+				throw new ServerError("Invalid Segment Id, Segment does not belongs to the space provided.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 			if(!space) {
-				throw new ServerError("Device does not associated with space. Provide Space Id before associating ith Segment");
+				throw new ServerError("Device does not associated with space. Provide Space Id before associating ith Segment", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 		}
 		const iotClient = new IoTClient({ region: "ap-south-1" });
@@ -865,10 +869,10 @@ export async function handleDeviceUpdate(params: {
 		await addThingToThingGroup(params.device.id, `${params.device.projectId}`);
 		let vendor = await srvcVendorReadById(params.device.Item.vendorId);
 		if (!vendor) {
-			throw new ServerError("Invalid Item, No Vendor Id. Error When linking New Project.");
+			throw new ServerError("Invalid Item, No Vendor Id. Error When linking New Project.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 		if (params.device.Item.gatewayId && !params.device.gatewayForeignId && !params.data.gatewayForeignId) {
-			throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number");
+			throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 		await updateThing({
 			thingName: params.device.id,
@@ -896,8 +900,9 @@ export async function handleDeviceUpdate(params: {
 		serverLogger.info("Device Updated Successfully" + updatedDevice.id, {
 			documentId: updatedDevice.id,
 			documentName: updatedDevice.deviceName,
+			documentType: "DEVICE",
 			operation: "UPDATE",
-			context: {
+			ref: {
 				device: { updatedDevice: { id: updatedDevice.id, connectionPolicyId: updatedDevice?.ConnectionPolicy?.id } },
 			},
 		});

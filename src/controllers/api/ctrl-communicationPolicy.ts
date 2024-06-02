@@ -181,14 +181,13 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 					documentName: communicationPolicy.name,
 					documentType: "COMMUNICATION_POLICY",
 					operation: "CREATE",
-					context: {
+					ref: {
 						organizationId: communicationPolicy.organizationId,
 						vendorId: communicationPolicy.vendorId,
 						itemTypeId: communicationPolicy.itemTypeId,
 						protocol: communicationPolicy.protocol,
 						centric: communicationPolicy.centric,
-						messageFormat: communicationPolicy.messageFormat,
-						version: communicationPolicy.version,
+						messageFormat: communicationPolicy.messageFormat
 					},
 				});
 				return {
@@ -302,14 +301,13 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 							documentName: communicationPolicy.name,
 							documentType: "COMMUNICATION_POLICY",
 							operation: "CREATE",
-							context: {
+							ref: {
 								organizationId: communicationPolicy.organizationId,
 								vendorId: communicationPolicy.vendorId,
 								itemTypeId: communicationPolicy.itemTypeId,
 								protocol: communicationPolicy.protocol,
 								centric: communicationPolicy.centric,
 								messageFormat: communicationPolicy.messageFormat,
-								version: communicationPolicy.version,
 							},
 						});
 						return {
@@ -463,14 +461,13 @@ export async function handleCommunicationPolicyUpdate(
 		documentName: updatedCommunicationPolicy.name,
 		documentType: "COMMUNICATION_POLICY",
 		operation: "UPDATE",
-		context: {
+		ref: {
 			organizationId: updatedCommunicationPolicy.organizationId,
 			vendorId: updatedCommunicationPolicy.vendorId,
 			itemTypeId: updatedCommunicationPolicy.itemTypeId,
 			protocol: updatedCommunicationPolicy.protocol,
 			centric: updatedCommunicationPolicy.centric,
 			messageFormat: updatedCommunicationPolicy.messageFormat,
-			version: updatedCommunicationPolicy.version,
 		},
 	});
 	return updatedCommunicationPolicy;
@@ -707,7 +704,7 @@ export async function handleMessagingPolicyCreate(
 			documentName: messagingPolicy.topic,
 			documentType: "MESSAGING_POLICY",
 			operation: "CREATE",
-			context: {
+			ref: {
 				organizationId: communicationPolicy.organizationId,
 				vendorId: communicationPolicy.vendorId,
 				itemTypeId: communicationPolicy.itemTypeId,
@@ -992,7 +989,7 @@ export async function handleMessagingPolicyCreateMany(
 							documentName: messagingPolicy.topic,
 							documentType: "MESSAGING_POLICY",
 							operation: "CREATE",
-							context: {
+							ref: {
 								organizationId: communicationPolicy.organizationId,
 								vendorId: communicationPolicy.vendorId,
 								itemTypeId: communicationPolicy.itemTypeId,
@@ -1321,7 +1318,7 @@ export async function handleMessagingPolicyUpdate(
 			documentName: updatedMessagingPolicy?.topic,
 			documentType: "MESSAGING_POLICY",
 			operation: "UPDATE",
-			context: {
+			ref: {
 				organizationId: communicationPolicy?.organizationId,
 				vendorId: communicationPolicy?.vendorId,
 				itemTypeId: communicationPolicy?.itemTypeId,
@@ -1368,7 +1365,7 @@ export async function handleMessagingPolicyDelete(messagingPolicy: MessagingPoli
 		documentName: deletedMessagingPolicy?.topic,
 		documentType: "MESSAGING_POLICY",
 		operation: "DELETE",
-		context: {
+		ref: {
 			organizationId: deletedMessagingPolicy?.CommunicationPolicy?.organizationId,
 			vendorId: deletedMessagingPolicy?.CommunicationPolicy?.vendorId,
 			itemTypeId: deletedMessagingPolicy?.CommunicationPolicy?.itemTypeId,

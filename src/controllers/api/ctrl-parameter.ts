@@ -63,7 +63,7 @@ export async function handleParameterCreate(data: handleParameterData, organizat
 			documentId: parameter.id,
 			documentName: parameter.name,
 			operation: "CREATE",
-			context: { organizationId: parameter.organizationId, vendorId: parameter.vendorId, type: parameter.type, value: parameter.value },
+			ref: { organizationId: parameter.organizationId, vendorId: parameter.vendorId, type: parameter.type, value: JSON.stringify(parameter.value) },
 		});
 
 		return { parameter, vendor };
@@ -123,7 +123,7 @@ export async function handleParameterUpdate(params: { parameter: Parameter; data
 			documentId: updatedParameter.id,
 			documentName: updatedParameter.name,
 			operation: "UPDATE",
-			context: { organizationId: updatedParameter.organizationId, vendorId: updatedParameter.vendorId, type: updatedParameter.type, value: updatedParameter.value },
+			ref: { organizationId: updatedParameter.organizationId, vendorId: updatedParameter.vendorId, type: updatedParameter.type, value: JSON.stringify(updatedParameter.value) },
 		});
 
 		return updatedParameter;

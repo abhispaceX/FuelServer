@@ -103,7 +103,7 @@ router.get(
 				documentName: req?.itemType?.name,
 				documentType: "ITEM_TYPE",
 				operation: "READ",
-				context: { organizationId: req?.itemType?.organizationId, vendorId: req?.itemType?.vendorId },
+				ref: { organizationId: req?.itemType?.organizationId, vendorId: req?.itemType?.vendorId },
 			});
 			res.status(200).json({ data: req.itemType, message: "Item Type Policy Retrieved Successfully" });
 		} catch (err) {
@@ -195,7 +195,7 @@ router.delete(
 				documentName: itemType?.name,
 				documentType: "ITEM_TYPE",
 				operation: "DELETE",
-				context: { organizationId: itemType?.organizationId, vendorId: itemType?.vendorId },
+				ref: { organizationId: itemType?.organizationId, vendorId: itemType?.vendorId },
 			});
 			res.status(200).json({ data: itemType, message: "Item Type Deleted Successfully" });
 		} catch (err) {
@@ -300,13 +300,13 @@ router.post(
 				documentType: "ITEM_TYPE",
 				operation: "READMANY",
 				context: {
-					query: {
+					query: JSON.stringify({
 						where: { ...req.body.where, organizationId: req.organization.id },
 						select: req.body.select,
 						orderBy: req.body.orderBy,
 						skip: req.body.skip,
 						take: req.body.take,
-					},
+					}),
 				},
 			});
 			res.status(200).json({ data: itemTypes, message: "ItemTypes Read Successfully" });
@@ -344,28 +344,32 @@ router.patch(
 			let itemTypes = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
-						let itemType = await srvcItemTypeReadById(e.id);
-						if (!itemType)
-							throw new ServerError(
-								"Could not find the specified ItemType. Check your url parameters.",
-								ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+						try {
+							let itemType = await srvcItemTypeReadById(e.id);
+							if (!itemType)
+								throw new ServerError(
+									"Could not find the specified ItemType. Check your url parameters.",
+									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+								);
+							let updatedItemType = await handleItemTypeUpdate(
+								{
+									itemType: itemType,
+									data: e,
+								},
+								req.organization!.id
 							);
-						let updatedItemType = await handleItemTypeUpdate(
-							{
-								itemType: itemType,
-								data: e,
-							},
-							req.organization!.id
-						);
-						documentStore.push({
-							documentId: updatedItemType.id,
-							newDocument: updatedItemType,
-							oldDocument: itemType,
-							requestedUpdate: e,
-							documentName: "ITEM_TYPE",
-							accountId: req.account?.id,
-						});
-						return updatedItemType;
+							documentStore.push({
+								documentId: updatedItemType.id,
+								newDocument: updatedItemType,
+								oldDocument: itemType,
+								requestedUpdate: e,
+								documentName: "ITEM_TYPE",
+								accountId: req.account?.id,
+							});
+							return updatedItemType;
+						} catch (err) {
+							handleError({ err, shouldLog: true, shouldThrow: true });
+						}
 					})
 				)
 			).map((itemType) => {

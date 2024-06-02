@@ -163,7 +163,7 @@ export async function handleItemCreate(
 			documentName: item.name,
 			documentType: "ITEM",
 			operation: "CREATE",
-			context: {
+			ref: {
 				organizationId: item.organizationId,
 				vendorId: item.vendorId,
 				itemTypeId: item.itemTypeId,
@@ -327,7 +327,7 @@ export async function handleItemCreateMany(
 								documentName: item.name,
 								documentType: "ITEM",
 								operation: "CREATE",
-								context: {
+								ref: {
 									organizationId: item.organizationId,
 									vendorId: item.vendorId,
 									itemTypeId: item.itemTypeId,
@@ -419,7 +419,7 @@ export async function handleItemConfigCreate(params: {
 		documentId: itemConfiguration.id,
 		documentType: "ITEMCONFIGURATION",
 		operation: "CREATE",
-		context: {
+		ref: {
 			organizationId: itemConfiguration?.Item?.organizationId,
 			vendorId: itemConfiguration?.Item?.vendorId,
 			itemTypeId: itemConfiguration?.Item?.itemTypeId,
@@ -577,7 +577,7 @@ export async function handleItemUpdate(params: {
 			documentName: updatedItem.name,
 			documentType: "ITEM",
 			operation: "UPDATE",
-			context: {
+			ref: {
 				organizationId: updatedItem.organizationId,
 				vendorId: updatedItem.vendorId,
 				itemTypeId: updatedItem.itemTypeId,
@@ -770,7 +770,7 @@ export async function handleItemUpdateMany(params: {
 								documentName: updatedItem.name,
 								documentType: "ITEM",
 								operation: "UPDATE",
-								context: {
+								ref: {
 									organizationId: updatedItem.organizationId,
 									vendorId: updatedItem.vendorId,
 									itemTypeId: updatedItem.itemTypeId,

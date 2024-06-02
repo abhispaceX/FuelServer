@@ -104,11 +104,11 @@ router.get(
 				documentName: req?.parameter?.name,
 				documentType: "PARAMETER",
 				operation: "READ",
-				context: {
+				ref: {
 					organizationId: req?.parameter?.organizationId,
 					vendorId: req?.parameter?.vendorId,
 					type: req?.parameter?.type,
-					value: req?.parameter?.value,
+					value: JSON.stringify(req?.parameter?.value),
 				},
 			});
 			res.status(200).json({ data: req.parameter, message: "Parameter Retrieved Successfully" });
@@ -209,7 +209,12 @@ router.delete(
 				documentName: parameter?.name,
 				documentType: "PARAMETER",
 				operation: "DELETE",
-				context: { organizationId: parameter?.organizationId, vendorId: parameter?.vendorId, type: parameter?.type, value: parameter?.value },
+				ref: {
+					organizationId: parameter?.organizationId,
+					vendorId: parameter?.vendorId,
+					type: parameter?.type,
+					value: JSON.stringify(parameter?.value),
+				},
 			});
 
 			res.status(200).json({ data: parameter, message: "Parameter Deleted Successfully" });
@@ -249,7 +254,11 @@ router.post(
 			let resp = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
-						return await handleParameterCreate(e, req.organization!.id);
+						try {
+							return await handleParameterCreate(e, req.organization!.id);
+						} catch (err) {
+							handleError({ err, shouldLog: true, shouldThrow: true });
+						}
 					})
 				)
 			).map((resp) => {
@@ -323,11 +332,13 @@ router.post(
 				documentType: "PARAMETER",
 				operation: "READMANY",
 				context: {
-					where: { ...req.body.where, organizationId: req.organization.id },
-					select: req.body.select,
-					orderBy: req.body.orderBy,
-					skip: req.body.skip,
-					take: req.body.take,
+					query: JSON.stringify({
+						where: { ...req.body.where, organizationId: req.organization.id },
+						select: req.body.select,
+						orderBy: req.body.orderBy,
+						skip: req.body.skip,
+						take: req.body.take,
+					}),
 				},
 			});
 			res.status(200).json({ data: parameters, message: "Parameters Read Successfully" });
@@ -367,19 +378,23 @@ router.patch(
 			let parameters = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
-						let parameter = await srvcParameterReadById(e.id);
-						e.id = undefined;
-						if (!parameter) throw new ServerError("Invalid Parameter Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-						let updatedParameter = await handleParameterUpdate({ parameter: parameter, data: e }, req.organization!.id);
-						documentStore.push({
-							documentId: updatedParameter.id,
-							newDocument: updatedParameter,
-							oldDocument: parameter,
-							requestedUpdate: e,
-							documentName: "PARAMETER",
-							accountId: req.account?.id,
-						});
-						return updatedParameter;
+						try {
+							let parameter = await srvcParameterReadById(e.id);
+							e.id = undefined;
+							if (!parameter) throw new ServerError("Invalid Parameter Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+							let updatedParameter = await handleParameterUpdate({ parameter: parameter, data: e }, req.organization!.id);
+							documentStore.push({
+								documentId: updatedParameter.id,
+								newDocument: updatedParameter,
+								oldDocument: parameter,
+								requestedUpdate: e,
+								documentName: "PARAMETER",
+								accountId: req.account?.id,
+							});
+							return updatedParameter;
+						} catch (err) {
+							handleError({ err, shouldLog: true, shouldThrow: true });
+						}
 					})
 				)
 			).map((parameter) => {

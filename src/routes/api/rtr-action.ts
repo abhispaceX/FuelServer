@@ -2,16 +2,9 @@
  * This file contains routes related to Action API router
  */
 
-
 import express, { NextFunction, Request, Response } from "express";
 import { handleActionRouting, handleMultipleActionRouting } from "../../controllers/api/action";
-import {
-	srvcActionDelete,
-	srvcActionDeleteMany,
-	srvcActionReadById,
-	srvcActionReadMany,
-	srvcActionUpdate,
-} from "../../data/services";
+import { srvcActionDelete, srvcActionDeleteMany, srvcActionReadById, srvcActionReadMany, srvcActionUpdate } from "../../data/services";
 import {
 	validateActionCreate,
 	validateActionDelete,
@@ -26,7 +19,8 @@ import {
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../data/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../middleware/logger/serverLogger";
 
 const router = express.Router({ mergeParams: true });
 
@@ -35,7 +29,7 @@ const router = express.Router({ mergeParams: true });
  * @property {Transaction[]} transactions - The Device object.
  * @property {ActionSpec} actionSpec - The actionSpec object.
  * @property {PublishResponse} publishResponse - The publishResponse object.
- * 
+ *
  */
 
 /**
@@ -63,12 +57,13 @@ const router = express.Router({ mergeParams: true });
  */
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create operation");
+		if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		if (req.account?.id && !req.body.accountId) {
 			req.body.accountId = req.account?.id;
 		}
-		if (!req.auth) { //! Change this error message later!
-			throw new ServerError("No authentication was sent!");
+		if (!req.auth) {
+			//! Change this error message later!
+			throw new ServerError("No authentication was sent!", ErrorCodes.AUTHENTICATION_FAILED);
 		}
 		let action: any = await handleActionRouting(req.body, req.auth);
 		res.status(200).json({ data: action[0].value, message: "Action Created Successfully" });
@@ -79,7 +74,7 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCr
 
 /**
  * This is a router which is used to perform a read operation on Action and return it in response.
- * 
+ *
  * ":actionId" should be replaced with the Id of the Device.
  *
  * @function
@@ -94,21 +89,35 @@ router.get(
 	[authMiddleware, sanitizeAndValidate(validateActionRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			serverLogger.info(`Action Successfully Retrieved: ${req?.action?.id}`, {
+				documentId: req?.action?.id,
+				operation: "READ",
+				documentType: "ACTION",
+				ref: {
+					id: req?.action?.id,
+					isAutomated: req?.action?.isAutomated,
+					isUserGenerated: req?.action?.isUserGenerated,
+					actionType: req?.action?.actionType,
+					accountId: req?.action?.accountId,
+					deviceIds: req?.action?.deviceIds,
+				},
+				context: { devices: req?.action?.Devices },
+			});
 			res.status(200).json({ data: req.action, message: "Action Retrieved Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
 
 /**
  * This is a router which is used to perform an update operation on Action and return it in response.
- * 
+ *
  * ":actionId" should be replaced with the Id of the Device.
- * 
+ *
  * @function
  * @name PATCH /api/action/update/one/:actionId
- * 
+ *
  * @property {boolean} [status] - (Optional) The status flag. Must be a boolean.
  * @property {boolean} [isUserGenerated] - (Optional) The isUserGenerated flag. Must be a boolean.
  * @property {boolean} [isAutomated] - (Optional) The isAutomated flag. Must be a boolean.
@@ -139,9 +148,23 @@ router.patch(
 					metadata: req.body.metadata,
 				},
 			});
+			serverLogger.info(`Action Successfully Updated: ${action?.id}`, {
+				documentId: action?.id,
+				operation: "UPDATE",
+				documentType: "ACTION",
+				ref: {
+					id: action?.id,
+					isAutomated: action?.isAutomated,
+					isUserGenerated: action?.isUserGenerated,
+					actionType: action?.actionType,
+					accountId: action?.accountId,
+					deviceIds: action?.deviceIds,
+				},
+				context: { devices: action?.Devices },
+			});
 			res.status(200).json({ data: action, message: "Actions Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -152,7 +175,7 @@ router.patch(
 
 /**
  * This is a router which is used to perform a delete operation on Action and return it in response.
- * 
+ *
  * :actionId should be replaced with the Id of the Action.
  *
  * @function
@@ -169,9 +192,23 @@ router.delete(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let action = await srvcActionDelete({ where: { id: req.action?.id } });
+			serverLogger.info(`Action Successfully Deleted: ${action?.id}`, {
+				documentId: action?.id,
+				operation: "DELETE",
+				documentType: "ACTION",
+				ref: {
+					id: action?.id,
+					isAutomated: action?.isAutomated,
+					isUserGenerated: action?.isUserGenerated,
+					actionType: action?.actionType,
+					accountId: action?.accountId,
+					deviceIds: action?.deviceIds,
+				},
+				context: { devices: action?.Devices },
+			});
 			res.status(200).json({ data: action, message: "Actions Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -207,21 +244,25 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
-				throw new ServerError("Max Limit Breach: No More than 20 Documents can be created at one time.");
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation");
+			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			for (let i in req.body.data) {
 				if (req.account?.id && !req.body.data[i].action.accountId) {
 					req.body.data[i].action.accountId = req.account?.id;
 				}
 			}
-			if (!req.auth) { //! Change this error message later!
-				throw new ServerError("No authentication was sent!");
+			if (!req.auth) {
+				//! Change this error message later!
+				throw new ServerError("No authentication was sent!", ErrorCodes.AUTHENTICATION_FAILED);
 			}
 			let actions = await handleMultipleActionRouting(req.body.data, req.auth);
 			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -231,13 +272,13 @@ router.post(
  *
  * @function
  * @name POST /api/action/read/many
- * 
+ *
  * @property {object} where - The condition object for querying records with action fields.
  * @property {object} [orderBy] - Use orderBy to sort a list of records or a nested list of records by a particular field or set of fields.
  * @property {object} [select] - Use select to return specific fields by assigning true to it.
  * @property {number} [skip] - uses skip to skip a certain number of results.
  * @property {number} [take] - uses take to  select a limited range.
- * 
+ *
  * @return {Action[]} - Express Response array of object includes Actions for sending the server response.
  *
  * @throws {Error} If there is an error while handling the action routing.
@@ -256,9 +297,22 @@ router.post(
 				take: req.body.take,
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions), 90);
+			serverLogger.info(`Actions Successfully Retrieved`, {
+				operation: "READMANY",
+				documentType: "ACTION",
+				context: {
+					query: JSON.stringify({
+						where: { ...req.body.where, accountId: { in: req.organization?.AccountIds } },
+						select: req.body.select,
+						orderBy: req.body.orderBy,
+						skip: req.body.skip,
+						take: req.body.take,
+					}),
+				},
+			});
 			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -268,7 +322,7 @@ router.post(
  *
  * @function
  * @name PATCH /api/parameter/update/many
- * 
+ *
  * @property {object[]} data - The array of action input object.
  * @property {boolean} [data[].status] - (Optional) The status flag. Must be a boolean.
  * @property {boolean} [data[].isUserGenerated] - (Optional) The isUserGenerated flag. Must be a boolean.
@@ -288,27 +342,45 @@ router.patch(
 		try {
 			let actions = await Promise.allSettled(
 				req.body.data.map(async (e: any) => {
-					let action = await srvcActionReadById(e.id);
-					if (action?.metadata && e?.metadata?.action === "APPEND") {
-						e.metadata = { ...(action.metadata as Record<string, any>), ...e.metadata.data };
-					} else {
-						e.metadata = e?.metadata?.data;
+					try {
+						let action = await srvcActionReadById(e.id);
+						if (action?.metadata && e?.metadata?.action === "APPEND") {
+							e.metadata = { ...(action.metadata as Record<string, any>), ...e.metadata.data };
+						} else {
+							e.metadata = e?.metadata?.data;
+						}
+						let updatedAction = await srvcActionUpdate({
+							where: { id: action?.id },
+							data: {
+								status: e.status,
+								isAutomated: e.isAutomated,
+								isUserGenerated: e.isUserGenerated,
+								isValid: e.isValid,
+								metadata: e.metadata,
+							},
+						});
+						serverLogger.info(`Action Successfully Updated: ${updatedAction?.id}`, {
+							documentId: updatedAction?.id,
+							operation: "UPDATE",
+							documentType: "ACTION",
+							ref: {
+								id: updatedAction?.id,
+								isAutomated: updatedAction?.isAutomated,
+								isUserGenerated: updatedAction?.isUserGenerated,
+								actionType: updatedAction?.actionType,
+								accountId: updatedAction?.accountId,
+								deviceIds: updatedAction?.deviceIds,
+							},
+							context: { devices: action?.Devices },
+						});
+					} catch (err) {
+						handleError({ err, shouldLog: true, shouldThrow: true });
 					}
-					await srvcActionUpdate({
-						where: { id: action?.id },
-						data: {
-							status: e.status,
-							isAutomated: e.isAutomated,
-							isUserGenerated: e.isUserGenerated,
-							isValid: e.isValid,
-							metadata: e.metadata,
-						},
-					});
 				})
 			);
 			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -318,7 +390,7 @@ router.patch(
  *
  * @function
  * @name DELETE /api/action/delete/many
- * 
+ *
  * @property {string[]} ids - Array of Action Ids to be deleted.
  *
  * @return {Action[]} - Express Response object includes Action for sending the server response.
@@ -332,9 +404,14 @@ router.delete(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let action = await srvcActionDeleteMany({ where: { id: { in: req.body.data.ids } } });
+			serverLogger.info(`Actions Successfully Deleted`, {
+				documentIds: req.body.data.ids,
+				operation: "DELETEMANY",
+				documentType: "ACTION",
+			});
 			res.status(200).json({ data: action, message: "Actions Created Successfully" });
 		} catch (err) {
-			next(err)
+			next(err);
 		}
 	}
 );
@@ -356,13 +433,13 @@ router.delete(
 router.param("actionId", async (req, res, next) => {
 	try {
 		let action = await srvcActionReadById(req.params.actionId);
-		if (!action) throw new ServerError("Could not find the specified Action. Check your url parameters.");
+		if (!action) throw new ServerError("Could not find the specified Action. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.action = action;
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 

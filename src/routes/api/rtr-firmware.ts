@@ -10,7 +10,7 @@ import { validateDownloadRecent, validateGenerate, validateUpload } from "../../
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { srvcDeviceReadById } from "../../data/services";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 
 const router = express.Router({ mergeParams: true });
 
@@ -58,7 +58,7 @@ router.get(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.device) {
-				throw new ServerError("Invalid Device Id");
+				throw new ServerError("Invalid Device Id", ErrorCodes.FAILED_TO_DOWNLOAD_FILE_FROM_AWS);
 			}
 			await controller.downloadRecentFirmwareCode(req.device?.id, res);
 		} catch (err) {
@@ -73,7 +73,7 @@ router.get(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.device) {
-				throw new ServerError("Invalid Device Id");
+				throw new ServerError("Invalid Device Id", ErrorCodes.FAILED_TO_DOWNLOAD_FILE_FROM_AWS);
 			}
 			await controller.downloadRecentBinFirmware(req.device?.id, res);
 		} catch (err) {
@@ -85,7 +85,7 @@ router.get(
 router.post("/upload/bin/:deviceId", [authMiddleware, sanitizeAndValidate(validateUpload())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.device) {
-			throw new ServerError("Invalid Device Id");
+			throw new ServerError("Invalid Device Id", ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS);
 		}
 		let filepath = await controller.uploadBinFirmwareToS3(req.body.filePath, req.params.deviceId);
 		res.status(200).json({ data: { url: filepath?.url, message: "Use URL to OTA update firmware" } });
@@ -97,7 +97,7 @@ router.post("/upload/bin/:deviceId", [authMiddleware, sanitizeAndValidate(valida
 router.param("deviceId", async (req, res, next) => {
 	try {
 		let device = await srvcDeviceReadById(req.params.deviceId);
-		if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.");
+		if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.device = device;
 			next();

@@ -104,7 +104,7 @@ export async function handleGatewayCreate(
 					documentName: gateway.name,
 					documentType: "GATEWAY",
 					operation: "CREATE",
-					context: {
+					ref: {
 						organizationId: gateway.CommunicationPolicy.organizationId,
 						vendorId: gateway.CommunicationPolicy.vendorId,
 						primaryItemId: gateway.primaryItemId,
@@ -119,7 +119,6 @@ export async function handleGatewayCreate(
 				timeout: 10000,
 			}
 		);
-		serverLogger.info("Gateway Successfully Generated: " + gateway.id);
 
 		srvcGatewayCache({ items: gateway.Items, gateway: gateway, communicationPolicy: communicationPolicy }, "CREATE");
 
@@ -217,7 +216,7 @@ export async function handleGatewayCreateMany(
 								documentName: gateway.name,
 								documentType: "GATEWAY",
 								operation: "CREATE",
-								context: {
+								ref: {
 									organizationId: gateway.CommunicationPolicy.organizationId,
 									vendorId: gateway.CommunicationPolicy.vendorId,
 									primaryItemId: gateway.primaryItemId,
@@ -367,7 +366,7 @@ export async function handleGatewayUpdate(params: {
 					documentName: updatedGateway?.name,
 					documentType: "GATEWAY",
 					operation: "UPDATE",
-					context: {
+					ref: {
 						organizationId: updatedGateway?.CommunicationPolicy?.organizationId,
 						vendorId: updatedGateway?.CommunicationPolicy?.vendorId,
 						primaryItemId: updatedGateway?.primaryItemId,
@@ -510,7 +509,7 @@ export async function handleGatewayUpdateMany(params: {
 								documentName: updatedGateway?.name,
 								documentType: "GATEWAY",
 								operation: "UPDATE",
-								context: {
+								ref: {
 									organizationId: updatedGateway?.CommunicationPolicy?.organizationId,
 									vendorId: updatedGateway?.CommunicationPolicy?.vendorId,
 									primaryItemId: updatedGateway?.primaryItemId,
@@ -628,7 +627,7 @@ export async function handleGatewayDelete(
 					documentName: deletedGateway?.name,
 					documentType: "GATEWAY",
 					operation: "DELETE",
-					context: {
+					ref: {
 						organizationId: deletedGateway?.CommunicationPolicy?.organizationId,
 						vendorId: deletedGateway?.CommunicationPolicy?.vendorId,
 						primaryItemId: deletedGateway?.primaryItemId,

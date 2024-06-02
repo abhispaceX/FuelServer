@@ -585,7 +585,7 @@ export const processSubscribeData = async (
 	messagingPolicy: srvcMessagingPolicyReadFirstType
 ) => {
 	if (!messagingPolicy) {
-		throw new ServerError("Invalid Messaging Policy, Could not process Payload appropriately.");
+		throw new ServerError("Invalid Messaging Policy, Could not process Payload appropriately.", ErrorCodes.DOCUMENT_NOT_FOUND);
 	}
 	let otaUrl: string = `${process.env.FUELSERVERURL}/api/${device.organizationId}/firmware/download/recent/bin/${device.id}`;
 	const modMessagingPolicy = messagingPolicy;
@@ -748,7 +748,7 @@ export const processSubscribeData = async (
 				getDeviceLogger(device)?.error(
 					"Invalid Message Structure! Change message structure of this device's communication policy."
 				);
-			throw new ServerError("Invalid Message Structure! Change message structure of this device's communication policy.");
+			throw new ServerError("Invalid Message Structure! Change message structure of this device's communication policy.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		}
 		message = result;
 		modifiedPayloadValues = modifiedValues;
@@ -871,13 +871,13 @@ export async function processPublishData(
 		let uniqueKey;
 
 		if (!device.ConnectionPolicy) {
-			throw new ServerError("Connection Policy is not available for device: " + device.id);
+			throw new ServerError("Connection Policy is not available for device: " + device.id, ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		}
 		const connectionPolicy = await srvcConnectionPolicyReadById(device.ConnectionPolicy.id);
 		const certificate = await srvcCertificateReadById(connectionPolicy?.Certificate?.id!);
 		const communicationPolicy: srvcCommunicationPolicyReadByIdType = (await srvcCommunicationPolicyReadById(device.Item.communicationPolicyId))!;
 		if (!communicationPolicy) {
-			throw new ServerError("Communication Policy not found!");
+			throw new ServerError("Communication Policy not found!", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		}
 		if (typeof msg === "string") {
 			serverLogger.info(`Message Received to Server: ${msg}`, {
@@ -897,7 +897,7 @@ export async function processPublishData(
 				}
 			});
 			if (!communicationPolicy.messageFormat) {
-				throw new ServerError("No Communication policy message format found!");
+				throw new ServerError("No Communication policy message format found!", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			}
 			message = convertMessage(msg, communicationPolicy.messageFormat);
 		} else {
@@ -1554,7 +1554,7 @@ export const handleQueryValue = (p1: string, source: Record<string, any>) => {
 				source.component = component;
 				p1 = fullString[0];
 			} else {
-				throw new ServerError("There is no Component found with the query parameters you sent, Check the query parameters being sent!");
+				throw new ServerError("There is no Component found with the query parameters you sent, Check the query parameters being sent!", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			}
 		}
 	}
@@ -1810,7 +1810,7 @@ export const fillPayloadTemplateValues = (
 					if (functionName && typeof source[functionName] === "function") {
 						requestedValue = source[functionName](...params);
 					} else {
-						throw new ServerError(`Function ${functionName} not found in data object.`);
+						throw new ServerError(`Function ${functionName} not found in data object.`, ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 					}
 				} else {
 					requestedValue = source[values[0]];
@@ -1821,7 +1821,7 @@ export const fillPayloadTemplateValues = (
 					if (functionName && typeof requestedValue[functionName] === "function") {
 						requestedValue = requestedValue[functionName](...params);
 					} else {
-						throw new ServerError(`Function ${functionName} not found in data object.`);
+						throw new ServerError(`Function ${functionName} not found in data object.`, ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 					}
 				} else {
 					requestedValue = requestedValue[values[i]];
@@ -1833,7 +1833,7 @@ export const fillPayloadTemplateValues = (
 				}
 				throw new ServerError(
 					`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."
-					}`
+					}`, ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 				);
 			}
 			if (arrayValues && arrayValues.length > 0) {
@@ -1844,7 +1844,7 @@ export const fillPayloadTemplateValues = (
 							if (functionName && typeof requestedValue[functionName] === "function") {
 								requestedValue = requestedValue[functionName](...params);
 							} else {
-								throw new ServerError(`Function ${functionName} not found in data object.`);
+								throw new ServerError(`Function ${functionName} not found in data object.`, ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 							}
 						} else {
 							requestedValue = requestedValue[key];
@@ -1855,7 +1855,7 @@ export const fillPayloadTemplateValues = (
 						}
 						throw new ServerError(
 							`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"
-							} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."}`
+							} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."}`, ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 						);
 					}
 				}
@@ -2176,7 +2176,7 @@ function convertMessage(msg: string, messageFormat: string) {
 	} else if (messageFormat === "ARRAY") {
 		return JSON.parse(msg);
 	} else {
-		throw new ServerError("Invalid Message Structure! Change message structure of this device's Communication Policy.");
+		throw new ServerError("Invalid Message Structure! Change message structure of this device's Communication Policy.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 	}
 }
 
@@ -2271,6 +2271,6 @@ export function processSpreadOfPayload(messageStructure: string, message: Record
 
 		return extractedData;
 	} catch (err) {
-		throw new ServerError("Error occured while processing ...${payload}. Check your communication policy payload implementation.");
+		throw new ServerError("Error occured while processing ...${payload}. Check your communication policy payload implementation.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 	}
 }

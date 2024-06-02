@@ -129,14 +129,13 @@ router.get(
 				documentName: req?.communicationPolicy?.name,
 				documentType: "COMMUNICATION_POLICY",
 				operation: "READ",
-				context: {
+				ref: {
 					organizationId: req?.communicationPolicy?.organizationId,
 					vendorId: req?.communicationPolicy?.vendorId,
 					itemTypeId: req?.communicationPolicy?.itemTypeId,
 					protocol: req?.communicationPolicy?.protocol,
 					centric: req?.communicationPolicy?.centric,
 					messageFormat: req?.communicationPolicy?.messageFormat,
-					version: req?.communicationPolicy?.version,
 				},
 			});
 			res.status(200).json({ data: req.communicationPolicy, message: "Communication Policy Retrieved Successfully" });
@@ -238,14 +237,13 @@ router.delete(
 				documentName: communicationPolicy?.name,
 				documentType: "COMMUNICATION_POLICY",
 				operation: "DELETE",
-				context: {
+				ref: {
 					organizationId: communicationPolicy?.organizationId,
 					vendorId: communicationPolicy?.vendorId,
 					itemTypeId: communicationPolicy?.itemTypeId,
 					protocol: communicationPolicy?.protocol,
 					centric: communicationPolicy?.centric,
 					messageFormat: communicationPolicy?.messageFormat,
-					version: communicationPolicy?.version,
 				},
 			});
 			res.status(200).json({ data: communicationPolicy, message: "Communication Policy Deleted Successfully" });
@@ -339,7 +337,7 @@ router.get(
 				documentName: messagingPolicy.topic,
 				documentType: "MESSAGING_POLICY",
 				operation: "READ",
-				context: {
+				ref: {
 					organizationId: req?.communicationPolicy?.organizationId,
 					vendorId: req?.communicationPolicy?.vendorId,
 					itemTypeId: req?.communicationPolicy?.itemTypeId,
@@ -348,7 +346,7 @@ router.get(
 					isTopicUnique: messagingPolicy.isTopicUnique,
 					commandType: messagingPolicy.commandType,
 					messageType: messagingPolicy.messageType,
-					qos: messagingPolicy.QOS
+					qos: messagingPolicy.QOS,
 				},
 			});
 			res.status(200).json({
@@ -668,13 +666,13 @@ router.post(
 				documentType: "COMMUNICATION_POLICY",
 				operation: "READMANY",
 				context: {
-					query: {
+					query: JSON.stringify({
 						where: { ...req.body.where },
 						select: req.body.select,
 						orderBy: req.body.orderBy,
 						skip: req.body.skip,
 						take: req.body.take,
-					},
+					}),
 				},
 			});
 			res.status(200).json({ data: communicationPolicies, message: "CommunicationPolicies Read Successfully" });
@@ -715,22 +713,26 @@ router.patch(
 			let communicationPolicies = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
-						let communicationPolicy = await srvcCommunicationPolicyReadById(e.id);
-						if (!communicationPolicy)
-							throw new ServerError(
-								"Could not find the specified CommunicationPolicy. Check your url parameters.",
-								ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
-							);
-						let updatedCommunicationPolicy = await handleCommunicationPolicyUpdate(communicationPolicy, e);
-						documentStore.push({
-							documentId: updatedCommunicationPolicy.id,
-							newDocument: updatedCommunicationPolicy,
-							oldDocument: communicationPolicy,
-							requestedUpdate: e,
-							documentName: "COMMUNICATION_POLICY",
-							accountId: req.account?.id,
-						});
-						return updatedCommunicationPolicy;
+						try {
+							let communicationPolicy = await srvcCommunicationPolicyReadById(e.id);
+							if (!communicationPolicy)
+								throw new ServerError(
+									"Could not find the specified CommunicationPolicy. Check your url parameters.",
+									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+								);
+							let updatedCommunicationPolicy = await handleCommunicationPolicyUpdate(communicationPolicy, e);
+							documentStore.push({
+								documentId: updatedCommunicationPolicy.id,
+								newDocument: updatedCommunicationPolicy,
+								oldDocument: communicationPolicy,
+								requestedUpdate: e,
+								documentName: "COMMUNICATION_POLICY",
+								accountId: req.account?.id,
+							});
+							return updatedCommunicationPolicy;
+						} catch (err) {
+							handleError({ err, shouldLog: true, shouldThrow: true });
+						}
 					})
 				)
 			).map((communicationPolicy) => {
@@ -893,23 +895,27 @@ router.patch(
 			let messagingPolicies = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
-						if (req.communicationPolicy) {
-							let messagingPolicy = await srvcMessagingPolicyReadById(e.id);
-							if (!messagingPolicy)
-								throw new ServerError(
-									"Could not find the specified MessagingPolicy. Check your url parameters.",
-									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
-								);
-							let updatedMessagingPolicy = await handleMessagingPolicyUpdate(messagingPolicy, req.communicationPolicy, e);
-							documentStore.push({
-								documentId: updatedMessagingPolicy.id,
-								newDocument: updatedMessagingPolicy,
-								oldDocument: messagingPolicy,
-								requestedUpdate: e,
-								documentName: "MESSAGING_POLICY",
-								accountId: req.account?.id,
-							});
-							return updatedMessagingPolicy;
+						try {
+							if (req.communicationPolicy) {
+								let messagingPolicy = await srvcMessagingPolicyReadById(e.id);
+								if (!messagingPolicy)
+									throw new ServerError(
+										"Could not find the specified MessagingPolicy. Check your url parameters.",
+										ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+									);
+								let updatedMessagingPolicy = await handleMessagingPolicyUpdate(messagingPolicy, req.communicationPolicy, e);
+								documentStore.push({
+									documentId: updatedMessagingPolicy.id,
+									newDocument: updatedMessagingPolicy,
+									oldDocument: messagingPolicy,
+									requestedUpdate: e,
+									documentName: "MESSAGING_POLICY",
+									accountId: req.account?.id,
+								});
+								return updatedMessagingPolicy;
+							}
+						} catch (err) {
+							handleError({ err, shouldLog: true, shouldThrow: true });
 						}
 					})
 				)
@@ -953,9 +959,13 @@ router.delete(
 			if (messagingPolicies && messagingPolicies.length > 0) {
 				response = await Promise.allSettled(
 					messagingPolicies.map((e) => {
-						if (e) {
-							handleMessagingPolicyDelete(e);
-							result.push(e);
+						try {
+							if (e) {
+								handleMessagingPolicyDelete(e);
+								result.push(e);
+							}
+						} catch (err) {
+							handleError({ err, shouldLog: true, shouldThrow: true });
 						}
 					})
 				);

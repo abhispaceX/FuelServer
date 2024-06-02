@@ -172,7 +172,7 @@ export async function handleActionTemplateCreate(data: {
 			documentName: actionTemplate.name,
 			documentType: "ACTION_TEMPLATE",
 			operation: "CREATE",
-			context: {
+			ref: {
 				itemId: actionTemplate?.itemId,
 				messagingPolicyId: actionTemplate?.messagingPolicyId,
 				actionTemplateType: actionTemplate?.actionTemplateType,
@@ -312,7 +312,7 @@ export async function handleActionTemplateCreateMany(
 								documentName: actionTemplate.name,
 								documentType: "ACTION_TEMPLATE",
 								operation: "CREATE",
-								context: {
+								ref: {
 									itemId: actionTemplate?.itemId,
 									messagingPolicyId: actionTemplate?.messagingPolicyId,
 									actionTemplateType: actionTemplate?.actionTemplateType,
@@ -401,7 +401,7 @@ export async function handleActionTemplateUpdate(params: {
 					documentName: updatedActionTemplate.name,
 					documentType: "ACTION_TEMPLATE",
 					operation: "UPDATE",
-					context: {
+					ref: {
 						itemId: updatedActionTemplate?.itemId,
 						messagingPolicyId: updatedActionTemplate?.messagingPolicyId,
 						actionTemplateType: updatedActionTemplate?.actionTemplateType,
@@ -486,7 +486,7 @@ export async function handleActionTemplateUpdateMany(params: {
 								documentName: updatedActionTemplate.name,
 								operation: "UPDATE",
 								documentType: "ACTION_TEMPLATE",
-								context: {
+								ref: {
 									itemId: updatedActionTemplate?.itemId,
 									messagingPolicyId: updatedActionTemplate?.messagingPolicyId,
 									actionTemplateType: updatedActionTemplate?.actionTemplateType,
@@ -537,7 +537,7 @@ export async function handleActionTemplateDelete(actionTemplate: srvcActionTempl
 					documentName: deletedActionTemplate.name,
 					operation: "DELETE",
 					documentType: "ACTION_TEMPLATE",
-					context: {
+					ref: {
 						itemId: deletedActionTemplate?.itemId,
 						messagingPolicyId: deletedActionTemplate?.messagingPolicyId,
 						actionTemplateType: deletedActionTemplate?.actionTemplateType,
@@ -616,11 +616,10 @@ export async function handleActionTemplateTrigger(
 			documentName: actionTemplate.name,
 			operation: "TRIGGER",
 			documentType: "ACTION_TEMPLATE",
-			context: {
+			ref: {
 				itemId: actionTemplate?.itemId,
 				messagingPolicyId: actionTemplate?.messagingPolicyId,
 				actionTemplateType: actionTemplate?.actionTemplateType,
-				action: actionBody,
 			},
 		});
 		const triggerActionTemplate = await handleActionRouting(actionBody, auth);
@@ -681,11 +680,11 @@ export async function handleActionTemplateParameterCreate(
 			documentName: actionTemplateParameter.name,
 			operation: "CREATE",
 			documentType: "ACTION_TEMPLATE_PARAMETER",
-			context: {
+			ref: {
 				actionTemplateId: actionTemplateParameter?.actionTemplateId,
 				parameterId: actionTemplateParameter?.parameterId,
 				type: actionTemplateParameter?.type,
-				value: actionTemplateParameter?.value,
+				value: JSON.stringify(actionTemplateParameter?.value),
 			},
 		});
 		return { actionTemplateParameter };
@@ -742,11 +741,11 @@ export async function handleActionTemplateParameterCreateMany(
 							documentId: actionTemplateParameter.id,
 							documentName: actionTemplateParameter.name,
 							operation: "CREATE",
-							context: {
+							ref: {
 								actionTemplateId: actionTemplateParameter?.actionTemplateId,
 								parameterId: actionTemplateParameter?.parameterId,
 								type: actionTemplateParameter?.type,
-								value: actionTemplateParameter?.value,
+								value: JSON.stringify(actionTemplateParameter?.value),
 							},
 						});
 						return { actionTemplateParameter };
@@ -819,11 +818,11 @@ export async function handleActionTemplateParameterUpdate(
 			documentId: actionTemplateParameterUpdate.id,
 			documentName: actionTemplateParameterUpdate.name,
 			operation: "UPDATE",
-			context: {
+			ref: {
 				actionTemplateId: actionTemplateParameterUpdate?.actionTemplateId,
 				parameterId: actionTemplateParameterUpdate?.parameterId,
 				type: actionTemplateParameterUpdate?.type,
-				value: actionTemplateParameterUpdate?.value,
+				value: JSON.stringify(actionTemplateParameterUpdate?.value),
 			},
 		});
 		return actionTemplateParameterUpdate;

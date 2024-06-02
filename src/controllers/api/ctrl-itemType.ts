@@ -110,7 +110,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData, organizatio
 			documentName: itemType.name,
 			documentType: "ITEM_TYPE",
 			operation: "CREATE",
-			context: { organizationId: itemType.organizationId, vendorId: itemType.vendorId },
+			ref: { organizationId: itemType.organizationId, vendorId: itemType.vendorId },
 		});
 		return { itemType, vendor };
 	} catch (err) {
@@ -175,7 +175,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], organ
 							documentName: itemType.name,
 							documentType: "ITEM_TYPE",
 							operation: "CREATE",
-							context: { organizationId: itemType.organizationId, vendorId: itemType.vendorId },
+							ref: { organizationId: itemType.organizationId, vendorId: itemType.vendorId },
 						});
 						return { itemType, vendor, thingType };
 					})
@@ -324,7 +324,7 @@ export async function handleItemTypeUpdate(
 		documentName: updatedItemType.name,
 		documentType: "ITEM_TYPE",
 		operation: "UPDATE",
-		context: { organizationId: updatedItemType.organizationId, vendorId: updatedItemType.vendorId },
+		ref: { organizationId: updatedItemType.organizationId, vendorId: updatedItemType.vendorId },
 	});
 
 	return updatedItemType;

@@ -154,8 +154,6 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 						data: {
 							deviceName: data.deviceName,
 							projectId: data.projectId,
-							spaceId: data.spaceId,
-							segmentId: data.segmentId,
 							organizationId: organizationId,
 							foreignId: data.foreignId,
 							gatewayForeignId: data.gatewayForeignId,
@@ -416,8 +414,6 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 									deviceName: e.deviceName,
 									projectId: e.projectId,
 									foreignId: e.foreignId,
-									spaceId: e.spaceId,
-									segmentId: e.segmentId,
 									gatewayForeignId: e.gatewayForeignId,
 									serialNumber: e.serialNumber,
 									metadata: e.metadata,
@@ -888,61 +884,10 @@ export async function handleDeviceUpdate(params: {
 			}
 		}
 		let project: srvcProjectReadByIdType = null;
-		let space: srvcSpaceReadByIdType = null;
 		if (params.data.projectId && params.device.projectId !== params.data.projectId) {
 			project = await srvcProjectReadById(params.data.projectId);
 			if (!project) {
 				throw new ServerError("Invalid Project id, This Project Does not exist. Create one.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			}
-			if (!params.data.spaceId && params.device.spaceId) {
-				let space = await srvcSpaceReadById(params.device.spaceId);
-				if (params.data.projectId !== space?.projectId) {
-					throw new ServerError("This Device already exists Space which belongs to another Project.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-				}
-			}
-		}
-		if (params.data.spaceId) {
-			space = await srvcSpaceReadById(params.data.spaceId);
-			if (!space) {
-				throw new ServerError(
-					"Invalid Space Id, No Space Found. A Device Must be Associated with a Space",
-					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
-				);
-			}
-			if (!project && params.device.projectId) {
-				project = await srvcProjectReadById(params.device.projectId);
-				if (!project) throw new ServerError("Invalid Project Id stored in Device", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			}
-			if (project && space.projectId !== project.id) {
-				throw new ServerError("Invalid Space Id, Space does not belongs to the project provided.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			}
-			if (!project) {
-				throw new ServerError(
-					"Device does not associated with Project. Provide Project Id before associating ith Space",
-					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
-				);
-			}
-		}
-		if (params.data.segmentId) {
-			let segment = await srvcSegmentReadById(params.data.segmentId);
-			if (!segment) {
-				throw new ServerError(
-					"Invalid Segment Id, No Segment Found. A Device Must be Associated with a Segment",
-					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
-				);
-			}
-			if (!space && params.device.spaceId) {
-				space = await srvcSpaceReadById(params.device.spaceId);
-				if (!space) throw new ServerError("Invalid Space Id stored in Device", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			}
-			if (space && segment.spaceId !== space.id) {
-				throw new ServerError("Invalid Segment Id, Segment does not belongs to the space provided.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			}
-			if (!space) {
-				throw new ServerError(
-					"Device does not associated with space. Provide Space Id before associating ith Segment",
-					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
-				);
 			}
 		}
 		const iotClient = new IoTClient({ region: "ap-south-1" });

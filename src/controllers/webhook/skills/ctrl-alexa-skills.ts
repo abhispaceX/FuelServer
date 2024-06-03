@@ -186,11 +186,9 @@ export const ControlDeviceIntentHandler = {
 					},
 				});
 				let segmentIds = segments.map((segment) => segment.id);
+				//!mani
 				devices = await mongo.device.findMany({
 					where: {
-						segmentId: {
-							in: segmentIds,
-						},
 						Item: {
 							ActionTemplates: {
 								some: {

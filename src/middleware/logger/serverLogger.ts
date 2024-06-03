@@ -43,8 +43,18 @@ const customTransformer = (log: any) => {
 					}
 				}
 			}
+			return obj;
 		}
-		return obj;
+		else if (typeof obj === 'string') {
+			let newObj = { data_string: obj }
+			return newObj;
+		} else if (typeof obj === 'number') {
+			let newObj = Number.isInteger(obj) ? { data_long: obj } : { data_double: obj }
+			return newObj
+		} else if (obj instanceof Date) {
+			let newObj = { data_date: obj }
+			return newObj;
+		}
 	};
 	if (match) {
 		if (log.meta.meta?.ref?.payload) {

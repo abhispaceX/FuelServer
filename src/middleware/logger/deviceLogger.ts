@@ -153,7 +153,7 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 					"number_of_shards": 3,
 					"number_of_replicas": 1,
 					"index": {
-						"refresh_interval": "5s",
+						"refresh_interval": "30s",
 						"analysis": {
 							"analyzer": {
 								"edge_ngram_analyzer": {
@@ -184,22 +184,25 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 					"dynamic_templates": [
 						{
 							"strings_as_keywords": {
-								"match": "*_string",
+								"match_mapping_type": "string",
 								"mapping": {
-									"type": "keyword"
+									"type": "keyword",
+									"ignore_above": 256
 								}
 							}
 						},
 						{
-							"objects_as_nested": {
+							"objects_as_flattened": {  // Changed from nested to flattened
+								"match_mapping_type": "object",
 								"match": "*_object",
 								"mapping": {
-									"type": "nested"
+									"type": "flattened"
 								}
 							}
 						},
 						{
 							"numbers_as_long": {
+								"match_mapping_type": "long",
 								"match": "*_long",
 								"mapping": {
 									"type": "long"
@@ -208,6 +211,7 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 						},
 						{
 							"doubles_as_double": {
+								"match_mapping_type": "double",
 								"match": "*_double",
 								"mapping": {
 									"type": "double"
@@ -216,6 +220,7 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 						},
 						{
 							"dates_as_date": {
+								"match_mapping_type": "date",
 								"match": "*_date",
 								"mapping": {
 									"type": "date"
@@ -249,10 +254,10 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 						"metadata": {
 							"properties": {
 								"databaseId": {
-									"type": "text"
+									"type": "keyword"
 								},
 								"databaseName": {
-									"type": "text"
+									"type": "keyword"
 								},
 								"databaseType": {
 									"type": "keyword",
@@ -263,12 +268,11 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 									"doc_values": true
 								},
 								"ref": {
-									"type": "object",
-									"dynamic": true,
+									"type": "flattened"  // Using flattened type for dynamic fields
 								},
 								"context": {
 									"type": "object",
-									"enabled": false,
+									"enabled": false  // Disabling indexing for context
 								},
 								"device": {
 									"type": "object",

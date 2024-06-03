@@ -10,7 +10,7 @@ require('elastic-apm-node').start({
 	environment: process.env.NODE_ENV || 'development',
 	active: true,
 	logLevel: 'off',
-	transactionSampleRate: 1.0,
+	transactionSampleRate: 0.33,
 	captureHeaders: true,
 	captureBody: 'errors',
 	disableInstrumentations: ['http2'],

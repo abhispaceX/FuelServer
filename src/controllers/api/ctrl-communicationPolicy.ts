@@ -560,7 +560,7 @@ export async function handleMessagingPolicyCreate(
 
 			for (let i = 0; i < matches.length; ++i) {
 				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length >= 2) {
-					let result = i + "";
+					let result = `"${i}"`;
 					for (let j = i + 1; j < matches.length; ++j) {
 						while (matches[j].includes(matches[i])) {
 							matches[j] = matches[j].replace(matches[i], result);
@@ -610,7 +610,7 @@ export async function handleMessagingPolicyCreate(
 
 			for (let i = 0; i < matches.length; ++i) {
 				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length >= 2) {
-					let result = i + "";
+					let result = `"${i}"`;
 					for (let j = i + 1; j < matches.length; ++j) {
 						while (matches[j].includes(matches[i])) {
 							matches[j] = matches[j].replace(matches[i], result);
@@ -827,7 +827,7 @@ export async function handleMessagingPolicyCreateMany(
 									(matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) &&
 									matches[i].split("}").length >= 2
 								) {
-									let result = i + "";
+									let result = `"${i}"`;
 									for (let j = i + 1; j < matches.length; ++j) {
 										while (matches[j].includes(matches[i])) {
 											matches[j] = matches[j].replace(matches[i], result);
@@ -889,7 +889,7 @@ export async function handleMessagingPolicyCreateMany(
 									(matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) &&
 									matches[i].split("}").length >= 2
 								) {
-									let result = i + "";
+									let result = `"${i}"`;
 									for (let j = i + 1; j < matches.length; ++j) {
 										while (matches[j].includes(matches[i])) {
 											matches[j] = matches[j].replace(matches[i], result);
@@ -1134,7 +1134,7 @@ export async function handleMessagingPolicyUpdate(
 
 			for (let i = 0; i < matches.length; ++i) {
 				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
-					let result = i + "";
+					let result = `"${i}"`
 					for (let j = i + 1; j < matches.length; ++j) {
 						while (matches[j].includes(matches[i])) {
 							matches[j] = matches[j].replace(matches[i], result);
@@ -1184,7 +1184,7 @@ export async function handleMessagingPolicyUpdate(
 
 			for (let i = 0; i < matches.length; ++i) {
 				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
-					let result = i + "";
+					let result = `"${i}"`
 					for (let j = i + 1; j < matches.length; ++j) {
 						while (matches[j].includes(matches[i])) {
 							matches[j] = matches[j].replace(matches[i], result);

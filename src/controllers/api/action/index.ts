@@ -878,7 +878,6 @@ export async function processPublishData(
 	messagingPolicy?: MessagingPolicy & {
 		CommunicationPolicy: CommunicationPolicyRelation;
 		Parameters: ParameterRelation[];
-		Transactions: TransactionRelation[];
 	}
 ) {
 	try {
@@ -889,7 +888,6 @@ export async function processPublishData(
 			| (MessagingPolicy & {
 				CommunicationPolicy: CommunicationPolicyRelation;
 				Parameters: ParameterRelation[];
-				Transactions: TransactionRelation[];
 			})
 			| null
 			| undefined;

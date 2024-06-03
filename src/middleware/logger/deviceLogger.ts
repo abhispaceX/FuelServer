@@ -20,6 +20,8 @@ const customTransformer = (log: any) => {
 	let match = log.message.match(regexWithStack);
 	match = match ? match : log.message.match(regex);
 	const date = new Date().toISOString();
+	let meta: any = JSON.stringify(log.meta.meta);
+	meta = JSON.parse(meta);
 	const addSuffix = (obj: any) => {
 		if (typeof obj === 'object' && obj !== null) {
 			for (const key in obj) {
@@ -58,11 +60,11 @@ const customTransformer = (log: any) => {
 		}
 	};
 	if (match) {
-		if (log.meta.meta?.ref?.payload) {
-			log.meta.meta = addSuffix(log.meta.meta?.ref?.payload);
+		if (meta?.ref?.payload) {
+			meta = addSuffix(meta?.ref?.payload);
 		}
-		if (log.meta.meta?.context?.payload) {
-			log.meta.meta = addSuffix(log.meta.meta?.context?.payload);
+		if (meta?.context?.payload) {
+			meta = addSuffix(meta?.context?.payload);
 		}
 		return {
 			severity: log.level,
@@ -70,7 +72,7 @@ const customTransformer = (log: any) => {
 			processId: match[1],
 			message: match[2],
 			callStack: match[3],
-			metaData: log.meta.meta,
+			metaData: meta,
 		};
 	}
 	// If the log message does not match the expected format, return it as is

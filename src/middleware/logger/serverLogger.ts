@@ -129,6 +129,8 @@ const esTransportOpts = {
 	transformer: customTransformer,
 	useTransformer: true,
 	bufferLimit: 100, // Adjust based on your throughput needs
+	waitForActiveShards: 1, // Wait for at least one shard to be active
+	bufferTimeout: 5000, // Time in ms to buffer logs before sending
 	ensureIndexTemplate: true,
 	indexTemplate: {
 		"settings": {

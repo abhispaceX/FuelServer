@@ -257,7 +257,7 @@ export async function sendAndAwaitForResponseFromAllProcesses(message: any) {
 				payload: message,
 				id: msgId.value,
 			});
-			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to all Workers in Cluster.`, { operation: 'CLUSTER', ref: message, context: { pid: process.pid } });
+			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to all Workers in Cluster.`, { operation: 'CLUSTER', context: { pid: process.pid } });
 		});
 		return await responsePromises;
 	} else {
@@ -297,7 +297,7 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 				payload: message,
 				id: msgId.value,
 			});
-			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to Workers: ${receiverPID}.`, { operation: 'CLUSTER', context: { message } });
+			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to Workers: ${receiverPID}.`, { operation: 'CLUSTER' });
 		});
 
 		return await responsePromises;

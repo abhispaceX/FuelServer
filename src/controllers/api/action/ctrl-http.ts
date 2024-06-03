@@ -92,7 +92,7 @@ export const handleHTTPAction = async (
 			};
 			// Sending HTTP request
 			if (isPayloadValid.messagingPolicy && isPayloadValid.messagingPolicy.commandType === "POST") {
-				serverLogger.info(`HTTP POST Request sent to ${device.id} to the URL: ${actionSpec.topicName}, with the payload: ${message}.`);
+				serverLogger.info(`HTTP POST Request sent to ${device.id} to the URL: ${actionSpec.topicName}, with the payload: ${JSON.stringify(message, null, 2)}.`);
 				response = await axios.post(actionSpec.topicName, parsedMessage, {
 					headers: { ...defaultHeaders },
 					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)
@@ -182,7 +182,7 @@ export const handleHTTPAction = async (
 				actionSpec,
 			};
 		} else {
-			throw new ServerError(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			throw new ServerError(`Invalid Payload, Review the Request Body.`);
 		}
 	} catch (err) {
 		throw err;

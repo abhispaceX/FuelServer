@@ -77,7 +77,7 @@ export const handleMQTTAction = async (
 			}
 			return { modTransaction, publishResponse: { status: true, payload: modPayload, ...publishResponse }, actionSpec };
 		} else {
-			throw new ServerError(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			throw new ServerError(`Invalid Payload, Review the Request Body.`);
 		}
 	} catch (err) {
 		throw err;

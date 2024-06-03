@@ -66,9 +66,9 @@ export const handleWEBSOCKETAction = async (
 				return { transaction, publishResponse, actionSpec };
 			}
 		} else {
-			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
-			if (device) getDeviceLogger(device)?.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
-			throw new ServerError(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			serverLogger.error(`Invalid Payload, Review the Request Body.`);
+			if (device) getDeviceLogger(device)?.error(`Invalid Payload, Review the Request Body.`);
+			throw new ServerError(`Invalid Payload, Review the Request Body.`);
 		}
 	} catch (err: any) {
 		let deviceLogger = getDeviceLogger(device);

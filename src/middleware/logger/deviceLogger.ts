@@ -20,7 +20,38 @@ const customTransformer = (log: any) => {
 	let match = log.message.match(regexWithStack);
 	match = match ? match : log.message.match(regex);
 	const date = new Date().toISOString();
+	const addSuffix = (obj: any) => {
+		for (const key in obj) {
+			if (obj.hasOwnProperty(key)) {
+				const value = obj[key];
+				let newKey = key;
+
+				if (typeof value === 'string') {
+					newKey += '_string';
+				} else if (typeof value === 'number') {
+					newKey += Number.isInteger(value) ? '_long' : '_double';
+				} else if (typeof value === 'object' && value !== null) {
+					newKey += '_object';
+					addSuffix(value); // Recursively add suffixes for nested objects
+				} else if (value instanceof Date) {
+					newKey += '_date';
+				}
+
+				if (newKey !== key) {
+					obj[newKey] = value;
+					delete obj[key];
+				}
+			}
+		}
+		return obj;
+	};
 	if (match) {
+		if (log.meta.meta?.ref?.payload) {
+			log.meta.meta = addSuffix(log.meta.meta?.ref?.payload);
+		}
+		if (log.meta.meta?.context?.payload) {
+			log.meta.meta = addSuffix(log.meta.meta?.context?.payload);
+		}
 		return {
 			severity: log.level,
 			timestamp: date,
@@ -102,6 +133,48 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 					}
 				},
 				"mappings": {
+					"dynamic_templates": [
+						{
+							"strings_as_keywords": {
+								"match": "*_string",
+								"mapping": {
+									"type": "keyword"
+								}
+							}
+						},
+						{
+							"objects_as_nested": {
+								"match": "*_object",
+								"mapping": {
+									"type": "nested"
+								}
+							}
+						},
+						{
+							"numbers_as_long": {
+								"match": "*_long",
+								"mapping": {
+									"type": "long"
+								}
+							}
+						},
+						{
+							"doubles_as_double": {
+								"match": "*_double",
+								"mapping": {
+									"type": "double"
+								}
+							}
+						},
+						{
+							"dates_as_date": {
+								"match": "*_date",
+								"mapping": {
+									"type": "date"
+								}
+							}
+						}
+					],
 					"properties": {
 						"@timestamp": {
 							"type": "date"
@@ -147,7 +220,7 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 								},
 								"context": {
 									"type": "object",
-									"enabled": false
+									"dynamic": true,
 								},
 								"device": {
 									"type": "object",

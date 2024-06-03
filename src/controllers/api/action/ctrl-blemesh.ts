@@ -39,12 +39,12 @@ export const handleBLEMESHAction = async (
 			}
 			return { message, transaction, confMessage, actionSpec };
 		} else {
-			serverLogger.error(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			serverLogger.error(`Invalid Payload, Review the Request Body.`);
 			if (device.ConnectionPolicy?.connectionString)
 				getDeviceLogger(device)?.error(
-					`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`
+					`Invalid Payload, Review the Request Body.`
 				);
-			throw new ServerError(`Invalid Payload ${{ topicId: actionSpec.topicId, payload: actionSpec.payload }}, Review the Request Body.`);
+			throw new ServerError(`Invalid Payload, Review the Request Body.`);
 		}
 	} catch (err) {
 		serverLogger.error(`Error occured while creating the BLEMESH Action for ${device.id} : ${err}`);
@@ -52,7 +52,7 @@ export const handleBLEMESHAction = async (
 			getDeviceLogger(device)?.error(
 				`Error occured while creating the BLEMESH Action for ${device.id} : ${err}`
 			);
-		
+
 		throw err;
 	}
 };

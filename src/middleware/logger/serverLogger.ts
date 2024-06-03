@@ -20,25 +20,27 @@ const customTransformer = (log: any) => {
 	match = match ? match : log.message.match(regex);
 	const date = new Date().toISOString();
 	const addSuffix = (obj: any) => {
-		for (const key in obj) {
-			if (obj.hasOwnProperty(key)) {
-				const value = obj[key];
-				let newKey = key;
+		if (typeof obj === 'object' && obj !== null) {
+			for (const key in obj) {
+				if (obj.hasOwnProperty(key)) {
+					const value = obj[key];
+					let newKey = key;
 
-				if (typeof value === 'string') {
-					newKey += '_string';
-				} else if (typeof value === 'number') {
-					newKey += Number.isInteger(value) ? '_long' : '_double';
-				} else if (typeof value === 'object' && value !== null) {
-					newKey += '_object';
-					addSuffix(value); // Recursively add suffixes for nested objects
-				} else if (value instanceof Date) {
-					newKey += '_date';
-				}
+					if (typeof value === 'string') {
+						newKey += '_string';
+					} else if (typeof value === 'number') {
+						newKey += Number.isInteger(value) ? '_long' : '_double';
+					} else if (typeof value === 'object' && value !== null) {
+						newKey += '_object';
+						addSuffix(value); // Recursively add suffixes for nested objects
+					} else if (value instanceof Date) {
+						newKey += '_date';
+					}
 
-				if (newKey !== key) {
-					obj[newKey] = value;
-					delete obj[key];
+					if (newKey !== key) {
+						obj[newKey] = value;
+						delete obj[key];
+					}
 				}
 			}
 		}

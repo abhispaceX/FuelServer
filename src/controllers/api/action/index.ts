@@ -1035,7 +1035,7 @@ export async function processPublishData(
 				policyType: modMessagingPolicy?.policyType,
 			},
 		});
-		serverLogger.info(`"Receiving Message from Device: ": ${device.id}`, {
+		serverLogger.info(`"Receiving Message from Device: ${device.id}`, {
 			operation: 'SUBSCRIBE',
 			ref: { enrich: false, isConfirmation: transaction?.isConfirmation, payload: message, session: null },
 			context: {

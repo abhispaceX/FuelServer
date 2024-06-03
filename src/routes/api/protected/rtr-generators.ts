@@ -20,7 +20,7 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 				startIndex?: number;
 				[key: string]: any;
 			} = req.body;
-			serverLogger.info(JSON.stringify(body, null, 2));
+			serverLogger.info(JSON.stringify(body));
 			let devicePromises: Promise<any>[] = [];
 			let item = await prismaTx.item.findFirst({
 				where: {
@@ -30,7 +30,7 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 					ItemConfiguration: true,
 				}
 			})
-			if(!item){
+			if (!item) {
 				throw new ServerError("Item not found!");
 			}
 			let devices: Device[] = [];
@@ -52,19 +52,19 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 						},
 					})
 				);
-				if(i%batchSize===0){
+				if (i % batchSize === 0) {
 					devices = [...devices, ...(await Promise.all(devicePromises))]
-					serverLogger.info("Device Batch #" + (i/batchSize) + " has been created");
+					serverLogger.info("Device Batch #" + (i / batchSize) + " has been created");
 					devicePromises = [];
 				}
 			}
-			if(devicePromises.length){
+			if (devicePromises.length) {
 				devices = [...devices, ...(await Promise.all(devicePromises))]
 			}
 			serverLogger.info("Devices Successfully created!");
 			let promises: Promise<any>[] = [];
 			serverLogger.info("Connection policy and component Creation started!")
-			for (let index = 0; index<devices.length; index++) {
+			for (let index = 0; index < devices.length; index++) {
 				promises.push(
 					prismaTx.connectionPolicy.create({
 						data: {
@@ -76,7 +76,7 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 						},
 					})
 				);
-				if(item.ItemConfiguration){
+				if (item.ItemConfiguration) {
 					for (let j = 1; j <= (item.ItemConfiguration?.componentCount || 1); ++j) {
 						promises.push(
 							prismaTx.component.create({
@@ -89,13 +89,13 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 						);
 					}
 				}
-				if(index%batchSize === 0 && index!==0){
+				if (index % batchSize === 0 && index !== 0) {
 					await Promise.all(promises);
-					serverLogger.info("Connection policy and component Batch #" + (index/batchSize) + " has been created");
+					serverLogger.info("Connection policy and component Batch #" + (index / batchSize) + " has been created");
 					promises = [];
 				}
 			}
-			if(promises.length){
+			if (promises.length) {
 				await Promise.all(promises);
 			}
 			serverLogger.info("All Ocpp devices have been generated");
@@ -105,7 +105,7 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 			maxWait: 30000000
 		});
 	} catch (err) {
-		
+
 	}
 });
 

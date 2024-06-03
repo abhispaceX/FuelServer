@@ -92,7 +92,7 @@ export const handleHTTPAction = async (
 			};
 			// Sending HTTP request
 			if (isPayloadValid.messagingPolicy && isPayloadValid.messagingPolicy.commandType === "POST") {
-				serverLogger.info(`HTTP POST Request sent to ${device.id} to the URL: ${actionSpec.topicName}, with the payload: ${JSON.stringify(message, null, 2)}.`);
+				serverLogger.info(`HTTP POST Request sent to ${device.id} to the URL: ${actionSpec.topicName}, with the payload: ${JSON.stringify(message)}.`);
 				response = await axios.post(actionSpec.topicName, parsedMessage, {
 					headers: { ...defaultHeaders },
 					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)

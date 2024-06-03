@@ -223,11 +223,11 @@ export async function handleActionRouting(
 											publishResponse = await handleMQTTAction(device, e, action);
 										}
 										const updatedAction = await srvcActionUpdate({ where: { id: action.id }, data: { isValid: true } });
-										getDeviceLogger(device)?.message(`Subscribed Message: ${JSON.stringify(e.payload, null, 2)}`, {
+										getDeviceLogger(device)?.message(`Subscribed Message: ${JSON.stringify(e.payload)}`, {
 											operation: "SUBSCRIBE",
 											ref: {
 												enrich: true,
-												payload: JSON.stringify(e.payload),
+												payload: e.payload,
 												topic: e.topic,
 												protocol: e.protocol,
 												actionType: e.actionType,
@@ -246,7 +246,7 @@ export async function handleActionRouting(
 											ref: {
 												enrich: true,
 												isValid: false,
-												payload: JSON.stringify(e.payload),
+												payload: e.payload,
 												topic: e.topic,
 												protocol: e.protocol,
 												actionType: e.actionType,
@@ -364,9 +364,8 @@ export async function isValidMessage(
 						)
 					) {
 						throw new ServerError(
-							`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${
-								parameter.type
-							}.\nParameter Value: ${JSON.stringify(parameter.value, null, 2)}.`,
+							`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${parameter.type
+							}.\nParameter Value: ${JSON.stringify(parameter.value)}.`,
 							ErrorCodes.BAD_REQUEST
 						);
 					}
@@ -581,7 +580,7 @@ export const createTransaction = async (
 			operation: "CREATE",
 			documentType: "TRANSACTION",
 			ref: {
-				payload: JSON.stringify(transaction.payload),
+				payload: transaction.payload,
 				isConfirmation: transaction.isConfirmation,
 				topic: transaction.topic,
 				qos: transaction.QOS,
@@ -745,7 +744,7 @@ export const processSubscribeData = async (
 			ref: {
 				enrich: true,
 				isConfirmation: transaction?.isConfirmation,
-				payload: JSON.stringify(result),
+				payload: result,
 				topic: modMessagingPolicy.topic,
 				commandType: modMessagingPolicy.commandType,
 				policyType: modMessagingPolicy.policyType,
@@ -831,7 +830,7 @@ export const processSubscribeData = async (
 			ref: {
 				enrich: true,
 				isConfirmation: transaction?.isConfirmation,
-				payload: JSON.stringify(result),
+				payload: result,
 				topic: modMessagingPolicy.topic,
 				commandType: modMessagingPolicy.commandType,
 				policyType: modMessagingPolicy.policyType,
@@ -888,10 +887,10 @@ export async function processPublishData(
 			payload: Record<string, any> = {};
 		let modMessagingPolicy:
 			| (MessagingPolicy & {
-					CommunicationPolicy: CommunicationPolicyRelation;
-					Parameters: ParameterRelation[];
-					Transactions: TransactionRelation[];
-			  })
+				CommunicationPolicy: CommunicationPolicyRelation;
+				Parameters: ParameterRelation[];
+				Transactions: TransactionRelation[];
+			})
 			| null
 			| undefined;
 		let action: any;
@@ -935,7 +934,7 @@ export async function processPublishData(
 			message = convertMessage(msg, communicationPolicy.messageFormat);
 		} else {
 			message = msg;
-			serverLogger.info(`Message Received to Server: ${JSON.stringify(msg, null, 2)}`, {
+			serverLogger.info(`Message Received to Server: ${JSON.stringify(msg)}`, {
 				operation: "SUBSCRIBE",
 				ref: {
 					enrich: false,
@@ -953,12 +952,12 @@ export async function processPublishData(
 		}
 		let messageStructure =
 			communicationPolicy.messageStructure &&
-			(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && messagingPolicy?.isTopicUnique))
+				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && messagingPolicy?.isTopicUnique))
 				? communicationPolicy.messageStructure
 				: "";
 		messageStructure =
 			communicationPolicy.payloadCentricMessageStructure &&
-			(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !messagingPolicy?.isTopicUnique))
+				(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !messagingPolicy?.isTopicUnique))
 				? communicationPolicy.payloadCentricMessageStructure
 				: messageStructure;
 		let communicationPolicyTemplate = messageStructure.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`);
@@ -1027,7 +1026,7 @@ export async function processPublishData(
 			operation: "PUBLISH",
 			ref: {
 				enrich: false,
-				payload: JSON.stringify(message),
+				payload: message,
 				raw: JSON.stringify(msg),
 				isConfirmation: transaction?.isConfirmation,
 				confPayloadFormat: modMessagingPolicy?.confPayloadFormat,
@@ -1230,13 +1229,13 @@ export async function processPublishData(
 					globalSession
 				);
 			}
-			serverLogger.info(`Enriched Payload: ${JSON.stringify(message, null, 2)}`,
+			serverLogger.info(`Enriched Payload: ${JSON.stringify(message)}`,
 				{
 					operation: 'SUBSCRIBE', ref: { enrich: true, isValid: true, payload: message },
 					context: { payload: message, actionId: action.id, topic: payloadTopic, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType },
 
 				})
-			getDeviceLogger(device)?.message(`Enriched Payload: ${JSON.stringify(message, null, 2)}`,
+			getDeviceLogger(device)?.message(`Enriched Payload: ${JSON.stringify(message)}`,
 				{
 					operation: 'PUBLISH', ref: { enrich: true, isValid: true, payload: message },
 					context: { payload: message, raw: msg, actionId: action.id, topic: payloadTopic, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType },
@@ -1285,14 +1284,13 @@ export async function processPublishData(
 							operation: "STATE_CHANGE",
 							ref: {
 								transactionId: confTransaction?.id,
-								payload: JSON.stringify(confTransaction?.payload),
+								payload: confTransaction?.payload,
 								qos: confTransaction?.QOS,
 								actionId: confTransaction?.actionId,
 								isConfirmation: confTransaction?.isConfirmation,
 							},
 							context: {
 								state: deviceState,
-								payload: JSON.stringify(confTransaction?.payload),
 								actionId: action.id,
 								topic: payloadTopic,
 								commandType: action?.commandType,
@@ -1327,10 +1325,10 @@ export async function processPublishData(
 				globalSession
 			);
 			getDeviceLogger(device)?.message(
-				`Unexpected Message, Could not identify a messaging policy for this Payload: ${JSON.stringify(message, null, 2)}`,
+				`Unexpected Message, Could not identify a messaging policy for this Payload: ${JSON.stringify(message)}`,
 				{
 					operation: "PUBLISH",
-					ref: { enrich: true, isValid: false, payload: JSON.stringify(message) },
+					ref: { enrich: true, isValid: false, payload: message },
 					context: {
 						raw: JSON.stringify(msg),
 						actionId: action?.id,

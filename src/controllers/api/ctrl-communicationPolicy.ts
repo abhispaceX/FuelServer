@@ -87,7 +87,7 @@ type handleMessagingPolicyUpdateData = {
 };
 
 type handleSessionConfigData = {
-	update: string[];
+	updates: string[];
 	start: string;
 	stop: string;
 	timeout?: number;
@@ -1385,11 +1385,11 @@ export async function handleSessionConfigCreate(data: handleSessionConfigData) {
 		start: data.start,
 		stop: data.stop,
 		timeout: data.timeout,
-		update: data.update,
+		updates: data.updates,
 	};
 
 	try {
-		let messagingPolicies = await srvcMessagingPolicyReadManyById([...data.update, data.start, data.stop]);
+		let messagingPolicies = await srvcMessagingPolicyReadManyById([...data.updates, data.start, data.stop]);
 		if (messagingPolicies.find((e) => !e)) {
 			throw new ServerError(
 				"Session Config: There are one or many messaging policy ids that don't exist in database!",

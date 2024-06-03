@@ -97,7 +97,7 @@ const customTransformer = (log: any) => {
 			meta.ref.payload = addSuffix(meta?.ref?.payload);
 		}
 		if (meta?.context?.payload) {
-			meta.ref.payload = addSuffix(meta?.context?.payload);
+			meta.context.payload = addSuffix(meta?.context?.payload);
 		}
 		return {
 			severity: log.level,

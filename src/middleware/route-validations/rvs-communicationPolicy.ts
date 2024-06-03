@@ -525,8 +525,8 @@ export const validateSessionConfigCreate = () => {
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
-		body("update").isArray().withMessage("Update must be an array of strings"),
-		body("update.*").isString().withMessage("Update Messages must be a non-empty string"),
+		body("updates").isArray().withMessage("Update must be an array of strings"),
+		body("updates.*").isString().withMessage("Update Messages must be a non-empty string"),
 		body("start").notEmpty().isString().withMessage("Start Messages must be a non-empty string"),
 		body("stop").notEmpty().isString().withMessage("Stop Messages must be a non-empty string"),
 		body("timeout").optional().isNumeric().withMessage("Timeout must be a number, provide a number in seconds."),

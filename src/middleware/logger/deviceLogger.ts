@@ -24,7 +24,7 @@ const customTransformer = (log: any) => {
 		if (typeof obj === 'object' && obj !== null) {
 			for (const key in obj) {
 				if (obj.hasOwnProperty(key)) {
-					const value = obj[key];
+					let value = obj[key];
 					let newKey = key;
 
 					if (typeof value === 'string') {
@@ -33,7 +33,7 @@ const customTransformer = (log: any) => {
 						newKey += Number.isInteger(value) ? '_long' : '_double';
 					} else if (typeof value === 'object' && value !== null) {
 						newKey += '_object';
-						addSuffix(value); // Recursively add suffixes for nested objects
+						value = addSuffix(value); // Recursively add suffixes for nested objects
 					} else if (value instanceof Date) {
 						newKey += '_date';
 					}
@@ -47,13 +47,13 @@ const customTransformer = (log: any) => {
 			return obj;
 		}
 		else if (typeof obj === 'string') {
-			let newObj = { data_string: obj }
+			let newObj = { payload_string: obj }
 			return newObj;
 		} else if (typeof obj === 'number') {
-			let newObj = Number.isInteger(obj) ? { data_long: obj } : { data_double: obj }
+			let newObj = Number.isInteger(obj) ? { payload_long: obj } : { payload_double: obj }
 			return newObj
 		} else if (obj instanceof Date) {
-			let newObj = { data_date: obj }
+			let newObj = { payload_date: obj }
 			return newObj;
 		}
 	};

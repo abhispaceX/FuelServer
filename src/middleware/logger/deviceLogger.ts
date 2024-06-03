@@ -8,6 +8,8 @@ import { handleError } from "../errors/errorHandler";
 
 const esClient = new Client({
 	node: process.env.HALO_ELASTICSEARCH_URL,
+	maxRetries: 5,
+	requestTimeout: 60000,
 	auth: {
 		apiKey: process.env.HALO_ELASTICSEARCH_API_KEY || '',
 	},
@@ -28,21 +30,38 @@ const customTransformer = (log: any) => {
 				if (obj.hasOwnProperty(key)) {
 					let value = obj[key];
 					let newKey = key;
-
 					if (typeof value === 'string') {
-						newKey += '_string';
+						if (Date.parse(value)) {
+							newKey += '_date';
+						} else {
+							newKey += '_str';
+						}
 					} else if (typeof value === 'number') {
 						newKey += Number.isInteger(value) ? '_long' : '_double';
-					} else if (typeof value === 'object' && value !== null) {
-						newKey += '_object';
+					} else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+						if (!newKey.endsWith('_object')) {
+							newKey += '_object';
+						}
 						value = addSuffix(value); // Recursively add suffixes for nested objects
+						delete obj[key];
+						obj[newKey] = value
 					} else if (value instanceof Date) {
 						newKey += '_date';
 					}
-
+					else if (Array.isArray(value)) {
+						if (value.every(item => typeof item === 'string')) {
+							newKey += '_arr_str';
+						} else if (value.every(item => typeof item === 'number')) {
+							newKey += Number.isInteger(value) ? '_long' : '_double';
+						} else if (value.every(item => typeof item === 'boolean')) {
+							newKey += '_arr_bool';
+						} else {
+							newKey += '_arr_mixed';  // Mixed types array
+						}
+					}
 					if (newKey !== key) {
-						obj[newKey] = value;
 						delete obj[key];
+						obj[newKey] = value;
 					}
 				}
 			}
@@ -58,13 +77,28 @@ const customTransformer = (log: any) => {
 			let newObj = { payload_date: obj }
 			return newObj;
 		}
+		else if (Array.isArray(obj)) {
+			if (obj.every(item => typeof item === 'string')) {
+				let newObj = { 'payload_arr_str': obj };
+				return newObj
+			} else if (obj.every(item => typeof item === 'number' && Number.isInteger(item))) {
+				let newObj = Number.isInteger(obj) ? { 'payload__arr_long': obj } : { 'payload__arr_double': obj };
+				return newObj
+			} else if (obj.every(item => typeof item === 'boolean')) {
+				let newObj = { 'payload_arr_bool': obj };
+				return newObj
+			} else {
+				let newObj = { 'payload_arr_mixed': obj };  // Mixed types array
+				return newObj
+			}
+		}
 	};
 	if (match) {
 		if (meta?.ref?.payload) {
-			meta = addSuffix(meta?.ref?.payload);
+			meta.ref.payload = addSuffix(meta?.ref?.payload);
 		}
 		if (meta?.context?.payload) {
-			meta = addSuffix(meta?.context?.payload);
+			meta.ref.payload = addSuffix(meta?.context?.payload);
 		}
 		return {
 			severity: log.level,
@@ -234,7 +268,7 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 								},
 								"context": {
 									"type": "object",
-									"dynamic": true,
+									"enabled": false,
 								},
 								"device": {
 									"type": "object",

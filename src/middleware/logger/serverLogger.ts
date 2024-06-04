@@ -7,8 +7,10 @@ const projectRoot = path.join(__dirname, `../../../logs/server/PID_${process.pid
 
 const esClient = new Client({
 	node: process.env.HALO_ELASTICSEARCH_URL,
+	name: `${process.env.APPLICATION_CODE}-${process.env.COMPANY_NAME}-${process.env.SERVER_NAME}-server`,
 	maxRetries: 5,
 	requestTimeout: 60000,
+	compression: true,
 	auth: {
 		apiKey: process.env.HALO_ELASTICSEARCH_API_KEY || '',
 	},

@@ -8,8 +8,11 @@ import { handleError } from "../errors/errorHandler";
 
 const esClient = new Client({
 	node: process.env.HALO_ELASTICSEARCH_URL,
+	name: `${process.env.APPLICATION_CODE}-${process.env.COMPANY_NAME}-${process.env.SERVER_NAME}-device`,
 	maxRetries: 5,
 	requestTimeout: 60000,
+	enableMetaHeader: true,
+	compression: true,
 	auth: {
 		apiKey: process.env.HALO_ELASTICSEARCH_API_KEY || '',
 	},

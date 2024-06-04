@@ -6,7 +6,7 @@ dotenv.config()
 require('elastic-apm-node').start({
 	serverUrl: process.env.HALO_APM_URL,
 	secretToken: process.env.HALO_APM_SECRET,
-	serviceName: `${process.env.APPLICATION_CODE}-${process.env.COMPANY_NAME}-${process.env.NODE_ENV}`,
+	serviceName: `${process.env.APPLICATION_CODE}-${process.env.COMPANY_NAME}-${process.env.SERVER_NAME}`,
 	environment: process.env.NODE_ENV || 'development',
 	active: true,
 	logLevel: 'off',

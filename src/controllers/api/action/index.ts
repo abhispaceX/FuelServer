@@ -1020,7 +1020,7 @@ export async function processPublishData(
 			topic = messagingPolicy.topic;
 			payload = message;
 		}
-		getDeviceLogger(device)?.message(`Device Published A Message to Server.`, {
+		getDeviceLogger(device)?.message(`Device Published a Message to Server: ${JSON.stringify(message)}`, {
 			operation: "PUBLISH",
 			ref: {
 				enrich: false,
@@ -1033,7 +1033,7 @@ export async function processPublishData(
 				policyType: modMessagingPolicy?.policyType,
 			},
 		});
-		serverLogger.info(`"Receiving Message from Device: ${device.id}`, {
+		serverLogger.info(`"Receiving Message from Device ${device.id}: ${JSON.stringify(message)}`, {
 			operation: 'SUBSCRIBE',
 			ref: { enrich: false, isConfirmation: transaction?.isConfirmation, payload: message, session: null },
 			context: {
@@ -1277,7 +1277,7 @@ export async function processPublishData(
 					},
 				}).then(() => {
 					getDeviceLogger(device)?.state(
-						`Device State Updated due to Confirmation Message for ${action?.commandType} Action: ${action.id}`,
+						`Device State Updated due to ${action?.commandType} Action: ${action.id}, confirmation transaction stored successfully.`,
 						{
 							operation: "STATE_CHANGE",
 							ref: {

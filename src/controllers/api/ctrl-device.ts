@@ -38,10 +38,6 @@ import {
 	srvcLocationReadById,
 	srvcProjectReadById,
 	srvcProjectReadByIdType,
-	srvcSegmentReadById,
-	srvcSegmentReadByIdType,
-	srvcSpaceReadById,
-	srvcSpaceReadByIdType,
 	srvcTransactionCacheByObject,
 	srvcVendorReadById,
 } from "../../data/services";
@@ -60,8 +56,6 @@ type handleDeviceCreate = {
 	projectId: string;
 	itemId: string;
 	serialNumber: string;
-	spaceId?: string;
-	segmentId?: string;
 	gatewayForeignId?: string;
 	foreignId?: string;
 	metadata?: Record<string, any>;
@@ -79,8 +73,6 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 		data = {
 			deviceName: data.deviceName,
 			projectId: data.projectId,
-			spaceId: data.spaceId,
-			segmentId: data.segmentId,
 			itemId: data.itemId,
 			foreignId: data.foreignId,
 			gatewayForeignId: data.gatewayForeignId,
@@ -110,42 +102,6 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 				if (!project) {
 					throw new ServerError(
 						"Invalid Project Id, No Project Found. A Device Must be Associated with a Project",
-						ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-					);
-				}
-				if (data.spaceId) {
-					let space: srvcSpaceReadByIdType = await srvcSpaceReadById(data.spaceId);
-					if (!space) {
-						throw new ServerError(
-							"Invalid Space Id, No Space Found. A Device Must be Associated with a Space",
-							ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-						);
-					}
-					if (space.projectId !== project.id) {
-						throw new ServerError(
-							"Invalid Space Id, Space does not belongs to the project provided.",
-							ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-						);
-					}
-					if (data.segmentId) {
-						let segment: srvcSegmentReadByIdType = await srvcSegmentReadById(data.segmentId);
-						if (!segment) {
-							throw new ServerError(
-								"Invalid Segment Id, No Segment Found. A Device Must be Associated with a Segment",
-								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-							);
-						}
-						if (space.id !== segment.spaceId) {
-							throw new ServerError(
-								"Invalid segment Id, Segment does not belongs to the Space provided.",
-								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-							);
-						}
-					}
-				}
-				if (!data.spaceId && data.segmentId) {
-					throw new ServerError(
-						"Invalid segment Id, Segment does not belongs to the Space provided.",
 						ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 					);
 				}
@@ -333,8 +289,6 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 						e = {
 							deviceName: e.deviceName,
 							projectId: e.projectId,
-							spaceId: e.spaceId,
-							segmentId: e.segmentId,
 							itemId: e.itemId,
 							gatewayForeignId: e.gatewayForeignId,
 							foreignId: e.foreignId,
@@ -369,42 +323,6 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 						if (!project) {
 							throw new ServerError(
 								"Invalid Project Id, No Project Found. A Device Must be Associated with a Project",
-								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-							);
-						}
-						if (e.spaceId) {
-							let space: srvcSpaceReadByIdType = await srvcSpaceReadById(e.spaceId);
-							if (!space) {
-								throw new ServerError(
-									"Invalid Space Id, No Space Found. A Device Must be Associated with a Space",
-									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-								);
-							}
-							if (space.projectId !== project.id) {
-								throw new ServerError(
-									"Invalid Space Id, Space does not belongs to the project provided.",
-									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-								);
-							}
-							if (e.segmentId) {
-								let segment: srvcSegmentReadByIdType = await srvcSegmentReadById(e.segmentId);
-								if (!segment) {
-									throw new ServerError(
-										"Invalid Segment Id, No Segment Found. A Device Must be Associated with a Segment",
-										ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-									);
-								}
-								if (space.id !== segment.spaceId) {
-									throw new ServerError(
-										"Invalid segment Id, Segment does not belongs to the Space provided.",
-										ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-									);
-								}
-							}
-						}
-						if (!e.spaceId && e.segmentId) {
-							throw new ServerError(
-								"Invalid segment Id, Segment does not belongs to the Space provided.",
 								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 							);
 						}
@@ -852,8 +770,6 @@ export async function handleDeviceUpdate(params: {
 		locationId: string;
 		metadata: Record<string, any>;
 		projectId: string;
-		spaceId: string;
-		segmentId: string;
 		provisionState: $Enums.ProvisionState;
 		deviceStatus: $Enums.DeviceState;
 		serialNumber: string;
@@ -864,8 +780,6 @@ export async function handleDeviceUpdate(params: {
 	params.data = {
 		deviceName: params.data.deviceName,
 		projectId: params.data.projectId,
-		spaceId: params.data.spaceId,
-		segmentId: params.data.segmentId,
 		provisionState: params.data.provisionState,
 		deviceStatus: params.data.deviceStatus,
 		metadata: params.data.metadata,

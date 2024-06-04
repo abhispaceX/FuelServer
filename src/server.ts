@@ -3,12 +3,10 @@
 /**
  * Module dependencies.
  */
-
 import { drainRedisPool, redisPool } from "./data/caching/redisConnectionHandler";
 import express, { Application } from "express";
 import { handleMonitors } from "./monitors";
 import { initiatePrismaConnectors, mongo, postgres } from "./data/prisma";
-
 import AWS from "aws-sdk";
 import compression from "compression";
 import cookieParser from "cookie-parser";
@@ -25,6 +23,7 @@ import setRoutes from "./routes/index";
 import toobusy from "toobusy-js";
 import { ErrorCodes, ServerError, handleError } from "./middleware/errors/errorHandler";
 import { errorHandlerMiddleware } from "./middleware/errors/errorMiddleware";
+
 /**
  * Start the server
  * @return {Application} Express application instance
@@ -64,8 +63,6 @@ export function startServer(): Application | any {
 		server.use(compression());
 		server.use(limiter);
 		server.use(cors());
-
-		server.use(express.static(path.join(__dirname, "../logs")));
 
 		/**
 		 * CORS Configuration
@@ -111,6 +108,7 @@ export function startServer(): Application | any {
 		 * ? -- Must be initialized after Routers for Next Function
 		 */
 		server.use(errorHandlerMiddleware)
+
 		/**
 		 * Database Initialization
 		 **/

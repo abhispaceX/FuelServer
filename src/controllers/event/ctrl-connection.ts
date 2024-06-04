@@ -41,7 +41,7 @@ type decodedWSToken = {
 };
 
 /**
- * It initiates websocket server based on the port specified in the environment variable OCPPPORT. Else, it is defaulted to port 3080.
+ * It initiates websocket server based on the port specified in the environment. Else, it is defaulted to port 3080.
  *
  * @function
  * @exports
@@ -53,10 +53,10 @@ export function initiateWebsocketServer(server: Application) {
 	/**
 	 * Websocket Server Initialization
 	 **/
-	const ocppPort: number = parseFloat(process.env.OCPPPORT || "3080");
+	const wsPort: number = parseFloat(process.env.WEBSOCKET_PORT || "3080");
 
-	let socketServer: Server = server.listen(ocppPort, () => {
-		serverLogger.trace(`Socket Server started on port ${ocppPort}`);
+	let socketServer: Server = server.listen(wsPort, () => {
+		serverLogger.trace(`Socket Server started on port ${wsPort}`);
 	});
 
 	socketServer.on("upgrade", async function upgrade(request: Request, socket: any, head: Buffer) {

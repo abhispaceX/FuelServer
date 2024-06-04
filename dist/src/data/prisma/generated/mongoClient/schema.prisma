@@ -203,6 +203,9 @@ enum ProtocolType {
   HTTP
   ZIGBEE
   BLEMESH
+  XMPP
+  AMQP
+  COAP
 }
 
 enum CommandType {
@@ -300,6 +303,22 @@ enum GoogleIntent {
 
 enum DeviceTemplate {
   DEVICETEMPLATE
+}
+
+enum AssociationType {
+  AC
+  CAMERA
+  CURTAIN
+  CHARGER
+  DOORLOCK
+  DIMMER
+  FAN
+  GATEWAY
+  HEATER
+  IRBLASTER
+  LIGHT
+  SWITCH
+  TV
 }
 
 // id, name, communicationPolicyId, isSecure, vendorId, organizationId
@@ -432,18 +451,19 @@ model UserDefinedDevice {
 
 // id, componentNumber, deviceId
 model Component {
-  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  id              String          @id @default(auto()) @map("_id") @db.ObjectId
   foreignId       String?
-  transactionIds  String[]       @db.ObjectId
-  Transactions    Transaction[]  @relation(fields: [transactionIds], references: [id])
-  componentState  ComponentState @default(UNAVAILABLE)
-  activeActionId  String?        @db.ObjectId
+  transactionIds  String[]        @db.ObjectId
+  Transactions    Transaction[]   @relation(fields: [transactionIds], references: [id])
+  componentState  ComponentState  @default(UNAVAILABLE)
+  associationType AssociationType @default(SWITCH)
+  activeActionId  String?         @db.ObjectId
   componentNumber Int
-  isDeleted       Boolean        @default(false)
-  deviceId        String         @db.ObjectId
-  Device          Device         @relation(fields: [deviceId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  isDeleted       Boolean         @default(false)
+  deviceId        String          @db.ObjectId
+  Device          Device          @relation(fields: [deviceId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@unique([componentNumber, deviceId])
 }

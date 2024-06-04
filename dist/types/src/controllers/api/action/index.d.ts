@@ -1,6 +1,6 @@
 import { $Enums, Action, CommunicationPolicy, Component, ConnectionPolicy, Device, DeviceSession, Item, MessagingPolicy, Prisma } from "../../../data/prisma/generated/mongoClient";
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../../data/prisma/generated/postgresClient";
-import { AccessPolicyRelation, CommunicationPolicyRelation, ComponentRelation, ConnectionPolicyRelation, DeviceSessionConfigRelation, InteractionLogRelation, ItemRelation, MessagingPolicyRelation, ParameterRelation, TransactionRelation, srvcComponentReadByIdType, srvcDeviceReadManyByIdType, srvcMessagingPolicyReadFirstType, srvcTransactionCreateType } from "../../../data/services";
+import { AccessPolicyRelation, CommunicationPolicyRelation, ComponentRelation, ConnectionPolicyRelation, DeviceSessionConfigRelation, InteractionLogRelation, ItemRelation, MessagingPolicyRelation, ParameterRelation, srvcComponentReadByIdType, srvcDeviceReadManyByIdType, srvcMessagingPolicyReadFirstType, srvcTransactionCreateType } from "../../../data/services";
 export type CreateActionRequest = {
     action: {
         topic: string;
@@ -235,7 +235,6 @@ export declare function processPublishData(msg: string | Record<string, any>, de
 }, messagingPolicy?: MessagingPolicy & {
     CommunicationPolicy: CommunicationPolicyRelation;
     Parameters: ParameterRelation[];
-    Transactions: TransactionRelation[];
 }): Promise<{
     action: any;
     device: {

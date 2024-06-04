@@ -1,1 +1,1 @@
-export declare function handleLogArchival(): void;
+export declare const uploadFilesRecursivelyToS3: (directoryPath: string, s3BucketName: string) => void;

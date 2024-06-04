@@ -25,6 +25,7 @@ export declare function handleItemCreate(data: {
     item: import("../../data/services").srvcItemCreateType;
     itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
     communicationPolicy: import("../../data/services").srvcCommunicationPolicyReadFirstorThrowType;
+    itemParamConfigurations: any;
 }>;
 export declare function handleItemCreateMany(data: {
     name: string;
@@ -50,6 +51,8 @@ export declare function handleItemCreateMany(data: {
 }[], organizationId: string): Promise<PromiseSettledResult<{
     item: import("../../data/services").srvcItemCreateType;
     itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
+    itemConfiguration: import("../../data/services").srvcItemConfigurationCreateType;
+    itemParamConfigurations: any;
 }>[]>;
 export declare function handleItemConfigCreate(params: {
     item: Item;
@@ -96,6 +99,7 @@ export declare function handleItemUpdate(params: {
     updatedItem: import("../../data/services").srvcItemUpdateType;
     thingGroup: any;
     components: any;
+    newItemConfig: any;
 }>;
 export declare function handleItemUpdateMany(params: {
     data: {

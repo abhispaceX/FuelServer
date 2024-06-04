@@ -1,31 +1,12 @@
 "use strict";
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-}) : function(o, v) {
-    o["default"] = v;
-});
-var __importStar = (this && this.__importStar) || function (mod) {
-    if (mod && mod.__esModule) return mod;
-    var result = {};
-    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
-    __setModuleDefault(result, mod);
-    return result;
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendUISocketMessage = void 0;
-const WebSocket = __importStar(require("ws"));
+const ws_1 = __importDefault(require("ws"));
 const serverLogger_1 = require("../../middleware/logger/serverLogger");
+const errorHandler_1 = require("../../middleware/errors/errorHandler");
 /**
  * Sends a message to the user interface WebSocket.
  *
@@ -43,7 +24,7 @@ const sendUISocketMessage = function (wss, message) {
             } });
             if (wsUIArray.length > 0) {
                 wsUIArray.forEach(wsUI => {
-                    if (wsUI.readyState !== WebSocket.CLOSED || wsUI.readyState !== WebSocket.CLOSING) {
+                    if (wsUI.readyState !== ws_1.default.CLOSED || wsUI.readyState !== ws_1.default.CLOSING) {
                         wsUI.send(message);
                     }
                     else {
@@ -57,8 +38,8 @@ const sendUISocketMessage = function (wss, message) {
             return;
     }
     catch (err) {
-        serverLogger_1.serverLogger.error(err);
+        (0, errorHandler_1.handleError)({ err, shouldThrow: false });
     }
 };
 exports.sendUISocketMessage = sendUISocketMessage;
-//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiY3RybC1zb2NrZXRDb21tdW5pY2F0aW9uLmpzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vLi4vLi4vc3JjL2NvbnRyb2xsZXJzL3dlYnNvY2tldHMvY3RybC1zb2NrZXRDb21tdW5pY2F0aW9uLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0FBRUEsOENBQStCO0FBRS9CLHVFQUE4RTtBQUU5RTs7Ozs7R0FLRztBQUNJLE1BQU0sbUJBQW1CLEdBQUcsVUFBUyxHQUFRLEVBQUUsT0FBWTtJQUM5RCxJQUFJLENBQUM7UUFDRCxJQUFJLFNBQVMsR0FBVSxFQUFFLENBQUM7UUFDMUIsSUFBRyxHQUFHLEVBQUUsT0FBTyxFQUFFLENBQUM7WUFDZCxHQUFHLENBQUMsT0FBTyxDQUFDLE9BQU8sQ0FBQyxDQUFDLENBQU0sRUFBRSxFQUFFLEdBQUcsSUFBSSxDQUFDLENBQUMsUUFBUSxLQUFLLFFBQVE7Z0JBQUUsU0FBUyxDQUFDLElBQUksQ0FBQyxDQUFDLENBQUMsQ0FBQztpQkFBTSxDQUFDO2dCQUFDLE9BQU87WUFBQyxDQUFDLENBQUMsQ0FBQyxDQUFDLENBQUM7WUFDdEcsSUFBRyxTQUFTLENBQUMsTUFBTSxHQUFHLENBQUMsRUFBRSxDQUFDO2dCQUN0QixTQUFTLENBQUMsT0FBTyxDQUFDLElBQUksQ0FBQyxFQUFFO29CQUNyQixJQUFJLElBQUksQ0FBQyxVQUFVLEtBQUssU0FBUyxDQUFDLE1BQU0sSUFBSSxJQUFJLENBQUMsVUFBVSxLQUFLLFNBQVMsQ0FBQyxPQUFPLEVBQUUsQ0FBQzt3QkFDaEYsSUFBSSxDQUFDLElBQUksQ0FBQyxPQUFPLENBQUMsQ0FBQztvQkFDdkIsQ0FBQzt5QkFDSSxDQUFDO3dCQUNGLDJCQUFNLENBQUMsS0FBSyxDQUFDLGdFQUFnRSxDQUFDLENBQUM7d0JBQy9FLE9BQU87b0JBQ1gsQ0FBQztnQkFDTCxDQUFDLENBQUMsQ0FBQztZQUNQLENBQUM7UUFDTCxDQUFDOztZQUNJLE9BQU87SUFDaEIsQ0FBQztJQUNELE9BQU0sR0FBRyxFQUFFLENBQUM7UUFDUiwyQkFBTSxDQUFDLEtBQUssQ0FBQyxHQUFHLENBQUMsQ0FBQztJQUN0QixDQUFDO0FBQ0wsQ0FBQyxDQUFBO0FBdEJZLFFBQUEsbUJBQW1CLHVCQXNCL0IifQ==
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiY3RybC1zb2NrZXRDb21tdW5pY2F0aW9uLmpzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vLi4vLi4vc3JjL2NvbnRyb2xsZXJzL3dlYnNvY2tldHMvY3RybC1zb2NrZXRDb21tdW5pY2F0aW9uLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7Ozs7OztBQUVBLDRDQUEwQjtBQUUxQix1RUFBNEY7QUFDNUYsdUVBQW1FO0FBRW5FOzs7OztHQUtHO0FBQ0ksTUFBTSxtQkFBbUIsR0FBRyxVQUFTLEdBQVEsRUFBRSxPQUFZO0lBQzlELElBQUksQ0FBQztRQUNELElBQUksU0FBUyxHQUFVLEVBQUUsQ0FBQztRQUMxQixJQUFHLEdBQUcsRUFBRSxPQUFPLEVBQUUsQ0FBQztZQUNkLEdBQUcsQ0FBQyxPQUFPLENBQUMsT0FBTyxDQUFDLENBQUMsQ0FBTSxFQUFFLEVBQUUsR0FBRyxJQUFJLENBQUMsQ0FBQyxRQUFRLEtBQUssUUFBUTtnQkFBRSxTQUFTLENBQUMsSUFBSSxDQUFDLENBQUMsQ0FBQyxDQUFDO2lCQUFNLENBQUM7Z0JBQUMsT0FBTztZQUFDLENBQUMsQ0FBQyxDQUFDLENBQUMsQ0FBQztZQUN0RyxJQUFHLFNBQVMsQ0FBQyxNQUFNLEdBQUcsQ0FBQyxFQUFFLENBQUM7Z0JBQ3RCLFNBQVMsQ0FBQyxPQUFPLENBQUMsSUFBSSxDQUFDLEVBQUU7b0JBQ3JCLElBQUksSUFBSSxDQUFDLFVBQVUsS0FBSyxZQUFTLENBQUMsTUFBTSxJQUFJLElBQUksQ0FBQyxVQUFVLEtBQUssWUFBUyxDQUFDLE9BQU8sRUFBRSxDQUFDO3dCQUNoRixJQUFJLENBQUMsSUFBSSxDQUFDLE9BQU8sQ0FBQyxDQUFDO29CQUN2QixDQUFDO3lCQUNJLENBQUM7d0JBQ0YsMkJBQVksQ0FBQyxLQUFLLENBQUMsZ0VBQWdFLENBQUMsQ0FBQzt3QkFDckYsT0FBTztvQkFDWCxDQUFDO2dCQUNMLENBQUMsQ0FBQyxDQUFDO1lBQ1AsQ0FBQztRQUNMLENBQUM7O1lBQ0ksT0FBTztJQUNoQixDQUFDO0lBQ0QsT0FBTSxHQUFHLEVBQUUsQ0FBQztRQUNSLElBQUEsMEJBQVcsRUFBQyxFQUFDLEdBQUcsRUFBRSxXQUFXLEVBQUUsS0FBSyxFQUFDLENBQUMsQ0FBQTtJQUMxQyxDQUFDO0FBQ0wsQ0FBQyxDQUFBO0FBdEJZLFFBQUEsbUJBQW1CLHVCQXNCL0IifQ==

@@ -1,5 +1,5 @@
 import { $Enums, MessagingPolicy, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { ActionTemplateRelation, CommunicationPolicyRelation, MongoPrismaTransaction, ParameterRelation, TransactionRelation, operationType } from "./index";
+import { ActionTemplateRelation, CommunicationPolicyRelation, MongoPrismaTransaction, ParameterRelation, operationType } from "./index";
 export type MessagingPolicyRelation = {
     id: string;
     topic: string;
@@ -15,8 +15,6 @@ export type srvcMessagingPolicyCreateType = MessagingPolicy & {
 } & {
     Parameters: ParameterRelation[];
 } & {
-    Transactions: TransactionRelation[];
-} & {
     ActionTemplates: ActionTemplateRelation[];
 };
 export type srvcMessagingPolicyCreateManyType = srvcMessagingPolicyCreateType[];
@@ -24,8 +22,6 @@ export type srvcMessagingPolicyUpdateType = MessagingPolicy & {
     CommunicationPolicy: CommunicationPolicyRelation;
 } & {
     Parameters: ParameterRelation[];
-} & {
-    Transactions: TransactionRelation[];
 } & {
     ActionTemplates: ActionTemplateRelation[];
 };
@@ -35,8 +31,6 @@ export type srvcMessagingPolicyDeleteType = MessagingPolicy & {
 } & {
     Parameters: ParameterRelation[];
 } & {
-    Transactions: TransactionRelation[];
-} & {
     ActionTemplates: ActionTemplateRelation[];
 };
 export type srvcMessagingPolicyDeleteManyType = srvcMessagingPolicyDeleteType[];
@@ -44,8 +38,6 @@ export type srvcMessagingPolicyReadByIdType = (MessagingPolicy & {
     CommunicationPolicy: CommunicationPolicyRelation;
 } & {
     Parameters: ParameterRelation[];
-} & {
-    Transactions: TransactionRelation[];
 } & {
     ActionTemplates: ActionTemplateRelation[];
 }) | null;
@@ -55,8 +47,6 @@ export type srvcMessagingPolicyReadType = (MessagingPolicy & {
 } & {
     Parameters?: ParameterRelation[];
 } & {
-    Transactions?: TransactionRelation[];
-} & {
     ActionTemplates?: ActionTemplateRelation[];
 }) | null;
 export type srvcMessagingPolicyReadManyType = (MessagingPolicy & {
@@ -64,16 +54,12 @@ export type srvcMessagingPolicyReadManyType = (MessagingPolicy & {
 } & {
     Parameters?: ParameterRelation[];
 } & {
-    Transactions?: TransactionRelation[];
-} & {
     ActionTemplates?: ActionTemplateRelation[];
 })[];
 export type srvcMessagingPolicyReadFirstorThrowType = MessagingPolicy & {
     CommunicationPolicy?: CommunicationPolicyRelation;
 } & {
     Parameters?: ParameterRelation[];
-} & {
-    Transactions?: TransactionRelation[];
 } & {
     ActionTemplates?: ActionTemplateRelation[];
 };

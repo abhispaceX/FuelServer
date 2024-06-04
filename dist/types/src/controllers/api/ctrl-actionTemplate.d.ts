@@ -1,6 +1,6 @@
 import { $Enums, ActionTemplate, ActionTemplateParameter } from "../../data/prisma/generated/mongoClient";
 import { srvcDeviceReadByIdType, srvcParameterReadByIdType } from "../../data/services";
-import { srvcActionTemplateReadByIdType } from "../../data/services/srvc-actionTemplate";
+import { srvcActionTemplateReadByIdType, srvcActionTemplateReadFirstType } from "../../data/services/srvc-actionTemplate";
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../data/prisma/generated/postgresClient";
 export declare function isParameterTypeCheck(parameter: srvcParameterReadByIdType, value: any): boolean;
 export declare function handleActionTemplateCreate(data: {
@@ -61,7 +61,7 @@ export declare function handleActionTemplateUpdateMany(params: {
     documentStore: any[];
 }>;
 export declare function handleActionTemplateDelete(actionTemplate: srvcActionTemplateReadByIdType): Promise<import("../../data/services").srvcActionTemplateDeleteType>;
-export declare function handleActionTemplateTrigger(data: Record<string, any>, actionTemplate: srvcActionTemplateReadByIdType, device: srvcDeviceReadByIdType, auth?: ApplicationAccessContext & {
+export declare function handleActionTemplateTrigger(data: Record<string, any>, actionTemplate: srvcActionTemplateReadFirstType, device: srvcDeviceReadByIdType, auth?: ApplicationAccessContext & {
     FUS: AccessContext;
     Account: Account & {
         Organization: Organization;

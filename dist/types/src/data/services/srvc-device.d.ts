@@ -1,5 +1,5 @@
 import { Device, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { AccessPolicyRelation, ActionRelation, ComponentRelation, ConnectionPolicyRelation, InteractionLogRelation, ItemRelation, DeviceSessionRelation, MongoPrismaTransaction, TransactionRelation, UserDefinedDeviceRelation, operationType, srvcOrganizationReadByIdType } from "./index";
+import { AccessPolicyRelation, ComponentRelation, ConnectionPolicyRelation, InteractionLogRelation, ItemRelation, MongoPrismaTransaction, UserDefinedDeviceRelation, operationType, srvcOrganizationReadByIdType } from "./index";
 export type DeviceRelation = {
     id: string;
     deviceName: string;
@@ -15,9 +15,6 @@ export type srvcDeviceCreateType = Device & {
     Item: ItemRelation;
     AccessPolicy: AccessPolicyRelation | null;
     UserDefinedDevice: UserDefinedDeviceRelation | null;
-    Actions: ActionRelation[];
-    Transactions: TransactionRelation[];
-    DeviceSessions: DeviceSessionRelation[];
 };
 export type srvcDeviceCreateManyType = srvcDeviceCreateType[];
 export type srvcDeviceUpdateType = Device & {
@@ -27,9 +24,6 @@ export type srvcDeviceUpdateType = Device & {
     Item: ItemRelation;
     AccessPolicy: AccessPolicyRelation | null;
     UserDefinedDevice: UserDefinedDeviceRelation | null;
-    Actions: ActionRelation[];
-    Transactions: TransactionRelation[];
-    DeviceSessions: DeviceSessionRelation[];
 };
 export type srvcDeviceUpdateManyType = srvcDeviceUpdateType[];
 export type srvcDeviceDeleteType = Device & {
@@ -39,9 +33,6 @@ export type srvcDeviceDeleteType = Device & {
     Item: ItemRelation;
     AccessPolicy: AccessPolicyRelation | null;
     UserDefinedDevice: UserDefinedDeviceRelation | null;
-    Actions: ActionRelation[];
-    Transactions: TransactionRelation[];
-    DeviceSessions: DeviceSessionRelation[];
 };
 export type srvcDeviceDeleteManyType = srvcDeviceDeleteType[];
 export type srvcDeviceReadByIdType = (Device & {
@@ -51,9 +42,6 @@ export type srvcDeviceReadByIdType = (Device & {
     Item: ItemRelation;
     AccessPolicy: AccessPolicyRelation | null;
     UserDefinedDevice: UserDefinedDeviceRelation | null;
-    Actions: ActionRelation[];
-    Transactions: TransactionRelation[];
-    DeviceSessions: DeviceSessionRelation[];
 }) | null;
 export type srvcDeviceReadManyByIdType = srvcDeviceReadByIdType[];
 export type srvcDeviceReadType = (Device & {
@@ -63,9 +51,6 @@ export type srvcDeviceReadType = (Device & {
     Item?: ItemRelation;
     AccessPolicy?: AccessPolicyRelation | null;
     UserDefinedDevice?: UserDefinedDeviceRelation | null;
-    Actions?: ActionRelation[];
-    Transactions?: TransactionRelation[];
-    DeviceSessions?: DeviceSessionRelation[];
 }) | null;
 export type srvcDeviceReadManyType = (Device & {
     Components?: ComponentRelation[];
@@ -74,9 +59,6 @@ export type srvcDeviceReadManyType = (Device & {
     Item?: ItemRelation;
     AccessPolicy?: AccessPolicyRelation | null;
     UserDefinedDevice?: UserDefinedDeviceRelation | null;
-    Actions?: ActionRelation[];
-    Transactions?: TransactionRelation[];
-    DeviceSessions?: DeviceSessionRelation[];
 })[];
 export type srvcDeviceReadFirstorThrowType = Device & {
     Components?: ComponentRelation[];
@@ -85,9 +67,6 @@ export type srvcDeviceReadFirstorThrowType = Device & {
     Item?: ItemRelation;
     AccessPolicy?: AccessPolicyRelation | null;
     UserDefinedDevice?: UserDefinedDeviceRelation | null;
-    Actions?: ActionRelation[];
-    Transactions?: TransactionRelation[];
-    DeviceSessions?: DeviceSessionRelation[];
 };
 export type srvcDeviceReadFirstType = srvcDeviceReadFirstorThrowType | null;
 export declare function srvcDeviceUpdateOrganization(organization: srvcOrganizationReadByIdType & {

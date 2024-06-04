@@ -5,6 +5,8 @@ type handleDeviceCreate = {
     projectId: string;
     itemId: string;
     serialNumber: string;
+    spaceId?: string;
+    segmentId?: string;
     gatewayForeignId?: string;
     foreignId?: string;
     metadata?: Record<string, any>;
@@ -19,15 +21,33 @@ export declare function handleDeviceCreate(data: handleDeviceCreate, organizatio
         foreignId: string | null;
         transactionIds: string[];
         componentState: $Enums.ComponentState;
+        associationType: $Enums.AssociationType;
         activeActionId: string | null;
         componentNumber: number;
         isDeleted: boolean;
         deviceId: string;
         createdAt: Date;
         updatedAt: Date;
-        Transactions: import("../../data/services").TransactionRelation[];
     }[];
-    connectionPolicy: any;
+    connectionPolicy: {
+        Device: undefined;
+        id: string;
+        authorizerUrl: string | null;
+        authorizerUsername: string | null;
+        authorizerPassword: string | null;
+        authorizerClientId: string | null;
+        connectionString: string;
+        communicationType: $Enums.ProtocolType;
+        connectionType: $Enums.ConnectionType;
+        shadowName: string | null;
+        communicationPolicyId: string;
+        apiKey: string | null;
+        deviceId: string;
+        createdAt: Date;
+        updatedAt: Date;
+        Certificate: import("../../data/services").CertificateRelation | null;
+        CommunicationPolicy: import("../../data/services").CommunicationPolicyRelation;
+    };
 }>;
 export declare function handleDeviceCreateMany(params: {
     data: handleDeviceCreate[];
@@ -63,6 +83,8 @@ export declare function handleDeviceUpdate(params: {
         locationId: string;
         metadata: Record<string, any>;
         projectId: string;
+        spaceId: string;
+        segmentId: string;
         provisionState: $Enums.ProvisionState;
         deviceStatus: $Enums.DeviceState;
         serialNumber: string;

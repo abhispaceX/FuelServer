@@ -3,6 +3,7 @@ export declare const validateActionTemplateUpdate: () => import("express-validat
 export declare const validateActionTemplateRead: () => import("express-validator").ValidationChain[];
 export declare const validateActionTemplateDelete: () => import("express-validator").ValidationChain[];
 export declare const validateActionTemplateTrigger: () => import("express-validator").ValidationChain[];
+export declare const validateDeviceTrigger: () => import("express-validator").ValidationChain[];
 export declare const validateActionTemplatesCreateMany: () => import("express-validator").ValidationChain[];
 export declare const validateActionTemplatesReadMany: () => import("express-validator").ValidationChain[];
 export declare const validateActionTemplatesUpdateMany: () => import("express-validator").ValidationChain[];

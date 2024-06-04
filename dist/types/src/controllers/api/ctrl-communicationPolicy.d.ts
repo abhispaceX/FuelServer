@@ -6,6 +6,7 @@ type handleCommunicationPolicyData = {
     protocol: $Enums.ProtocolType;
     itemTypeId: string;
     isFirmwareControlled: boolean;
+    version?: number;
     messageStructure?: string;
     messageFormat?: $Enums.MessageFormat;
     confMessageStructure?: string;
@@ -57,7 +58,7 @@ type handleMessagingPolicyUpdateData = {
     sessionConfigId?: string;
 };
 type handleSessionConfigData = {
-    update: string[];
+    updates: string[];
     start: string;
     stop: string;
     timeout?: number;
@@ -188,8 +189,6 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
     CommunicationPolicy: import("../../data/services").CommunicationPolicyRelation;
 } & {
     Parameters: import("../../data/services").ParameterRelation[];
-} & {
-    Transactions: import("../../data/services").TransactionRelation[];
 } & {
     ActionTemplates: import("../../data/services").ActionTemplateRelation[];
 }>[]>;

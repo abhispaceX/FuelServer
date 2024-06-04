@@ -18,6 +18,7 @@ export declare function handleGatewayCreate(data: {
         item: import("../../data/services").srvcItemCreateType;
         itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
         communicationPolicy: import("../../data/services").srvcCommunicationPolicyReadFirstorThrowType;
+        itemParamConfigurations: any;
     };
     communicationPolicy: import("../../data/services").srvcCommunicationPolicyReadFirstorThrowType;
 }>;
@@ -38,6 +39,7 @@ export declare function handleGatewayCreateMany(data: {
         item: import("../../data/services").srvcItemCreateType;
         itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
         communicationPolicy: import("../../data/services").srvcCommunicationPolicyReadFirstorThrowType;
+        itemParamConfigurations: any;
     };
     communicationPolicy: import("../../data/services").srvcCommunicationPolicyReadFirstorThrowType;
 }>[]>;

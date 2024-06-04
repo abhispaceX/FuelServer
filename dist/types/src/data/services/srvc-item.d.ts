@@ -6,6 +6,7 @@ export type ItemRelation = {
     name: string;
     communicationPolicyId: string;
     isSecure: boolean;
+    itemTypeId: string;
     vendorId: string;
     organizationId: string;
     gatewayId: string | null;

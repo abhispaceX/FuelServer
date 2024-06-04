@@ -14,7 +14,7 @@ export declare const isMongoId: (value: any) => any;
 export declare const isValidPayload: (string: string) => boolean;
 export declare const isValidPayloadType: (value: string) => boolean;
 export declare const isS3Url: (value: string) => boolean;
-export declare const sanitizeAndValidate: (validations: ValidationChain[]) => (req: Request, res: Response, next: NextFunction) => Promise<void>;
+export declare const sanitizeAndValidate: (validations: ValidationChain[]) => (req: Request, res: Response, next: NextFunction) => Promise<void | Response<any, Record<string, any>>>;
 export declare const parameterIdsTypeCheck: (parameters: string[] | {
     push?: string[];
     pop?: string[];

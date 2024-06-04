@@ -202,6 +202,7 @@ exports.Prisma.ComponentScalarFieldEnum = {
   foreignId: 'foreignId',
   transactionIds: 'transactionIds',
   componentState: 'componentState',
+  associationType: 'associationType',
   activeActionId: 'activeActionId',
   componentNumber: 'componentNumber',
   isDeleted: 'isDeleted',
@@ -595,12 +596,31 @@ exports.ComponentState = exports.$Enums.ComponentState = {
   FAULTED: 'FAULTED'
 };
 
+exports.AssociationType = exports.$Enums.AssociationType = {
+  AC: 'AC',
+  CAMERA: 'CAMERA',
+  CURTAIN: 'CURTAIN',
+  CHARGER: 'CHARGER',
+  DOORLOCK: 'DOORLOCK',
+  DIMMER: 'DIMMER',
+  FAN: 'FAN',
+  GATEWAY: 'GATEWAY',
+  HEATER: 'HEATER',
+  IRBLASTER: 'IRBLASTER',
+  LIGHT: 'LIGHT',
+  SWITCH: 'SWITCH',
+  TV: 'TV'
+};
+
 exports.ProtocolType = exports.$Enums.ProtocolType = {
   WEBSOCKET: 'WEBSOCKET',
   MQTT: 'MQTT',
   HTTP: 'HTTP',
   ZIGBEE: 'ZIGBEE',
-  BLEMESH: 'BLEMESH'
+  BLEMESH: 'BLEMESH',
+  XMPP: 'XMPP',
+  AMQP: 'AMQP',
+  COAP: 'COAP'
 };
 
 exports.ConnectionType = exports.$Enums.ConnectionType = {

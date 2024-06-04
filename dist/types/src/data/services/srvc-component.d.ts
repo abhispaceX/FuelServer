@@ -1,5 +1,5 @@
 import { Component, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { DeviceRelation, MongoPrismaTransaction, TransactionRelation } from "./index";
+import { DeviceRelation, MongoPrismaTransaction } from "./index";
 export type ComponentRelation = {
     id: string;
     componentNumber: number;
@@ -7,42 +7,28 @@ export type ComponentRelation = {
 };
 export type srvcComponentCreateType = Component & {
     Device: DeviceRelation;
-} & {
-    Transactions: TransactionRelation[];
 };
 export type srvcComponentCreateManyType = srvcComponentCreateType[];
 export type srvcComponentUpdateType = Component & {
     Device: DeviceRelation;
-} & {
-    Transactions: TransactionRelation[];
 };
 export type srvcComponentUpdateManyType = srvcComponentUpdateType[];
 export type srvcComponentDeleteType = Component & {
     Device: DeviceRelation;
-} & {
-    Transactions: TransactionRelation[];
 };
 export type srvcComponentDeleteManyType = srvcComponentDeleteType[];
 export type srvcComponentReadByIdType = (Component & {
     Device: DeviceRelation;
-} & {
-    Transactions: TransactionRelation[];
 }) | null;
 export type srvcComponentReadManyByIdType = srvcComponentReadByIdType[];
 export type srvcComponentReadType = (Component & {
     Device?: DeviceRelation;
-} & {
-    Transactions?: TransactionRelation[];
 }) | null;
 export type srvcComponentReadManyType = (Component & {
     Device?: DeviceRelation;
-} & {
-    Transactions?: TransactionRelation[];
 })[];
 export type srvcComponentReadFirstorThrowType = Component & {
     Device?: DeviceRelation;
-} & {
-    Transactions?: TransactionRelation[];
 };
 export type srvcComponentReadFirstType = srvcComponentReadFirstorThrowType | null;
 export declare function srvcComponentCacheByObject(components: any[]): void;

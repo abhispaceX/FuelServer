@@ -18,4 +18,4 @@ export declare const handleWEBSOCKETAction: (device: Device & {
     publishResponse: any;
     actionSpec: ActionSpec;
     confMessage?: undefined;
-}>;
+} | undefined>;

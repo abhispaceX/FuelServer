@@ -257,6 +257,7 @@ model Account {
   phoneNumber       String
   User              User                     @relation(fields: [userId], references: [id])
   userId            String                   @unique
+  alexaUserId       String?
   AccessContext     ApplicationAccessContext @relation(fields: [accessContextId], references: [id])
   Role              ApplicationRoleContext   @relation(fields: [roleId], references: [id])
   accessContextId   String                   @unique
@@ -469,21 +470,22 @@ model SpaceType {
 // TODO: Need to Review and Validate
 // id, name, projectId
 model Space {
-  id           String        @id @default(uuid())
-  Project      Project       @relation(fields: [projectId], references: [id])
-  projectId    String
-  name         String
-  Address      Address?      @relation(fields: [addressId], references: [id])
-  SpaceType    SpaceType?    @relation(fields: [spaceTypeId], references: [id])
-  spaceTypeId  String?
-  DeviceIds    String[] //! Mongo ID - Device Table
-  Segments     Segment[]
-  Triggers     Trigger[]
-  SegmentTypes SegmentType[]
-  addressId    String?
-  isDeleted    Boolean       @default(false)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id             String        @id @default(uuid())
+  Project        Project       @relation(fields: [projectId], references: [id])
+  projectId      String
+  name           String
+  Address        Address?      @relation(fields: [addressId], references: [id])
+  SpaceType      SpaceType?    @relation(fields: [spaceTypeId], references: [id])
+  spaceTypeId    String?
+  DeviceIds      String[] //! Mongo ID - Device Table
+  numberOfFloors Int           @default(1)
+  Segments       Segment[]
+  Triggers       Trigger[]
+  SegmentTypes   SegmentType[]
+  addressId      String?
+  isDeleted      Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@unique([name, projectId])
   @@unique([projectId, id])
@@ -513,6 +515,7 @@ model Segment {
   name          String
   SegmentType   SegmentType? @relation(fields: [segmentTypeId], references: [id])
   segmentTypeId String?
+  floorNumber   Int          @default(0)
   DeviceIds     String[] //! Mongo ID - Device Table
   Routines      Routine[]
   Scenes        Scene[]

@@ -50,5 +50,6 @@ declare class RedisCache {
      * @throws Will throw an error if disconnection fails.
      */
     disconnect(): void;
+    private parseRedisInfo;
 }
 export default RedisCache;

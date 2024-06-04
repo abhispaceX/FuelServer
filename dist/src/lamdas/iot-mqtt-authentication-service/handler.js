@@ -35,11 +35,11 @@ exports.authorize = async (event, context, callback) => {
         console.log(`Authorizer Recieved credentials: {username: [${username}], password: [${password}], clientId: [${clientId}]}`)
       }
       else {
-        throw new Error('Invalid Protocol Data, could not locate authentication details.')
+        throw new ServerError('Invalid Protocol Data, could not locate authentication details.')
       }
     }
     else {
-      throw new Error('Invalid Protocol Data, could not locate authentication details.')
+      throw new ServerError('Invalid Protocol Data, could not locate authentication details.')
     }
 
     const isAuthenticated = (!username || !password || !clientId) ? false : await authenticateDevice(username, password, clientId);

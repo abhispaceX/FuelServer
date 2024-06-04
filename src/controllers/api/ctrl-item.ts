@@ -384,9 +384,16 @@ export async function handleItemConfigCreate(params: {
 	if (!params.communicationPolicy) throw new ServerError("No Communication Policy Found", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 	const communicationPolicy = await srvcCommunicationPolicyReadById(params.communicationPolicy.id);
 	if (itemConfiguration && communicationPolicy && communicationPolicy.isFirmwareControlled && params.data.parameterConfiguration) {
-		itemParamConfigurations = await Promise.all(
-			params.data.parameterConfiguration.map(async (e) => {
-				if (e.parameterId && params.communicationPolicy && communicationPolicy.Messages && communicationPolicy.Messages.length > 0) {
+		if (params.data.parameterConfiguration && params.data.parameterConfiguration.length > 0) {
+			itemParamConfigurations = await Promise.all(
+				params.data.parameterConfiguration.map(async (e) => {
+					if (!e.parameterId) throw new ServerError("Invalid Parameter. Provide Parameter", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+					if (!params.communicationPolicy) throw new ServerError("Invalid CommunicationPolicy", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+					if (!communicationPolicy.Messages || communicationPolicy.Messages.length === 0)
+						throw new ServerError(
+							"There are no Messaging Policies in the provided Communication Policy",
+							ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+						);
 					let communicationPolicyParameterIds: string[] = [];
 					communicationPolicy?.Messages.forEach((e) => {
 						if (e.parameterIds) communicationPolicyParameterIds = [...communicationPolicyParameterIds, ...e.parameterIds];
@@ -411,9 +418,9 @@ export async function handleItemConfigCreate(params: {
 						},
 						params.transaction
 					);
-				}
-			})
-		);
+				})
+			);
+		}
 	}
 	serverLogger.info("ItemConfiguration Successfully Generated: " + itemConfiguration.id, {
 		documentId: itemConfiguration.id,
@@ -424,7 +431,7 @@ export async function handleItemConfigCreate(params: {
 			vendorId: itemConfiguration?.Item?.vendorId,
 			itemTypeId: itemConfiguration?.Item?.itemTypeId,
 			communicationPolicyId: itemConfiguration?.Item?.communicationPolicyId,
-			componentCount: itemConfiguration?.componentCount
+			componentCount: itemConfiguration?.componentCount,
 		},
 	});
 	return { itemConfiguration, itemParamConfigurations };

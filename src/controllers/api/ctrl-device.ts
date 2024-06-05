@@ -99,8 +99,11 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 						throw new ServerError("Invalid Location id, This Location Does not exist. Create one.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 					}
 				}
-				if (data.coordinates && data.coordinates.length>2 || data.coordinates?.length==1) {
-					throw new ServerError("Cordinates are not properly structure, Send it in the format [ lon, lat ].", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+				if ((data.coordinates && data.coordinates.length > 2) || data.coordinates?.length == 1) {
+					throw new ServerError(
+						"Cordinates are not properly structure, Send it in the format [ lon, lat ].",
+						ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+					);
 				}
 				let vendor: (Vendor & { Organization: OrganizationRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
 				let project: srvcProjectReadByIdType = await srvcProjectReadById(data.projectId);
@@ -301,7 +304,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							serialNumber: e.serialNumber,
 							metadata: e.metadata,
 							locationId: e.locationId,
-							coordinates: e.coordinates
+							coordinates: e.coordinates,
 						};
 
 						let item: srvcItemReadByIdType = await srvcItemReadById(e.itemId);
@@ -325,8 +328,11 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 								);
 							}
 						}
-						if (e.coordinates && e.coordinates.length>2 || e.coordinates?.length==1) {
-							throw new ServerError("Cordinates are not properly structure, Send it in the format [ lon, lat ].", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+						if ((e.coordinates && e.coordinates.length > 2) || e.coordinates?.length == 1) {
+							throw new ServerError(
+								"Cordinates are not properly structure, Send it in the format [ lon, lat ].",
+								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+							);
 						}
 						let vendor: (Vendor & { Organization: OrganizationRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
 						let project: srvcProjectReadByIdType = await srvcProjectReadById(e.projectId);
@@ -817,34 +823,36 @@ export async function handleDeviceUpdate(params: {
 				throw new ServerError("Invalid Project id, This Project Does not exist. Create one.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
 		}
-		if (params.data.coordinates && params.data.coordinates.length>2 || params.data.coordinates?.length==1) {
+		if ((params.data.coordinates && params.data.coordinates.length > 2) || params.data.coordinates?.length == 1) {
 			throw new ServerError("Cordinates are not properly structure, Send it in the format [ lon, lat ].", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		}
-		const iotClient = new IoTClient({ region: "ap-south-1" });
-		await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: params.device.id, thingGroupName: params.device.projectId }));
-		await addThingToThingGroup(params.device.id, `${params.device.projectId}`);
-		let vendor = await srvcVendorReadById(params.device.Item.vendorId);
-		if (!vendor) {
-			throw new ServerError("Invalid Item, No Vendor Id. Error When linking New Project.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-		}
-		if (params.device.Item.gatewayId && !params.device.gatewayForeignId && !params.data.gatewayForeignId) {
-			throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-		}
-		await updateThing({
-			thingName: params.device.id,
-			attributes: {
-				projectId: params.device.projectId,
-				itemId: params.device.itemId,
-				organizationId: vendor?.organizationId,
-				vendorId: vendor.id,
-			},
-		});
+		if (project) {
+			const iotClient = new IoTClient({ region: "ap-south-1" });
+			await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: params.device.id, thingGroupName: params.device.projectId }));
+			await addThingToThingGroup(params.device.id, `${params.device.projectId}`);
+			let vendor = await srvcVendorReadById(params.device.Item.vendorId);
+			if (!vendor) {
+				throw new ServerError("Invalid Item, No Vendor Id. Error When linking New Project.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			}
+			if (params.device.Item.gatewayId && !params.device.gatewayForeignId && !params.data.gatewayForeignId) {
+				throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			}
+			await updateThing({
+				thingName: params.device.id,
+				attributes: {
+					projectId: params.device.projectId,
+					itemId: params.device.itemId,
+					organizationId: vendor?.organizationId,
+					vendorId: vendor.id,
+				},
+			});
 
-		if (params.data.provisionState) {
-			if (params.data.provisionState !== "COMPLETED") {
-				await deProvisionDevice(params.device);
-			} else {
-				await provisionDevice(params.device);
+			if (params.data.provisionState) {
+				if (params.data.provisionState !== "COMPLETED") {
+					await deProvisionDevice(params.device);
+				} else {
+					await provisionDevice(params.device);
+				}
 			}
 		}
 		if (params?.device?.metadata && params?.data?.metadata?.action === "APPEND") {

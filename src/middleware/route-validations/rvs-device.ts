@@ -37,6 +37,10 @@ export const validateDeviceCreate = () => {
 			.withMessage("LocationId Value needs to be a String")
 			.custom(isPostgresId)
 			.withMessage("Invalid Location sent!"),
+		body("coordinates")
+			.optional()
+			.isArray()
+			.withMessage("Coordinates must be an Array"),
 	];
 };
 
@@ -101,6 +105,10 @@ export const validateDeviceUpdate = () => {
 			.notEmpty()
 			.isIn(Object.keys($Enums.DeviceState))
 			.withMessage("ProvisionState sent is invalid."),
+		body("coordinates")
+			.optional()
+			.isArray()
+			.withMessage("Coordinates must be an Array"),
 	];
 };
 
@@ -152,6 +160,10 @@ export const validateDevicesCreateMany = () => {
 			.withMessage("LocationId Value needs to be a String")
 			.custom(isPostgresId)
 			.withMessage("Invalid Location sent!"),
+		body("data.*.coordinates")
+			.optional()
+			.isArray()
+			.withMessage("Coordinates must be an Array"),
 	];
 };
 
@@ -244,6 +256,10 @@ export const validateDevicesUpdateMany = () => {
 			.notEmpty()
 			.isIn(Object.keys($Enums.DeviceState))
 			.withMessage("ProvisionState sent is invalid."),
+		body("data.*.coordinates")
+			.optional()
+			.isArray()
+			.withMessage("Coordinates must be an Array"),
 	];
 };
 

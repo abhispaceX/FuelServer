@@ -59,7 +59,8 @@ type handleDeviceCreate = {
 	gatewayForeignId?: string;
 	foreignId?: string;
 	metadata?: Record<string, any>;
-	locationId: string;
+	locationId?: string;
+	coordinates?: number[];
 };
 
 export function sha256(data: string): string {
@@ -79,6 +80,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 			serialNumber: data.serialNumber,
 			metadata: data.metadata,
 			locationId: data.locationId,
+			coordinates: data.coordinates,
 		};
 		const { device, item, project, vendor, components, connectionPolicy } = await mongo.$transaction(
 			async (transaction) => {
@@ -96,6 +98,9 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 					if (!location) {
 						throw new ServerError("Invalid Location id, This Location Does not exist. Create one.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 					}
+				}
+				if (data.coordinates && data.coordinates.length>2 || data.coordinates?.length==1) {
+					throw new ServerError("Cordinates are not properly structure, Send it in the format [ lon, lat ].", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				}
 				let vendor: (Vendor & { Organization: OrganizationRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
 				let project: srvcProjectReadByIdType = await srvcProjectReadById(data.projectId);
@@ -118,6 +123,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 							deviceStatus: "INACTIVE",
 							itemId: item.id,
 							locationId: data.locationId,
+							coordinates: data.coordinates,
 							deviceState: {
 								deviceName: data.deviceName,
 								serialNumber: data.serialNumber,
@@ -295,6 +301,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							serialNumber: e.serialNumber,
 							metadata: e.metadata,
 							locationId: e.locationId,
+							coordinates: e.coordinates
 						};
 
 						let item: srvcItemReadByIdType = await srvcItemReadById(e.itemId);
@@ -318,6 +325,9 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 								);
 							}
 						}
+						if (e.coordinates && e.coordinates.length>2 || e.coordinates?.length==1) {
+							throw new ServerError("Cordinates are not properly structure, Send it in the format [ lon, lat ].", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+						}
 						let vendor: (Vendor & { Organization: OrganizationRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
 						let project: srvcProjectReadByIdType = await srvcProjectReadById(e.projectId);
 						if (!project) {
@@ -339,6 +349,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 									deviceStatus: "INACTIVE",
 									itemId: item.id,
 									locationId: e.locationId,
+									coordinates: e.coordinates,
 									deviceState: {
 										deviceName: e.deviceName,
 										serialNumber: e.serialNumber,
@@ -768,6 +779,7 @@ export async function handleDeviceUpdate(params: {
 	data: {
 		deviceName: string;
 		locationId: string;
+		coordinates: number[];
 		metadata: Record<string, any>;
 		projectId: string;
 		provisionState: $Enums.ProvisionState;
@@ -784,6 +796,7 @@ export async function handleDeviceUpdate(params: {
 		deviceStatus: params.data.deviceStatus,
 		metadata: params.data.metadata,
 		locationId: params.data.locationId,
+		coordinates: params.data.coordinates,
 		serialNumber: params.data.serialNumber,
 		foreignId: params.data.foreignId,
 		gatewayForeignId: params.data.gatewayForeignId,
@@ -803,6 +816,9 @@ export async function handleDeviceUpdate(params: {
 			if (!project) {
 				throw new ServerError("Invalid Project id, This Project Does not exist. Create one.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			}
+		}
+		if (params.data.coordinates && params.data.coordinates.length>2 || params.data.coordinates?.length==1) {
+			throw new ServerError("Cordinates are not properly structure, Send it in the format [ lon, lat ].", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		}
 		const iotClient = new IoTClient({ region: "ap-south-1" });
 		await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: params.device.id, thingGroupName: params.device.projectId }));

@@ -187,7 +187,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 						itemTypeId: communicationPolicy.itemTypeId,
 						protocol: communicationPolicy.protocol,
 						centric: communicationPolicy.centric,
-						messageFormat: communicationPolicy.messageFormat
+						messageFormat: communicationPolicy.messageFormat,
 					},
 				});
 				return {
@@ -653,7 +653,14 @@ export async function handleMessagingPolicyCreate(
 			}
 			if (parameters.length) {
 				let dbParameters = (await srvcParameterReadManyById(data.parameterIds)).filter((e) => e);
-				if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
+				if (
+					!parameters.every((parameter) =>
+						dbParameters.find(
+							(dbParameter) =>
+								dbParameter?.name === (parameter.endsWith(".optional()") ? parameter.replace(".optional()", "") : parameter)
+						)
+					)
+				) {
 					throw new ServerError(
 						"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
 						ErrorCodes.FAILED_TO_CREATE_DOCUMENT
@@ -713,7 +720,7 @@ export async function handleMessagingPolicyCreate(
 				isTopicUnique: messagingPolicy.isTopicUnique,
 				commandType: messagingPolicy.commandType,
 				messageType: messagingPolicy.messageType,
-				qos: messagingPolicy.QOS
+				qos: messagingPolicy.QOS,
 			},
 		});
 
@@ -940,7 +947,15 @@ export async function handleMessagingPolicyCreateMany(
 							}
 							if (parameters.length) {
 								let dbParameters = (await srvcParameterReadManyById(e.parameterIds)).filter((e) => e);
-								if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
+								if (
+									!parameters.every((parameter) =>
+										dbParameters.find(
+											(dbParameter) =>
+												dbParameter?.name ===
+												(parameter.endsWith(".optional()") ? parameter.replace(".optional()", "") : parameter)
+										)
+									)
+								) {
 									throw new ServerError(
 										"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
 										ErrorCodes.FAILED_TO_CREATE_DOCUMENT
@@ -998,7 +1013,7 @@ export async function handleMessagingPolicyCreateMany(
 								isTopicUnique: messagingPolicy.isTopicUnique,
 								commandType: messagingPolicy.commandType,
 								messageType: messagingPolicy.messageType,
-								qos: messagingPolicy.QOS
+								qos: messagingPolicy.QOS,
 							},
 						});
 						return messagingPolicy;
@@ -1134,7 +1149,7 @@ export async function handleMessagingPolicyUpdate(
 
 			for (let i = 0; i < matches.length; ++i) {
 				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
-					let result = `"${i}"`
+					let result = `"${i}"`;
 					for (let j = i + 1; j < matches.length; ++j) {
 						while (matches[j].includes(matches[i])) {
 							matches[j] = matches[j].replace(matches[i], result);
@@ -1184,7 +1199,7 @@ export async function handleMessagingPolicyUpdate(
 
 			for (let i = 0; i < matches.length; ++i) {
 				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length === 2) {
-					let result = `"${i}"`
+					let result = `"${i}"`;
 					for (let j = i + 1; j < matches.length; ++j) {
 						while (matches[j].includes(matches[i])) {
 							matches[j] = matches[j].replace(matches[i], result);
@@ -1226,7 +1241,14 @@ export async function handleMessagingPolicyUpdate(
 			}
 			if (parameters.length) {
 				let dbParameters = (await srvcParameterReadManyById(parameterIds)).filter((e) => e);
-				if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
+				if (
+					!parameters.every((parameter) =>
+						dbParameters.find(
+							(dbParameter) =>
+								dbParameter?.name === (parameter.endsWith(".optional()") ? parameter.replace(".optional()", "") : parameter)
+						)
+					)
+				) {
 					throw new ServerError(
 						"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
 						ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
@@ -1256,7 +1278,14 @@ export async function handleMessagingPolicyUpdate(
 			}
 			if (parameters.length > 0) {
 				let dbParameters = (await srvcParameterReadManyById(parameterIds)).filter((e) => e);
-				if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
+				if (
+					!parameters.every((parameter) =>
+						dbParameters.find(
+							(dbParameter) =>
+								dbParameter?.name === (parameter.endsWith(".optional()") ? parameter.replace(".optional()", "") : parameter)
+						)
+					)
+				) {
 					throw new ServerError(
 						"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
 						ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
@@ -1265,7 +1294,13 @@ export async function handleMessagingPolicyUpdate(
 			}
 		} else if (parameters.length > 0) {
 			let dbParameters = (await srvcParameterReadManyById(messagingPolicy.parameterIds)).filter((e) => e);
-			if (!parameters.every((parameter) => dbParameters.find((dbParameter) => dbParameter?.name === parameter))) {
+			if (
+				!parameters.every((parameter) =>
+					dbParameters.find(
+						(dbParameter) => dbParameter?.name === (parameter.endsWith(".optional()") ? parameter.replace(".optional()", "") : parameter)
+					)
+				)
+			) {
 				throw new ServerError(
 					"PayloadFormat contains illegal parameters. If you wish to use them, add those parameters to payload.",
 					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
@@ -1327,7 +1362,7 @@ export async function handleMessagingPolicyUpdate(
 				isTopicUnique: updatedMessagingPolicy?.isTopicUnique,
 				commandType: updatedMessagingPolicy?.commandType,
 				messageType: updatedMessagingPolicy?.messageType,
-				qos: updatedMessagingPolicy?.QOS
+				qos: updatedMessagingPolicy?.QOS,
 			},
 		});
 		return updatedMessagingPolicy;
@@ -1374,7 +1409,7 @@ export async function handleMessagingPolicyDelete(messagingPolicy: MessagingPoli
 			isTopicUnique: deletedMessagingPolicy?.isTopicUnique,
 			commandType: deletedMessagingPolicy?.commandType,
 			messageType: deletedMessagingPolicy?.messageType,
-			qos: deletedMessagingPolicy?.QOS
+			qos: deletedMessagingPolicy?.QOS,
 		},
 	});
 	return deletedMessagingPolicy;

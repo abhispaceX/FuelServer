@@ -470,7 +470,7 @@ export const ControlDeviceIntentHandler = {
 				speechText = `Attempting to ${actionType} the ${deviceType}`;
 				let userDevices = await getDevicesByUser(alexaUserId, actionType, deviceType, settingValue, componentNumber);
 				if (userDevices.devices.length === 0) {
-					speechText = `Intent: ConfirmDeviceNameIntent \nActionType: ${actionType} \nDeviceType: ${deviceType} \nDeviceName: ${deviceName} \nLocation: ${segmentName} \nSpaceType: ${spaceName} \nSettingValue: ${settingValue}`;
+					speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
 				} else if (userDevices.devices.length === 1) {
 					if (segmentName) speechText += ` in the ${segmentName}`;
 					let actionTemplate = await srvcActionTemplateReadById(userDevices.devices[0].Item.ActionTemplates[0].id);
@@ -491,7 +491,7 @@ export const ControlDeviceIntentHandler = {
 							componentNumber
 						);
 						if (segmentDevices.devices.length === 0) {
-							speechText = `Intent: ConfirmDeviceNameIntent \nActionType: ${actionType} \nDeviceType: ${deviceType} \nDeviceName: ${deviceName} \nLocation: ${segmentName} \nSpaceType: ${spaceName} \nSettingValue: ${settingValue}`;
+							speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
 						} else if (segmentDevices.devices.length === 1) {
 							let actionTemplate = await srvcActionTemplateReadById(segmentDevices.devices[0].Item.ActionTemplates[0].id);
 							let device = await srvcDeviceReadById(segmentDevices.devices[0].id);
@@ -511,7 +511,7 @@ export const ControlDeviceIntentHandler = {
 									componentNumber
 								);
 								if (spaceDevices.devices.length === 0) {
-									speechText = `Intent: ConfirmDeviceNameIntent \nActionType: ${actionType} \nDeviceType: ${deviceType} \nDeviceName: ${deviceName} \nLocation: ${segmentName} \nSpaceType: ${spaceName} \nSettingValue: ${settingValue}`;
+									speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
 								} else if (spaceDevices.devices.length === 1) {
 									let actionTemplate = await srvcActionTemplateReadById(spaceDevices.devices[0].Item.ActionTemplates[0].id);
 									let device = await srvcDeviceReadById(spaceDevices.devices[0].id);
@@ -528,7 +528,7 @@ export const ControlDeviceIntentHandler = {
 											componentNumber
 										);
 										if (devices.length === 0) {
-											speechText = `Intent: ConfirmDeviceNameIntent \nActionType: ${actionType} \nDeviceType: ${deviceType} \nDeviceName: ${deviceName} \nLocation: ${segmentName} \nSpaceType: ${spaceName} \nSettingValue: ${settingValue}`;
+											speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
 										} else if (devices.length > 0) {
 											devices.map(async (e) => {
 												let actionTemplate = await srvcActionTemplateReadById(e.Item.ActionTemplates[0].id);
@@ -550,7 +550,7 @@ export const ControlDeviceIntentHandler = {
 					}
 				}
 			} else {
-				speechText = `Intent: ConfirmDeviceNameIntent \nActionType: ${actionType} \nDeviceType: ${deviceType} \nDeviceName: ${deviceName} \nLocation: ${segmentName} \nSpaceType: ${spaceName} \nSettingValue: ${settingValue}`;
+				speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
 			}
 
 			return handlerInput.responseBuilder.speak(speechText).reprompt(speechText).getResponse();
@@ -587,7 +587,7 @@ export const ConfirmDeviceNameIntentHandler = {
 			sessionAttributes.Location = spaceName;
 			handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
 
-			let speechText = `Intent: ConfirmDeviceNameIntent \nActionType: ${actionType} \nDeviceType: ${deviceType} \nDeviceName: ${deviceName} \nLocation: ${segmentName} \nSpaceType: ${spaceName}`;
+			let speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
 
 			// let matchedDevices = devices.filter((device: any) => {
 			// 	if (device && device.deviceName && deviceName) {
@@ -654,7 +654,7 @@ export const ConfirmSegmentIntentHandler = {
 
 			// let speechText = `Intent: ConfirmSegmentIntent \nActionType: ${actionType} \nDeviceType: ${deviceType} \nDeviceName: ${deviceName} \nLocation: ${segmentName} \nSpaceType: ${spaceName}`;
 
-			let speechText = `Attempting to ${actionType} the ${deviceType}`;
+			let speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
 
 			// if (segmentName) {
 			// 	speechText += ` in the ${segmentName}`;
@@ -727,7 +727,7 @@ export const ConfirmSpaceIntentHandler = {
 			sessionAttributes.Location = spaceName;
 			handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
 
-			let speechText = `Intent: ConfirmSpaceIntent \nActionType: ${actionType} \nDeviceType: ${deviceType} \nDeviceName: ${deviceName} \nLocation: ${segmentName} \nSpaceType: ${spaceName}`;
+			let speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
 
 			// let speechText = `Attempting to ${actionType} the ${deviceType}`;
 			// if (segmentName) {

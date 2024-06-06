@@ -414,6 +414,7 @@ model Device {
   gatewayForeignId  String?
   serialNumber      String
   projectId         String //! Postgres ID - Project Table
+  coordinates       Float[]
   locationId        String? //! Postgres ID - location Table
   provisionState    ProvisionState     @default(PENDING)
   Item              Item               @relation(fields: [itemId], references: [id])

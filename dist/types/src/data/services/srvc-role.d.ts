@@ -1,97 +1,97 @@
-import { AccessContextRelation, ApplicationRoleContextReturn, OrganizationRelation, PostgresPrismaTransaction } from "./index";
-import { Role, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { OrganizationRelation, PostgresPrismaTransaction } from "./index";
+import { AccessContext, ApplicationRoleContext, Role, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 export type srvcRoleCreateType = Role & {
-    AccessContext: AccessContextRelation;
+    AccessContext: AccessContext;
 } & {
-    PSMApplicationRoleContexts: ApplicationRoleContextReturn[];
+    PSMApplicationRoleContexts: ApplicationRoleContext[];
 } & {
-    LHTApplicationRoleContexts: ApplicationRoleContextReturn[];
+    LHTApplicationRoleContexts: ApplicationRoleContext[];
 } & {
-    FUSApplicationRoleContexts: ApplicationRoleContextReturn[];
+    FUSApplicationRoleContexts: ApplicationRoleContext[];
 } & {
-    HLOApplicationRoleContexts: ApplicationRoleContextReturn[];
+    HLOApplicationRoleContexts: ApplicationRoleContext[];
 } & {
     Organization: OrganizationRelation;
 };
 export type srvcRoleCreateManyType = srvcRoleCreateType[];
 export type srvcRoleUpdateType = Role & {
-    AccessContext: AccessContextRelation;
+    AccessContext: AccessContext;
 } & {
-    PSMApplicationRoleContexts: ApplicationRoleContextReturn[];
+    PSMApplicationRoleContexts: ApplicationRoleContext[];
 } & {
-    LHTApplicationRoleContexts: ApplicationRoleContextReturn[];
+    LHTApplicationRoleContexts: ApplicationRoleContext[];
 } & {
-    FUSApplicationRoleContexts: ApplicationRoleContextReturn[];
+    FUSApplicationRoleContexts: ApplicationRoleContext[];
 } & {
-    HLOApplicationRoleContexts: ApplicationRoleContextReturn[];
+    HLOApplicationRoleContexts: ApplicationRoleContext[];
 } & {
     Organization: OrganizationRelation;
 };
 export type srvcRoleUpdateManyType = srvcRoleUpdateType[];
 export type srvcRoleDeleteType = Role & {
-    AccessContext: AccessContextRelation;
+    AccessContext: AccessContext;
 } & {
-    PSMApplicationRoleContexts: ApplicationRoleContextReturn[];
+    PSMApplicationRoleContexts: ApplicationRoleContext[];
 } & {
-    LHTApplicationRoleContexts: ApplicationRoleContextReturn[];
+    LHTApplicationRoleContexts: ApplicationRoleContext[];
 } & {
-    FUSApplicationRoleContexts: ApplicationRoleContextReturn[];
+    FUSApplicationRoleContexts: ApplicationRoleContext[];
 } & {
-    HLOApplicationRoleContexts: ApplicationRoleContextReturn[];
+    HLOApplicationRoleContexts: ApplicationRoleContext[];
 } & {
     Organization: OrganizationRelation;
 };
 export type srvcRoleDeleteManyType = srvcRoleDeleteType[];
 export type srvcRoleReadByIdType = (Role & {
-    AccessContext: AccessContextRelation;
+    AccessContext: AccessContext;
 } & {
-    PSMApplicationRoleContexts: ApplicationRoleContextReturn[];
+    PSMApplicationRoleContexts: ApplicationRoleContext[];
 } & {
-    LHTApplicationRoleContexts: ApplicationRoleContextReturn[];
+    LHTApplicationRoleContexts: ApplicationRoleContext[];
 } & {
-    FUSApplicationRoleContexts: ApplicationRoleContextReturn[];
+    FUSApplicationRoleContexts: ApplicationRoleContext[];
 } & {
-    HLOApplicationRoleContexts: ApplicationRoleContextReturn[];
+    HLOApplicationRoleContexts: ApplicationRoleContext[];
 } & {
     Organization: OrganizationRelation;
 }) | null;
 export type srvcRoleReadManyByIdType = srvcRoleReadByIdType[];
 export type srvcRoleReadType = (Role & {
-    AccessContext?: AccessContextRelation;
+    AccessContext?: AccessContext;
 } & {
-    PSMApplicationRoleContexts?: ApplicationRoleContextReturn[];
+    PSMApplicationRoleContexts?: ApplicationRoleContext[];
 } & {
-    LHTApplicationRoleContexts?: ApplicationRoleContextReturn[];
+    LHTApplicationRoleContexts?: ApplicationRoleContext[];
 } & {
-    FUSApplicationRoleContexts?: ApplicationRoleContextReturn[];
+    FUSApplicationRoleContexts?: ApplicationRoleContext[];
 } & {
-    HLOApplicationRoleContexts?: ApplicationRoleContextReturn[];
+    HLOApplicationRoleContexts?: ApplicationRoleContext[];
 } & {
     Organization?: OrganizationRelation;
 }) | null;
 export type srvcRoleReadManyType = (Role & {
-    AccessContext?: AccessContextRelation;
+    AccessContext?: AccessContext;
 } & {
-    PSMApplicationRoleContexts?: ApplicationRoleContextReturn[];
+    PSMApplicationRoleContexts?: ApplicationRoleContext[];
 } & {
-    LHTApplicationRoleContexts?: ApplicationRoleContextReturn[];
+    LHTApplicationRoleContexts?: ApplicationRoleContext[];
 } & {
-    FUSApplicationRoleContexts?: ApplicationRoleContextReturn[];
+    FUSApplicationRoleContexts?: ApplicationRoleContext[];
 } & {
-    HLOApplicationRoleContexts?: ApplicationRoleContextReturn[];
+    HLOApplicationRoleContexts?: ApplicationRoleContext[];
 } & {
     Organization?: OrganizationRelation;
 })[];
 export type srvcRoleReadFirstorThrowType = Role & {
-    AccessContext?: AccessContextRelation;
+    AccessContext?: AccessContext;
 } & {
-    PSMApplicationRoleContexts?: ApplicationRoleContextReturn[];
+    PSMApplicationRoleContexts?: ApplicationRoleContext[];
 } & {
-    LHTApplicationRoleContexts?: ApplicationRoleContextReturn[];
+    LHTApplicationRoleContexts?: ApplicationRoleContext[];
 } & {
-    FUSApplicationRoleContexts?: ApplicationRoleContextReturn[];
+    FUSApplicationRoleContexts?: ApplicationRoleContext[];
 } & {
-    HLOApplicationRoleContexts?: ApplicationRoleContextReturn[];
+    HLOApplicationRoleContexts?: ApplicationRoleContext[];
 } & {
     Organization?: OrganizationRelation;
 };

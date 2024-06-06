@@ -1,5 +1,5 @@
-import { Account, ApplicationRoleContext, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { ApplicationAccessContextRelation, OrganizationRelation, PostgresPrismaTransaction, UserRelation } from "./index";
+import { Account, ApplicationAccessContext, ApplicationRoleContext, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
+import { OrganizationRelation, PostgresPrismaTransaction, UserRelation } from "./index";
 export type AccountRelation = {
     id: string;
     email: string;
@@ -16,7 +16,7 @@ export type srvcAccountCreateType = Account & {
 } & {
     Role: ApplicationRoleContext;
 } & {
-    AccessContext: ApplicationAccessContextRelation;
+    AccessContext: ApplicationAccessContext;
 } & {
     User: UserRelation;
 };
@@ -26,7 +26,7 @@ export type srvcAccountUpdateType = Account & {
 } & {
     Role: ApplicationRoleContext;
 } & {
-    AccessContext: ApplicationAccessContextRelation;
+    AccessContext: ApplicationAccessContext;
 } & {
     User: UserRelation;
 };
@@ -36,7 +36,7 @@ export type srvcAccountDeleteType = Account & {
 } & {
     Role: ApplicationRoleContext;
 } & {
-    AccessContext: ApplicationAccessContextRelation;
+    AccessContext: ApplicationAccessContext;
 } & {
     User: UserRelation;
 };
@@ -46,7 +46,7 @@ export type srvcAccountReadByIdType = (Account & {
 } & {
     Role: ApplicationRoleContext;
 } & {
-    AccessContext: ApplicationAccessContextRelation;
+    AccessContext: ApplicationAccessContext;
 } & {
     User: UserRelation;
 }) | null;
@@ -56,7 +56,7 @@ export type srvcAccountReadType = (Account & {
 } & {
     Role?: ApplicationRoleContext;
 } & {
-    AccessContext?: ApplicationAccessContextRelation;
+    AccessContext?: ApplicationAccessContext;
 } & {
     User?: UserRelation;
 }) | null;
@@ -65,7 +65,7 @@ export type srvcAccountReadManyType = (Account & {
 } & {
     Role?: ApplicationRoleContext;
 } & {
-    AccessContext?: ApplicationAccessContextRelation;
+    AccessContext?: ApplicationAccessContext;
 } & {
     User?: UserRelation;
 })[];
@@ -74,7 +74,7 @@ export type srvcAccountReadFirstorThrowType = Account & {
 } & {
     Role?: ApplicationRoleContext;
 } & {
-    AccessContext?: ApplicationAccessContextRelation;
+    AccessContext?: ApplicationAccessContext;
 } & {
     User?: UserRelation;
 };

@@ -249,6 +249,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
         gatewayForeignId: string | null;
         serialNumber: string;
         projectId: string;
+        coordinates: number[];
         locationId: string | null;
         provisionState: $Enums.ProvisionState;
         isDeleted: boolean;

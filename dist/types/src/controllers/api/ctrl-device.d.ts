@@ -5,12 +5,11 @@ type handleDeviceCreate = {
     projectId: string;
     itemId: string;
     serialNumber: string;
-    spaceId?: string;
-    segmentId?: string;
     gatewayForeignId?: string;
     foreignId?: string;
     metadata?: Record<string, any>;
-    locationId: string;
+    locationId?: string;
+    coordinates?: number[];
 };
 export declare function sha256(data: string): string;
 export declare function handleDeviceCreate(data: handleDeviceCreate, organizationId: string): Promise<{
@@ -81,10 +80,9 @@ export declare function handleDeviceUpdate(params: {
     data: {
         deviceName: string;
         locationId: string;
+        coordinates: number[];
         metadata: Record<string, any>;
         projectId: string;
-        spaceId: string;
-        segmentId: string;
         provisionState: $Enums.ProvisionState;
         deviceStatus: $Enums.DeviceState;
         serialNumber: string;

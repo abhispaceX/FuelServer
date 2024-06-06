@@ -1,8 +1,5 @@
 import { AccountRelation, PostgresPrismaTransaction } from "./index";
 import { ApplicationRoleContext, Role, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-export type ApplicationRoleContextReturn = {
-    id: string;
-};
 export type srvcApplicationRoleContextCreateType = ApplicationRoleContext & {
     Accounts: AccountRelation[];
 } & {

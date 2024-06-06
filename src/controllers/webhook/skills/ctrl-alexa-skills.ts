@@ -590,7 +590,7 @@ export const ConfirmDeviceNameIntentHandler = {
 			let speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
 
 			// let matchedDevices = devices.filter((device: any) => {
-			// 	if (device && device.deviceName && deviceName) {
+			// 	if (device && device.deviceName && deviceName) {//
 			// 		return device.deviceName.toLowerCase() === deviceName.toLowerCase();
 			// 	} else {
 			// 		return false;

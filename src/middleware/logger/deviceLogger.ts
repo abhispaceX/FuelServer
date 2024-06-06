@@ -362,6 +362,7 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 				device: {
 					id: device.id,
 					name: device.deviceName,
+					itemName: device.Item?.name,
 					connectionString: connectionString,
 					status: device.deviceStatus,
 					provisionState: device.provisionState,
@@ -370,7 +371,7 @@ export function getDeviceLogger(device: srvcDeviceReadByIdType | Device & {
 					itemId: device.itemId,
 					organizationId: device.organizationId,
 					projectId: device.projectId,
-					vendorId: device?.Item?.vendorId
+					vendorId: device?.Item?.vendorId,
 				}
 			});
 			return deviceLogger;

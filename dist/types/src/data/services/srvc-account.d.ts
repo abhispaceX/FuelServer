@@ -4,7 +4,6 @@ export type AccountRelation = {
     id: string;
     email: string;
     phoneNumber: string;
-    organizationId: string;
     userId: string;
     accessContextId: string;
     roleId: string;
@@ -12,7 +11,7 @@ export type AccountRelation = {
     providerAccountId: string | null;
 };
 export type srvcAccountCreateType = Account & {
-    Organization: OrganizationRelation;
+    Organizations: OrganizationRelation[];
 } & {
     Role: ApplicationRoleContext;
 } & {
@@ -22,7 +21,7 @@ export type srvcAccountCreateType = Account & {
 };
 export type srvcAccountCreateManyType = srvcAccountCreateType[];
 export type srvcAccountUpdateType = Account & {
-    Organization: OrganizationRelation;
+    Organizations: OrganizationRelation[];
 } & {
     Role: ApplicationRoleContext;
 } & {
@@ -32,7 +31,7 @@ export type srvcAccountUpdateType = Account & {
 };
 export type srvcAccountUpdateManyType = srvcAccountUpdateType[];
 export type srvcAccountDeleteType = Account & {
-    Organization: OrganizationRelation;
+    Organizations: OrganizationRelation[];
 } & {
     Role: ApplicationRoleContext;
 } & {
@@ -42,7 +41,7 @@ export type srvcAccountDeleteType = Account & {
 };
 export type srvcAccountDeleteManyType = srvcAccountDeleteType[];
 export type srvcAccountReadByIdType = (Account & {
-    Organization: OrganizationRelation;
+    Organizations: OrganizationRelation[];
 } & {
     Role: ApplicationRoleContext;
 } & {
@@ -52,7 +51,7 @@ export type srvcAccountReadByIdType = (Account & {
 }) | null;
 export type srvcAccountReadManyByIdType = srvcAccountReadByIdType[];
 export type srvcAccountReadType = (Account & {
-    Organization?: OrganizationRelation;
+    Organizations?: OrganizationRelation[];
 } & {
     Role?: ApplicationRoleContext;
 } & {
@@ -61,7 +60,7 @@ export type srvcAccountReadType = (Account & {
     User?: UserRelation;
 }) | null;
 export type srvcAccountReadManyType = (Account & {
-    Organization?: OrganizationRelation;
+    Organizations?: OrganizationRelation[];
 } & {
     Role?: ApplicationRoleContext;
 } & {
@@ -70,7 +69,7 @@ export type srvcAccountReadManyType = (Account & {
     User?: UserRelation;
 })[];
 export type srvcAccountReadFirstorThrowType = Account & {
-    Organization?: OrganizationRelation;
+    Organizations?: OrganizationRelation[];
 } & {
     Role?: ApplicationRoleContext;
 } & {

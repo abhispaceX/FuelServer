@@ -17,6 +17,7 @@ export declare function handleDeviceCreate(data: handleDeviceCreate, organizatio
     components: {
         Device: undefined;
         id: string;
+        name: string | null;
         foreignId: string | null;
         transactionIds: string[];
         componentState: $Enums.ComponentState;

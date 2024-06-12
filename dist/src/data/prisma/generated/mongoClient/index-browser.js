@@ -137,6 +137,7 @@ exports.Prisma.ItemScalarFieldEnum = {
 exports.Prisma.ItemTypeScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  synonyms: 'synonyms',
   vendorId: 'vendorId',
   organizationId: 'organizationId',
   description: 'description',
@@ -176,6 +177,7 @@ exports.Prisma.DeviceScalarFieldEnum = {
   gatewayForeignId: 'gatewayForeignId',
   serialNumber: 'serialNumber',
   projectId: 'projectId',
+  segmentId: 'segmentId',
   coordinates: 'coordinates',
   locationId: 'locationId',
   provisionState: 'provisionState',
@@ -200,6 +202,7 @@ exports.Prisma.UserDefinedDeviceScalarFieldEnum = {
 
 exports.Prisma.ComponentScalarFieldEnum = {
   id: 'id',
+  name: 'name',
   foreignId: 'foreignId',
   transactionIds: 'transactionIds',
   componentState: 'componentState',
@@ -295,6 +298,8 @@ exports.Prisma.ActionTemplateScalarFieldEnum = {
   messagingPolicyId: 'messagingPolicyId',
   itemId: 'itemId',
   actionTemplateType: 'actionTemplateType',
+  type: 'type',
+  componentNumbers: 'componentNumbers',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };

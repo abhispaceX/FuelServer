@@ -151,7 +151,7 @@ export async function handleActionRouting(
 	data: CreateActionRequest,
 	auth?: ApplicationAccessContext & {
 		FUS: AccessContext;
-		Account: Account & { Organization: Organization; Role: Role; Projects: Project[] };
+		Account: Account & { Organizations: Organization[]; Role: Role; Projects: Project[] };
 	}
 ) {
 	try {
@@ -285,7 +285,7 @@ export async function handleMultipleActionRouting(
 	actions: CreateActionRequest[],
 	auth?: ApplicationAccessContext & {
 		FUS: AccessContext;
-		Account: Account & { Organization: Organization; Role: Role; Projects: Project[] };
+		Account: Account & { Organizations: Organization[]; Role: Role; Projects: Project[] };
 	}
 ) {
 	const resp = await Promise.allSettled(

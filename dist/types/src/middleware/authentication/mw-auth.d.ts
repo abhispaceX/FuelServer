@@ -14,7 +14,7 @@ declare const authMiddleware: (req: Request, res: Response, next: NextFunction) 
 export declare const isActionAllowedByAccount: (devices: srvcDeviceReadManyByIdType, accessContext: ApplicationAccessContext & {
     FUS: AccessContext;
     Account: Account & {
-        Organization: Organization & {};
+        Organizations: Organization[];
         Role: Role;
         Projects: Project[];
     };

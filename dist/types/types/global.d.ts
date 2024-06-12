@@ -25,7 +25,7 @@ declare global {
             auth?: ApplicationAccessContext & {
                 FUS: AccessContext;
                 Account: Account & {
-                    Organization: Organization;
+                    Organizations: Organization[];
                     Role: Role;
                     Projects: Project[];
                 };

@@ -64,7 +64,7 @@ export declare function handleActionTemplateDelete(actionTemplate: srvcActionTem
 export declare function handleActionTemplateTrigger(data: Record<string, any>, actionTemplate: srvcActionTemplateReadFirstType, device: srvcDeviceReadByIdType, auth?: ApplicationAccessContext & {
     FUS: AccessContext;
     Account: Account & {
-        Organization: Organization;
+        Organizations: Organization[];
         Role: Role;
         Projects: Project[];
     };

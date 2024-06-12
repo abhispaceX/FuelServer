@@ -22,7 +22,7 @@ declare global {
             project?: srvcProjectReadByIdType;
             auth?: ApplicationAccessContext & {
                 FUS: AccessContext;
-                Account: Account & { Organization: Organization; Role: Role; Projects: Project[] };
+                Account: Account & { Organizations: Organization[]; Role: Role; Projects: Project[] };
             };
             action?: srvcActionReadByIdType;
             communicationPolicy?: srvcCommunicationPolicyReadByIdType;

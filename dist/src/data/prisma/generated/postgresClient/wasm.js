@@ -173,7 +173,6 @@ exports.Prisma.VendorScalarFieldEnum = {
 
 exports.Prisma.AccountScalarFieldEnum = {
   id: 'id',
-  organizationId: 'organizationId',
   email: 'email',
   passwordHash: 'passwordHash',
   salt: 'salt',
@@ -320,6 +319,7 @@ exports.Prisma.SpaceScalarFieldEnum = {
   id: 'id',
   projectId: 'projectId',
   name: 'name',
+  alexaDeviceId: 'alexaDeviceId',
   spaceTypeId: 'spaceTypeId',
   DeviceIds: 'DeviceIds',
   numberOfFloors: 'numberOfFloors',

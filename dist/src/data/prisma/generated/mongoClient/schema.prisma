@@ -361,6 +361,7 @@ model Item {
 model ItemType {
   id                    String                @id @default(auto()) @map("_id") @db.ObjectId
   name                  String
+  synonyms              String[]
   vendorId              String //! Postgres ID - Vendor Table
   organizationId        String //! Postgres ID - Organization Table
   description           String?
@@ -414,6 +415,7 @@ model Device {
   gatewayForeignId  String?
   serialNumber      String
   projectId         String //! Postgres ID - Project Table
+  segmentId         String? //! Postgres ID - Segment Table
   coordinates       Float[]
   locationId        String? //! Postgres ID - location Table
   provisionState    ProvisionState     @default(PENDING)
@@ -453,6 +455,7 @@ model UserDefinedDevice {
 // id, componentNumber, deviceId
 model Component {
   id              String          @id @default(auto()) @map("_id") @db.ObjectId
+  name            String?
   foreignId       String?
   transactionIds  String[]        @db.ObjectId
   Transactions    Transaction[]   @relation(fields: [transactionIds], references: [id])
@@ -577,6 +580,8 @@ model ActionTemplate {
   messagingPolicyId        String                    @db.ObjectId
   itemId                   String                    @db.ObjectId
   actionTemplateType       ActionTemplateType        @default(CONTROL)
+  type                     ParameterType             @default(DEVICE)
+  componentNumbers         Int[]
   ActionTemplateParameters ActionTemplateParameter[]
   Item                     Item                      @relation(fields: [itemId], references: [id], onDelete: Cascade)
   MessagingPolicy          MessagingPolicy           @relation(fields: [messagingPolicyId], references: [id], onDelete: Cascade)

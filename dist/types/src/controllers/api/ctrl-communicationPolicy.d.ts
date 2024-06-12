@@ -81,6 +81,7 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
     itemType: {
         id: string;
         name: string;
+        synonyms: string[];
         vendorId: string;
         organizationId: string;
         description: string | null;

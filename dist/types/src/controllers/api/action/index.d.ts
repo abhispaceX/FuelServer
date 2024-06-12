@@ -72,7 +72,7 @@ export declare const deviceWithQuotesRegex: RegExp;
 export declare function handleActionRouting(data: CreateActionRequest, auth?: ApplicationAccessContext & {
     FUS: AccessContext;
     Account: Account & {
-        Organization: Organization;
+        Organizations: Organization[];
         Role: Role;
         Projects: Project[];
     };
@@ -80,7 +80,7 @@ export declare function handleActionRouting(data: CreateActionRequest, auth?: Ap
 export declare function handleMultipleActionRouting(actions: CreateActionRequest[], auth?: ApplicationAccessContext & {
     FUS: AccessContext;
     Account: Account & {
-        Organization: Organization;
+        Organizations: Organization[];
         Role: Role;
         Projects: Project[];
     };
@@ -249,6 +249,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
         gatewayForeignId: string | null;
         serialNumber: string;
         projectId: string;
+        segmentId: string | null;
         coordinates: number[];
         locationId: string | null;
         provisionState: $Enums.ProvisionState;

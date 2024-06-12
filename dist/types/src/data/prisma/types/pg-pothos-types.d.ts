@@ -95,11 +95,11 @@ export default interface PrismaTypes {
         Where: Prisma.AccountWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Organization" | "User" | "AccessContext" | "Role" | "Projects";
-        ListRelations: "Projects";
+        RelationName: "Organizations" | "User" | "AccessContext" | "Role" | "Projects";
+        ListRelations: "Organizations" | "Projects";
         Relations: {
-            Organization: {
-                Shape: Organization;
+            Organizations: {
+                Shape: Organization[];
                 Name: "Organization";
                 Nullable: false;
             };

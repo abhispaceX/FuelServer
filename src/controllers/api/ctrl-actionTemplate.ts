@@ -139,8 +139,8 @@ export async function handleActionTemplateCreate(data: {
 											type: parameter.type,
 											value:
 												actionTemplateParameter.isParamsPredefined &&
-												actionTemplateParameter.value !== undefined &&
-												actionTemplateParameter.value !== null
+													actionTemplateParameter.value !== undefined &&
+													actionTemplateParameter.value !== null
 													? value
 													: parameterValue,
 											actionTemplateId: actionTemplate.id,
@@ -290,8 +290,8 @@ export async function handleActionTemplateCreateMany(
 														type: parameter.type,
 														value:
 															actionTemplateParameter.isParamsPredefined &&
-															actionTemplateParameter.value !== undefined &&
-															actionTemplateParameter.value !== null
+																actionTemplateParameter.value !== undefined &&
+																actionTemplateParameter.value !== null
 																? value
 																: parameterValue,
 														actionTemplateId: actionTemplate.id,
@@ -563,7 +563,7 @@ export async function handleActionTemplateTrigger(
 	device: srvcDeviceReadByIdType,
 	auth?: ApplicationAccessContext & {
 		FUS: AccessContext;
-		Account: Account & { Organization: Organization; Role: Role; Projects: Project[] };
+		Account: Account & { Organizations: Organization[]; Role: Role; Projects: Project[] };
 	}
 ) {
 	try {

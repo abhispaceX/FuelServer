@@ -54,11 +54,11 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 			let accessContext: any = await postgres.applicationAccessContext.findFirst({
 				where: { accessToken: accessToken },
 				include: {
-					Account: { include: { Organization: true, Role: true, Projects: true } },
+					Account: { include: { Organizations: { where: { id: req.organization.id } }, Role: true, Projects: true } },
 					FUS: true,
 				},
 			});
-			if (!accessContext?.Account?.Organization || req.organization?.id !== accessContext?.Account?.Organization.id) {
+			if (!accessContext?.Account?.Organizations || req.organization?.id !== accessContext?.Account?.Organizations[0].id) {
 				throw new ServerError("Access Denied, Organization Id is not associated with this AccessToken. Please provide appropriate values", ErrorCodes.ACCESS_DENIED)
 			}
 			if (accessContext && accessContext.FUS && accessContext.FUS.routes && accessContext.FUS.methods) {
@@ -138,7 +138,7 @@ export const isActionAllowedByAccount = async (
 	devices: srvcDeviceReadManyByIdType,
 	accessContext: ApplicationAccessContext & {
 		FUS: AccessContext;
-		Account: Account & { Organization: Organization & {}; Role: Role; Projects: Project[] };
+		Account: Account & { Organizations: Organization[]; Role: Role; Projects: Project[] };
 	}
 ) => {
 	// Extract the token from the request headers
@@ -149,13 +149,13 @@ export const isActionAllowedByAccount = async (
 			accessContext.FUS &&
 			accessContext.FUS.routes &&
 			(accessContext.FUS.routes as Record<string, any>)["action"] &&
-			accessContext.Account?.Organization &&
+			accessContext.Account?.Organizations[0] &&
 			accessContext.Account.Projects
 		) {
 			let deviceIds: string[] = [];
 			let projectIds: string[] = [];
 			let accessContextProjectIds: string[];
-			let organization = await srvcOrganizationReadById(accessContext.Account.Organization.id);
+			let organization = await srvcOrganizationReadById(accessContext.Account.Organizations[0].id);
 			if (
 				organization &&
 				(accessContext.FUS.routes as Record<string, any>)["action"]?.params?.deviceId.includes("*") &&

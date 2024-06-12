@@ -249,8 +249,7 @@ model Vendor {
 // id, email, phoneNumber, organizationId, userId, accessContextId, roleId, provider, providerAccountId
 model Account {
   id                String                   @id @default(uuid())
-  Organization      Organization             @relation(fields: [organizationId], references: [id])
-  organizationId    String
+  Organizations     Organization[]
   email             String
   passwordHash      String?
   salt              String?
@@ -278,7 +277,7 @@ model Account {
   updatedAt         DateTime                 @updatedAt
 
   @@unique([provider, providerAccountId])
-  @@unique([email, phoneNumber, organizationId])
+  @@unique([email, phoneNumber])
 }
 
 // all
@@ -474,6 +473,7 @@ model Space {
   Project        Project       @relation(fields: [projectId], references: [id])
   projectId      String
   name           String
+  alexaDeviceId  String
   Address        Address?      @relation(fields: [addressId], references: [id])
   SpaceType      SpaceType?    @relation(fields: [spaceTypeId], references: [id])
   spaceTypeId    String?

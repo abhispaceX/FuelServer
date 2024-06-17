@@ -166,10 +166,10 @@ export const handleMonitors = (server: Application) => {
 		const end = httpRequestTimer.startTimer();
 		const route = req.route.path;
 		let appMetrics = await register.metrics();
-		let postgresMetrics = await postgres.$metrics.prometheus({globalLabels: {db: "postgres"}});
-		let mongoMetrics = await mongo.$metrics.prometheus({globalLabels: {db: "mongo"}});
+		// let postgresMetrics = await (postgres as any).$metrics.prometheus({ globalLabels: { db: "postgres" } });
+		// let mongoMetrics = await (mongo as any).$metrics.prometheus({ globalLabels: { db: "mongo" } });
 		res.setHeader("Content-Type", register.contentType);
-		res.send(appMetrics + postgresMetrics + mongoMetrics);
+		res.send(appMetrics);
 		end({ route, code: res.statusCode, method: req.method });
 	});
 	server.get("/logs/combined", function (req, res) {

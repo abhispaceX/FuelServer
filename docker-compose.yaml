@@ -21,7 +21,7 @@ services:
         networks:
             - monitoring
         depends_on:
-            - fuel-server-development
+            - fuel-server-stage
     grafana:
         image: grafana/grafana:7.1.5
         container_name: grafana
@@ -45,20 +45,20 @@ services:
         networks:
             - monitoring
         depends_on:
-            - fuel-server-development
-    fuel-server-development:
+            - fuel-server-stage
+    fuel-server-stage:
         stdin_open: true # docker run -i
-        tty: true        # docker run -t
-        container_name: fuel-server-development
+        tty: true # docker run -t
+        container_name: fuel-server-stage
         restart: on-failure
         build:
             context: .
             dockerfile: ./DOCKERFILE-FUS
-        image: fuel-server-development:latest
+        image: fuel-server-stage:latest
         extra_hosts:
             - "host.docker.internal:host-gateway"
         env_file:
-            - .env.prod
+            - .env.stage
         ports:
             - "8000:8000"
             - "8080:8080"

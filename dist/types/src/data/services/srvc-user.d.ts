@@ -2,8 +2,8 @@ import { AccountRelation, AddressRelation, PostgresPrismaTransaction, ServiceLog
 import { UserSession, User, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 export type UserRelation = {
     id: string;
-    firstName: string;
-    lastName: string;
+    firstName: string | null;
+    lastName: string | null;
 };
 export type srvcUserCreateType = User & {
     Account: AccountRelation | null;

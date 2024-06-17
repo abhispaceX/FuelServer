@@ -16,12 +16,12 @@ exports.Prisma = Prisma
 exports.$Enums = {}
 
 /**
- * Prisma Client JS version: 5.14.0
- * Query Engine version: b9a39a7ee606c28e3455d0fd60e78c3ba82b1a2b
+ * Prisma Client JS version: 5.15.0
+ * Query Engine version: 12e25d8d06f6ea5a0252864dd9a03b1bb51f3022
  */
 Prisma.prismaVersion = {
-  client: "5.14.0",
-  engine: "b9a39a7ee606c28e3455d0fd60e78c3ba82b1a2b"
+  client: "5.15.0",
+  engine: "12e25d8d06f6ea5a0252864dd9a03b1bb51f3022"
 }
 
 Prisma.PrismaClientKnownRequestError = () => {
@@ -143,6 +143,7 @@ exports.Prisma.VendorAuthTokenScalarFieldEnum = {
   tokenUrl: 'tokenUrl',
   redirectUri: 'redirectUri',
   accessToken: 'accessToken',
+  headers: 'headers',
   requestAccessBodyFormat: 'requestAccessBodyFormat',
   tokenType: 'tokenType',
   expiresOn: 'expiresOn',

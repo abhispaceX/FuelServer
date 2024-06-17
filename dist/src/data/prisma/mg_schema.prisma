@@ -5,7 +5,7 @@ generator client {
   provider        = "prisma-client-js"
   output          = "./generated/mongoClient"
   binaryTargets   = ["native", "linux-musl-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x", "windows"] //"linux-musl-arm64-openssl-3.0.x", "debian-openssl-3.0.x",
-  previewFeatures = ["metrics"]
+  previewFeatures = ["tracing"]
 }
 
 generator pothos {
@@ -35,8 +35,9 @@ generator docs {
 }
 
 datasource db {
-  provider = "mongodb"
-  url      = env("MONGO_DB_URI")
+  provider  = "mongodb"
+  url       = env("MONGO_ACCELERATE_URI")
+  directUrl = env("MONGO_DB_URI")
 }
 
 enum NotificationType {
@@ -691,6 +692,7 @@ model MessagingPolicy {
   topic                 String
   isTopicUnique         Boolean             @default(true)
   payloadCentricTopic   String?
+  headers               String?
   QOS                   Int                 @default(0) //TODO: Needs to be reviewed 
   retain                Boolean             @default(true)
   messageExpiry         Int?

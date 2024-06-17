@@ -170,6 +170,7 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
     topic: string;
     isTopicUnique: boolean;
     payloadCentricTopic: string | null;
+    headers: string | null;
     QOS: number;
     retain: boolean;
     messageExpiry: number | null;

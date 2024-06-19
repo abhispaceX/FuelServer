@@ -26,18 +26,23 @@ import {
 	srvcCertificateRead,
 	srvcCommunicationPolicyReadById,
 	srvcComponentCreateMany,
+	srvcComponentReadByIdType,
+	srvcComponentUpdate,
 	srvcConnectionPolicyCreate,
 	srvcConnectionPolicyUpdate,
 	srvcDeviceCache,
 	srvcDeviceCreate,
 	srvcDeviceCreateType,
 	srvcDeviceReadByIdType,
+	srvcDeviceReadFirst,
 	srvcDeviceUpdate,
 	srvcItemReadById,
 	srvcItemReadByIdType,
 	srvcLocationReadById,
 	srvcProjectReadById,
 	srvcProjectReadByIdType,
+	srvcSegmentReadById,
+	srvcSegmentUpdate,
 	srvcTransactionCacheByObject,
 	srvcVendorReadById,
 } from "../../data/services";
@@ -56,6 +61,7 @@ type handleDeviceCreate = {
 	projectId: string;
 	itemId: string;
 	serialNumber: string;
+	segmentId?: string;
 	gatewayForeignId?: string;
 	foreignId?: string;
 	metadata?: Record<string, any>;
@@ -74,6 +80,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 		data = {
 			deviceName: data.deviceName,
 			projectId: data.projectId,
+			segmentId: data.segmentId,
 			itemId: data.itemId,
 			foreignId: data.foreignId,
 			gatewayForeignId: data.gatewayForeignId,
@@ -92,6 +99,21 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 					);
 				if (item.gatewayId && !data.gatewayForeignId) {
 					throw new ServerError("Device's Item contains Gateway, provide its Gateway Serial Number", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+				}
+				if (data.segmentId) {
+					let segment = await srvcSegmentReadById(data.segmentId);
+					if (!segment)
+						throw new ServerError("Invalid Segment id, This Segment Does not exist. Create one.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+					else {
+						let duplicateDevice = await srvcDeviceReadFirst({
+							where: {
+								deviceName: data.deviceName,
+								segmentId: data.segmentId,
+							},
+						});
+						if (duplicateDevice)
+							throw new ServerError("A Device already exist with same Name and Segment Id", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+					}
 				}
 				if (data.locationId) {
 					let location = await srvcLocationReadById(data.locationId);
@@ -118,6 +140,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 						data: {
 							deviceName: data.deviceName,
 							projectId: data.projectId,
+							segmentId: data.segmentId,
 							organizationId: organizationId,
 							foreignId: data.foreignId,
 							gatewayForeignId: data.gatewayForeignId,
@@ -241,6 +264,18 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 					return { ...component, Device: undefined };
 				});
 				let createdConnectionPolicy = { ...connectionPolicy, Device: undefined };
+				if (data.segmentId) {
+					await srvcSegmentUpdate({
+						where: {
+							id: data.segmentId,
+						},
+						data: {
+							DeviceIds: {
+								push: device.id,
+							},
+						},
+					});
+				}
 				return { device, item, project, vendor, components: createdComponents, connectionPolicy: createdConnectionPolicy };
 			},
 			{
@@ -298,6 +333,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 						e = {
 							deviceName: e.deviceName,
 							projectId: e.projectId,
+							segmentId: e.segmentId,
 							itemId: e.itemId,
 							gatewayForeignId: e.gatewayForeignId,
 							foreignId: e.foreignId,
@@ -318,6 +354,27 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 								"Device's Item contains Gateway, provide its Gateway Serial Number",
 								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 							);
+						}
+						if (e.segmentId) {
+							let segment = await srvcSegmentReadById(e.segmentId);
+							if (!segment)
+								throw new ServerError(
+									"Invalid Segment id, This Segment Does not exist. Create one.",
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
+							else {
+								let duplicateDevice = await srvcDeviceReadFirst({
+									where: {
+										deviceName: e.deviceName,
+										segmentId: e.segmentId,
+									},
+								});
+								if (duplicateDevice)
+									throw new ServerError(
+										"A Device already exist with same Name and Segment Id",
+										ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+									);
+							}
 						}
 						if (e.locationId) {
 							let location = await srvcLocationReadById(e.locationId);
@@ -347,6 +404,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 								data: {
 									deviceName: e.deviceName,
 									projectId: e.projectId,
+									segmentId: e.segmentId,
 									foreignId: e.foreignId,
 									gatewayForeignId: e.gatewayForeignId,
 									serialNumber: e.serialNumber,
@@ -498,6 +556,18 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 							operation: "CREATE",
 						});
 						let createdConnectionPolicy = { ...connectionPolicy, Device: undefined };
+						if (e.segmentId) {
+							await srvcSegmentUpdate({
+								where: {
+									id: e.segmentId,
+								},
+								data: {
+									DeviceIds: {
+										push: device.id,
+									},
+								},
+							});
+						}
 						return { device, components, connectionPolicy: createdConnectionPolicy };
 					})
 				);
@@ -788,6 +858,7 @@ export async function handleDeviceUpdate(params: {
 		coordinates: number[];
 		metadata: Record<string, any>;
 		projectId: string;
+		segmentId?: string;
 		provisionState: $Enums.ProvisionState;
 		deviceStatus: $Enums.DeviceState;
 		serialNumber: string;
@@ -798,6 +869,7 @@ export async function handleDeviceUpdate(params: {
 	params.data = {
 		deviceName: params.data.deviceName,
 		projectId: params.data.projectId,
+		segmentId: params.data.segmentId,
 		provisionState: params.data.provisionState,
 		deviceStatus: params.data.deviceStatus,
 		metadata: params.data.metadata,
@@ -821,6 +893,20 @@ export async function handleDeviceUpdate(params: {
 			project = await srvcProjectReadById(params.data.projectId);
 			if (!project) {
 				throw new ServerError("Invalid Project id, This Project Does not exist. Create one.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			}
+		}
+		if (params.data.segmentId && params.data.segmentId !== params.device.segmentId) {
+			let segment = await srvcSegmentReadById(params.data.segmentId);
+			if (!segment) throw new ServerError("Invalid Segment id, This Segment Does not exist. Create one.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			else {
+				let duplicateDevice = await srvcDeviceReadFirst({
+					where: {
+						deviceName: params.data.deviceName,
+						segmentId: params.data.segmentId,
+					},
+				});
+				if (duplicateDevice)
+					throw new ServerError("A Device already exist with same Name and Segment Id", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			}
 		}
 		if ((params.data.coordinates && params.data.coordinates.length > 2) || params.data.coordinates?.length == 1) {
@@ -861,6 +947,18 @@ export async function handleDeviceUpdate(params: {
 			params.data.metadata = params?.data?.metadata?.data;
 		}
 		let updatedDevice = await srvcDeviceUpdate({ where: { id: params.device.id }, data: { ...params.data } });
+		if (params.data.segmentId && params.data.segmentId !== params.device.segmentId) {
+			await srvcSegmentUpdate({
+				where: {
+					id: params.data.segmentId,
+				},
+				data: {
+					DeviceIds: {
+						push: params.device.id,
+					},
+				},
+			});
+		}
 		serverLogger.info("Device Updated Successfully" + updatedDevice.id, {
 			documentId: updatedDevice.id,
 			documentName: updatedDevice.deviceName,
@@ -876,6 +974,27 @@ export async function handleDeviceUpdate(params: {
 			operation: "UPDATE",
 		});
 		return updatedDevice;
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleComponentUpdate(
+	component: srvcComponentReadByIdType,
+	data: { associationType?: $Enums.AssociationType; foreignId?: string }
+) {
+	try {
+		data = {
+			associationType: data.associationType,
+			foreignId: data.foreignId,
+		};
+		let updatedComponent = await srvcComponentUpdate({
+			where: {
+				id: component?.id,
+			},
+			data: data,
+		});
+		return updatedComponent;
 	} catch (err) {
 		throw err;
 	}

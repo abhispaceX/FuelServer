@@ -1,8 +1,4 @@
-import {
-	Action,
-	CommunicationPolicy,
-	Device,
-} from "../../../data/prisma/generated/mongoClient";
+import { Action, CommunicationPolicy, Device } from "../../../data/prisma/generated/mongoClient";
 import {
 	ActionSpec,
 	PayloadValidation,
@@ -14,12 +10,27 @@ import {
 	isValidParam,
 	processSubscribeData,
 } from ".";
-import { ComponentRelation, ConnectionPolicyRelation, ItemRelation, MessagingPolicyRelation, srvcDeviceUpdate, srvcTransactionCreateType, srvcVendorAuthTokenReadById, srvcVendorReadById } from "../../../data/services";
+import {
+	ComponentRelation,
+	ConnectionPolicyRelation,
+	ItemRelation,
+	MessagingPolicyRelation,
+	srvcDeviceUpdate,
+	srvcTransactionCreateType,
+	srvcVendorAuthTokenReadById,
+	srvcVendorReadById,
+} from "../../../data/services";
+
+import { array as wfArray, math as wfMath, string as wfString, crypto as wfCrypto, string } from "wavefuel-utils";
 
 import axios from "axios";
 import { handleVendorOAuth } from "../../event/ctrl-vendorAuth";
 import { serverLogger } from "../../../middleware/logger/serverLogger";
 import { ServerError, handleError } from "../../../middleware/errors/errorHandler";
+
+import crypto from "crypto";
+import * as qs from "qs";
+import { String } from "aws-sdk/clients/cloudhsm";
 
 /**
  * Asynchronously handles an HTTP action for a given device based on specified action specifications.
@@ -53,6 +64,9 @@ export const handleHTTPAction = async (
 			topic: actionSpec.topicTemplate,
 			payload: actionSpec.payload,
 		});
+		let vendor = await srvcVendorReadById(device.Item.vendorId);
+		let vendorAuthToken = vendor?.VendorAuthToken?.id ? await srvcVendorAuthTokenReadById(vendor?.VendorAuthToken?.id) : undefined;
+		let vendorAuth = vendorAuthToken ? await handleVendorOAuth(vendor, vendorAuthToken.authType) : undefined;
 		let transactions: srvcTransactionCreateType[] = [];
 		if (isPayloadValid.status) {
 			// const messagingPolicy = await srvcMessagingPolicyReadById(isPayloadValid.messagingPolicy.id)
@@ -60,23 +74,26 @@ export const handleHTTPAction = async (
 				device,
 				action,
 				actionSpec,
-				isPayloadValid.messagingPolicy
+				isPayloadValid.messagingPolicy,
+				vendor,
+				vendorAuthToken
 			);
 			if (!actionSpec.options?.isForwardPayload) {
 				return { transaction, confMessage, actionSpec };
 			}
-			if (isPayloadValid.messagingPolicy && !isPayloadValid.messagingPolicy.isTopicUnique && isPayloadValid.messagingPolicy.payloadCentricTopic) {
+			if (
+				isPayloadValid.messagingPolicy &&
+				!isPayloadValid.messagingPolicy.isTopicUnique &&
+				isPayloadValid.messagingPolicy.payloadCentricTopic
+			) {
 				actionSpec.topicName = isPayloadValid.messagingPolicy.payloadCentricTopic;
 			}
 			if (transaction) {
 				transactions.push(transaction);
 			}
-			let parsedMessage = JSON.parse(message);
+			let parsedMessage = message && message !== "" ? JSON.parse(message) : message;
 			let response: Record<string, any> | null = null;
 
-			let vendor = await srvcVendorReadById(communicationPolicy.vendorId);
-			let vendorAuthToken = vendor?.VendorAuthToken?.id ? await srvcVendorAuthTokenReadById(vendor?.VendorAuthToken?.id) : undefined;
-			let vendorAuth = vendorAuthToken ? await handleVendorOAuth(vendor, vendorAuthToken.authType) : undefined;
 			const defaultHeaders = {
 				"Content-Type": "application/json",
 				Accept: "application/json",
@@ -90,11 +107,156 @@ export const handleHTTPAction = async (
 				"Feature-Policy": "geolocation 'self'; microphone 'self'; camera 'self'", // Define policies for browser features
 				Authorization: vendorAuth?.accessToken ? "Bearer " + vendorAuth.accessToken : undefined,
 			};
+			let headerFillData = {
+				messagingPolicy: {
+					commandType: isPayloadValid.messagingPolicy?.commandType,
+					accessToken: isPayloadValid.messagingPolicy?.accessToken,
+					messageType: isPayloadValid.messagingPolicy?.messageType,
+					policyType: isPayloadValid.messagingPolicy?.policyType,
+				},
+				vendor: {
+					clientId: vendorAuthToken?.clientId,
+					clientSecret: vendorAuthToken?.clientSecret,
+					authorizationUrl: vendorAuthToken?.authorizationUrl,
+					redirectUri: vendorAuthToken?.redirectUri,
+					tokenUrl: vendorAuthToken?.tokenUrl,
+					apiToken: vendorAuthToken?.apiToken,
+					accessToken: vendorAuthToken?.accessToken,
+					refreshToken: vendorAuthToken?.refreshToken,
+					expiresOn: vendorAuthToken?.expiresOn,
+				},
+				deviceId: device.id,
+				device: {
+					id: device.id,
+					deviceName: device.deviceName,
+					serialNumber: device.serialNumber,
+					foreignId: device.foreignId,
+					gatewayForeignId: device.gatewayForeignId,
+					itemId: device.itemId,
+					projectId: device.projectId,
+					segmentId: device.segmentId,
+				},
+				parsePayload: parsedMessage,
+				generator: {
+					ISOtimestamp: new Date().toISOString(),
+					timestamp: Date.now(),
+					stringTimestamp: Date.now().toString(),
+					md5: (string: string) => {
+						if (typeof string !== "string") return null;
+						else return crypto.createHash("md5").update(string).digest("hex").toString();
+					},
+					base64: (string: string) => {
+						return Buffer.from(string).toString("base64");
+					},
+					sha256: (string: string) => {
+						if (typeof string !== "string") return null;
+						else return crypto.createHash("sha256").update(string).digest("hex");
+					},
+					sha256Hmac: (string: string, secret: string) => {
+						if (typeof string !== "string" || typeof secret !== "string") return null;
+						else return crypto.createHmac("sha256", secret).update(string, "utf8").digest("hex");
+					},
+					decodeURIComponent: (string: string) => {
+						if (typeof string !== "string") return null;
+						else return decodeURIComponent(string);
+					},
+					rsaEncrypt: wfCrypto.rsaPublicEncrypt,
+					rsaDecrypt: wfCrypto.rsaPrivateDecrypt,
+				},
+				operation: {
+					...wfMath,
+					...wfString.string,
+					...wfArray,
+					return1: (...args: any[]) => {
+						return 1;
+					},
+					concat: (concatKey?: string, ...args: any[]) => {
+						let result = args
+							.map((arg) => {
+								if (typeof arg === "number") {
+									return arg.toString();
+								} else if (typeof arg === "string") {
+									return arg;
+								} else {
+									return JSON.stringify(arg);
+								}
+							})
+							.join(concatKey);
+						return result;
+					},
+					removeQuotes: (string: any) => {
+						return string;
+					},
+					addQuotes: (string: string) => {
+						return `\"${string}\"`;
+					},
+					queryParse: (query: string) => {
+						return qs.parse(query);
+					},
+					queryStringify: (query: { [k: string]: string }) => {
+						return qs.stringify(query);
+					},
+					jsonStringify: (object: Record<string, any>) => {
+						return JSON.stringify(object);
+					},
+					jsonParse: (string: string) => {
+						return JSON.parse(string);
+					},
+				},
+				tuya: {
+					sortQuery: (path: string, query: { [k: string]: any }) => {
+						const [uri, pathQuery] = path.split("?");
+						query = query ? query : {};
+						const queryMerged = Object.assign(query, qs.parse(pathQuery));
+						const sortedQuery: { [k: string]: string } = {};
+						Object.keys(queryMerged)
+							.sort()
+							.forEach((i) => (sortedQuery[i] = query[i]));
+						const querystring = decodeURIComponent(qs.stringify(sortedQuery));
+						const url = querystring ? `${uri}?${querystring}` : uri;
+						return url;
+					},
+					sign: (
+						clientId: string,
+						timestamp: string,
+						method: string,
+						payload: Record<string, any> | any[] | String,
+						path: string,
+						clientSecret: string,
+						accessToken?: string,
+						query?: Record<string, any>
+					) => {
+						const [uri, pathQuery] = path.split("?");
+						if (!query) query = {};
+						const queryMerged = Object.assign(query, qs.parse(pathQuery));
+						const sortedQuery: { [k: string]: string } = {};
+						Object.keys(queryMerged)
+							.sort()
+							.forEach((i) => (sortedQuery[i] = query[i]));
+
+						const querystring = decodeURIComponent(qs.stringify(sortedQuery));
+						const url = querystring ? `${uri}?${querystring}` : uri;
+						const stringifiedPayload = payload ? (typeof payload === "string" ? payload : JSON.stringify(payload)) : "";
+						const contentHash = crypto.createHash("sha256").update(stringifiedPayload).digest("hex");
+						const stringToSign = [method, contentHash, "", url].join("\n");
+						const signStr = accessToken ? clientId + accessToken + timestamp + stringToSign : clientId + timestamp + stringToSign;
+						const sign = crypto.createHmac("sha256", clientSecret).update(signStr, "utf8").digest("hex").toUpperCase();
+						return sign;
+					},
+				},
+			};
+			let messagingPolicyHeaderData: string = isPayloadValid.messagingPolicy?.headers ? isPayloadValid.messagingPolicy?.headers : "{}";
+			let result = fillPayloadTemplateValues(messagingPolicyHeaderData, headerFillData, actionSpec.payload).result;
+			let messagingPolicyHeaders = JSON.parse(result);
+			let url = fillPayloadTemplateValues(actionSpec.topicName, headerFillData, actionSpec.payload).result;
+			parsedMessage =
+				parsedMessage !== "" && (typeof parsedMessage === "object" || typeof parsedMessage === "string") ? parsedMessage : undefined;
 			// Sending HTTP request
 			if (isPayloadValid.messagingPolicy && isPayloadValid.messagingPolicy.commandType === "POST") {
-				serverLogger.info(`HTTP POST Request sent to ${device.id} to the URL: ${actionSpec.topicName}, with the payload: ${JSON.stringify(message)}.`);
-				response = await axios.post(actionSpec.topicName, parsedMessage, {
-					headers: { ...defaultHeaders },
+				serverLogger.info(`HTTP POST Request sent to ${device.id} to the URL: ${url}, with the payload: ${JSON.stringify(message)}.`);
+				response = await axios.post(url, parsedMessage, {
+					headers: { ...messagingPolicyHeaders, ...defaultHeaders },
+					data: parsedMessage,
 					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)
 					maxRedirects: 5, // Maximum number of redirects allowed
 					validateStatus: (status) => {
@@ -102,9 +264,10 @@ export const handleHTTPAction = async (
 					},
 				});
 			} else if (isPayloadValid.messagingPolicy && isPayloadValid.messagingPolicy.commandType === "GET") {
-				serverLogger.info(`HTTP GET Request sent to ${device.id} to the URL: ${actionSpec.topicName}.`);
-				response = await axios.get(actionSpec.topicName, {
-					headers: defaultHeaders,
+				serverLogger.info(`HTTP GET Request sent to ${device.id} to the URL: ${url}.`);
+				response = await axios.get(url, {
+					headers: { ...messagingPolicyHeaders, ...defaultHeaders },
+					data: parsedMessage,
 					timeout: 5000, // Set a timeout of 5 seconds (adjust as needed)
 					maxRedirects: 5, // Maximum number of redirects allowed
 					validateStatus: (status) => {

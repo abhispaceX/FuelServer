@@ -281,6 +281,14 @@ export const validateMessagingPolicyCreate = () => {
 			.custom(isValidPayloadType)
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
+		body("isPreFilled").optional().isBoolean(),
+		body("headers")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Headers format is sent Empty!")
+			.custom(isValidPayload)
+			.withMessage("Headers format is Invalid!"),
 		body("stopMessagingPolicy").optional().isString().custom(isMongoId).trim().notEmpty().withMessage("stopMessagingPolicy needs to be a string"),
 		body("updateMessagingPolicy").optional().isArray().withMessage("updateMessagingPolicy needs to be an array"),
 		body("updateMessagingPolicy.*")
@@ -341,6 +349,14 @@ export const validateMessagingPolicyCreateMany = () => {
 			.custom(isValidPayloadType)
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
+		body("data.*.isPreFilled").optional().isBoolean(),
+		body("data.*.headers")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Headers format is sent Empty!")
+			.custom(isValidPayload)
+			.withMessage("Headers format is Invalid!"),
 		body("data.*.stopMessagingPolicy")
 			.optional()
 			.isString()
@@ -426,6 +442,13 @@ export const validateMessagingPolicyUpdate = () => {
 			.custom(isValidPayloadType)
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
+		body("headers")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Headers format is sent Empty!")
+			.custom(isValidPayload)
+			.withMessage("Headers format is Invalid!"),
 		body("commandType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("retain").optional().isBoolean(),
 		body("messageExpiry").optional().isInt(),
@@ -487,6 +510,13 @@ export const validateMessagingPoliciesUpdateMany = () => {
 			.custom(isValidPayloadType)
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
+		body("data.*.headers")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Headers format is sent Empty!")
+			.custom(isValidPayload)
+			.withMessage("Headers format is Invalid!"),
 		body("data.*.commandType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("data.*.retain").optional().isBoolean(),
 		body("data.*.messageExpiry").optional().isInt(),

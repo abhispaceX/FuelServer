@@ -23,12 +23,15 @@ import {
 	srvcParameterReadFirst,
 	srvcParameterReadManyById,
 	srvcParameterUpdate,
+	srvcVendorAuthTokenReadById,
+	srvcVendorReadById,
 } from "../../data/services";
 
 import { MongoPrismaTransaction } from "../../data/services/index";
 import { mongo } from "../../data/prisma";
 import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
 import { serverLogger } from "../../middleware/logger/serverLogger";
+import { isValidPayload } from "../../middleware/route-validations";
 
 type handleCommunicationPolicyData = {
 	name: string;
@@ -54,6 +57,8 @@ type handleMessagingPolicyData = {
 	payloadCentricTopic?: string;
 	payloadFormat?: string;
 	confPayloadFormat?: string;
+	isPreFilled?: boolean;
+	headers?: string;
 	QOS?: number;
 	retain?: boolean;
 	messageExpiry?: number;
@@ -74,6 +79,7 @@ type handleMessagingPolicyUpdateData = {
 	payloadCentricTopic?: string;
 	payloadFormat?: string;
 	confPayloadFormat?: string;
+	headers?: string;
 	QOS?: number;
 	retain?: boolean;
 	messageExpiry?: number;
@@ -500,6 +506,8 @@ export async function handleMessagingPolicyCreate(
 		communicationPolicyId: data.communicationPolicyId,
 		payloadFormat: data.payloadFormat,
 		confPayloadFormat: data.confPayloadFormat,
+		isPreFilled: data.isPreFilled,
+		headers: data.headers,
 		QOS: data.QOS,
 		retain: data.retain,
 		messageExpiry: data.messageExpiry,
@@ -534,6 +542,29 @@ export async function handleMessagingPolicyCreate(
 		) {
 			throw new ServerError("Messaging Policy Type already exists in this Communication Policy.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		}
+		if (data.isPreFilled || data.isPreFilled === undefined || data.isPreFilled === null) {
+			let vendor = await srvcVendorReadById(communicationPolicy.vendorId);
+			if (vendor && vendor.VendorAuthToken) {
+				let vendorAuthToken = await srvcVendorAuthTokenReadById(vendor?.VendorAuthToken?.id);
+				if (data.headers && isValidPayload(data.headers)) {
+					if (vendorAuthToken?.headers && typeof vendorAuthToken.headers === "string" && isValidPayload(vendorAuthToken.headers)) {
+						let messagingPolicyHeaders = JSON.parse(
+							data.headers.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+						);
+						let vendorHeaders = JSON.parse(
+							vendorAuthToken.headers.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+						);
+						let headers = { ...messagingPolicyHeaders, ...vendorHeaders };
+						data.headers = JSON.stringify(headers);
+					}
+				} else if (vendorAuthToken?.headers && typeof vendorAuthToken.headers === "string" && isValidPayload(vendorAuthToken.headers)) {
+					data.headers = vendorAuthToken.headers;
+				}
+			}
+		} else if (data.headers) {
+			data.headers =  isValidPayload(data.headers)? data.headers : undefined;
+		}
+
 		let parameters: string[] = [];
 
 		if (
@@ -689,6 +720,7 @@ export async function handleMessagingPolicyCreate(
 					communicationPolicyId: data.communicationPolicyId,
 					payloadFormat: data.payloadFormat,
 					confPayloadFormat: data.confPayloadFormat,
+					headers: data.headers,
 					QOS: data.QOS,
 					retain: data.retain,
 					messageExpiry: data.messageExpiry,
@@ -766,6 +798,8 @@ export async function handleMessagingPolicyCreateMany(
 						communicationPolicyId: e.communicationPolicyId,
 						payloadFormat: e.payloadFormat,
 						confPayloadFormat: e.confPayloadFormat,
+						isPreFilled: e.isPreFilled,
+						headers: e.headers,
 						QOS: e.QOS,
 						retain: e.retain,
 						messageExpiry: e.messageExpiry,
@@ -805,6 +839,30 @@ export async function handleMessagingPolicyCreateMany(
 								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 							);
 						}
+
+						if (e.isPreFilled || e.isPreFilled === undefined || e.isPreFilled === null) {
+							let vendor = await srvcVendorReadById(communicationPolicy.vendorId);
+							if (vendor && vendor.VendorAuthToken) {
+								let vendorAuthToken = await srvcVendorAuthTokenReadById(vendor?.VendorAuthToken?.id);
+								if (e.headers && isValidPayload(e.headers)) {
+									if (vendorAuthToken?.headers && typeof vendorAuthToken.headers === "string" && isValidPayload(vendorAuthToken.headers)) {
+										let messagingPolicyHeaders = JSON.parse(
+											e.headers.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+										);
+										let vendorHeaders = JSON.parse(
+											vendorAuthToken.headers.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
+										);
+										let headers = { ...messagingPolicyHeaders, ...vendorHeaders };
+										e.headers = JSON.stringify(headers);
+									}
+								} else if (vendorAuthToken?.headers && typeof vendorAuthToken.headers === "string" && isValidPayload(vendorAuthToken.headers)) {
+									e.headers = vendorAuthToken.headers;
+								}
+							}
+						} else if (e.headers) {
+							e.headers =  isValidPayload(e.headers)? e.headers : undefined;
+						}
+
 						let parameters: string[] = [];
 
 						if (
@@ -983,6 +1041,7 @@ export async function handleMessagingPolicyCreateMany(
 									communicationPolicyId: e.communicationPolicyId,
 									payloadFormat: e.payloadFormat,
 									confPayloadFormat: e.confPayloadFormat,
+									headers: e.headers,
 									QOS: e.QOS,
 									retain: e.retain,
 									messageExpiry: e.messageExpiry,
@@ -1069,6 +1128,7 @@ export async function handleMessagingPolicyUpdate(
 		communicationPolicyId: data.communicationPolicyId,
 		payloadFormat: data.payloadFormat,
 		confPayloadFormat: data.confPayloadFormat,
+		headers: data.headers,
 		QOS: data.QOS,
 		retain: data.retain,
 		messageExpiry: data.messageExpiry,
@@ -1085,6 +1145,9 @@ export async function handleMessagingPolicyUpdate(
 	};
 
 	try {
+		if (data.headers) {
+			data.headers =  isValidPayload(data.headers)? data.headers : undefined;
+		}
 		let parameterIds: string[] = [...messagingPolicy?.parameterIds];
 		if (!(data.parameterIds instanceof Array)) {
 			if (data.parameterIds && data.parameterIds.push) {
@@ -1336,6 +1399,7 @@ export async function handleMessagingPolicyUpdate(
 				communicationPolicyId: data.communicationPolicyId,
 				payloadFormat: data.payloadFormat,
 				confPayloadFormat: data.confPayloadFormat,
+				headers: data.headers,
 				QOS: data.QOS,
 				retain: data.retain,
 				messageExpiry: data.messageExpiry,

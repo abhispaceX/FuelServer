@@ -62,9 +62,12 @@ import {
 	srvcTransactionCreateType,
 	srvcTransactionReadById,
 	srvcTransactionUpdate,
+	srvcVendorAuthTokenReadByIdType,
+	srvcVendorReadByIdType,
 } from "../../../data/services";
 
 import crypto from "crypto";
+import * as qs from "qs";
 import { handleHTTPAction } from "./ctrl-http";
 import { handleMQTTAction } from "./ctrl-mqtt";
 import { handleWEBSOCKETAction } from "./ctrl-websocket";
@@ -187,8 +190,15 @@ export async function handleActionRouting(
 				serverLogger.info(`Action Successfully Generated: ${action.id}`, {
 					documentId: action.id,
 					operation: "CREATE",
-					documentType: 'ACTION',
-					ref: { id: action.id, isAutomated: action.isAutomated, isUserGenerated: action.isUserGenerated, actionType: action.actionType, accountId: action.accountId, deviceIds: deviceIds },
+					documentType: "ACTION",
+					ref: {
+						id: action.id,
+						isAutomated: action.isAutomated,
+						isUserGenerated: action.isUserGenerated,
+						actionType: action.actionType,
+						accountId: action.accountId,
+						deviceIds: deviceIds,
+					},
 				});
 				const publishResponses = devices.map(async (device) => {
 					try {
@@ -364,7 +374,8 @@ export async function isValidMessage(
 						)
 					) {
 						throw new ServerError(
-							`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${parameter.type
+							`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${
+								parameter.type
 							}.\nParameter Value: ${JSON.stringify(parameter.value)}.`,
 							ErrorCodes.BAD_REQUEST
 						);
@@ -495,7 +506,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 				deviceIds,
 			};
 		});
-		serverLogger.info('Retrieved Action Context Data', { operation: 'ACTION_CONTEXT' })
+		serverLogger.info("Retrieved Action Context Data", { operation: "ACTION_CONTEXT" });
 		const retrieveDeviceIds = await Promise.all(
 			actionContext.map(async (e, i) => {
 				if (e.topicType === "device") {
@@ -580,7 +591,6 @@ export const createTransaction = async (
 			operation: "CREATE",
 			documentType: "TRANSACTION",
 			ref: {
-				payload: transaction.payload,
 				isConfirmation: transaction.isConfirmation,
 				topic: transaction.topic,
 				qos: transaction.QOS,
@@ -601,7 +611,9 @@ export const processSubscribeData = async (
 	},
 	action: Action,
 	actionSpec: ActionSpec,
-	messagingPolicy: srvcMessagingPolicyReadFirstType
+	messagingPolicy: srvcMessagingPolicyReadFirstType,
+	vendor?: srvcVendorReadByIdType,
+	vendorAuthToken?: srvcVendorAuthTokenReadByIdType
 ) => {
 	if (!messagingPolicy) {
 		throw new ServerError("Invalid Messaging Policy, Could not process Payload appropriately.", ErrorCodes.DOCUMENT_NOT_FOUND);
@@ -646,14 +658,37 @@ export const processSubscribeData = async (
 			ISOtimestamp: new Date().toISOString(),
 			timestamp: Date.now(),
 		},
+		vendor: {
+			clientId: vendorAuthToken?.clientId,
+			clientSecret: vendorAuthToken?.clientSecret,
+			authorizationUrl: vendorAuthToken?.authorizationUrl,
+			redirectUri: vendorAuthToken?.redirectUri,
+			tokenUrl: vendorAuthToken?.tokenUrl,
+			apiToken: vendorAuthToken?.apiToken,
+			accessToken: vendorAuthToken?.accessToken,
+			refreshToken: vendorAuthToken?.refreshToken,
+		},
 		generator: {
 			ISOtimestamp: new Date().toISOString(),
 			timestamp: Date.now(),
 			md5: (string: string) => {
-				return crypto.createHash("md5").update(string).digest("hex").toString();
+				if (typeof string !== "string") return null;
+				else return crypto.createHash("md5").update(string).digest("hex").toString();
 			},
 			base64: (string: string) => {
 				return Buffer.from(string).toString("base64");
+			},
+			sha256: (string: string) => {
+				if (typeof string !== "string") return null;
+				else return crypto.createHash("sha256").update(string).digest("hex");
+			},
+			sha256Hmac: (string: string, secret: string) => {
+				if (typeof string !== "string" || typeof secret !== "string") return null;
+				else return crypto.createHmac("sha256", secret).update(string, "utf8").digest("hex");
+			},
+			decodeURIComponent: (string: string) => {
+				if (typeof string !== "string") return null;
+				else return decodeURIComponent(string);
 			},
 			rsaEncrypt: wfCrypto.rsaPublicEncrypt,
 			rsaDecrypt: wfCrypto.rsaPrivateDecrypt,
@@ -665,7 +700,7 @@ export const processSubscribeData = async (
 			return1: (...args: any[]) => {
 				return 1;
 			},
-			concat: (...args: any[]) => {
+			concat: (concatKey?: string, ...args: any[]) => {
 				return args
 					.map((arg) => {
 						if (typeof arg === "number") {
@@ -676,10 +711,13 @@ export const processSubscribeData = async (
 							return JSON.stringify(arg);
 						}
 					})
-					.join("");
+					.join(concatKey);
 			},
 			removeQuotes: (string: any) => {
 				return string;
+			},
+			addQuotes: (string: string) => {
+				return `\"${string}\"`;
 			},
 			getCertificate: (certificateType: "ca" | "private" | "public" | "client", fileType: "string" | "file") => {
 				if (certificateType === "ca") {
@@ -698,6 +736,18 @@ export const processSubscribeData = async (
 					if (fileType === "string") return certificate?.publicKey;
 					else if (fileType === "file") return `${device.id}/${fileType}/publicKey.pem.key`;
 				}
+			},
+			queryParse: (query: string) => {
+				return qs.parse(query);
+			},
+			queryStringify: (query: { [k: string]: string }) => {
+				return qs.stringify(query);
+			},
+			jsonStringify: (object: Record<string, any>) => {
+				return JSON.stringify(object);
+			},
+			jsonParse: (string: string) => {
+				return JSON.parse(string);
 			},
 		},
 		url: otaUrl,
@@ -771,10 +821,11 @@ export const processSubscribeData = async (
 			data.payload = JSON.parse(result);
 		} else {
 			if (device.ConnectionPolicy?.connectionString)
-				getDeviceLogger(device)?.error(
-					"Invalid Message Structure! Change message structure of this device's communication policy."
-				);
-			throw new ServerError("Invalid Message Structure! Change message structure of this device's communication policy.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+				getDeviceLogger(device)?.error("Invalid Message Structure! Change message structure of this device's communication policy.");
+			throw new ServerError(
+				"Invalid Message Structure! Change message structure of this device's communication policy.",
+				ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+			);
 		}
 		message = result;
 		modifiedPayloadValues = modifiedValues;
@@ -886,9 +937,9 @@ export async function processPublishData(
 			payload: Record<string, any> = {};
 		let modMessagingPolicy:
 			| (MessagingPolicy & {
-				CommunicationPolicy: CommunicationPolicyRelation;
-				Parameters: ParameterRelation[];
-			})
+					CommunicationPolicy: CommunicationPolicyRelation;
+					Parameters: ParameterRelation[];
+			  })
 			| null
 			| undefined;
 		let action: any;
@@ -950,12 +1001,12 @@ export async function processPublishData(
 		}
 		let messageStructure =
 			communicationPolicy.messageStructure &&
-				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && messagingPolicy?.isTopicUnique))
+			(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && messagingPolicy?.isTopicUnique))
 				? communicationPolicy.messageStructure
 				: "";
 		messageStructure =
 			communicationPolicy.payloadCentricMessageStructure &&
-				(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !messagingPolicy?.isTopicUnique))
+			(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !messagingPolicy?.isTopicUnique))
 				? communicationPolicy.payloadCentricMessageStructure
 				: messageStructure;
 		let communicationPolicyTemplate = messageStructure.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`);
@@ -1034,7 +1085,7 @@ export async function processPublishData(
 			},
 		});
 		serverLogger.info(`"Receiving Message from Device ${device.id}: ${JSON.stringify(message)}`, {
-			operation: 'SUBSCRIBE',
+			operation: "SUBSCRIBE",
 			ref: { enrich: false, isConfirmation: transaction?.isConfirmation, payload: message, session: null },
 			context: {
 				payload: message,
@@ -1073,7 +1124,10 @@ export async function processPublishData(
 
 		//Sets the messaging policy, topic and payload.
 		if (topic && payload && modMessagingPolicy) {
-			serverLogger.info(`Processing Subscribed Message from ${device.id} for ${topic}`, { operation: 'SUBSCRIBE', ref: { payload, enrich: false, topic } })
+			serverLogger.info(`Processing Subscribed Message from ${device.id} for ${topic}`, {
+				operation: "SUBSCRIBE",
+				ref: { payload, enrich: false, topic },
+			});
 			let payloadTemplateObject = JSON.parse(
 				modMessagingPolicy.payloadFormat!.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`)
 			);
@@ -1121,10 +1175,23 @@ export async function processPublishData(
 					ISOtimestamp: new Date().toISOString(),
 					timestamp: Date.now(),
 					md5: (string: string) => {
-						return crypto.createHash("md5").update(string).digest("hex").toString();
+						if (typeof string !== "string") return null;
+						else return crypto.createHash("md5").update(string).digest("hex").toString();
 					},
 					base64: (string: string) => {
 						return Buffer.from(string).toString("base64");
+					},
+					sha256: (string: string) => {
+						if (typeof string !== "string") return null;
+						else return crypto.createHash("sha256").update(string).digest("hex");
+					},
+					sha256Hmac: (string: string, secret: string) => {
+						if (typeof string !== "string" || typeof secret !== "string") return null;
+						else return crypto.createHmac("sha256", secret).update(string, "utf8").digest("hex");
+					},
+					decodeURIComponent: (string: string) => {
+						if (typeof string !== "string") return null;
+						else return decodeURIComponent(string);
 					},
 					rsaEncrypt: wfCrypto.rsaPublicEncrypt,
 					rsaDecrypt: wfCrypto.rsaPrivateDecrypt,
@@ -1136,7 +1203,7 @@ export async function processPublishData(
 					return1: (...args: any[]) => {
 						return 1;
 					},
-					concat: (...args: any[]) => {
+					concat: (concatKey?: string, ...args: any[]) => {
 						return args
 							.map((arg) => {
 								if (typeof arg === "number") {
@@ -1147,10 +1214,13 @@ export async function processPublishData(
 									return JSON.stringify(arg);
 								}
 							})
-							.join("");
+							.join(concatKey);
 					},
 					removeQuotes: (string: any) => {
 						return string;
+					},
+					addQuotes: (string: string) => {
+						return `\"${string}\"`;
 					},
 					getCertificate: (certificateType: "ca" | "private" | "public" | "client", fileType: "string" | "file") => {
 						if (certificateType === "ca") {
@@ -1169,6 +1239,18 @@ export async function processPublishData(
 							if (fileType === "string") return certificate?.publicKey;
 							else if (fileType === "file") return `${device.id}/${fileType}/publicKey.pem.key`;
 						}
+					},
+					queryParse: (query: string) => {
+						return qs.parse(query);
+					},
+					queryStringify: (query: { [k: string]: string }) => {
+						return qs.stringify(query);
+					},
+					jsonStringify: (object: Record<string, any>) => {
+						return JSON.stringify(object);
+					},
+					jsonParse: (string: string) => {
+						return JSON.parse(string);
 					},
 				},
 			};
@@ -1195,7 +1277,11 @@ export async function processPublishData(
 				session = resp.session;
 			}
 			if (!action) {
-				serverLogger.info(`Could not find an associated Action for this paylod, Creating a new Action for ${device.id}`, { operation: 'CREATE', documentType: 'ACTION', context: { payload } });
+				serverLogger.info(`Could not find an associated Action for this paylod, Creating a new Action for ${device.id}`, {
+					operation: "CREATE",
+					documentType: "ACTION",
+					context: { payload },
+				});
 				action = await srvcActionCreate({
 					data: {
 						componentIds: components.filter((e) => e).map((e) => e!.id),
@@ -1227,18 +1313,29 @@ export async function processPublishData(
 					globalSession
 				);
 			}
-			serverLogger.info(`Enriched Payload: ${JSON.stringify(message)}`,
-				{
-					operation: 'SUBSCRIBE', ref: { enrich: true, isValid: true, payload: message },
-					context: { payload: message, actionId: action.id, topic: payloadTopic, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType },
-
-				})
-			getDeviceLogger(device)?.message(`Enriched Payload: ${JSON.stringify(message)}`,
-				{
-					operation: 'PUBLISH', ref: { enrich: true, isValid: true, payload: message },
-					context: { payload: message, raw: msg, actionId: action.id, topic: payloadTopic, commandType: modMessagingPolicy?.commandType, connectionType: connectionPolicy?.connectionType },
-				}
-			);
+			serverLogger.info(`Enriched Payload: ${JSON.stringify(message)}`, {
+				operation: "SUBSCRIBE",
+				ref: { enrich: true, isValid: true, payload: message },
+				context: {
+					payload: message,
+					actionId: action.id,
+					topic: payloadTopic,
+					commandType: modMessagingPolicy?.commandType,
+					connectionType: connectionPolicy?.connectionType,
+				},
+			});
+			getDeviceLogger(device)?.message(`Enriched Payload: ${JSON.stringify(message)}`, {
+				operation: "PUBLISH",
+				ref: { enrich: true, isValid: true, payload: message },
+				context: {
+					payload: message,
+					raw: msg,
+					actionId: action.id,
+					topic: payloadTopic,
+					commandType: modMessagingPolicy?.commandType,
+					connectionType: connectionPolicy?.connectionType,
+				},
+			});
 			if (!extractedCommunicationPolicyData["transactionId"]) {
 				extractedCommunicationPolicyData["transactionId"] = ["transactionId", transaction?.id || Date.now()];
 			}
@@ -1372,8 +1469,15 @@ async function handleStartSession(
 		serverLogger.info(`Action Successfully Generated: ${action.id}`, {
 			documentId: action.id,
 			operation: "CREATE",
-			documentType: 'ACTION',
-			ref: { id: action.id, isAutomated: action.isAutomated, isUserGenerated: action.isUserGenerated, actionType: action.actionType, accountId: action.accountId, deviceIds: [device.id] }
+			documentType: "ACTION",
+			ref: {
+				id: action.id,
+				isAutomated: action.isAutomated,
+				isUserGenerated: action.isUserGenerated,
+				actionType: action.actionType,
+				accountId: action.accountId,
+				deviceIds: [device.id],
+			},
 		});
 	}
 	await srvcDeviceSessionUpdateMany({
@@ -1391,7 +1495,11 @@ async function handleStartSession(
 			},
 		},
 	});
-	serverLogger.info(`Updated Previous Session to Inactive based on Action: ${action?.id}`, { operation: 'UPDATE', documentType: 'DEVICE_SESSION', ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id } })
+	serverLogger.info(`Updated Previous Session to Inactive based on Action: ${action?.id}`, {
+		operation: "UPDATE",
+		documentType: "DEVICE_SESSION",
+		ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id },
+	});
 	session = await srvcDeviceSessionCreate({
 		data: {
 			deviceSessionConfigId: sessionConfig.id,
@@ -1404,7 +1512,12 @@ async function handleStartSession(
 			sessionType: messagingPolicy.policyType,
 		},
 	});
-	serverLogger.info(`Starting Session based on Action: ${action?.id}`, { operation: 'CREATE', documentType: 'DEVICE_SESSION', documentId: session.id, ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id } })
+	serverLogger.info(`Starting Session based on Action: ${action?.id}`, {
+		operation: "CREATE",
+		documentType: "DEVICE_SESSION",
+		documentId: session.id,
+		ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id },
+	});
 	return { action, session };
 }
 
@@ -1436,7 +1549,12 @@ async function handleStopSession(action: Action | null | undefined, device: Devi
 					id: session.id,
 				},
 			});
-			serverLogger.info(`Updated Previous Session to Inactive based on Action: ${action?.id}`, { operation: 'UPDATE', documentType: 'DEVICE_SESSION', documentId: session.id, ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id } })
+			serverLogger.info(`Updated Previous Session to Inactive based on Action: ${action?.id}`, {
+				operation: "UPDATE",
+				documentType: "DEVICE_SESSION",
+				documentId: session.id,
+				ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id },
+			});
 			let sessions = await srvcDeviceSessionReadMany({
 				where: {
 					isActive: true,
@@ -1453,7 +1571,11 @@ async function handleStopSession(action: Action | null | undefined, device: Devi
 						isValid: false,
 					},
 				});
-				serverLogger.info(`Updated Previous Action: ${action?.id}`, { operation: 'UPDATE', documentType: 'ACTION', ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id } })
+				serverLogger.info(`Updated Previous Action: ${action?.id}`, {
+					operation: "UPDATE",
+					documentType: "ACTION",
+					ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id },
+				});
 			}
 		}
 	}
@@ -1478,7 +1600,11 @@ async function handleUpdateSession(action: Action | null | undefined, device: De
 	if (session) {
 		action = (await srvcActionReadById(session.activeActionId))!;
 	}
-	serverLogger.info(`Retreived Device Session due to Action: ${action?.id}`, { operation: 'READ', documentType: 'DEVICE_SESSION', ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id } })
+	serverLogger.info(`Retreived Device Session due to Action: ${action?.id}`, {
+		operation: "READ",
+		documentType: "DEVICE_SESSION",
+		ref: { actionId: action?.id, uniqueKey: uniqueKey, sessionConfigId: sessionConfig.id },
+	});
 	return { action, session };
 }
 
@@ -1593,7 +1719,10 @@ export const handleQueryValue = (p1: string, source: Record<string, any>) => {
 				source.component = component;
 				p1 = fullString[0];
 			} else {
-				throw new ServerError("There is no Component found with the query parameters you sent, Check the query parameters being sent!", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+				throw new ServerError(
+					"There is no Component found with the query parameters you sent, Check the query parameters being sent!",
+					ErrorCodes.FAILED_TO_READ_DOCUMENT
+				);
 			}
 		}
 	}
@@ -1871,8 +2000,10 @@ export const fillPayloadTemplateValues = (
 					return "null";
 				}
 				throw new ServerError(
-					`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."
-					}`, ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+					`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"} sent as ${match}. Check if the ${match} is valid in ${
+						match[0] === "$" ? "Payload sent" : "data accessible."
+					}`,
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 				);
 			}
 			if (arrayValues && arrayValues.length > 0) {
@@ -1893,8 +2024,10 @@ export const fillPayloadTemplateValues = (
 							return "null";
 						}
 						throw new ServerError(
-							`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"
-							} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."}`, ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+							`Didn't find any value for ${
+								match[0] === "$" ? "Parameter" : "Data"
+							} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."}`,
+							ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 						);
 					}
 				}
@@ -1910,7 +2043,10 @@ export const fillPayloadTemplateValues = (
 		modifiedValues[p1] = requestedValue;
 		if (
 			typeof requestedValue !== "string" ||
-			(typeof requestedValue === "string" && !options.isOnlyPayload && !match.includes("@{operation.removeQuotes("))
+			(typeof requestedValue === "string" &&
+				!options.isOnlyPayload &&
+				!match.includes("@{operation.removeQuotes(") &&
+				!match.includes("@{operation.addQuotes("))
 		) {
 			requestedValue = JSON.stringify(requestedValue);
 		}
@@ -2215,7 +2351,10 @@ function convertMessage(msg: string, messageFormat: string) {
 	} else if (messageFormat === "ARRAY") {
 		return JSON.parse(msg);
 	} else {
-		throw new ServerError("Invalid Message Structure! Change message structure of this device's Communication Policy.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+		throw new ServerError(
+			"Invalid Message Structure! Change message structure of this device's Communication Policy.",
+			ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+		);
 	}
 }
 
@@ -2310,6 +2449,9 @@ export function processSpreadOfPayload(messageStructure: string, message: Record
 
 		return extractedData;
 	} catch (err) {
-		throw new ServerError("Error occured while processing ...${payload}. Check your communication policy payload implementation.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+		throw new ServerError(
+			"Error occured while processing ...${payload}. Check your communication policy payload implementation.",
+			ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+		);
 	}
 }

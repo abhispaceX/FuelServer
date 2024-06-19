@@ -1,5 +1,6 @@
 import {
 	deProvisionDevice,
+	handleComponentUpdate,
 	handleDeviceCreate,
 	handleDeviceCreateMany,
 	handleDeviceUpdate,
@@ -7,6 +8,8 @@ import {
 } from "../../controllers/api/ctrl-device";
 import express, { NextFunction, Request, Response } from "express";
 import {
+	srvcComponentReadById,
+	srvcComponentReadByIdType,
 	srvcDeviceCreateType,
 	srvcDeviceDelete,
 	srvcDeviceDeleteMany,
@@ -19,6 +22,7 @@ import {
 	srvcRevisionCreateMany,
 } from "../../data/services";
 import {
+	validateComponentUpdate,
 	validateDeviceCreate,
 	validateDeviceDeProvision,
 	validateDeviceDelete,
@@ -518,6 +522,36 @@ router.delete(
 	}
 );
 
+router.patch(
+	"/update/one/:deviceId/:componentId",
+	[authMiddleware, sanitizeAndValidate(validateComponentUpdate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.component) throw new ServerError("Invalid Component Id, Could not find Component.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (req.component.deviceId!== req.device?.id)
+				throw new ServerError(
+					"Component does not belongs to the provided Device. Check your url parameters.",
+					ErrorCodes.FAILED_TO_READ_DOCUMENT
+				);
+			let updatedComponent = await handleComponentUpdate(req.component, req.body);
+			await srvcRevisionCreate({
+				data: {
+					documentId: updatedComponent.id,
+					newDocument: updatedComponent,
+					oldDocument: req.device,
+					requestedUpdate: req.body,
+					documentName: "COMPONENT",
+					accountId: req.account?.id,
+				},
+			});
+			res.status(200).json({ data: updatedComponent, message: "Component Updated Successfully" });
+		} catch (err) {
+			next(err);
+		}
+	}
+);
+
 /**
  * This is a middleware to retrieve a Device by ID and attach it to the request object.
  *
@@ -538,6 +572,19 @@ router.param("deviceId", async (req, res, next) => {
 		if (!device) throw new ServerError("Could not find the specified Device. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.device = device;
+			next();
+		}
+	} catch (err) {
+		next(err);
+	}
+});
+
+router.param("componentId", async (req, res, next) => {
+	try {
+		let component: srvcComponentReadByIdType = await srvcComponentReadById(req.params.componentId);
+		if (!component) throw new ServerError("Could not find the specified Component. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+		else {
+			req.component = component;
 			next();
 		}
 	} catch (err) {

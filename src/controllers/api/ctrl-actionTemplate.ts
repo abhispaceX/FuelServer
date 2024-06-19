@@ -65,6 +65,8 @@ export async function handleActionTemplateCreate(data: {
 		isParamsPredefined: boolean;
 	}[];
 	actionTemplateType?: $Enums.ActionTemplateType;
+	type?: $Enums.ParameterType;
+	componentNumbers?: number[];
 }) {
 	try {
 		data = {
@@ -74,6 +76,8 @@ export async function handleActionTemplateCreate(data: {
 			itemId: data.itemId,
 			actionTemplateParameters: data.actionTemplateParameters,
 			actionTemplateType: data.actionTemplateType,
+			type: data.type,
+			componentNumbers: data.componentNumbers,
 		};
 		const { actionTemplate } = await mongo.$transaction(
 			async (transaction) => {
@@ -197,6 +201,8 @@ export async function handleActionTemplateCreateMany(
 			isParamsPredefined: boolean;
 		}[];
 		actionTemplateType?: $Enums.ActionTemplateType;
+		type?: $Enums.ParameterType;
+		componentNumbers?: number[];
 	}[]
 ) {
 	try {
@@ -216,6 +222,8 @@ export async function handleActionTemplateCreateMany(
 								isParamsPredefined: boolean;
 							}[];
 							actionTemplateType?: $Enums.ActionTemplateType;
+							type?: $Enums.ParameterType;
+							componentNumbers?: number[];
 						}) => {
 							data = {
 								name: data.name,
@@ -224,6 +232,8 @@ export async function handleActionTemplateCreateMany(
 								itemId: data.itemId,
 								actionTemplateParameters: data.actionTemplateParameters,
 								actionTemplateType: data.actionTemplateType,
+								type: data.type,
+								componentNumbers: data.componentNumbers,
 							};
 							const messagingPolicy: srvcMessagingPolicyReadByIdType = await srvcMessagingPolicyReadById(data.messagingPolicyId);
 							if (!messagingPolicy) throw new ServerError("Invalid Messaging Policy Id.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -359,6 +369,8 @@ export async function handleActionTemplateUpdate(params: {
 		messagingPolicyId?: string;
 		itemId?: string;
 		actionTemplateType?: $Enums.ActionTemplateType;
+		type?: $Enums.ParameterType;
+		componentNumbers?: number[];
 	};
 }) {
 	try {
@@ -368,6 +380,8 @@ export async function handleActionTemplateUpdate(params: {
 			messagingPolicyId: params.data.messagingPolicyId,
 			itemId: params.data.itemId,
 			actionTemplateType: params.data.actionTemplateType,
+			type: params.data.type,
+			componentNumbers: params.data.componentNumbers,
 		};
 		const { updatedActionTemplate } = await mongo.$transaction(
 			async (transaction) => {
@@ -434,6 +448,8 @@ export async function handleActionTemplateUpdateMany(params: {
 		messagingPolicyId?: string;
 		itemId?: string;
 		actionTemplateType?: $Enums.ActionTemplateType;
+		type?: $Enums.ParameterType;
+		componentNumbers?: number[];
 	}[];
 }) {
 	try {
@@ -449,6 +465,8 @@ export async function handleActionTemplateUpdateMany(params: {
 							messagingPolicyId?: string;
 							itemId?: string;
 							actionTemplateType?: $Enums.ActionTemplateType;
+							type?: $Enums.ParameterType;
+							componentNumbers?: number[];
 						}) => {
 							let actionTemplate = await srvcActionTemplateReadById(data.id);
 							if (!actionTemplate) throw new ServerError("Invalid Action Template Id.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -473,6 +491,8 @@ export async function handleActionTemplateUpdateMany(params: {
 								messagingPolicyId: data.messagingPolicyId,
 								itemId: data.itemId,
 								actionTemplateType: data.actionTemplateType,
+								type: data.type,
+								componentNumbers: data.componentNumbers,
 							};
 							const updatedActionTemplate = await srvcActionTemplateUpdate(
 								{

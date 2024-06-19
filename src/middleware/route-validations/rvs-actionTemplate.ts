@@ -25,6 +25,8 @@ export const validateActionTemplateCreate = () => {
 			.withMessage("Invalid Item Id")
 			.custom(isItemValid)
 			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+		body("type").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ParameterType)).withMessage("type must be a non-empty string"),
+		body("componentNumbers").optional().isArray().notEmpty().withMessage("componentNumbers needs to be an array and cannot be empty"),
 		body("actionTemplateType")
 			.isString()
 			.trim()
@@ -78,6 +80,8 @@ export const validateActionTemplateUpdate = () => {
 			.notEmpty()
 			.isIn(Object.keys($Enums.ActionTemplateType))
 			.withMessage("Invalid actionTemplateType"),
+		body("type").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ParameterType)).withMessage("type must be a non-empty string"),
+		body("componentNumbers").optional().isArray().notEmpty().withMessage("componentNumbers needs to be an array and cannot be empty"),
 	];
 };
 
@@ -166,6 +170,8 @@ export const validateActionTemplatesCreateMany = () => {
 			.notEmpty()
 			.isIn(Object.keys($Enums.ActionTemplateType))
 			.withMessage("Invalid actionTemplateType"),
+		body("data.*.type").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ParameterType)).withMessage("type must be a non-empty string"),
+		body("data.*.componentNumbers").optional().isArray().notEmpty().withMessage("componentNumbers needs to be an array and cannot be empty"),
 		body("data.*.actionTemplateParameters").optional().isArray().withMessage("actionTemplateParameters should be an array"),
 		body("data.*.actionTemplateParameters.*.parameterId")
 			.isString()
@@ -257,6 +263,8 @@ export const validateActionTemplatesUpdateMany = () => {
 			.notEmpty()
 			.isIn(Object.keys($Enums.ActionTemplateType))
 			.withMessage("Invalid actionTemplateType"),
+		body("data.*.type").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ParameterType)).withMessage("type must be a non-empty string"),
+		body("data.*.componentNumbers").optional().isArray().notEmpty().withMessage("componentNumbers needs to be an array and cannot be empty"),
 	];
 };
 

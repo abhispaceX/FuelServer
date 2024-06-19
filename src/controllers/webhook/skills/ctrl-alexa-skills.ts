@@ -8,11 +8,31 @@ import {
 	srvcActionTemplateReadById,
 	srvcDeviceReadById,
 	srvcDeviceReadMany,
+	srvcItemTypeReadMany,
 	srvcSegmentReadMany,
-	srvcSegmentReadManyType,
-	srvcSpaceReadMany,
 } from "../../../data/services";
-import { ErrorCodes, ServerError } from "../../../middleware/errors/errorHandler";
+import { $Enums } from "../../../data/prisma/generated/mongoClient";
+
+function sendProgressiveResponse(handlerInput: any) {
+	// Send a progressive response
+	try {
+		const directiveServiceClient = handlerInput.serviceClientFactory.getDirectiveServiceClient();
+		const requestId = handlerInput.requestEnvelope.request.requestId;
+		const progressiveResponse = {
+			header: {
+				requestId,
+			},
+			directive: {
+				type: "VoicePlayer.Speak",
+				speech: "Please wait while I fetch the data.",
+			},
+		};
+
+		directiveServiceClient.enqueue(progressiveResponse);
+	} catch (err) {
+		throw new Error("The skill is not allowed to send directives at the moment.");
+	}
+}
 
 async function getDevicesBySegment(
 	segmentName: string,
@@ -75,6 +95,18 @@ async function getDevicesBySegment(
 							hasSome: utterenceTemplates,
 						},
 					},
+				},
+				ItemType: {
+					OR: [
+						{
+							name: deviceType,
+						},
+						{
+							synonyms: {
+								has: deviceType,
+							},
+						},
+					],
 				},
 			},
 		},
@@ -174,6 +206,21 @@ async function getDevicesBySpace(
 						},
 					},
 				},
+				ItemType: {
+					OR: [
+						{
+							name: {
+								equals: deviceType,
+								mode: "insensitive",
+							},
+						},
+						{
+							synonyms: {
+								has: deviceType,
+							},
+						},
+					],
+				},
 			},
 		},
 		include: {
@@ -229,6 +276,21 @@ async function getDevicesByUser(alexaUserId: string, actionType: string, deviceT
 							hasSome: utterenceTemplates,
 						},
 					},
+				},
+				ItemType: {
+					OR: [
+						{
+							name: {
+								equals: deviceType,
+								mode: "insensitive",
+							},
+						},
+						{
+							synonyms: {
+								has: deviceType,
+							},
+						},
+					],
 				},
 			},
 		},
@@ -295,6 +357,55 @@ async function getDevicesByName(
 		},
 	});
 	return devices;
+}
+
+function filterDevicesByItemTypeName(devices: any[], itemTypeName: string) {
+	let filteredDevices: any[] = [];
+	devices.map((device) => {
+		if (device.Item.ItemType.name.toLowerCase().includes(itemTypeName)) filteredDevices.push(device);
+	});
+	return filteredDevices;
+}
+
+function filterDevicesByDeviceName(devices: any[], deviceName: string) {
+	let filteredDevices: any[] = [];
+	devices.map((device) => {
+		if (device.Item.ItemType.name.toLowerCase().includes(deviceName)) filteredDevices.push(device);
+	});
+	return filteredDevices;
+}
+
+function filterDevicesByComponentName(devices: any[], componentName: string) {
+	let filteredDevices: any[] = [];
+	devices.map((device) => {
+		device.Components.map((component: any) => {
+			if (componentName.toLowerCase().includes(component.associationType)) filteredDevices.push(device);
+		});
+	});
+	return filteredDevices;
+}
+
+function filterDevicesByActionTemplate(devices: any[], utterence: string, actionTemplateType: $Enums.ActionTemplateType) {
+	let filteredDevices: any[] = [];
+	devices.map((device) => {
+		device.Item.ActionTemplates.map((actionTemplate: any) => {
+			if (actionTemplate.utterences.includes(utterence) && actionTemplate.actionTemplateType === actionTemplateType)
+				filteredDevices.push(device);
+		});
+	});
+	return filteredDevices;
+}
+
+async function filterDevicesBySegmentName(devices: any[], segments: any[], segmentName: string) {
+	let filteredSegment: any;
+	segments.map((segment) => {
+		if (segment.name.toLowerCase().includes(segmentName)) filteredSegment = segment;
+	});
+	let filteredDevices: any[] = [];
+	devices.map((device) => {
+		if (device.segmentId === filteredSegment.id) filteredDevices.push(device);
+	});
+	return filteredDevices;
 }
 
 const LogRequestInterceptor = {
@@ -368,11 +479,195 @@ const LaunchRequestHandler = {
 	canHandle(handlerInput: HandlerInput) {
 		return handlerInput.requestEnvelope.request.type === "LaunchRequest";
 	},
-	handle(handlerInput: HandlerInput) {
+	async handle(handlerInput: HandlerInput) {
 		// Typical voice response
 		const speechText = `Hello from ${process.env.COMPANY_NAME}, what do you want to do?`;
 		const rePromptText = "What do you want to do?";
 		var builder: ResponseBuilder = handlerInput.responseBuilder.speak(speechText).reprompt(rePromptText);
+		const sessionAttributes = handlerInput.attributesManager.getSessionAttributes();
+
+		let segments = await srvcSegmentReadMany({
+			where: {
+				Space: {
+					alexaDeviceId: handlerInput.requestEnvelope.context.System.device?.deviceId,
+				},
+			},
+			select: {
+				id: true,
+				name: true,
+				DeviceIds: true,
+			},
+		});
+		let segmentIds: string[] = [];
+		let segmentNameEntites = segments.map((segment) => {
+			segmentIds.push(segment.id);
+			return { name: { value: segment.name.toLowerCase() } };
+		});
+		if (segmentNameEntites && segmentNameEntites.length > 0) {
+			if (segmentNameEntites.length > 100) {
+				builder.addDirective({
+					type: "Dialog.UpdateDynamicEntities",
+					updateBehavior: "REPLACE",
+					types: [
+						{
+							name: "Location",
+							values: segmentNameEntites.splice(0, 100),
+						},
+					],
+				});
+			} else {
+				builder.addDirective({
+					type: "Dialog.UpdateDynamicEntities",
+					updateBehavior: "REPLACE",
+					types: [
+						{
+							name: "Location",
+							values: segmentNameEntites,
+						},
+					],
+				});
+			}
+		}
+		sessionAttributes.Segments = segments;
+
+		let devices = await srvcDeviceReadMany({
+			where: {
+				segmentId: {
+					in: segmentIds,
+				},
+			},
+			select: {
+				deviceName: true,
+				Item: {
+					select: {
+						ItemType: {
+							select: {
+								name: true,
+								synonyms: true,
+								Parameters: {
+									select: {
+										name: true,
+									},
+								},
+							},
+						},
+						ActionTemplates: {
+							select: {
+								utterences: true,
+								type: true,
+								componentNumbers: true,
+								actionTemplateType: true,
+							},
+						},
+					},
+				},
+				Components: {
+					select: {
+						name: true,
+						componentNumber: true,
+					},
+				},
+				segmentId: true,
+			},
+		});
+		let itemTypeNames: string[] = [];
+		let parameterNames: string[] = [];
+		let itemTypeEntities: { name: { value: string; synonyms: string[] } }[] = [];
+		let parameterEntities: { name: { value: string } }[] = [];
+		let deviceNameEntities = devices.map((device: any) => {
+			if (!itemTypeNames.includes(device?.Item?.ItemType?.name)) {
+				itemTypeNames.push(device.Item.ItemType.name);
+				itemTypeEntities.push({ name: { value: device.Item.ItemType.name.toLowerCase(), synonyms: device.Item.ItemType.synonyms } });
+				if (device.Item.ItemType.Parameters && device.Item.ItemType.Parameters.length > 0) {
+					device.Item.ItemType.Parameters.map((parameter: any) => {
+						if (!parameterNames.includes(parameter.name)) {
+							parameterNames.push(parameter.name);
+							parameterEntities.push({ name: { value: parameter.name.toLowerCase() } });
+						}
+					});
+				}
+			}
+			return { name: { value: device.deviceName.toLowerCase() } };
+		});
+
+		if (parameterEntities && parameterEntities.length > 0) {
+			if (parameterEntities.length > 100) {
+				builder.addDirective({
+					type: "Dialog.UpdateDynamicEntities",
+					updateBehavior: "REPLACE",
+					types: [
+						{
+							name: "SettingType",
+							values: parameterEntities.splice(0, 100),
+						},
+					],
+				});
+			} else {
+				builder.addDirective({
+					type: "Dialog.UpdateDynamicEntities",
+					updateBehavior: "REPLACE",
+					types: [
+						{
+							name: "SettingType",
+							values: parameterEntities,
+						},
+					],
+				});
+			}
+		}
+		if (deviceNameEntities && deviceNameEntities.length > 0) {
+			if (deviceNameEntities.length > 100) {
+				builder.addDirective({
+					type: "Dialog.UpdateDynamicEntities",
+					updateBehavior: "REPLACE",
+					types: [
+						{
+							name: "DeviceName",
+							values: deviceNameEntities.splice(0, 100),
+						},
+					],
+				});
+			} else {
+				builder.addDirective({
+					type: "Dialog.UpdateDynamicEntities",
+					updateBehavior: "REPLACE",
+					types: [
+						{
+							name: "DeviceName",
+							values: deviceNameEntities,
+						},
+					],
+				});
+			}
+		}
+		if (itemTypeEntities && itemTypeEntities.length > 0) {
+			if (itemTypeEntities.length > 100) {
+				builder.addDirective({
+					type: "Dialog.UpdateDynamicEntities",
+					updateBehavior: "REPLACE",
+					types: [
+						{
+							name: "DeviceType",
+							values: itemTypeEntities.splice(0, 100),
+						},
+					],
+				});
+			} else {
+				builder.addDirective({
+					type: "Dialog.UpdateDynamicEntities",
+					updateBehavior: "REPLACE",
+					types: [
+						{
+							name: "DeviceType",
+							values: itemTypeEntities,
+						},
+					],
+				});
+			}
+		}
+		sessionAttributes.Devices = devices;
+		handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+
 		// Is the device having a screen ?
 		if (supportsAPL(handlerInput)) {
 			// ok, I add my APL Directive then
@@ -443,117 +738,167 @@ export const ControlDeviceIntentHandler = {
 			const { request } = handlerInput.requestEnvelope;
 			const slots = request.intent.slots;
 			const sessionAttributes = handlerInput.attributesManager.getSessionAttributes();
+			let reprompt = false;
 
 			const deviceType = slots?.DeviceType?.value ? slots?.DeviceType?.value : sessionAttributes?.DeviceType;
 			const deviceName = slots?.DeviceName?.value ? slots?.DeviceName?.value : sessionAttributes?.DeviceName;
-			const actionType = slots?.ActionType?.value ? slots?.ActionType?.value : sessionAttributes?.ActionType;
+			const controlActionType = slots?.ControlActionType?.value ? slots?.ControlActionType?.value : sessionAttributes?.ControlActionType;
 			const segmentName = slots?.Location?.value ? slots?.Location?.value : sessionAttributes?.Location;
 			const spaceName = slots?.SpaceType?.value ? slots?.SpaceType?.value : sessionAttributes?.SpaceType;
-			const settingValue = slots?.SettingValue?.value ? slots?.SettingValue?.value : sessionAttributes?.SettingValue;
 			const componentNumber = slots?.ComponentNumber?.value ? slots?.ComponentNumber?.value : sessionAttributes?.ComponentNumber;
 			const alexaUserId = handlerInput?.requestEnvelope?.session?.user?.userId;
+			let devices = sessionAttributes.Devices;
+			let segments = sessionAttributes.Segments;
 
-			// sessionAttributes.devices = devices;
-			sessionAttributes.ActionType = actionType;
+			// sessionAttributes.Devices = devices;
+			sessionAttributes.IntentType = "CONTROL";
+			sessionAttributes.ControlActionType = controlActionType;
 			sessionAttributes.DeviceType = deviceType;
-			sessionAttributes.ActionType = deviceName;
+			sessionAttributes.DeviceName = deviceName;
 			sessionAttributes.Location = segmentName;
 			sessionAttributes.SpaceType = spaceName;
-			sessionAttributes.SettingValue = settingValue;
 			sessionAttributes.ComponentNumber = componentNumber;
-			handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
 
 			// let speechText = `Intent: ControllDeviceIntent \nActionType: ${actionType} \nDeviceType: ${deviceType} \nDeviceName: ${deviceName} \nLocation: ${segmentName} \nSpaceType: ${spaceName}`;
 			let speechText = "I'm sorry, I didn't catch that. Could you rephrase ?";
+			if (devices && devices.length > 0 && controlActionType) {
+				devices = filterDevicesByActionTemplate(devices, controlActionType, "CONTROL");
+			} else {
+				if (devices.length === 0) speechText = "I'm sorry, You didn't setup any Devices.";
+				else if (!controlActionType) speechText = "I'm sorry, Please provide what action do i need to provide.";
+			}
 
-			if (actionType && deviceType) {
-				speechText = `Attempting to ${actionType} the ${deviceType}`;
-				let userDevices = await getDevicesByUser(alexaUserId, actionType, deviceType, settingValue, componentNumber);
-				if (userDevices.devices.length === 0) {
-					speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
-				} else if (userDevices.devices.length === 1) {
-					if (segmentName) speechText += ` in the ${segmentName}`;
-					let actionTemplate = await srvcActionTemplateReadById(userDevices.devices[0].Item.ActionTemplates[0].id);
-					let device = await srvcDeviceReadById(userDevices.devices[0].id);
-					await handleActionTemplateTrigger({}, actionTemplate, device);
-					return handlerInput.responseBuilder.speak(speechText).getResponse();
-				} else if (userDevices.devices.length > 1) {
-					if (segmentName) {
-						speechText += ` in the ${segmentName}`;
-						let deviceIds = userDevices.devices.map((device) => device.id);
-						let segmentDevices = await getDevicesBySegment(
-							segmentName,
-							alexaUserId,
-							actionType,
-							deviceType,
-							deviceIds,
-							settingValue,
-							componentNumber
-						);
-						if (segmentDevices.devices.length === 0) {
-							speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
-						} else if (segmentDevices.devices.length === 1) {
-							let actionTemplate = await srvcActionTemplateReadById(segmentDevices.devices[0].Item.ActionTemplates[0].id);
-							let device = await srvcDeviceReadById(segmentDevices.devices[0].id);
-							await handleActionTemplateTrigger({}, actionTemplate, device);
-							return handlerInput.responseBuilder.speak(speechText).getResponse();
-						} else if (segmentDevices.devices.length > 1) {
-							if (spaceName) {
-								let deviceIds = segmentDevices.devices.map((device) => device.id);
-								let spaceDevices = await getDevicesBySpace(
-									spaceName,
-									segmentName,
-									alexaUserId,
-									actionType,
-									deviceType,
-									deviceIds,
-									settingValue,
-									componentNumber
-								);
-								if (spaceDevices.devices.length === 0) {
-									speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
-								} else if (spaceDevices.devices.length === 1) {
-									let actionTemplate = await srvcActionTemplateReadById(spaceDevices.devices[0].Item.ActionTemplates[0].id);
-									let device = await srvcDeviceReadById(spaceDevices.devices[0].id);
-									await handleActionTemplateTrigger({}, actionTemplate, device);
-									return handlerInput.responseBuilder.speak(speechText).getResponse();
-								} else if (spaceDevices.devices.length > 1) {
-									if (deviceName) {
-										let devices = await getDevicesByName(
-											deviceName,
-											actionType,
-											deviceType,
-											deviceIds,
-											settingValue,
-											componentNumber
-										);
-										if (devices.length === 0) {
-											speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
-										} else if (devices.length > 0) {
-											devices.map(async (e) => {
-												let actionTemplate = await srvcActionTemplateReadById(e.Item.ActionTemplates[0].id);
-												let device = await srvcDeviceReadById(e.id);
+			if (controlActionType && deviceType && devices.length > 0) {
+				sessionAttributes.Devices = devices;
+				speechText = `Attempting to ${controlActionType} the ${deviceType}`;
+				devices = filterDevicesByItemTypeName(devices, deviceType);
+				if (devices.length === 0) {
+					devices = filterDevicesByDeviceName(devices, deviceType);
+					if (devices.length === 0) {
+						devices = filterDevicesByComponentName(devices, deviceType);
+						if (devices.length === 0) {
+							reprompt = true;
+							handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+							speechText = `I'm sorry, I didn't found any Device. Could you rephrase ?`;
+						}
+					}
+				}
+				if (devices.length === 1) {
+					if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+					else if (devices[0].Item.ActionTemplates.length === 1) {
+						let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+						let device = await srvcDeviceReadById(devices[0].id);
+						await handleActionTemplateTrigger({}, actionTemplate, device);
+						return handlerInput.responseBuilder.speak(speechText).getResponse();
+					} else if (devices[0].Item.ActionTemplates.length > 1) {
+						sessionAttributes.Devices = devices;
+						if (componentNumber) {
+							devices[0].Item.ActionTemplates.filter((actionTemplate: any) => actionTemplate.componentNumbers.include(componentNumber)); //! this is true even for [1,2,3] but component number is only 1
+							if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+							else if (devices[0].Item.ActionTemplates.length === 1) {
+								let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+								let device = await srvcDeviceReadById(devices[0].id);
+								await handleActionTemplateTrigger({}, actionTemplate, device);
+								return handlerInput.responseBuilder.speak(speechText).getResponse();
+							} else if (devices[0].Item.ActionTemplates.length > 1)
+								speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+						} else {
+							reprompt = true;
+							handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+							speechText = `Please rephrase your command with device component number`;
+						}
+					}
+				} else if (devices.length > 1) {
+					sessionAttributes.Devices = devices;
+					if (segmentName && segments.length > 0) {
+						devices = filterDevicesBySegmentName(devices, segments, segmentName);
+						if (devices.length === 0) {
+							reprompt = true;
+							handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+							speechText = `I'm sorry, I didn't found any Device. Could you rephrase ?`;
+						} else if (devices.length === 1) {
+							if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+							else if (devices[0].Item.ActionTemplates.length === 1) {
+								let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+								let device = await srvcDeviceReadById(devices[0].id);
+								await handleActionTemplateTrigger({}, actionTemplate, device);
+								return handlerInput.responseBuilder.speak(speechText).getResponse();
+							} else if (devices[0].Item.ActionTemplates.length > 1) {
+								sessionAttributes.Devices = devices;
+								if (componentNumber) {
+									devices[0].Item.ActionTemplates.filter((actionTemplate: any) =>
+										actionTemplate.componentNumbers.include(componentNumber)
+									); //! this is true even for [1,2,3] but component number is only 1
+									if (devices[0].Item.ActionTemplates.length === 0)
+										speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+									else if (devices[0].Item.ActionTemplates.length === 1) {
+										let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+										let device = await srvcDeviceReadById(devices[0].id);
+										await handleActionTemplateTrigger({}, actionTemplate, device);
+										return handlerInput.responseBuilder.speak(speechText).getResponse();
+									} else if (devices[0].Item.ActionTemplates.length > 1)
+										speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+								} else {
+									reprompt = true;
+									handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+									speechText = `Please rephrase your command with device component number`;
+								}
+							}
+						} else if (devices.length > 1) {
+							sessionAttributes.Devices = devices;
+							if (deviceName) {
+								devices = filterDevicesByDeviceName(devices, deviceName);
+								if (devices.length === 0) {
+									reprompt = true;
+									handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+									speechText = `I'm sorry, I didn't found any Device. Could you rephrase ?`;
+								} else if (devices.length === 1) {
+									if (devices[0].Item.ActionTemplates.length === 0)
+										speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+									else if (devices[0].Item.ActionTemplates.length === 1) {
+										let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+										let device = await srvcDeviceReadById(devices[0].id);
+										await handleActionTemplateTrigger({}, actionTemplate, device);
+										return handlerInput.responseBuilder.speak(speechText).getResponse();
+									} else if (devices[0].Item.ActionTemplates.length > 1) {
+										sessionAttributes.Devices = devices;
+										if (componentNumber) {
+											devices[0].Item.ActionTemplates.filter((actionTemplate: any) =>
+												actionTemplate.componentNumbers.include(componentNumber)
+											); //! this is true even for [1,2,3] but component number is only 1
+											if (devices[0].Item.ActionTemplates.length === 0)
+												speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+											else if (devices[0].Item.ActionTemplates.length === 1) {
+												let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+												let device = await srvcDeviceReadById(devices[0].id);
 												await handleActionTemplateTrigger({}, actionTemplate, device);
 												return handlerInput.responseBuilder.speak(speechText).getResponse();
-											});
+											} else if (devices[0].Item.ActionTemplates.length > 1)
+												speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+										} else {
+											reprompt = true;
+											handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+											speechText = `Please rephrase your command with device component number`;
 										}
-									} else {
-										speechText = `Many Devices found in ${spaceName}, provide Device's name.`;
 									}
 								}
 							} else {
-								speechText = `Many Devices found in ${segmentName}, provide its Space name.`;
+								reprompt = true;
+								handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+								speechText = `Please rephrase your command with the device name`;
 							}
 						}
 					} else {
-						speechText = `Many Devices found with ${deviceType} device type, provide its Location name.`;
+						if (!segmentName) {
+							reprompt = true;
+							handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+							speechText = `Please rephrase your command with the room in which your device located`;
+						} else if (segments.length > 0) speechText = `I'm sorry, You didn't setup any Rooms.`;
 					}
 				}
-			} else {
-				speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
 			}
-
-			return handlerInput.responseBuilder.speak(speechText).reprompt(speechText).getResponse();
+			if (reprompt) return handlerInput.responseBuilder.speak(speechText).reprompt(speechText).getResponse();
+			else return handlerInput.responseBuilder.speak(speechText).getResponse();
 		} catch (err) {
 			throw err;
 		}
@@ -571,61 +916,103 @@ export const ConfirmDeviceNameIntentHandler = {
 			const { request } = handlerInput.requestEnvelope;
 			const slots = request.intent.slots;
 			const sessionAttributes = handlerInput.attributesManager.getSessionAttributes();
+			let reprompt = false;
 
+			const intentType = sessionAttributes.IntentType;
 			const deviceType = slots?.DeviceType?.value ? slots?.DeviceType?.value : sessionAttributes.DeviceType;
 			const deviceName = slots?.DeviceName?.value ? slots?.DeviceName?.value : sessionAttributes.DeviceName;
-			const actionType = slots?.ActionType?.value ? slots?.ActionType?.value : sessionAttributes.ActionType;
+			const controlActionType = slots?.ControlActionType?.value ? slots?.ControlActionType?.value : sessionAttributes.ControlActionType;
 			const segmentName = slots?.Location?.value ? slots?.Location?.value : sessionAttributes.Location;
 			const spaceName = slots?.SpaceType?.value ? slots?.SpaceType?.value : sessionAttributes.SpaceType;
+			const componentNumber = slots?.ComponentNumber?.value ? slots?.ComponentNumber?.value : sessionAttributes.ComponentNumber;
 			const alexaUserId = handlerInput?.requestEnvelope?.session?.user?.userId;
+			const settingValue = slots?.SettingValue?.value ? slots?.SettingValue?.value : sessionAttributes?.SettingValue;
+			const settingType = slots?.SettingType?.value ? slots?.SettingType?.value : sessionAttributes?.SettingType;
+			let devices = sessionAttributes.Devices;
 
-			// sessionAttributes.devices = devices;
-			sessionAttributes.ActionType = actionType;
+			// sessionAttributes.Devices = devices;
+
+			sessionAttributes.ControlActionType = controlActionType;
 			sessionAttributes.DeviceType = deviceType;
-			sessionAttributes.ActionType = deviceName;
+			sessionAttributes.DeviceName = deviceName;
 			sessionAttributes.Location = segmentName;
-			sessionAttributes.Location = spaceName;
-			handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+			sessionAttributes.SpaceType = spaceName;
+			sessionAttributes.ComponentNumber = componentNumber;
 
 			let speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
+			if (devices.length > 0 && controlActionType) {
+				devices = filterDevicesByActionTemplate(devices, controlActionType, "CONTROL");
+			} else {
+				if (devices.length === 0) speechText = "I'm sorry, You didn't setup any Devices.";
+				else if (!controlActionType) speechText = "I'm sorry, Please provide what action do i need to provide.";
+			}
 
-			// let matchedDevices = devices.filter((device: any) => {
-			// 	if (device && device.deviceName && deviceName) {//
-			// 		return device.deviceName.toLowerCase() === deviceName.toLowerCase();
-			// 	} else {
-			// 		return false;
-			// 	}
-			// });
+			if (deviceName && intentType) {
+				speechText = `Attempting to ${controlActionType} the ${deviceType}`;
+				devices = filterDevicesByDeviceName(devices, deviceName);
+				if (devices.length === 0) {
+					reprompt = true;
+					handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+					speechText = `I'm sorry, I didn't found any Device. Could you rephrase ?`;
+				} else if (devices.length === 1) {
+					if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+					else if (devices[0].Item.ActionTemplates.length === 1) {
+						if (intentType === "CONTROL") {
+							let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+							let device = await srvcDeviceReadById(devices[0].id);
+							await handleActionTemplateTrigger({}, actionTemplate, device);
+							return handlerInput.responseBuilder.speak(speechText).getResponse();
+						} else if (intentType === "SET") {
+							if (settingType && settingValue) {
+								let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+								let device = await srvcDeviceReadById(devices[0].id);
+								await handleActionTemplateTrigger({ settingType: settingValue }, actionTemplate, device);
+								return handlerInput.responseBuilder.speak(speechText).getResponse();
+							} else {
+								speechText = "I'm sorry, I didn't catch the values. Could you rephrase ?";
+							}
+						}
+					} else if (devices[0].Item.ActionTemplates.length > 1) {
+						sessionAttributes.Devices = devices;
+						if (componentNumber) {
+							devices[0].Item.ActionTemplates.filter((actionTemplate: any) => actionTemplate.componentNumbers.include(componentNumber)); //! this is true even for [1,2,3] but component number is only 1
+							if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+							else if (devices[0].Item.ActionTemplates.length === 1) {
+								if (intentType === "CONTROL") {
+									let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+									let device = await srvcDeviceReadById(devices[0].id);
+									await handleActionTemplateTrigger({}, actionTemplate, device);
+									return handlerInput.responseBuilder.speak(speechText).getResponse();
+								} else if (intentType === "SET") {
+									if (settingType && settingValue) {
+										let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+										let device = await srvcDeviceReadById(devices[0].id);
+										await handleActionTemplateTrigger({ settingType: settingValue }, actionTemplate, device);
+										return handlerInput.responseBuilder.speak(speechText).getResponse();
+									} else {
+										speechText = "I'm sorry, I didn't catch the values. Could you rephrase ?";
+									}
+								}
+							} else if (devices[0].Item.ActionTemplates.length > 1)
+								speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+						} else {
+							reprompt = true;
+							handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+							speechText = `Please rephrase your command with device component number`;
+						}
+					}
+				}
+			}
 
-			// let speechText = `Attempting to ${actionType} the ${deviceType}`;
-			// if (segmentName) {
-			// 	speechText += ` in the ${segmentName}`;
-			// }
-			// if (matchedDevices) {
-			// 	await Promise.allSettled(
-			// 		matchedDevices.map(async (matchedDevice: any) => {
-			// 			let actionTemplate = await srvcActionTemplateReadById(matchedDevice.Item.ActionTemplates[0].id);
-			// 			let device = await srvcDeviceReadById(matchedDevice.id);
-			// 			await handleActionTemplateTrigger({}, actionTemplate, device);
-			// 			speechText = `Successfully performed ${actionType} on the ${deviceType}`;
-			// 			if (segmentName) {
-			// 				speechText += ` in the ${segmentName}\n`;
-			// 			}
-			// 		})
-			// 	);
-			// 	return handlerInput.responseBuilder.speak(speechText).getResponse();
-			// } else {
-			// 	speechText = `I couldn't find a device named ${deviceName}. Please try again.`;
-			// }
-
-			return handlerInput.responseBuilder.speak(speechText).reprompt(speechText).getResponse();
+			if (reprompt) return handlerInput.responseBuilder.speak(speechText).reprompt(speechText).getResponse();
+			else return handlerInput.responseBuilder.speak(speechText).getResponse();
 		} catch (err) {
 			throw err;
 		}
 	},
 };
 
-export const ConfirmSegmentIntentHandler = {
+export const ConfirmSegmentNameIntentHandler = {
 	canHandle(handlerInput: HandlerInput) {
 		return (
 			handlerInput.requestEnvelope.request.type === "IntentRequest" && handlerInput.requestEnvelope.request.intent.name === "ConfirmSegmentName"
@@ -636,131 +1023,162 @@ export const ConfirmSegmentIntentHandler = {
 			const { request } = handlerInput.requestEnvelope;
 			const slots = request.intent.slots;
 			const sessionAttributes = handlerInput.attributesManager.getSessionAttributes();
+			let reprompt = false;
 
+			const intentType = sessionAttributes.IntentType;
 			const deviceType = slots?.DeviceType?.value ? slots?.DeviceType?.value : sessionAttributes.DeviceType;
 			const deviceName = slots?.DeviceName?.value ? slots?.DeviceName?.value : sessionAttributes.DeviceName;
-			const actionType = slots?.ActionType?.value ? slots?.ActionType?.value : sessionAttributes.ActionType;
+			const controlActionType = slots?.ControlActionType?.value ? slots?.ControlActionType?.value : sessionAttributes.ControlActionType;
 			const segmentName = slots?.Location?.value ? slots?.Location?.value : sessionAttributes.Location;
+			const componentNumber = slots?.ComponentNumber?.value ? slots?.ComponentNumber?.value : sessionAttributes?.ComponentNumber;
 			const spaceName = slots?.SpaceType?.value ? slots?.SpaceType?.value : sessionAttributes.SpaceType;
 			const alexaUserId = handlerInput?.requestEnvelope?.session?.user?.userId;
+			const settingValue = slots?.SettingValue?.value ? slots?.SettingValue?.value : sessionAttributes?.SettingValue;
+			const settingType = slots?.SettingType?.value ? slots?.SettingType?.value : sessionAttributes?.SettingType;
+			let devices = sessionAttributes.Devices;
+			let segments = sessionAttributes.Segments;
 
-			// sessionAttributes.devices = devices;
-			sessionAttributes.ActionType = actionType;
+			// sessionAttributes.Devices = devices;
+			sessionAttributes.ControlActionType = controlActionType;
 			sessionAttributes.DeviceType = deviceType;
-			sessionAttributes.ActionType = deviceName;
+			sessionAttributes.DeviceName = deviceName;
 			sessionAttributes.Location = segmentName;
 			sessionAttributes.Location = spaceName;
-			handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
-
-			// let speechText = `Intent: ConfirmSegmentIntent \nActionType: ${actionType} \nDeviceType: ${deviceType} \nDeviceName: ${deviceName} \nLocation: ${segmentName} \nSpaceType: ${spaceName}`;
+			sessionAttributes.ComponentNumber = componentNumber;
 
 			let speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
+			if (devices.length > 0 && controlActionType) {
+				devices = filterDevicesByActionTemplate(devices, controlActionType, "CONTROL");
+			} else {
+				if (devices.length === 0) speechText = "I'm sorry, You didn't setup any Devices.";
+				else if (!controlActionType) speechText = "I'm sorry, Please provide what action do i need to provide.";
+			}
 
-			// if (segmentName) {
-			// 	speechText += ` in the ${segmentName}`;
-			// }
-			// if (segmentName) {
-			// 	let devicesBySegment = await getDevicesBySegment(segmentName, alexaUserId, actionType, deviceType);
-			// 	let segmentDevices = devicesBySegment.devices;
-			// 	let segments = devicesBySegment.segments;
-			// 	if (segmentDevices.length > 1) {
-			// 		if (segments.length > 1) {
-			// 			speechText = `There many Segments with same ${segmentName} segment name. Please confirm in which Space your device ${deviceType} is in: \n`;
-			// 			for (let segment of segments) {
-			// 				speechText += `${segment.Space?.name}\n`;
-			// 			}
-			// 		} else if (segments.length === 0) {
-			// 			speechText = `I couldn't find a segemnt named ${segmentName}. Please try again.`;
-			// 		} else if (segments.length === 1) {
-			// 			speechText = `There are many devices with same ${deviceType} Device type. Please confirm which Device you want to ${actionType} in the ${segmentName}: \n`;
-			// 			for (let device of segmentDevices) {
-			// 				speechText += `${device}\n`;
-			// 			}
-			// 		}
-			// 	} else if (segmentDevices.length === 0) {
-			// 		if (segments.length === 0) {
-			// 			speechText = `I couldn't find a segemnt named ${segmentName}. Please try again.`;
-			// 		} else {
-			// 			speechText = `No devices found with ${deviceType} device type to perform ${actionType} in the ${segmentName}`;
-			// 		}
-			// 	} else if (segmentDevices.length === 1) {
-			// 		let actionTemplate = await srvcActionTemplateReadById(segmentDevices[0].Item.ActionTemplates[0].id);
-			// 		let device = await srvcDeviceReadById(segmentDevices[0].id);
-			// 		let TriggeredAction = await handleActionTemplateTrigger({}, actionTemplate, device);
-			// 		return handlerInput.responseBuilder.speak(speechText).getResponse();
-			// 	}
-			// } else {
-			// 	speechText = `I couldn't find a segemnt named ${segmentName}. Please try again.`;
-			// }
+			if (segmentName) {
+				speechText = `Attempting to ${controlActionType} the ${deviceType}`;
+				devices = await filterDevicesBySegmentName(devices, segments, segmentName);
+				if (devices.length === 0) {
+					reprompt = true;
+					handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+					speechText = `I'm sorry, I didn't found any Device. Could you rephrase ?`;
+				}
+				if (devices.length === 1) {
+					if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+					else if (devices[0].Item.ActionTemplates.length === 1) {
+						if (intentType === "CONTROL") {
+							let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+							let device = await srvcDeviceReadById(devices[0].id);
+							await handleActionTemplateTrigger({}, actionTemplate, device);
+							return handlerInput.responseBuilder.speak(speechText).getResponse();
+						} else if (intentType === "SET") {
+							if (settingType && settingValue) {
+								let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+								let device = await srvcDeviceReadById(devices[0].id);
+								await handleActionTemplateTrigger({ settingType: settingValue }, actionTemplate, device);
+								return handlerInput.responseBuilder.speak(speechText).getResponse();
+							} else {
+								speechText = "I'm sorry, I didn't catch the values. Could you rephrase ?";
+							}
+						}
+					} else if (devices[0].Item.ActionTemplates.length > 1) {
+						sessionAttributes.Devices = devices;
+						if (componentNumber) {
+							devices[0].Item.ActionTemplates.filter((actionTemplate: any) => actionTemplate.componentNumbers.include(componentNumber));
+							if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+							else if (devices[0].Item.ActionTemplates.length === 1) {
+								if (intentType === "CONTROL") {
+									let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+									let device = await srvcDeviceReadById(devices[0].id);
+									await handleActionTemplateTrigger({}, actionTemplate, device);
+									return handlerInput.responseBuilder.speak(speechText).getResponse();
+								} else if (intentType === "SET") {
+									if (settingType && settingValue) {
+										let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+										let device = await srvcDeviceReadById(devices[0].id);
+										await handleActionTemplateTrigger({ settingType: settingValue }, actionTemplate, device);
+										return handlerInput.responseBuilder.speak(speechText).getResponse();
+									} else {
+										speechText = "I'm sorry, I didn't catch the values. Could you rephrase ?";
+									}
+								}
+							} else if (devices[0].Item.ActionTemplates.length > 1)
+								speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+						} else {
+							reprompt = true;
+							handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+							speechText = `Please rephrase your command with the device name`;
+						}
+					}
+				}
+				if (devices.length > 1) {
+					sessionAttributes.Devices = devices;
+					if (deviceName) {
+						devices = filterDevicesByDeviceName(devices, deviceName);
+						if (devices.length === 0) {
+							reprompt = true;
+							handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+							speechText = `I'm sorry, I didn't found any Device. Could you rephrase ?`;
+						} else if (devices.length === 1) {
+							if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+							else if (devices[0].Item.ActionTemplates.length === 1) {
+								if (intentType === "CONTROL") {
+									let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+									let device = await srvcDeviceReadById(devices[0].id);
+									await handleActionTemplateTrigger({}, actionTemplate, device);
+									return handlerInput.responseBuilder.speak(speechText).getResponse();
+								} else if (intentType === "SET") {
+									if (settingType && settingValue) {
+										let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+										let device = await srvcDeviceReadById(devices[0].id);
+										await handleActionTemplateTrigger({ settingType: settingValue }, actionTemplate, device);
+										return handlerInput.responseBuilder.speak(speechText).getResponse();
+									} else {
+										speechText = "I'm sorry, I didn't catch the values. Could you rephrase ?";
+									}
+								}
+							} else if (devices[0].Item.ActionTemplates.length > 1) {
+								sessionAttributes.Devices = devices;
+								if (componentNumber) {
+									devices[0].Item.ActionTemplates.filter((actionTemplate: any) =>
+										actionTemplate.componentNumbers.include(componentNumber)
+									); //! this is true even for [1,2,3] but component number is only 1
+									if (devices[0].Item.ActionTemplates.length === 0)
+										speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+									else if (devices[0].Item.ActionTemplates.length === 1) {
+										if (intentType === "CONTROL") {
+											let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+											let device = await srvcDeviceReadById(devices[0].id);
+											await handleActionTemplateTrigger({}, actionTemplate, device);
+											return handlerInput.responseBuilder.speak(speechText).getResponse();
+										} else if (intentType === "SET") {
+											if (settingType && settingValue) {
+												let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+												let device = await srvcDeviceReadById(devices[0].id);
+												await handleActionTemplateTrigger({ settingType: settingValue }, actionTemplate, device);
+												return handlerInput.responseBuilder.speak(speechText).getResponse();
+											} else {
+												speechText = "I'm sorry, I didn't catch the values. Could you rephrase ?";
+											}
+										}
+									} else if (devices[0].Item.ActionTemplates.length > 1)
+										speechText = `Cannot perform ${controlActionType} on ${deviceType}`;
+								} else {
+									reprompt = true;
+									handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+									speechText = `Please rephrase your command with device component number`;
+								}
+							}
+						}
+					} else {
+						reprompt = true;
+						handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+						speechText = `Please rephrase your command with the device name`;
+					}
+				}
+			}
 
-			return handlerInput.responseBuilder.speak(speechText).reprompt(speechText).getResponse();
-		} catch (err) {
-			throw err;
-		}
-	},
-};
-
-export const ConfirmSpaceIntentHandler = {
-	canHandle(handlerInput: HandlerInput) {
-		return (
-			handlerInput.requestEnvelope.request.type === "IntentRequest" && handlerInput.requestEnvelope.request.intent.name === "ConfirmSpaceName"
-		);
-	},
-	async handle(handlerInput: any) {
-		try {
-			const { request } = handlerInput.requestEnvelope;
-			const slots = request.intent.slots;
-			const sessionAttributes = handlerInput.attributesManager.getSessionAttributes();
-
-			const deviceType = slots?.DeviceType?.value ? slots?.DeviceType?.value : sessionAttributes.DeviceType;
-			const deviceName = slots?.DeviceName?.value ? slots?.DeviceName?.value : sessionAttributes.DeviceName;
-			const actionType = slots?.ActionType?.value ? slots?.ActionType?.value : sessionAttributes.ActionType;
-			const segmentName = slots?.Location?.value ? slots?.Location?.value : sessionAttributes.Location;
-			const spaceName = slots?.SpaceType?.value ? slots?.SpaceType?.value : sessionAttributes.SpaceType;
-			const alexaUserId = handlerInput?.requestEnvelope?.session?.user?.userId;
-
-			// sessionAttributes.devices = devices;
-			sessionAttributes.ActionType = actionType;
-			sessionAttributes.DeviceType = deviceType;
-			sessionAttributes.ActionType = deviceName;
-			sessionAttributes.Location = segmentName;
-			sessionAttributes.Location = spaceName;
-			handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
-
-			let speechText = `I'm sorry, I didn't catch that. Could you rephrase ?`;
-
-			// let speechText = `Attempting to ${actionType} the ${deviceType}`;
-			// if (segmentName) {
-			// 	speechText += ` in the ${segmentName}`;
-			// }
-			// if (spaceName) {
-			// 	let devicesBySpace = await getDevicesBySpace(spaceName, segmentName, alexaUserId, actionType, deviceType);
-			// 	let spaceDevices = devicesBySpace.devices;
-			// 	let spaces = devicesBySpace.spaces;
-			// 	if (spaceDevices.length > 1) {
-			// 		if (spaces.length === 0) {
-			// 			speechText = `I couldn't find a space named ${spaceName}. Please try again.`;
-			// 		} else if (spaces.length === 1) {
-			// 			speechText = `There are many devices with same ${deviceType} Device type. Please confirm which Device you want to ${actionType} in the ${segmentName}: \n`;
-			// 			for (let device of spaceDevices) {
-			// 				speechText += `${device}\n`;
-			// 			}
-			// 		}
-			// 	} else if (spaceDevices.length === 0) {
-			// 		if (spaces.length === 0) {
-			// 			speechText = `I couldn't find a Space named ${spaceName}. Please try again.`;
-			// 		} else {
-			// 			speechText = `No devices found with ${deviceType} device type to perform ${actionType} in the ${spaceName}`;
-			// 		}
-			// 	} else if (spaceDevices.length === 1) {
-			// 		let actionTemplate = await srvcActionTemplateReadById(spaceDevices[0].Item.ActionTemplates[0].id);
-			// 		let device = await srvcDeviceReadById(spaceDevices[0].id);
-			// 		let TriggeredAction = await handleActionTemplateTrigger({}, actionTemplate, device);
-			// 		return handlerInput.responseBuilder.speak(speechText).getResponse();
-			// 	}
-			// }
-
-			return handlerInput.responseBuilder.speak(speechText).reprompt(speechText).getResponse();
+			if (reprompt) return handlerInput.responseBuilder.speak(speechText).reprompt(speechText).getResponse();
+			else return handlerInput.responseBuilder.speak(speechText).getResponse();
 		} catch (err) {
 			throw err;
 		}
@@ -768,23 +1186,205 @@ export const ConfirmSpaceIntentHandler = {
 };
 
 export const SetDeviceSettingsIntentHandler = {
-	canHandle(handlerInput: HandlerInput): boolean {
+	canHandle(handlerInput: HandlerInput) {
 		return (
 			handlerInput.requestEnvelope.request.type === "IntentRequest" && handlerInput.requestEnvelope.request.intent.name === "SetDeviceSettings"
 		);
 	},
-	handle(handlerInput: any) {
-		const { request } = handlerInput.requestEnvelope;
-		const slots = request.intent.slots;
-		const deviceType = slots.DeviceType.value;
-		const settingValue = slots.SettingValue.value;
-		const location = slots.Location ? slots.Location.value : "the location";
+	async handle(handlerInput: any) {
+		try {
+			const { request } = handlerInput.requestEnvelope;
+			const slots = request.intent.slots;
+			const sessionAttributes = handlerInput.attributesManager.getSessionAttributes();
+			let reprompt = false;
 
-		let speechText = `Setting the ${deviceType} to ${settingValue}`;
-		if (slots.Location) {
-			speechText += ` in the ${location}`;
+			const deviceType = slots?.DeviceType?.value ? slots?.DeviceType?.value : sessionAttributes?.DeviceType;
+			const deviceName = slots?.DeviceName?.value ? slots?.DeviceName?.value : sessionAttributes?.DeviceName;
+			const setActionType = slots?.SetActionType?.value ? slots?.SetActionType?.value : sessionAttributes?.SetActionType;
+			const segmentName = slots?.Location?.value ? slots?.Location?.value : sessionAttributes?.Location;
+			const spaceName = slots?.SpaceType?.value ? slots?.SpaceType?.value : sessionAttributes?.SpaceType;
+			const settingValue = slots?.SettingValue?.value ? slots?.SettingValue?.value : sessionAttributes?.SettingValue;
+			const settingType = slots?.SettingType?.value ? slots?.SettingType?.value : sessionAttributes?.SettingType;
+			const componentNumber = slots?.ComponentNumber?.value ? slots?.ComponentNumber?.value : sessionAttributes?.ComponentNumber;
+			const alexaUserId = handlerInput?.requestEnvelope?.session?.user?.userId;
+			let devices = sessionAttributes.Devices;
+			let segments = sessionAttributes.Segments;
+
+			// sessionAttributes.Devices = devices;
+			sessionAttributes.IntentType = "SET";
+			sessionAttributes.SetActionType = setActionType;
+			sessionAttributes.DeviceType = deviceType;
+			sessionAttributes.DeviceName = deviceName;
+			sessionAttributes.Location = segmentName;
+			sessionAttributes.SpaceType = spaceName;
+			sessionAttributes.SettingType = settingType;
+			sessionAttributes.SettingValue = settingValue;
+			sessionAttributes.ComponentNumber = componentNumber;
+
+			// let speechText = `Intent: ControllDeviceIntent \nActionType: ${actionType} \nDeviceType: ${deviceType} \nDeviceName: ${deviceName} \nLocation: ${segmentName} \nSpaceType: ${spaceName}`;
+			let speechText = "I'm sorry, I didn't catch that. Could you rephrase ?";
+			if (devices.length > 0 && setActionType) {
+				devices = filterDevicesByActionTemplate(devices, setActionType, "SET");
+			} else {
+				if (devices.length === 0) speechText = "I'm sorry, You didn't setup any Devices.";
+				else if (!setActionType) speechText = "I'm sorry, Please provide what action do i need to provide.";
+			}
+
+			if (setActionType && deviceType && devices.length > 0) {
+				sessionAttributes.Devices = devices;
+				speechText = `Attempting to ${setActionType} the ${deviceType}`;
+				devices = filterDevicesByItemTypeName(devices, deviceType);
+				if (devices.length === 0) {
+					devices = filterDevicesByDeviceName(devices, deviceType);
+					if (devices.length === 0) {
+						devices = filterDevicesByComponentName(devices, deviceType);
+						if (devices.length === 0) {
+							reprompt = true;
+							handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+							speechText = `I'm sorry, I didn't found any Device. Could you rephrase ?`;
+						}
+					}
+				}
+				if (devices.length === 1) {
+					if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${setActionType} on ${deviceType}`;
+					else if (devices[0].Item.ActionTemplates.length === 1) {
+						if (settingType && settingValue) {
+							let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+							let device = await srvcDeviceReadById(devices[0].id);
+							await handleActionTemplateTrigger({ settingType: settingValue }, actionTemplate, device);
+							return handlerInput.responseBuilder.speak(speechText).getResponse();
+						} else {
+							speechText = "I'm sorry, I didn't catch the values. Could you rephrase ?";
+						}
+					} else if (devices[0].Item.ActionTemplates.length > 1) {
+						sessionAttributes.Devices = devices;
+						if (componentNumber) {
+							devices[0].Item.ActionTemplates.filter((actionTemplate: any) => actionTemplate.componentNumbers.include(componentNumber)); //! this is true even for [1,2,3] but component number is only 1
+							if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${setActionType} on ${deviceType}`;
+							else if (devices[0].Item.ActionTemplates.length === 1) {
+								if (settingType && settingValue) {
+									let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+									let device = await srvcDeviceReadById(devices[0].id);
+									await handleActionTemplateTrigger({ settingType: settingValue }, actionTemplate, device);
+									return handlerInput.responseBuilder.speak(speechText).getResponse();
+								} else {
+									speechText = "I'm sorry, I didn't catch the values. Could you rephrase ?";
+								}
+							} else if (devices[0].Item.ActionTemplates.length > 1) speechText = `Cannot perform ${setActionType} on ${deviceType}`;
+						} else {
+							reprompt = true;
+							handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+							speechText = `Please rephrase your command with device component number`;
+						}
+					}
+				} else if (devices.length > 1) {
+					sessionAttributes.Devices = devices;
+					if (segmentName && segments.length > 0) {
+						devices = filterDevicesBySegmentName(devices, segments, segmentName);
+						if (devices.length === 0) {
+							reprompt = true;
+							handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+							speechText = `I'm sorry, I didn't found any Device. Could you rephrase ?`;
+						} else if (devices.length === 1) {
+							if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${setActionType} on ${deviceType}`;
+							else if (devices[0].Item.ActionTemplates.length === 1) {
+								if (settingType && settingValue) {
+									let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+									let device = await srvcDeviceReadById(devices[0].id);
+									await handleActionTemplateTrigger({ settingType: settingValue }, actionTemplate, device);
+									return handlerInput.responseBuilder.speak(speechText).getResponse();
+								} else {
+									speechText = "I'm sorry, I didn't catch the values. Could you rephrase ?";
+								}
+							} else if (devices[0].Item.ActionTemplates.length > 1) {
+								sessionAttributes.Devices = devices;
+								if (componentNumber) {
+									devices[0].Item.ActionTemplates.filter((actionTemplate: any) =>
+										actionTemplate.componentNumbers.include(componentNumber)
+									); //! this is true even for [1,2,3] but component number is only 1
+									if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${setActionType} on ${deviceType}`;
+									else if (devices[0].Item.ActionTemplates.length === 1) {
+										if (settingType && settingValue) {
+											let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+											let device = await srvcDeviceReadById(devices[0].id);
+											await handleActionTemplateTrigger({ settingType: settingValue }, actionTemplate, device);
+											return handlerInput.responseBuilder.speak(speechText).getResponse();
+										} else {
+											speechText = "I'm sorry, I didn't catch the values. Could you rephrase ?";
+										}
+									} else if (devices[0].Item.ActionTemplates.length > 1)
+										speechText = `Cannot perform ${setActionType} on ${deviceType}`;
+								} else {
+									reprompt = true;
+									handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+									speechText = `Please rephrase your command with device component number`;
+								}
+							}
+						} else if (devices.length > 1) {
+							sessionAttributes.Devices = devices;
+							if (deviceName) {
+								devices = filterDevicesByDeviceName(devices, deviceName);
+								if (devices.length === 0) {
+									reprompt = true;
+									handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+									speechText = `I'm sorry, I didn't found any Device. Could you rephrase ?`;
+								} else if (devices.length === 1) {
+									if (devices[0].Item.ActionTemplates.length === 0) speechText = `Cannot perform ${setActionType} on ${deviceType}`;
+									else if (devices[0].Item.ActionTemplates.length === 1) {
+										if (settingType && settingValue) {
+											let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+											let device = await srvcDeviceReadById(devices[0].id);
+											await handleActionTemplateTrigger({ settingType: settingValue }, actionTemplate, device);
+											return handlerInput.responseBuilder.speak(speechText).getResponse();
+										} else {
+											speechText = "I'm sorry, I didn't catch the values. Could you rephrase ?";
+										}
+									} else if (devices[0].Item.ActionTemplates.length > 1) {
+										sessionAttributes.Devices = devices;
+										if (componentNumber) {
+											devices[0].Item.ActionTemplates.filter((actionTemplate: any) =>
+												actionTemplate.componentNumbers.include(componentNumber)
+											); //! this is true even for [1,2,3] but component number is only 1
+											if (devices[0].Item.ActionTemplates.length === 0)
+												speechText = `Cannot perform ${setActionType} on ${deviceType}`;
+											else if (devices[0].Item.ActionTemplates.length === 1) {
+												if (settingType && settingValue) {
+													let actionTemplate = await srvcActionTemplateReadById(devices[0].Item.ActionTemplates[0].id);
+													let device = await srvcDeviceReadById(devices[0].id);
+													await handleActionTemplateTrigger({ settingType: settingValue }, actionTemplate, device);
+													return handlerInput.responseBuilder.speak(speechText).getResponse();
+												} else {
+													speechText = "I'm sorry, I didn't catch the values. Could you rephrase ?";
+												}
+											} else if (devices[0].Item.ActionTemplates.length > 1)
+												speechText = `Cannot perform ${setActionType} on ${deviceType}`;
+										} else {
+											reprompt = true;
+											handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+											speechText = `Please rephrase your command with device component number`;
+										}
+									}
+								}
+							} else {
+								reprompt = true;
+								handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+								speechText = `Please rephrase your command with the device name`;
+							}
+						}
+					} else {
+						if (!segmentName) {
+							reprompt = true;
+							handlerInput.attributesManager.setSessionAttributes(sessionAttributes);
+							speechText = `Please rephrase your command with the room in which your device located`;
+						} else if (segments.length > 0) speechText = `I'm sorry, You didn't setup any Rooms.`;
+					}
+				}
+			}
+			if (reprompt) return handlerInput.responseBuilder.speak(speechText).reprompt(speechText).getResponse();
+			else return handlerInput.responseBuilder.speak(speechText).getResponse();
+		} catch (err) {
+			throw err;
 		}
-		return handlerInput.responseBuilder.speak(speechText).getResponse();
 	},
 };
 
@@ -816,12 +1416,11 @@ const skill = SkillBuilders.custom()
 	.addRequestHandlers(
 		LaunchRequestHandler,
 		SessionEndedRequestHandler,
-		ConfirmDeviceNameIntentHandler,
-		ConfirmSegmentIntentHandler,
-		ConfirmSpaceIntentHandler,
 		ControlDeviceIntentHandler,
-		CheckDeviceStatusIntentHandler,
-		SetDeviceSettingsIntentHandler
+		ConfirmDeviceNameIntentHandler,
+		ConfirmSegmentNameIntentHandler,
+		SetDeviceSettingsIntentHandler,
+		CheckDeviceStatusIntentHandler
 	)
 	.withApiClient(new DefaultApiClient())
 	.addErrorHandlers(GlobalErrorHandler)

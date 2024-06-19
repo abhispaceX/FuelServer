@@ -68,8 +68,7 @@ export async function handleOauth2(
 			serverLogger.info(`Vendor Oauth Flow: Processing Auth Code ${authorizationCode}`)
 			return await handleAuthorizationCode(authorizationCode, vendorAuthToken);
 		} else {
-			serverLogger.error("Invalid Oauth Request, Vendor Auth Token may not be setup properly. Contact admin.");
-			throw new ServerError("Invalid Oauth Request, Vendor Auth Token may not be setup properly. Contact admin.");
+			return null
 		}
 	} catch (err) {
 		throw err

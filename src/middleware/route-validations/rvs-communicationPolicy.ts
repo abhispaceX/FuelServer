@@ -283,6 +283,7 @@ export const validateMessagingPolicyCreate = () => {
 			.withMessage("Payload format is Invalid!"),
 		body("isPreFilled").optional().isBoolean(),
 		body("headers")
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()
@@ -351,6 +352,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.withMessage("Payload format is Invalid!"),
 		body("data.*.isPreFilled").optional().isBoolean(),
 		body("data.*.headers")
+		.optional()
 			.isString()
 			.trim()
 			.notEmpty()
@@ -443,6 +445,7 @@ export const validateMessagingPolicyUpdate = () => {
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
 		body("headers")
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()

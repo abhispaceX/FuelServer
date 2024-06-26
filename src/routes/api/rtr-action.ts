@@ -61,10 +61,10 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCr
 		if (req.account?.id && !req.body.accountId) {
 			req.body.accountId = req.account?.id;
 		}
-		if (!req.auth) {
-			//! Change this error message later!
-			throw new ServerError("No authentication was sent!", ErrorCodes.AUTHENTICATION_FAILED);
-		}
+		// if (!req.auth) {
+		// 	//! Change this error message later!
+		// 	throw new ServerError("No authentication was sent!", ErrorCodes.AUTHENTICATION_FAILED);
+		// }
 		let action: any = await handleActionRouting(req.body, req.auth);
 		res.status(200).json({ data: action[0].value, message: "Action Created Successfully" });
 	} catch (err) {

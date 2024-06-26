@@ -179,7 +179,7 @@ enum TokenType {
   MAC
 }
 
-enum SetupState {
+enum SetupStage {
   START
   ORGANIZATION
   PROJECT
@@ -189,7 +189,7 @@ enum SetupState {
   DONE
 }
 
-enum SubscriptionPlan {
+enum Subscription {
   FREE
   PREMIUM
   ENTERPRISE
@@ -203,20 +203,11 @@ enum ApplicationType {
   FUELSERVER
 }
 
-enum ClusterType {
-  FREE
-  DEVELOPMENT
-  STAGE
-  PRODUCTION
-}
-
 // id, name
-model Cluster {
-  id                     String           @id @default(uuid())
-  name                   String
-  domain                 String           @unique
-  icon                   String
-  industry               Industry         @default(IOT)
+model Organization {
+  id                     String          @id @default(uuid())
+  name                   String          @unique
+  industry               Industry        @default(IOT)
   Accounts               Account[]
   DeviceIds              String[] //! Mongo ID - Device Table
   Projects               Project[]
@@ -228,13 +219,11 @@ model Cluster {
   AccessContext          AccessContext[]
   Roles                  Role[]
   ProjectTypes           ProjectType[]
-  isClusterSetup         Boolean          @default(false)
-  setupState             SetupState       @default(START)
-  paymentPlan            SubscriptionPlan
-  clusterType            ClusterType
-  isDeleted              Boolean          @default(false)
-  createdAt              DateTime         @default(now())
-  updatedAt              DateTime         @updatedAt
+  isOrgSetup             Boolean         @default(false)
+  setupState             SetupStage      @default(START)
+  isDeleted              Boolean         @default(false)
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
 
   @@index([name])
 }
@@ -266,11 +255,11 @@ model VendorAuthToken {
   updatedAt               DateTime  @updatedAt
 }
 
-// id, name, clusterId, 
+// id, name, organizationId, 
 model Vendor {
   id                     String           @id @default(uuid())
-  Cluster                Cluster          @relation(fields: [clusterId], references: [id])
-  clusterId              String
+  Organization           Organization     @relation(fields: [organizationId], references: [id])
+  organizationId         String
   name                   String
   VendorAuthToken        VendorAuthToken?
   ItemIds                String[] //! Mongo ID - Item Table
@@ -282,13 +271,13 @@ model Vendor {
   createdAt              DateTime         @default(now())
   updatedAt              DateTime         @updatedAt
 
-  @@unique([name, clusterId])
+  @@unique([name, organizationId])
 }
 
-// id, email, phoneNumber, clusterId, userId, accessContextId, roleId, provider, providerAccountId
+// id, email, phoneNumber, organizationId, userId, accessContextId, roleId, provider, providerAccountId
 model Account {
   id                         String                   @id @default(uuid())
-  Clusters                   Cluster[]
+  Organizations              Organization[]
   email                      String
   passwordHash               String?
   salt                       String?
@@ -312,22 +301,9 @@ model Account {
   isOnline                   Boolean?                 @default(false)
   createdAt                  DateTime                 @default(now())
   updatedAt                  DateTime                 @updatedAt
-  paymentPlan                SubscriptionPlan
-  transactionHistory         PaymentTransaction[]
 
   @@unique([provider, providerAccountId])
   @@unique([email, phoneNumber])
-}
-
-model PaymentTransaction {
-  id            String           @id @default(uuid())
-  accountId     String
-  orderId       String
-  paymentId     String
-  paymentMethod String?
-  amount        Float
-  paymentPlan   SubscriptionPlan
-  Account       Account          @relation(fields: [accountId], references: [id])
 }
 
 // all
@@ -354,29 +330,26 @@ model VerificationToken {
 
 // id, firstName, lastName
 model User {
-  id                      String          @id @default(uuid())
-  SilhouetteId            String? //! Mongo ID - Silhouette Table
-  firstName               String?
-  lastName                String?
-  Address                 Address?        @relation(fields: [addressId], references: [id])
-  dob                     DateTime?
-  occupation              Occupation?
-  profileStatus           Boolean?
-  addressId               String?
-  isDeleted               Boolean         @default(false)
-  Account                 Account?
-  UserSessions            UserSession[]
-  Tickets                 Ticket[]
-  ServiceReports          ServiceReport[]
-  ServiceLogs             ServiceLog[]
-  language                String          @default("ENGLISH")
-  timezone                String          @default("ASIA/CALCUTTA")
-  desktopPushNotification Boolean         @default(true)
-  mobilePushNotification  Boolean         @default(true)
-  createdAt               DateTime        @default(now())
-  updatedAt               DateTime        @updatedAt
+  id             String          @id @default(uuid())
+  SilhouetteId   String? //! Mongo ID - Silhouette Table
+  firstName      String?
+  lastName       String?
+  Address        Address?        @relation(fields: [addressId], references: [id])
+  dob            DateTime?
+  occupation     Occupation?
+  profileStatus  Boolean?
+  addressId      String?
+  isDeleted      Boolean         @default(false)
+  Account        Account?
+  UserSessions   UserSession[]
+  Tickets        Ticket[]
+  ServiceReports ServiceReport[]
+  ServiceLogs    ServiceLog[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 }
 
+// id, accessToken
 model ApplicationAccessContext {
   id                 String          @id @default(uuid())
   accessToken        String          @unique
@@ -396,9 +369,9 @@ model AccessContext {
   params                    Json?
   query                     Json?
   applicationType           ApplicationType
-  clusterId                 String
+  organizationId            String
   expirationDate            DateTime?
-  Cluster                   Cluster                    @relation(fields: [clusterId], references: [id])
+  Organization              Organization               @relation(fields: [organizationId], references: [id])
   Roles                     Role[]
   ApplicationAccessContexts ApplicationAccessContext[]
   createdAt                 DateTime                   @default(now())
@@ -411,12 +384,12 @@ model Role {
   name            String
   AccessContext   AccessContext @relation(fields: [accessContextId], references: [id])
   accessContextId String
-  clusterId       String
-  Cluster         Cluster       @relation(fields: [clusterId], references: [id])
+  organizationId  String
+  Organization    Organization  @relation(fields: [organizationId], references: [id])
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  @@unique([name, clusterId])
+  @@unique([name, organizationId])
 }
 
 // id, name
@@ -435,19 +408,19 @@ model Document {
 
 // all
 model ProjectType {
-  id        String    @id @default(uuid())
-  name      String
-  Projects  Project[]
-  clusterId String
-  Cluster   Cluster   @relation(fields: [clusterId], references: [id])
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id             String       @id @default(uuid())
+  name           String
+  Projects       Project[]
+  organizationId String
+  Organization   Organization @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
-  @@unique([name, clusterId])
+  @@unique([name, organizationId])
 }
 
 // TODO: Need to Review and Validate
-// id, name, pricingPolicyId, clusterId
+// id, name, pricingPolicyId, organizationId
 model Project {
   id               String          @id @default(uuid())
   name             String
@@ -467,8 +440,8 @@ model Project {
   serviceReport    String?
   isLocked         Boolean         @default(false)
   isDeleted        Boolean         @default(false)
-  Cluster          Cluster         @relation(fields: [clusterId], references: [id])
-  clusterId        String
+  Organization     Organization    @relation(fields: [organizationId], references: [id])
+  organizationId   String
   addressId        String?
   ServiceReports   ServiceReport[]
   Tickets          Ticket[]
@@ -476,7 +449,7 @@ model Project {
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
-  @@unique([name, clusterId])
+  @@unique([name, organizationId])
 }
 
 // all

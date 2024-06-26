@@ -1,5 +1,5 @@
 import { Account, ApplicationAccessContext, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { ClusterRelation, PaymentTransactionRelation, PostgresPrismaTransaction, UserRelation } from "./index";
+import { OrganizationRelation, PostgresPrismaTransaction, UserRelation } from "./index";
 export type AccountRelation = {
     id: string;
     email: string;
@@ -9,83 +9,58 @@ export type AccountRelation = {
     provider: string | null;
     providerAccountId: string | null;
 };
-export declare const accountInclude: {
-    select: {
-        id: boolean;
-        email: boolean;
-        phoneNumber: boolean;
-        userId: boolean;
-        applicationAccessContextId: boolean;
-        provider: boolean;
-        providerAccountId: boolean;
-    };
-};
 export type srvcAccountCreateType = Account & {
-    Clusters: ClusterRelation[];
+    Organizations: OrganizationRelation[];
 } & {
     ApplicationAccessContext: ApplicationAccessContext;
 } & {
     User: UserRelation;
-} & {
-    PaymentTransactions: PaymentTransactionRelation[];
 };
 export type srvcAccountCreateManyType = srvcAccountCreateType[];
 export type srvcAccountUpdateType = Account & {
-    Clusters: ClusterRelation[];
+    Organizations: OrganizationRelation[];
 } & {
     ApplicationAccessContext: ApplicationAccessContext;
 } & {
     User: UserRelation;
-} & {
-    PaymentTransactions: PaymentTransactionRelation[];
 };
 export type srvcAccountUpdateManyType = srvcAccountUpdateType[];
 export type srvcAccountDeleteType = Account & {
-    Clusters: ClusterRelation[];
+    Organizations: OrganizationRelation[];
 } & {
     ApplicationAccessContext: ApplicationAccessContext;
 } & {
     User: UserRelation;
-} & {
-    PaymentTransactions: PaymentTransactionRelation[];
 };
 export type srvcAccountDeleteManyType = srvcAccountDeleteType[];
 export type srvcAccountReadByIdType = (Account & {
-    Clusters: ClusterRelation[];
+    Organizations: OrganizationRelation[];
 } & {
     ApplicationAccessContext: ApplicationAccessContext;
 } & {
     User: UserRelation;
-} & {
-    PaymentTransactions: PaymentTransactionRelation[];
 }) | null;
 export type srvcAccountReadManyByIdType = srvcAccountReadByIdType[];
 export type srvcAccountReadType = (Account & {
-    Clusters?: ClusterRelation[];
+    Organizations?: OrganizationRelation[];
 } & {
     ApplicationAccessContext?: ApplicationAccessContext;
 } & {
     User?: UserRelation;
-} & {
-    PaymentTransactions?: PaymentTransactionRelation[];
 }) | null;
 export type srvcAccountReadManyType = (Account & {
-    Clusters?: ClusterRelation[];
+    Organizations?: OrganizationRelation[];
 } & {
     ApplicationAccessContext?: ApplicationAccessContext;
 } & {
     User?: UserRelation;
-} & {
-    PaymentTransactions?: PaymentTransactionRelation[];
 })[];
 export type srvcAccountReadFirstorThrowType = Account & {
-    Clusters?: ClusterRelation[];
+    Organizations?: OrganizationRelation[];
 } & {
     ApplicationAccessContext?: ApplicationAccessContext;
 } & {
     User?: UserRelation;
-} & {
-    PaymentTransactions?: PaymentTransactionRelation[];
 };
 export type srvcAccountReadFirstType = srvcAccountReadFirstorThrowType | null;
 export declare function srvcAccountCacheByObject(accounts: any[]): void;

@@ -4,12 +4,6 @@ export type CertificateRelation = {
     id: string;
     connectionPolicyId: string;
 };
-export declare const certificateInclude: {
-    select: {
-        id: boolean;
-        connectionPolicyId: boolean;
-    };
-};
 export type srvcCertificateCreateType = Certificate & {
     ConnectionPolicy: ConnectionPolicyRelation;
 };

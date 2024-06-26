@@ -3,11 +3,6 @@ import { Transaction, Prisma as mongoPrisma } from "../prisma/generated/mongoCli
 export type TransactionRelation = {
     id: string;
 };
-export declare const transactionInclude: {
-    select: {
-        id: boolean;
-    };
-};
 export type srvcTransactionCreateType = Transaction & {
     Action: ActionRelation | null;
 } & {

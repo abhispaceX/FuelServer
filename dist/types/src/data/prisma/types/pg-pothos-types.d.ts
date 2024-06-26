@@ -1,13 +1,13 @@
-import type { Prisma, Cluster, VendorAuthToken, Vendor, Account, PaymentTransaction, UserSession, VerificationToken, User, ApplicationAccessContext, AccessContext, Role, Document, ProjectType, Project, SpaceType, Space, SegmentType, Segment, Scene, Routine, Trigger, AutomationLog, Cycle, Schedule, EventType, Event, ActionSequence, Condition, Address, Location, ServiceReport, Ticket, ServiceLog, MaintenanceReport, PricingPolicy } from "../generated/postgresClient";
+import type { Prisma, Organization, VendorAuthToken, Vendor, Account, UserSession, VerificationToken, User, ApplicationAccessContext, AccessContext, Role, Document, ProjectType, Project, SpaceType, Space, SegmentType, Segment, Scene, Routine, Trigger, AutomationLog, Cycle, Schedule, EventType, Event, ActionSequence, Condition, Address, Location, ServiceReport, Ticket, ServiceLog, MaintenanceReport, PricingPolicy } from "../generated/postgresClient";
 export default interface PrismaTypes {
-    Cluster: {
-        Name: "Cluster";
-        Shape: Cluster;
-        Include: Prisma.ClusterInclude;
-        Select: Prisma.ClusterSelect;
-        OrderBy: Prisma.ClusterOrderByWithRelationInput;
-        WhereUnique: Prisma.ClusterWhereUniqueInput;
-        Where: Prisma.ClusterWhereInput;
+    Organization: {
+        Name: "Organization";
+        Shape: Organization;
+        Include: Prisma.OrganizationInclude;
+        Select: Prisma.OrganizationSelect;
+        OrderBy: Prisma.OrganizationOrderByWithRelationInput;
+        WhereUnique: Prisma.OrganizationWhereUniqueInput;
+        Where: Prisma.OrganizationWhereInput;
         Create: {};
         Update: {};
         RelationName: "Accounts" | "Projects" | "Vendors" | "AccessContext" | "Roles" | "ProjectTypes";
@@ -75,12 +75,12 @@ export default interface PrismaTypes {
         Where: Prisma.VendorWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Cluster" | "VendorAuthToken";
+        RelationName: "Organization" | "VendorAuthToken";
         ListRelations: never;
         Relations: {
-            Cluster: {
-                Shape: Cluster;
-                Name: "Cluster";
+            Organization: {
+                Shape: Organization;
+                Name: "Organization";
                 Nullable: false;
             };
             VendorAuthToken: {
@@ -100,12 +100,12 @@ export default interface PrismaTypes {
         Where: Prisma.AccountWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Clusters" | "User" | "ApplicationAccessContext" | "Projects" | "transactionHistory";
-        ListRelations: "Clusters" | "Projects" | "transactionHistory";
+        RelationName: "Organizations" | "User" | "ApplicationAccessContext" | "Projects";
+        ListRelations: "Organizations" | "Projects";
         Relations: {
-            Clusters: {
-                Shape: Cluster[];
-                Name: "Cluster";
+            Organizations: {
+                Shape: Organization[];
+                Name: "Organization";
                 Nullable: false;
             };
             User: {
@@ -121,31 +121,6 @@ export default interface PrismaTypes {
             Projects: {
                 Shape: Project[];
                 Name: "Project";
-                Nullable: false;
-            };
-            transactionHistory: {
-                Shape: PaymentTransaction[];
-                Name: "PaymentTransaction";
-                Nullable: false;
-            };
-        };
-    };
-    PaymentTransaction: {
-        Name: "PaymentTransaction";
-        Shape: PaymentTransaction;
-        Include: Prisma.PaymentTransactionInclude;
-        Select: Prisma.PaymentTransactionSelect;
-        OrderBy: Prisma.PaymentTransactionOrderByWithRelationInput;
-        WhereUnique: Prisma.PaymentTransactionWhereUniqueInput;
-        Where: Prisma.PaymentTransactionWhereInput;
-        Create: {};
-        Update: {};
-        RelationName: "Account";
-        ListRelations: never;
-        Relations: {
-            Account: {
-                Shape: Account;
-                Name: "Account";
                 Nullable: false;
             };
         };
@@ -264,12 +239,12 @@ export default interface PrismaTypes {
         Where: Prisma.AccessContextWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Cluster" | "Roles" | "ApplicationAccessContexts";
+        RelationName: "Organization" | "Roles" | "ApplicationAccessContexts";
         ListRelations: "Roles" | "ApplicationAccessContexts";
         Relations: {
-            Cluster: {
-                Shape: Cluster;
-                Name: "Cluster";
+            Organization: {
+                Shape: Organization;
+                Name: "Organization";
                 Nullable: false;
             };
             Roles: {
@@ -294,7 +269,7 @@ export default interface PrismaTypes {
         Where: Prisma.RoleWhereInput;
         Create: {};
         Update: {};
-        RelationName: "AccessContext" | "Cluster";
+        RelationName: "AccessContext" | "Organization";
         ListRelations: never;
         Relations: {
             AccessContext: {
@@ -302,9 +277,9 @@ export default interface PrismaTypes {
                 Name: "AccessContext";
                 Nullable: false;
             };
-            Cluster: {
-                Shape: Cluster;
-                Name: "Cluster";
+            Organization: {
+                Shape: Organization;
+                Name: "Organization";
                 Nullable: false;
             };
         };
@@ -349,7 +324,7 @@ export default interface PrismaTypes {
         Where: Prisma.ProjectTypeWhereInput;
         Create: {};
         Update: {};
-        RelationName: "Projects" | "Cluster";
+        RelationName: "Projects" | "Organization";
         ListRelations: "Projects";
         Relations: {
             Projects: {
@@ -357,9 +332,9 @@ export default interface PrismaTypes {
                 Name: "Project";
                 Nullable: false;
             };
-            Cluster: {
-                Shape: Cluster;
-                Name: "Cluster";
+            Organization: {
+                Shape: Organization;
+                Name: "Organization";
                 Nullable: false;
             };
         };
@@ -374,7 +349,7 @@ export default interface PrismaTypes {
         Where: Prisma.ProjectWhereInput;
         Create: {};
         Update: {};
-        RelationName: "ProjectType" | "PricingPolicy" | "Spaces" | "Accounts" | "Address" | "Documents" | "Cluster" | "ServiceReports" | "Tickets" | "SpaceTypes";
+        RelationName: "ProjectType" | "PricingPolicy" | "Spaces" | "Accounts" | "Address" | "Documents" | "Organization" | "ServiceReports" | "Tickets" | "SpaceTypes";
         ListRelations: "Spaces" | "Accounts" | "Documents" | "ServiceReports" | "Tickets" | "SpaceTypes";
         Relations: {
             ProjectType: {
@@ -407,9 +382,9 @@ export default interface PrismaTypes {
                 Name: "Document";
                 Nullable: false;
             };
-            Cluster: {
-                Shape: Cluster;
-                Name: "Cluster";
+            Organization: {
+                Shape: Organization;
+                Name: "Organization";
                 Nullable: false;
             };
             ServiceReports: {

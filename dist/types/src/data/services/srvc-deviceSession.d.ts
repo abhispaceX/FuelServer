@@ -6,14 +6,6 @@ export type DeviceSessionRelation = {
     deviceId: string;
     activeActionId: string;
 };
-export declare const deviceSessionInclude: {
-    select: {
-        id: boolean;
-        deviceSessionConfigId: boolean;
-        deviceId: boolean;
-        activeActionId: boolean;
-    };
-};
 export type srvcDeviceSessionCreateType = DeviceSession & {
     DeviceSessionConfig: DeviceSessionConfigRelation;
 } & {

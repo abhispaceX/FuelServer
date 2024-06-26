@@ -4,12 +4,6 @@ export type GoogleConfigRelation = {
     id: string;
     itemId: string;
 };
-export declare const googleConfigInclude: {
-    select: {
-        id: boolean;
-        itemId: boolean;
-    };
-};
 export type srvcGoogleConfigCreateType = GoogleConfig & {
     Item: ItemRelation;
 };

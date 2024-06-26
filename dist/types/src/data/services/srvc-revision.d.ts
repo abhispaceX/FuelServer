@@ -1,5 +1,8 @@
 import { Revision, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
 import { MongoPrismaTransaction } from "./index";
+export type RevisionRelation = {
+    id: string;
+};
 export type srvcRevisionCreateType = Revision;
 export type srvcRevisionCreateManyType = any;
 export type srvcRevisionUpdateType = Revision;

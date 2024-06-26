@@ -6,14 +6,6 @@ export type GatewayRelation = {
     communicationPolicyId: string;
     primaryItemId: string | null;
 };
-export declare const gatewayInclude: {
-    select: {
-        id: boolean;
-        name: boolean;
-        communicationPolicyId: boolean;
-        primaryItemId: boolean;
-    };
-};
 export type srvcGatewayCreateType = Gateway & {
     CommunicationPolicy: CommunicationPolicyRelation;
 } & {

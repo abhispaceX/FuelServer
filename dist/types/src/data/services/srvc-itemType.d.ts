@@ -1,18 +1,10 @@
 import { ItemType, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { CommunicationPolicyRelation, ItemRelation, MongoPrismaTransaction, ParameterRelation, operationType, srvcClusterReadByIdType, srvcVendorReadByIdType } from "./index";
+import { CommunicationPolicyRelation, ItemRelation, MongoPrismaTransaction, ParameterRelation, operationType, srvcOrganizationReadByIdType, srvcVendorReadByIdType } from "./index";
 export type ItemTypeRelation = {
     id: string;
     name: string;
     vendorId: string;
-    clusterId: string;
-};
-export declare const itemTypeInclude: {
-    select: {
-        id: boolean;
-        name: boolean;
-        vendorId: boolean;
-        clusterId: boolean;
-    };
+    organizationId: string;
 };
 export type srvcItemTypeCreateType = ItemType & {
     Parameters: ParameterRelation[];
@@ -68,11 +60,11 @@ export type srvcItemTypeReadFirstorThrowType = ItemType & {
     Items?: ItemRelation[];
 };
 export type srvcItemTypeReadFirstType = srvcItemTypeReadFirstorThrowType | null;
-export declare function srvcItemTypeUpdateCluster(cluster: srvcClusterReadByIdType & {
+export declare function srvcItemTypeUpdateOrganization(organization: srvcOrganizationReadByIdType & {
     VendorIds: string[];
     AccountIds: string[];
     ProjectIds: string[];
-}): Promise<import("./srvc-cluster").srvcClusterUpdateType>;
+}): Promise<import("./srvc-organization").srvcOrganizationUpdateType>;
 export declare function srvcItemTypeUpdateVendor(vendor: srvcVendorReadByIdType): Promise<import("./srvc-vendor").srvcVendorUpdateType>;
 export declare function srvcItemTypeCache(data: any, operation: operationType): void;
 export declare function srvcItemTypeCacheById(itemTypeIds: string[]): void;

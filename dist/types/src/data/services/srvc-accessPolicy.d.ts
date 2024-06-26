@@ -5,13 +5,6 @@ export type AccessPolicyRelation = {
     name: string;
     deviceId: string;
 };
-export declare const accessPolicyInclude: {
-    select: {
-        id: boolean;
-        name: boolean;
-        deviceId: boolean;
-    };
-};
 export type srvcAccessPolicyCreateType = AccessPolicy & {
     Device: DeviceRelation;
 };

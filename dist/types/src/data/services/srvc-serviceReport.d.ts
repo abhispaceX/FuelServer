@@ -4,12 +4,6 @@ export type ServiceReportRelation = {
     id: string;
     projectId: string;
 };
-export declare const serviceReportInclude: {
-    select: {
-        id: boolean;
-        projectId: boolean;
-    };
-};
 export type srvcServiceReportCreateType = ServiceReport & {
     Project: ProjectRelation;
 } & {

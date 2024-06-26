@@ -3,11 +3,6 @@ import { Queries, Prisma as mongoPrisma } from "../prisma/generated/mongoClient"
 export type QueriesRelation = {
     id: string;
 };
-export declare const queriesInclude: {
-    select: {
-        id: boolean;
-    };
-};
 export type srvcQueriesCreateType = Queries & {
     Analytic: AnalyticRelation | null;
 };

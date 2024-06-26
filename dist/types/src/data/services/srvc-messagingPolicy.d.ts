@@ -10,18 +10,6 @@ export type MessagingPolicyRelation = {
     payloadCentricTopic: string | null;
     parameterIds: string[];
 };
-export declare const messagingPolicyInclude: {
-    select: {
-        id: boolean;
-        topic: boolean;
-        communicationPolicyId: boolean;
-        commandType: boolean;
-        policyType: boolean;
-        isTopicUnique: boolean;
-        payloadCentricTopic: boolean;
-        parameterIds: boolean;
-    };
-};
 export type srvcMessagingPolicyCreateType = MessagingPolicy & {
     CommunicationPolicy: CommunicationPolicyRelation;
 } & {

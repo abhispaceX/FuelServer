@@ -6,14 +6,6 @@ export type SegmentRelation = {
     spaceId: string;
     projectId: string;
 };
-export declare const segmentInclude: {
-    select: {
-        id: boolean;
-        name: boolean;
-        spaceId: boolean;
-        projectId: boolean;
-    };
-};
 export type srvcSegmentCreateType = Segment & {
     Space: SpaceRelation;
 } & {

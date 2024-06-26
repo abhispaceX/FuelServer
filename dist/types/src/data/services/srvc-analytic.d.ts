@@ -4,12 +4,6 @@ export type AnalyticRelation = {
     id: string;
     name: string;
 };
-export declare const analyticInclude: {
-    select: {
-        id: boolean;
-        name: boolean;
-    };
-};
 export type srvcAnalyticCreateType = Analytic & {
     Dashboard: Dashboard | null;
 } & {

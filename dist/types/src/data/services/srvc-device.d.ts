@@ -1,22 +1,12 @@
 import { Device, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { AccessPolicyRelation, ComponentRelation, ConnectionPolicyRelation, InteractionLogRelation, ItemRelation, MongoPrismaTransaction, UserDefinedDeviceRelation, operationType, srvcClusterReadByIdType } from "./index";
+import { AccessPolicyRelation, ComponentRelation, ConnectionPolicyRelation, InteractionLogRelation, ItemRelation, MongoPrismaTransaction, UserDefinedDeviceRelation, operationType, srvcOrganizationReadByIdType } from "./index";
 export type DeviceRelation = {
     id: string;
     deviceName: string;
     serialNumber: string;
     itemId: string;
-    clusterId: string;
+    organizationId: string;
     projectId: string;
-};
-export declare const deviceInclude: {
-    select: {
-        id: boolean;
-        deviceName: boolean;
-        serialNumber: boolean;
-        itemId: boolean;
-        clusterId: boolean;
-        projectId: boolean;
-    };
 };
 export type srvcDeviceCreateType = Device & {
     Components: ComponentRelation[];
@@ -79,11 +69,11 @@ export type srvcDeviceReadFirstorThrowType = Device & {
     UserDefinedDevice?: UserDefinedDeviceRelation | null;
 };
 export type srvcDeviceReadFirstType = srvcDeviceReadFirstorThrowType | null;
-export declare function srvcDeviceUpdateCluster(cluster: srvcClusterReadByIdType & {
+export declare function srvcDeviceUpdateOrganization(organization: srvcOrganizationReadByIdType & {
     VendorIds: string[];
     AccountIds: string[];
     ProjectIds: string[];
-}): Promise<import("./srvc-cluster").srvcClusterUpdateType>;
+}): Promise<import("./srvc-organization").srvcOrganizationUpdateType>;
 export declare function srvcDeviceUpdateProject(projectId: string): Promise<import("./srvc-project").srvcProjectUpdateType>;
 export declare function srvcDeviceCache(data: any, operation: operationType): void;
 export declare function srvcDeviceCacheByObject(devices: any[]): void;

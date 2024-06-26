@@ -5,13 +5,6 @@ export type SilhouetteRelation = {
     viewlogId: string;
     activityLogId: string;
 };
-export type silhouetteInclude = {
-    select: {
-        id: true;
-        viewlogId: true;
-        activityLogId: true;
-    };
-};
 export type srvcSilhouetteCreateType = Silhouette;
 export type srvcSilhouetteCreateManyType = srvcSilhouetteCreateType[] | null;
 export type srvcSilhouetteUpdateType = Silhouette;

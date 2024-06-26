@@ -1,41 +1,41 @@
-import { ClusterRelation, PostgresPrismaTransaction, ProjectRelation } from "./index";
+import { OrganizationRelation, PostgresPrismaTransaction, ProjectRelation } from "./index";
 import { ProjectType, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 export type srvcProjectTypeCreateType = ProjectType & {
-    Cluster: ClusterRelation;
+    Organization: OrganizationRelation;
 } & {
     Projects: ProjectRelation[];
 };
 export type srvcProjectTypeCreateManyType = srvcProjectTypeCreateType[];
 export type srvcProjectTypeUpdateType = ProjectType & {
-    Cluster: ClusterRelation;
+    Organization: OrganizationRelation;
 } & {
     Projects: ProjectRelation[];
 };
 export type srvcProjectTypeUpdateManyType = srvcProjectTypeUpdateType[];
 export type srvcProjectTypeDeleteType = ProjectType & {
-    Cluster: ClusterRelation;
+    Organization: OrganizationRelation;
 } & {
     Projects: ProjectRelation[];
 };
 export type srvcProjectTypeDeleteManyType = srvcProjectTypeDeleteType[];
 export type srvcProjectTypeReadByIdType = (ProjectType & {
-    Cluster: ClusterRelation;
+    Organization: OrganizationRelation;
 } & {
     Projects: ProjectRelation[];
 }) | null;
 export type srvcProjectTypeReadManyByIdType = srvcProjectTypeReadByIdType[];
 export type srvcProjectTypeReadType = (ProjectType & {
-    Cluster?: ClusterRelation;
+    Organization?: OrganizationRelation;
 } & {
     Projects?: ProjectRelation[];
 }) | null;
 export type srvcProjectTypeReadManyType = (ProjectType & {
-    Cluster?: ClusterRelation;
+    Organization?: OrganizationRelation;
 } & {
     Projects?: ProjectRelation[];
 })[];
 export type srvcProjectTypeReadFirstorThrowType = ProjectType & {
-    Cluster?: ClusterRelation;
+    Organization?: OrganizationRelation;
 } & {
     Projects?: ProjectRelation[];
 };

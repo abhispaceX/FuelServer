@@ -32,7 +32,7 @@ export declare function handleItemTypeCreate(data: handleItemTypeData, organizat
     itemType: import("../../data/services").srvcItemTypeCreateType;
     vendor: {
         id: string;
-        clusterId: string;
+        organizationId: string;
         name: string;
         ItemIds: string[];
         ItemTypeIds: string[];
@@ -43,7 +43,7 @@ export declare function handleItemTypeCreate(data: handleItemTypeData, organizat
         createdAt: Date;
         updatedAt: Date;
     } & {
-        Cluster: import("../../data/services").ClusterRelation;
+        Organization: import("../../data/services").OrganizationRelation;
     } & {
         VendorAuthToken: import("../../data/services").VendorAuthTokenRelation | null;
     };
@@ -52,7 +52,7 @@ export declare function handleItemTypeCreateMany(data: handleItemTypeData[], org
     itemType: import("../../data/services").srvcItemTypeCreateType;
     vendor: {
         id: string;
-        clusterId: string;
+        organizationId: string;
         name: string;
         ItemIds: string[];
         ItemTypeIds: string[];
@@ -63,7 +63,7 @@ export declare function handleItemTypeCreateMany(data: handleItemTypeData[], org
         createdAt: Date;
         updatedAt: Date;
     } & {
-        Cluster: import("../../data/services").ClusterRelation;
+        Organization: import("../../data/services").OrganizationRelation;
     } & {
         VendorAuthToken: import("../../data/services").VendorAuthTokenRelation | null;
     };

@@ -3,11 +3,6 @@ import { MaintenanceReport, ServiceLog, Prisma as postgresPrisma } from "../pris
 export type ServiceLogRelation = {
     id: string;
 };
-export declare const serviceLogInclude: {
-    select: {
-        id: boolean;
-    };
-};
 export type srvcServiceLogCreateType = ServiceLog & {
     ServiceStaff: UserRelation | null;
 } & {

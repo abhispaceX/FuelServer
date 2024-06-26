@@ -28,7 +28,7 @@ export declare function handleParameterCreate(data: handleParameterData, organiz
         pinCount: number | null;
         pinType: $Enums.PinType | null;
         vendorId: string;
-        clusterId: string;
+        organizationId: string;
         itemTypeIds: string[];
         messagingPolicyIds: string[];
         createdAt: Date;
@@ -36,7 +36,7 @@ export declare function handleParameterCreate(data: handleParameterData, organiz
     };
     vendor: {
         id: string;
-        clusterId: string;
+        organizationId: string;
         name: string;
         ItemIds: string[];
         ItemTypeIds: string[];
@@ -47,7 +47,7 @@ export declare function handleParameterCreate(data: handleParameterData, organiz
         createdAt: Date;
         updatedAt: Date;
     } & {
-        Cluster: import("../../data/services").ClusterRelation;
+        Organization: import("../../data/services").OrganizationRelation;
     } & {
         VendorAuthToken: import("../../data/services").VendorAuthTokenRelation | null;
     };
@@ -76,7 +76,7 @@ export declare function handleParameterUpdate(params: {
     pinCount: number | null;
     pinType: $Enums.PinType | null;
     vendorId: string;
-    clusterId: string;
+    organizationId: string;
     itemTypeIds: string[];
     messagingPolicyIds: string[];
     createdAt: Date;

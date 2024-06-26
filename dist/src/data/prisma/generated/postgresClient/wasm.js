@@ -119,21 +119,17 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
   Serializable: 'Serializable'
 });
 
-exports.Prisma.ClusterScalarFieldEnum = {
+exports.Prisma.OrganizationScalarFieldEnum = {
   id: 'id',
   name: 'name',
-  domain: 'domain',
-  icon: 'icon',
   industry: 'industry',
   DeviceIds: 'DeviceIds',
   ItemIds: 'ItemIds',
   ItemTypeIds: 'ItemTypeIds',
   CommunicationPolicyIds: 'CommunicationPolicyIds',
   ParameterIds: 'ParameterIds',
-  isClusterSetup: 'isClusterSetup',
+  isOrgSetup: 'isOrgSetup',
   setupState: 'setupState',
-  paymentPlan: 'paymentPlan',
-  clusterType: 'clusterType',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -166,7 +162,7 @@ exports.Prisma.VendorAuthTokenScalarFieldEnum = {
 
 exports.Prisma.VendorScalarFieldEnum = {
   id: 'id',
-  clusterId: 'clusterId',
+  organizationId: 'organizationId',
   name: 'name',
   ItemIds: 'ItemIds',
   ItemTypeIds: 'ItemTypeIds',
@@ -199,18 +195,7 @@ exports.Prisma.AccountScalarFieldEnum = {
   session_state: 'session_state',
   isOnline: 'isOnline',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  paymentPlan: 'paymentPlan'
-};
-
-exports.Prisma.PaymentTransactionScalarFieldEnum = {
-  id: 'id',
-  accountId: 'accountId',
-  orderId: 'orderId',
-  paymentId: 'paymentId',
-  paymentMethod: 'paymentMethod',
-  amount: 'amount',
-  paymentPlan: 'paymentPlan'
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.UserSessionScalarFieldEnum = {
@@ -240,10 +225,6 @@ exports.Prisma.UserScalarFieldEnum = {
   profileStatus: 'profileStatus',
   addressId: 'addressId',
   isDeleted: 'isDeleted',
-  language: 'language',
-  timezone: 'timezone',
-  desktopPushNotification: 'desktopPushNotification',
-  mobilePushNotification: 'mobilePushNotification',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -264,7 +245,7 @@ exports.Prisma.AccessContextScalarFieldEnum = {
   params: 'params',
   query: 'query',
   applicationType: 'applicationType',
-  clusterId: 'clusterId',
+  organizationId: 'organizationId',
   expirationDate: 'expirationDate',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -274,7 +255,7 @@ exports.Prisma.RoleScalarFieldEnum = {
   id: 'id',
   name: 'name',
   accessContextId: 'accessContextId',
-  clusterId: 'clusterId',
+  organizationId: 'organizationId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -292,7 +273,7 @@ exports.Prisma.DocumentScalarFieldEnum = {
 exports.Prisma.ProjectTypeScalarFieldEnum = {
   id: 'id',
   name: 'name',
-  clusterId: 'clusterId',
+  organizationId: 'organizationId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -310,7 +291,7 @@ exports.Prisma.ProjectScalarFieldEnum = {
   serviceReport: 'serviceReport',
   isLocked: 'isLocked',
   isDeleted: 'isDeleted',
-  clusterId: 'clusterId',
+  organizationId: 'organizationId',
   addressId: 'addressId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -582,7 +563,7 @@ exports.Industry = exports.$Enums.Industry = {
   OTHER: 'OTHER'
 };
 
-exports.SetupState = exports.$Enums.SetupState = {
+exports.SetupStage = exports.$Enums.SetupStage = {
   START: 'START',
   ORGANIZATION: 'ORGANIZATION',
   PROJECT: 'PROJECT',
@@ -590,19 +571,6 @@ exports.SetupState = exports.$Enums.SetupState = {
   ANALYTICS: 'ANALYTICS',
   APPLICATION: 'APPLICATION',
   DONE: 'DONE'
-};
-
-exports.SubscriptionPlan = exports.$Enums.SubscriptionPlan = {
-  FREE: 'FREE',
-  PREMIUM: 'PREMIUM',
-  ENTERPRISE: 'ENTERPRISE'
-};
-
-exports.ClusterType = exports.$Enums.ClusterType = {
-  FREE: 'FREE',
-  DEVELOPMENT: 'DEVELOPMENT',
-  STAGE: 'STAGE',
-  PRODUCTION: 'PRODUCTION'
 };
 
 exports.AuthType = exports.$Enums.AuthType = {
@@ -723,11 +691,10 @@ exports.CurrencyType = exports.$Enums.CurrencyType = {
 };
 
 exports.Prisma.ModelName = {
-  Cluster: 'Cluster',
+  Organization: 'Organization',
   VendorAuthToken: 'VendorAuthToken',
   Vendor: 'Vendor',
   Account: 'Account',
-  PaymentTransaction: 'PaymentTransaction',
   UserSession: 'UserSession',
   VerificationToken: 'VerificationToken',
   User: 'User',

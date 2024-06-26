@@ -54,8 +54,7 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 			let accessContext: any = await postgres.applicationAccessContext.findFirst({
 				where: { accessToken: accessToken },
 				include: {
-					Account: { include: { Organizations: { where: { id: req.organization.id } }, Role: true, Projects: true } },
-					FUS: true,
+					Account: { include: { Organizations: { where: { id: req.organization.id } }, Projects: true } },
 				},
 			});
 			if (!accessContext?.Account?.Organizations || req.organization?.id !== accessContext?.Account?.Organizations[0].id) {

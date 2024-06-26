@@ -195,7 +195,7 @@ export declare const processSubscribeData: (device: Device & {
         id: string;
         name: string;
         itemTypeId: string;
-        clusterId: string;
+        organizationId: string;
         vendorId: string;
         version: number | null;
         messageFormat: $Enums.MessageFormat;
@@ -242,7 +242,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
         deviceName: string;
         foreignId: string | null;
         itemId: string;
-        clusterId: string;
+        organizationId: string;
         deviceStatus: $Enums.DeviceState;
         metadata: Prisma.JsonValue;
         deviceState: Prisma.JsonValue;

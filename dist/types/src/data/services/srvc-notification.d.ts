@@ -5,13 +5,6 @@ export type NotificationRelation = {
     message: string;
     receipientId: string;
 };
-export declare const notificationInclude: {
-    select: {
-        id: boolean;
-        message: boolean;
-        receipientId: boolean;
-    };
-};
 export type srvcNotificationCreateType = Notification & {
     Action: ActionRelation | null;
 } & {

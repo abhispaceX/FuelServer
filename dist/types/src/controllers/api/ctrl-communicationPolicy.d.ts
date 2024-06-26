@@ -86,7 +86,7 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
         name: string;
         synonyms: string[];
         vendorId: string;
-        clusterId: string;
+        organizationId: string;
         description: string | null;
         parameterIds: string[];
         createdAt: Date;

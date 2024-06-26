@@ -1,43 +1,43 @@
-import { ClusterRelation, PostgresPrismaTransaction } from "./index";
+import { OrganizationRelation, PostgresPrismaTransaction } from "./index";
 import { AccessContext, Role, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
 export type srvcRoleCreateType = Role & {
     AccessContext: AccessContext;
 } & {
-    Cluster: ClusterRelation;
+    Organization: OrganizationRelation;
 };
 export type srvcRoleCreateManyType = srvcRoleCreateType[];
 export type srvcRoleUpdateType = Role & {
     AccessContext: AccessContext;
 } & {
-    Cluster: ClusterRelation;
+    Organization: OrganizationRelation;
 };
 export type srvcRoleUpdateManyType = srvcRoleUpdateType[];
 export type srvcRoleDeleteType = Role & {
     AccessContext: AccessContext;
 } & {
-    Cluster: ClusterRelation;
+    Organization: OrganizationRelation;
 };
 export type srvcRoleDeleteManyType = srvcRoleDeleteType[];
 export type srvcRoleReadByIdType = (Role & {
     AccessContext: AccessContext;
 } & {
-    Cluster: ClusterRelation;
+    Organization: OrganizationRelation;
 }) | null;
 export type srvcRoleReadManyByIdType = srvcRoleReadByIdType[];
 export type srvcRoleReadType = (Role & {
     AccessContext?: AccessContext;
 } & {
-    Cluster?: ClusterRelation;
+    Organization?: OrganizationRelation;
 }) | null;
 export type srvcRoleReadManyType = (Role & {
     AccessContext?: AccessContext;
 } & {
-    Cluster?: ClusterRelation;
+    Organization?: OrganizationRelation;
 })[];
 export type srvcRoleReadFirstorThrowType = Role & {
     AccessContext?: AccessContext;
 } & {
-    Cluster?: ClusterRelation;
+    Organization?: OrganizationRelation;
 };
 export type srvcRoleReadFirstType = srvcRoleReadFirstorThrowType | null;
 export declare function srvcRoleCacheByObject(roles: srvcRoleReadType[]): void;

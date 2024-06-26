@@ -4,12 +4,6 @@ export type HomeKitConfigRelation = {
     id: string;
     itemId: string;
 };
-export declare const homeKitConfigInclude: {
-    select: {
-        id: boolean;
-        itemId: boolean;
-    };
-};
 export type srvcHomekitConfigCreateType = HomekitConfig & {
     Item: ItemRelation;
 };

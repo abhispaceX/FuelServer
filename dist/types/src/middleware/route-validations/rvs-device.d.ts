@@ -8,3 +8,4 @@ export declare const validateDevicesUpdateMany: () => import("express-validator"
 export declare const validateDevicesDeleteMany: () => import("express-validator").ValidationChain[];
 export declare const validateDeviceProvision: () => import("express-validator").ValidationChain[];
 export declare const validateDeviceDeProvision: () => import("express-validator").ValidationChain[];
+export declare const validateComponentUpdate: () => import("express-validator").ValidationChain[];

@@ -119,15 +119,21 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
   Serializable: 'Serializable'
 });
 
-exports.Prisma.OrganizationScalarFieldEnum = {
+exports.Prisma.ClusterScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  domain: 'domain',
+  icon: 'icon',
   industry: 'industry',
   DeviceIds: 'DeviceIds',
   ItemIds: 'ItemIds',
   ItemTypeIds: 'ItemTypeIds',
   CommunicationPolicyIds: 'CommunicationPolicyIds',
   ParameterIds: 'ParameterIds',
+  isClusterSetup: 'isClusterSetup',
+  setupState: 'setupState',
+  paymentPlan: 'paymentPlan',
+  clusterType: 'clusterType',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -160,7 +166,7 @@ exports.Prisma.VendorAuthTokenScalarFieldEnum = {
 
 exports.Prisma.VendorScalarFieldEnum = {
   id: 'id',
-  organizationId: 'organizationId',
+  clusterId: 'clusterId',
   name: 'name',
   ItemIds: 'ItemIds',
   ItemTypeIds: 'ItemTypeIds',
@@ -180,8 +186,7 @@ exports.Prisma.AccountScalarFieldEnum = {
   phoneNumber: 'phoneNumber',
   userId: 'userId',
   alexaUserId: 'alexaUserId',
-  accessContextId: 'accessContextId',
-  roleId: 'roleId',
+  applicationAccessContextId: 'applicationAccessContextId',
   isDeleted: 'isDeleted',
   provider: 'provider',
   providerAccountId: 'providerAccountId',
@@ -194,7 +199,18 @@ exports.Prisma.AccountScalarFieldEnum = {
   session_state: 'session_state',
   isOnline: 'isOnline',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  paymentPlan: 'paymentPlan'
+};
+
+exports.Prisma.PaymentTransactionScalarFieldEnum = {
+  id: 'id',
+  accountId: 'accountId',
+  orderId: 'orderId',
+  paymentId: 'paymentId',
+  paymentMethod: 'paymentMethod',
+  amount: 'amount',
+  paymentPlan: 'paymentPlan'
 };
 
 exports.Prisma.UserSessionScalarFieldEnum = {
@@ -224,16 +240,10 @@ exports.Prisma.UserScalarFieldEnum = {
   profileStatus: 'profileStatus',
   addressId: 'addressId',
   isDeleted: 'isDeleted',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-};
-
-exports.Prisma.ApplicationRoleContextScalarFieldEnum = {
-  id: 'id',
-  psmRoleContextId: 'psmRoleContextId',
-  lhtRoleContextId: 'lhtRoleContextId',
-  hloRoleContextId: 'hloRoleContextId',
-  fusRoleContextId: 'fusRoleContextId',
+  language: 'language',
+  timezone: 'timezone',
+  desktopPushNotification: 'desktopPushNotification',
+  mobilePushNotification: 'mobilePushNotification',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -241,10 +251,6 @@ exports.Prisma.ApplicationRoleContextScalarFieldEnum = {
 exports.Prisma.ApplicationAccessContextScalarFieldEnum = {
   id: 'id',
   accessToken: 'accessToken',
-  psmAccessContextId: 'psmAccessContextId',
-  lhtAccessContextId: 'lhtAccessContextId',
-  hloAccessContextId: 'hloAccessContextId',
-  fusAccessContextId: 'fusAccessContextId',
   isApiAccessEnabled: 'isApiAccessEnabled',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -257,6 +263,8 @@ exports.Prisma.AccessContextScalarFieldEnum = {
   actions: 'actions',
   params: 'params',
   query: 'query',
+  applicationType: 'applicationType',
+  clusterId: 'clusterId',
   expirationDate: 'expirationDate',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -266,7 +274,7 @@ exports.Prisma.RoleScalarFieldEnum = {
   id: 'id',
   name: 'name',
   accessContextId: 'accessContextId',
-  organizationId: 'organizationId',
+  clusterId: 'clusterId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -284,7 +292,7 @@ exports.Prisma.DocumentScalarFieldEnum = {
 exports.Prisma.ProjectTypeScalarFieldEnum = {
   id: 'id',
   name: 'name',
-  organizationId: 'organizationId',
+  clusterId: 'clusterId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -302,7 +310,7 @@ exports.Prisma.ProjectScalarFieldEnum = {
   serviceReport: 'serviceReport',
   isLocked: 'isLocked',
   isDeleted: 'isDeleted',
-  organizationId: 'organizationId',
+  clusterId: 'clusterId',
   addressId: 'addressId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -574,6 +582,29 @@ exports.Industry = exports.$Enums.Industry = {
   OTHER: 'OTHER'
 };
 
+exports.SetupState = exports.$Enums.SetupState = {
+  START: 'START',
+  ORGANIZATION: 'ORGANIZATION',
+  PROJECT: 'PROJECT',
+  DEVICE: 'DEVICE',
+  ANALYTICS: 'ANALYTICS',
+  APPLICATION: 'APPLICATION',
+  DONE: 'DONE'
+};
+
+exports.SubscriptionPlan = exports.$Enums.SubscriptionPlan = {
+  FREE: 'FREE',
+  PREMIUM: 'PREMIUM',
+  ENTERPRISE: 'ENTERPRISE'
+};
+
+exports.ClusterType = exports.$Enums.ClusterType = {
+  FREE: 'FREE',
+  DEVELOPMENT: 'DEVELOPMENT',
+  STAGE: 'STAGE',
+  PRODUCTION: 'PRODUCTION'
+};
+
 exports.AuthType = exports.$Enums.AuthType = {
   OAUTH2: 'OAUTH2',
   Credentials: 'Credentials',
@@ -606,6 +637,14 @@ exports.Occupation = exports.$Enums.Occupation = {
   ADMINISTRATIVE_STAFF: 'ADMINISTRATIVE_STAFF',
   INTERN: 'INTERN',
   OTHER: 'OTHER'
+};
+
+exports.ApplicationType = exports.$Enums.ApplicationType = {
+  HALO: 'HALO',
+  PRISM: 'PRISM',
+  SPOTLIGHT: 'SPOTLIGHT',
+  LIGHTHOUSE: 'LIGHTHOUSE',
+  FUELSERVER: 'FUELSERVER'
 };
 
 exports.CycleOccurance = exports.$Enums.CycleOccurance = {
@@ -684,14 +723,14 @@ exports.CurrencyType = exports.$Enums.CurrencyType = {
 };
 
 exports.Prisma.ModelName = {
-  Organization: 'Organization',
+  Cluster: 'Cluster',
   VendorAuthToken: 'VendorAuthToken',
   Vendor: 'Vendor',
   Account: 'Account',
+  PaymentTransaction: 'PaymentTransaction',
   UserSession: 'UserSession',
   VerificationToken: 'VerificationToken',
   User: 'User',
-  ApplicationRoleContext: 'ApplicationRoleContext',
   ApplicationAccessContext: 'ApplicationAccessContext',
   AccessContext: 'AccessContext',
   Role: 'Role',

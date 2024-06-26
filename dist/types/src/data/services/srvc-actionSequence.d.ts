@@ -4,6 +4,12 @@ export type ActionSequenceRelation = {
     id: string;
     ActionId: string;
 };
+export declare const actionSequenceInclude: {
+    select: {
+        id: boolean;
+        ActionId: boolean;
+    };
+};
 export type srvcActionSequenceCreateType = ActionSequence & {
     AutomationLog: AutomationLog | null;
 } & {

@@ -322,13 +322,13 @@ enum AssociationType {
   TV
 }
 
-// id, name, communicationPolicyId, isSecure, vendorId, organizationId
+// id, name, communicationPolicyId, isSecure, vendorId, clusterId
 model Item {
   id                    String              @id @default(auto()) @map("_id") @db.ObjectId
   name                  String
   image                 String? //! Postgres ID - Document Table
   vendorId              String //! Postgres ID - Vendor Table
-  organizationId        String //! Postgres ID - Vendor Table
+  clusterId             String //! Postgres ID - Vendor Table
   itemCode              String?
   itemTypeId            String              @db.ObjectId
   metadata              Json?
@@ -358,13 +358,13 @@ model Item {
   @@unique([name, vendorId])
 }
 
-// id, name, vendorId, organizationId
+// id, name, vendorId, clusterId
 model ItemType {
   id                    String                @id @default(auto()) @map("_id") @db.ObjectId
   name                  String
   synonyms              String[]
   vendorId              String //! Postgres ID - Vendor Table
-  organizationId        String //! Postgres ID - Organization Table
+  clusterId             String //! Postgres ID - Cluster Table
   description           String?
   parameterIds          String[]              @db.ObjectId
   Parameters            Parameter[]           @relation(fields: [parameterIds], references: [id])
@@ -401,13 +401,13 @@ model ItemConfigParameter {
   updatedAt           DateTime          @updatedAt
 }
 
-// id, deviceName, serialNumber, itemId, organizationId, projectId
+// id, deviceName, serialNumber, itemId, clusterId, projectId
 model Device {
   id                String             @id @default(auto()) @map("_id") @db.ObjectId
   deviceName        String
   foreignId         String?
   itemId            String             @db.ObjectId
-  organizationId    String //! Postgres ID - Organization Table
+  clusterId         String //! Postgres ID - Cluster Table
   deviceStatus      DeviceState        @default(INACTIVE)
   //metrics         String             @default(uuid())
   //periodicData    String?            @default(uuid())
@@ -517,7 +517,7 @@ model Parameter {
   pinCount                 Int?
   pinType                  PinType?
   vendorId                 String
-  organizationId           String //! Postgres ID - Organization Table
+  clusterId                String //! Postgres ID - Cluster Table
   itemTypeIds              String[]                  @db.ObjectId
   messagingPolicyIds       String[]                  @db.ObjectId
   MessagingPolicies        MessagingPolicy[]         @relation(fields: [messagingPolicyIds], references: [id])
@@ -656,12 +656,12 @@ model Certificate {
   updatedAt          DateTime         @updatedAt
 }
 
-// id, name, organizationId, vendorId, itemTypeId
+// id, name, clusterId, vendorId, itemTypeId
 model CommunicationPolicy {
   id                                 String             @id @default(auto()) @map("_id") @db.ObjectId
   name                               String
   itemTypeId                         String             @db.ObjectId
-  organizationId                     String //! Postgres ID - Organization Table
+  clusterId                          String //! Postgres ID - Cluster Table
   vendorId                           String
   version                            Float?
   messageFormat                      MessageFormat      @default(JSON)
@@ -682,7 +682,7 @@ model CommunicationPolicy {
   createdAt                          DateTime           @default(now())
   updatedAt                          DateTime           @updatedAt
 
-  @@unique([organizationId, name])
+  @@unique([clusterId, name])
 }
 
 // id, topic, communicationPolicyId
@@ -802,17 +802,17 @@ model InteractionLog {
 
 // all
 model Dashboard {
-  id             String     @id @default(auto()) @map("_id") @db.ObjectId
-  name           String
-  projectId      String     @db.ObjectId
-  organizationId String     @db.ObjectId
-  deviceId       String     @db.ObjectId
-  itemId         String     @db.ObjectId
-  Analytics      Analytic[]
-  Item           Item       @relation(fields: [itemId], references: [id])
-  Device         Device     @relation(fields: [deviceId], references: [id])
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  id        String     @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  projectId String     @db.ObjectId
+  clusterId String     @db.ObjectId
+  deviceId  String     @db.ObjectId
+  itemId    String     @db.ObjectId
+  Analytics Analytic[]
+  Item      Item       @relation(fields: [itemId], references: [id])
+  Device    Device     @relation(fields: [deviceId], references: [id])
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
 }
 
 // id, name

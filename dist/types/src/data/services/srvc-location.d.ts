@@ -3,6 +3,11 @@ import { Location, Prisma as postgresPrisma } from "../prisma/generated/postgres
 export type LocationRelation = {
     id: string;
 };
+export declare const locationInclude: {
+    select: {
+        id: boolean;
+    };
+};
 export type srvcLocationCreateType = Location & {
     Address: AddressRelation | null;
 };

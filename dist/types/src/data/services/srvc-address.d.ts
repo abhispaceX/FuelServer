@@ -3,6 +3,11 @@ import { Address, Prisma as postgresPrisma } from "../prisma/generated/postgresC
 export type AddressRelation = {
     id: string;
 };
+export declare const addressInclude: {
+    select: {
+        id: boolean;
+    };
+};
 export type srvcAddressCreateType = Address & {
     Users: UserRelation[];
 } & {

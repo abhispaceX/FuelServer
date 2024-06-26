@@ -179,11 +179,44 @@ enum TokenType {
   MAC
 }
 
+enum SetupState {
+  START
+  ORGANIZATION
+  PROJECT
+  DEVICE
+  ANALYTICS
+  APPLICATION
+  DONE
+}
+
+enum SubscriptionPlan {
+  FREE
+  PREMIUM
+  ENTERPRISE
+}
+
+enum ApplicationType {
+  HALO
+  PRISM
+  SPOTLIGHT
+  LIGHTHOUSE
+  FUELSERVER
+}
+
+enum ClusterType {
+  FREE
+  DEVELOPMENT
+  STAGE
+  PRODUCTION
+}
+
 // id, name
-model Organization {
-  id                     String        @id @default(uuid())
-  name                   String        @unique
-  industry               Industry      @default(IOT)
+model Cluster {
+  id                     String           @id @default(uuid())
+  name                   String
+  domain                 String           @unique
+  icon                   String
+  industry               Industry         @default(IOT)
   Accounts               Account[]
   DeviceIds              String[] //! Mongo ID - Device Table
   Projects               Project[]
@@ -192,11 +225,16 @@ model Organization {
   CommunicationPolicyIds String[]
   ParameterIds           String[]
   Vendors                Vendor[]
+  AccessContext          AccessContext[]
   Roles                  Role[]
   ProjectTypes           ProjectType[]
-  isDeleted              Boolean       @default(false)
-  createdAt              DateTime      @default(now())
-  updatedAt              DateTime      @updatedAt
+  isClusterSetup         Boolean          @default(false)
+  setupState             SetupState       @default(START)
+  paymentPlan            SubscriptionPlan
+  clusterType            ClusterType
+  isDeleted              Boolean          @default(false)
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
 
   @@index([name])
 }
@@ -212,7 +250,7 @@ model VendorAuthToken {
   tokenUrl                String?
   redirectUri             String?
   accessToken             String?
-  headers                 Json?
+  headers                 String?
   requestAccessBodyFormat Json?
   tokenType               TokenType @default(Bearer)
   expiresOn               DateTime?
@@ -228,11 +266,11 @@ model VendorAuthToken {
   updatedAt               DateTime  @updatedAt
 }
 
-// id, name, organizationId, 
+// id, name, clusterId, 
 model Vendor {
   id                     String           @id @default(uuid())
-  Organization           Organization     @relation(fields: [organizationId], references: [id])
-  organizationId         String
+  Cluster                Cluster          @relation(fields: [clusterId], references: [id])
+  clusterId              String
   name                   String
   VendorAuthToken        VendorAuthToken?
   ItemIds                String[] //! Mongo ID - Item Table
@@ -244,41 +282,52 @@ model Vendor {
   createdAt              DateTime         @default(now())
   updatedAt              DateTime         @updatedAt
 
-  @@unique([name, organizationId])
+  @@unique([name, clusterId])
 }
 
-// id, email, phoneNumber, organizationId, userId, accessContextId, roleId, provider, providerAccountId
+// id, email, phoneNumber, clusterId, userId, accessContextId, roleId, provider, providerAccountId
 model Account {
-  id                String                   @id @default(uuid())
-  Organizations     Organization[]
-  email             String
-  passwordHash      String?
-  salt              String?
-  phoneNumber       String
-  User              User                     @relation(fields: [userId], references: [id])
-  userId            String                   @unique
-  alexaUserId       String?
-  AccessContext     ApplicationAccessContext @relation(fields: [accessContextId], references: [id])
-  Role              ApplicationRoleContext   @relation(fields: [roleId], references: [id])
-  accessContextId   String                   @unique
-  Projects          Project[]
-  roleId            String
-  isDeleted         Boolean                  @default(false)
-  provider          String?
-  providerAccountId String?
-  refresh_token     String?                  @db.Text
-  access_token      String?                  @db.Text
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String?                  @db.Text
-  session_state     String?
-  isOnline          Boolean?                 @default(false)
-  createdAt         DateTime                 @default(now())
-  updatedAt         DateTime                 @updatedAt
+  id                         String                   @id @default(uuid())
+  Clusters                   Cluster[]
+  email                      String
+  passwordHash               String?
+  salt                       String?
+  phoneNumber                String
+  User                       User                     @relation(fields: [userId], references: [id])
+  userId                     String                   @unique
+  alexaUserId                String?
+  ApplicationAccessContext   ApplicationAccessContext @relation(fields: [applicationAccessContextId], references: [id])
+  applicationAccessContextId String                   @unique
+  Projects                   Project[]
+  isDeleted                  Boolean                  @default(false)
+  provider                   String?
+  providerAccountId          String?
+  refresh_token              String?                  @db.Text
+  access_token               String?                  @db.Text
+  expires_at                 Int?
+  token_type                 String?
+  scope                      String?
+  id_token                   String?                  @db.Text
+  session_state              String?
+  isOnline                   Boolean?                 @default(false)
+  createdAt                  DateTime                 @default(now())
+  updatedAt                  DateTime                 @updatedAt
+  paymentPlan                SubscriptionPlan
+  transactionHistory         PaymentTransaction[]
 
   @@unique([provider, providerAccountId])
   @@unique([email, phoneNumber])
+}
+
+model PaymentTransaction {
+  id            String           @id @default(uuid())
+  accountId     String
+  orderId       String
+  paymentId     String
+  paymentMethod String?
+  amount        Float
+  paymentPlan   SubscriptionPlan
+  Account       Account          @relation(fields: [accountId], references: [id])
 }
 
 // all
@@ -305,93 +354,69 @@ model VerificationToken {
 
 // id, firstName, lastName
 model User {
-  id             String          @id @default(uuid())
-  SilhouetteId   String? //! Mongo ID - Silhouette Table
-  firstName      String?
-  lastName       String?
-  Address        Address?        @relation(fields: [addressId], references: [id])
-  dob            DateTime?
-  occupation     Occupation?
-  profileStatus  Boolean?
-  addressId      String?
-  isDeleted      Boolean         @default(false)
-  Account        Account?
-  UserSessions   UserSession[]
-  Tickets        Ticket[]
-  ServiceReports ServiceReport[]
-  ServiceLogs    ServiceLog[]
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id                      String          @id @default(uuid())
+  SilhouetteId            String? //! Mongo ID - Silhouette Table
+  firstName               String?
+  lastName                String?
+  Address                 Address?        @relation(fields: [addressId], references: [id])
+  dob                     DateTime?
+  occupation              Occupation?
+  profileStatus           Boolean?
+  addressId               String?
+  isDeleted               Boolean         @default(false)
+  Account                 Account?
+  UserSessions            UserSession[]
+  Tickets                 Ticket[]
+  ServiceReports          ServiceReport[]
+  ServiceLogs             ServiceLog[]
+  language                String          @default("ENGLISH")
+  timezone                String          @default("ASIA/CALCUTTA")
+  desktopPushNotification Boolean         @default(true)
+  mobilePushNotification  Boolean         @default(true)
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
 }
 
-// id
-model ApplicationRoleContext {
-  id               String    @id @default(uuid())
-  PSM              Role?     @relation("psmRoleContext", fields: [psmRoleContextId], references: [id])
-  LHT              Role?     @relation("lhtRoleContext", fields: [lhtRoleContextId], references: [id])
-  HLO              Role?     @relation("hloRoleContext", fields: [hloRoleContextId], references: [id])
-  FUS              Role?     @relation("fusRoleContext", fields: [fusRoleContextId], references: [id])
-  psmRoleContextId String?
-  lhtRoleContextId String?
-  hloRoleContextId String?
-  fusRoleContextId String?
-  Accounts         Account[]
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
-}
-
-// id, accessToken
 model ApplicationAccessContext {
-  id                 String         @id @default(uuid())
-  accessToken        String         @unique
-  PSM                AccessContext? @relation("psmAccessContext", fields: [psmAccessContextId], references: [id])
-  LHT                AccessContext? @relation("lhtAccessContext", fields: [lhtAccessContextId], references: [id])
-  HLO                AccessContext? @relation("hloAccessContext", fields: [hloAccessContextId], references: [id])
-  FUS                AccessContext? @relation("fusAccessContext", fields: [fusAccessContextId], references: [id])
-  psmAccessContextId String?
-  lhtAccessContextId String?
-  hloAccessContextId String?
-  fusAccessContextId String?
+  id                 String          @id @default(uuid())
+  accessToken        String          @unique
+  AccessContexts     AccessContext[]
   Account            Account?
-  isApiAccessEnabled Boolean        @default(false)
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
+  isApiAccessEnabled Boolean         @default(false)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
 }
 
 // id
 model AccessContext {
-  id                           String                     @id @default(uuid())
-  routes                       Json?
-  methods                      Json?
-  actions                      Json?
-  params                       Json?
-  query                        Json?
-  expirationDate               DateTime?
-  Roles                        Role[]
-  PSMApplicationAccessContexts ApplicationAccessContext[] @relation("psmAccessContext")
-  LHTApplicationAccessContexts ApplicationAccessContext[] @relation("lhtAccessContext")
-  HLOApplicationAccessContexts ApplicationAccessContext[] @relation("hloAccessContext")
-  FUSApplicationAccessContexts ApplicationAccessContext[] @relation("fusAccessContext")
-  createdAt                    DateTime                   @default(now())
-  updatedAt                    DateTime                   @updatedAt
+  id                        String                     @id @default(uuid())
+  routes                    Json?
+  methods                   Json?
+  actions                   Json?
+  params                    Json?
+  query                     Json?
+  applicationType           ApplicationType
+  clusterId                 String
+  expirationDate            DateTime?
+  Cluster                   Cluster                    @relation(fields: [clusterId], references: [id])
+  Roles                     Role[]
+  ApplicationAccessContexts ApplicationAccessContext[]
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
 }
 
 // all
 model Role {
-  id                         String                   @id @default(uuid())
-  name                       String
-  AccessContext              AccessContext            @relation(fields: [accessContextId], references: [id])
-  accessContextId            String
-  organizationId             String
-  PSMApplicationRoleContexts ApplicationRoleContext[] @relation("psmRoleContext")
-  LHTApplicationRoleContexts ApplicationRoleContext[] @relation("lhtRoleContext")
-  HLOApplicationRoleContexts ApplicationRoleContext[] @relation("hloRoleContext")
-  FUSApplicationRoleContexts ApplicationRoleContext[] @relation("fusRoleContext")
-  Organization               Organization             @relation(fields: [organizationId], references: [id])
-  createdAt                  DateTime                 @default(now())
-  updatedAt                  DateTime                 @updatedAt
+  id              String        @id @default(uuid())
+  name            String
+  AccessContext   AccessContext @relation(fields: [accessContextId], references: [id])
+  accessContextId String
+  clusterId       String
+  Cluster         Cluster       @relation(fields: [clusterId], references: [id])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
-  @@unique([name, organizationId])
+  @@unique([name, clusterId])
 }
 
 // id, name
@@ -410,19 +435,19 @@ model Document {
 
 // all
 model ProjectType {
-  id             String       @id @default(uuid())
-  name           String
-  Projects       Project[]
-  organizationId String
-  Organization   Organization @relation(fields: [organizationId], references: [id])
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  id        String    @id @default(uuid())
+  name      String
+  Projects  Project[]
+  clusterId String
+  Cluster   Cluster   @relation(fields: [clusterId], references: [id])
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
-  @@unique([name, organizationId])
+  @@unique([name, clusterId])
 }
 
 // TODO: Need to Review and Validate
-// id, name, pricingPolicyId, organizationId
+// id, name, pricingPolicyId, clusterId
 model Project {
   id               String          @id @default(uuid())
   name             String
@@ -442,8 +467,8 @@ model Project {
   serviceReport    String?
   isLocked         Boolean         @default(false)
   isDeleted        Boolean         @default(false)
-  Organization     Organization    @relation(fields: [organizationId], references: [id])
-  organizationId   String
+  Cluster          Cluster         @relation(fields: [clusterId], references: [id])
+  clusterId        String
   addressId        String?
   ServiceReports   ServiceReport[]
   Tickets          Ticket[]
@@ -451,7 +476,7 @@ model Project {
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
-  @@unique([name, organizationId])
+  @@unique([name, clusterId])
 }
 
 // all

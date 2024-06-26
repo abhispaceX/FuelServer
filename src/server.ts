@@ -45,6 +45,17 @@ export function startServer(): Application | any {
 			},
 		});
 
+		/**
+		 *  Configure AWS SDK using environment variables if production mode.
+		 * */
+		if (process.env.NODE_ENV === "production") {
+			AWS.config.update({
+				accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+				secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+				region: process.env.AWS_DEFAULT_REGION,
+			});
+		}
+
 		// Initialize express application
 		const server = express();
 
@@ -86,16 +97,6 @@ export function startServer(): Application | any {
 		});
 
 		server.use("/docs", express.static(path.join(__dirname, "./docs")));
-		/**
-		 *  Configure AWS SDK using environment variables if production mode.
-		 * */
-		if (process.env.NODE_ENV === "production") {
-			AWS.config.update({
-				accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-				secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-				region: process.env.AWS_DEFAULT_REGION,
-			});
-		}
 
 		/**
 		 * Initiate Routers

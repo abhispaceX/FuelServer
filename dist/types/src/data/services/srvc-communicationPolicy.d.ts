@@ -1,13 +1,24 @@
 import { $Enums, CommunicationPolicy, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { ConnectionPolicyRelation, GatewayRelation, ItemRelation, ItemTypeRelation, MessagingPolicyRelation, MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType } from "./index";
+import { ConnectionPolicyRelation, GatewayRelation, ItemRelation, ItemTypeRelation, MessagingPolicyRelation, MongoPrismaTransaction, operationType, srvcClusterReadByIdType } from "./index";
 export type CommunicationPolicyRelation = {
     id: string;
     name: string;
     protocol: $Enums.ProtocolType;
     centric: $Enums.Centric;
-    organizationId: string;
+    clusterId: string;
     vendorId: string;
     itemTypeId: string;
+};
+export declare const communicationPolicyInclude: {
+    select: {
+        id: boolean;
+        name: boolean;
+        protocol: boolean;
+        centric: boolean;
+        clusterId: boolean;
+        vendorId: boolean;
+        itemTypeId: boolean;
+    };
 };
 export type srvcCommunicationPolicyCreateType = CommunicationPolicy & {
     ItemType: ItemTypeRelation;
@@ -91,11 +102,11 @@ export type srvcCommunicationPolicyReadFirstorThrowType = CommunicationPolicy & 
     Gateways?: GatewayRelation[];
 };
 export type srvcCommunicationPolicyReadFirstType = srvcCommunicationPolicyReadFirstorThrowType | null;
-export declare function srvcCommunicationPolicyUpdateOrganization(organization: srvcOrganizationReadByIdType & {
+export declare function srvcCommunicationPolicyUpdateCluster(cluster: srvcClusterReadByIdType & {
     VendorIds: string[];
     AccountIds: string[];
     ProjectIds: string[];
-}): Promise<import("./srvc-organization").srvcOrganizationUpdateType>;
+}): Promise<import("./srvc-cluster").srvcClusterUpdateType>;
 export declare function srvcCommunicationPolicyUpdateVendor(vendorId: string): Promise<import("./srvc-vendor").srvcVendorUpdateType>;
 export declare function srvcCommunicationPolicyCache(data: any, operation: operationType): void;
 export declare function srvcCommunicationPolicyCacheByObject(communicationPolicies: any[]): void;

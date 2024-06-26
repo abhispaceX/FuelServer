@@ -4,6 +4,12 @@ export type DocumentRelation = {
     id: string;
     name: string;
 };
+export declare const documentInclude: {
+    select: {
+        id: boolean;
+        name: boolean;
+    };
+};
 export type srvcDocumentCreateType = Document & {
     Project: ProjectRelation | null;
 } & {

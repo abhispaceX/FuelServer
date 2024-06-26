@@ -1,5 +1,5 @@
 import { Item, ItemConfiguration, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { ActionTemplateRelation, CommunicationPolicyRelation, DeviceRelation, GatewayRelation, GoogleConfigRelation, HomeKitConfigRelation, ItemTypeRelation, MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType } from "./index";
+import { ActionTemplateRelation, CommunicationPolicyRelation, DeviceRelation, GatewayRelation, GoogleConfigRelation, HomeKitConfigRelation, ItemTypeRelation, MongoPrismaTransaction, operationType, srvcClusterReadByIdType } from "./index";
 import { AlexaConfigRelation } from "./srvc-alexaConfig";
 export type ItemRelation = {
     id: string;
@@ -8,8 +8,20 @@ export type ItemRelation = {
     isSecure: boolean;
     itemTypeId: string;
     vendorId: string;
-    organizationId: string;
+    clusterId: string;
     gatewayId: string | null;
+};
+export declare const itemInclude: {
+    select: {
+        id: boolean;
+        name: boolean;
+        communicationPolicyId: boolean;
+        isSecure: boolean;
+        itemTypeId: boolean;
+        vendorId: boolean;
+        clusterId: boolean;
+        gatewayId: boolean;
+    };
 };
 export type srvcItemCreateType = Item & {
     CommunicationPolicy: CommunicationPolicyRelation;
@@ -149,11 +161,11 @@ export type srvcItemReadFirstorThrowType = Item & {
     HomekitConfigs?: HomeKitConfigRelation[];
 };
 export type srvcItemReadFirstType = srvcItemReadFirstorThrowType | null;
-export declare function srvcItemUpdateOrganization(organization: srvcOrganizationReadByIdType & {
+export declare function srvcItemUpdateCluster(cluster: srvcClusterReadByIdType & {
     VendorIds: string[];
     AccountIds: string[];
     ProjectIds: string[];
-}): Promise<import("./srvc-organization").srvcOrganizationUpdateType>;
+}): Promise<import("./srvc-cluster").srvcClusterUpdateType>;
 export declare function srvcItemUpdateVendor(vendorId: string): Promise<import("./srvc-vendor").srvcVendorUpdateType>;
 export declare function srvcItemCache(data: any, operation: operationType): void;
 export declare function srvcItemCacheByObject(items: any[]): void;

@@ -5,6 +5,13 @@ export type SpaceRelation = {
     name: string;
     projectId: string;
 };
+export declare const spaceInclude: {
+    select: {
+        id: boolean;
+        name: boolean;
+        projectId: boolean;
+    };
+};
 export type srvcSpaceCreateType = Space & {
     Address: AddressRelation | null;
 } & {

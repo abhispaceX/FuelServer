@@ -3,6 +3,11 @@ import { DeviceSessionConfig, Prisma as mongoPrisma } from "../prisma/generated/
 export type DeviceSessionConfigRelation = {
     id: string;
 };
+export declare const deviceSessionConfigInclude: {
+    select: {
+        id: boolean;
+    };
+};
 export type srvcDeviceSessionConfigCreateType = DeviceSessionConfig & {
     DeviceSessions: DeviceSessionRelation[];
 };

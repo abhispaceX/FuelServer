@@ -4,6 +4,12 @@ export type AlexaConfigRelation = {
     id: string;
     itemId: string;
 };
+export declare const alexaConfigInclude: {
+    select: {
+        id: boolean;
+        itemId: boolean;
+    };
+};
 export type srvcAlexaConfigCreateType = AlexaConfig & {
     Item: ItemRelation;
 };

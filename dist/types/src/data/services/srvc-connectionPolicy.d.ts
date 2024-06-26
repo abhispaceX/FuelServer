@@ -7,6 +7,15 @@ export type ConnectionPolicyRelation = {
     communicationType: $Enums.ProtocolType;
     deviceId: string;
 };
+export declare const connectionPolicyInlucde: {
+    select: {
+        id: boolean;
+        connectionString: boolean;
+        connectionType: boolean;
+        communicationType: boolean;
+        deviceId: boolean;
+    };
+};
 export type srvcConnectionPolicyCreateType = ConnectionPolicy & {
     Certificate: CertificateRelation | null;
 } & {

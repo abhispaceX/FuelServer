@@ -15,6 +15,8 @@ export declare function handleActionTemplateCreate(data: {
         isParamsPredefined: boolean;
     }[];
     actionTemplateType?: $Enums.ActionTemplateType;
+    type?: $Enums.ParameterType;
+    componentNumbers?: number[];
 }): Promise<{
     actionTemplate: import("../../data/services").srvcActionTemplateCreateType;
 }>;
@@ -30,6 +32,8 @@ export declare function handleActionTemplateCreateMany(data: {
         isParamsPredefined: boolean;
     }[];
     actionTemplateType?: $Enums.ActionTemplateType;
+    type?: $Enums.ParameterType;
+    componentNumbers?: number[];
 }[]): Promise<PromiseSettledResult<{
     actionTemplate: import("../../data/services").srvcActionTemplateCreateType;
 }>[]>;
@@ -41,6 +45,8 @@ export declare function handleActionTemplateUpdate(params: {
         messagingPolicyId?: string;
         itemId?: string;
         actionTemplateType?: $Enums.ActionTemplateType;
+        type?: $Enums.ParameterType;
+        componentNumbers?: number[];
     };
 }): Promise<{
     updatedActionTemplate: import("../../data/services").srvcActionTemplateUpdateType;
@@ -53,6 +59,8 @@ export declare function handleActionTemplateUpdateMany(params: {
         messagingPolicyId?: string;
         itemId?: string;
         actionTemplateType?: $Enums.ActionTemplateType;
+        type?: $Enums.ParameterType;
+        componentNumbers?: number[];
     }[];
 }): Promise<{
     actionTemplates: PromiseSettledResult<{

@@ -5,6 +5,13 @@ export type UserDefinedDeviceRelation = {
     name: string;
     deviceId: string;
 };
+export declare const userDefinedDeviceInclude: {
+    select: {
+        id: boolean;
+        name: boolean;
+        deviceId: boolean;
+    };
+};
 export type srvcUserDefinedDeviceCreateType = UserDefinedDevice & {
     Device: DeviceRelation;
 };

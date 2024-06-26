@@ -5,6 +5,13 @@ export type TicketRelation = {
     userId: string;
     DeviceId: string;
 };
+export declare const ticketInclude: {
+    select: {
+        id: boolean;
+        userId: boolean;
+        DeviceId: boolean;
+    };
+};
 export type srvcTicketCreateType = Ticket & {
     User: UserRelation;
 } & {

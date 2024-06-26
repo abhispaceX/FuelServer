@@ -1,6 +1,6 @@
 import { $Enums, Action, CommunicationPolicy, Component, ConnectionPolicy, Device, DeviceSession, Item, MessagingPolicy, Prisma } from "../../../data/prisma/generated/mongoClient";
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../../data/prisma/generated/postgresClient";
-import { AccessPolicyRelation, CommunicationPolicyRelation, ComponentRelation, ConnectionPolicyRelation, DeviceSessionConfigRelation, InteractionLogRelation, ItemRelation, MessagingPolicyRelation, ParameterRelation, srvcComponentReadByIdType, srvcDeviceReadManyByIdType, srvcMessagingPolicyReadFirstType, srvcTransactionCreateType } from "../../../data/services";
+import { AccessPolicyRelation, CommunicationPolicyRelation, ComponentRelation, ConnectionPolicyRelation, DeviceSessionConfigRelation, InteractionLogRelation, ItemRelation, MessagingPolicyRelation, ParameterRelation, srvcComponentReadByIdType, srvcDeviceReadManyByIdType, srvcMessagingPolicyReadFirstType, srvcTransactionCreateType, srvcVendorAuthTokenReadByIdType, srvcVendorReadByIdType } from "../../../data/services";
 export type CreateActionRequest = {
     action: {
         topic: string;
@@ -186,7 +186,7 @@ export declare const processSubscribeData: (device: Device & {
         Messages: MessagingPolicyRelation[];
     };
     Item: ItemRelation;
-}, action: Action, actionSpec: ActionSpec, messagingPolicy: srvcMessagingPolicyReadFirstType) => Promise<{
+}, action: Action, actionSpec: ActionSpec, messagingPolicy: srvcMessagingPolicyReadFirstType, vendor?: srvcVendorReadByIdType, vendorAuthToken?: srvcVendorAuthTokenReadByIdType) => Promise<{
     message: string;
     session: any;
     globalSession: any;
@@ -195,7 +195,7 @@ export declare const processSubscribeData: (device: Device & {
         id: string;
         name: string;
         itemTypeId: string;
-        organizationId: string;
+        clusterId: string;
         vendorId: string;
         version: number | null;
         messageFormat: $Enums.MessageFormat;
@@ -242,7 +242,7 @@ export declare function processPublishData(msg: string | Record<string, any>, de
         deviceName: string;
         foreignId: string | null;
         itemId: string;
-        organizationId: string;
+        clusterId: string;
         deviceStatus: $Enums.DeviceState;
         metadata: Prisma.JsonValue;
         deviceState: Prisma.JsonValue;

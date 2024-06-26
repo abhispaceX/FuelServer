@@ -1,11 +1,20 @@
 import { $Enums, Parameter, Prisma, Prisma as mongoPrisma } from "../prisma/generated/mongoClient";
-import { MongoPrismaTransaction, operationType, srvcOrganizationReadByIdType, srvcVendorReadByIdType } from "./index";
+import { MongoPrismaTransaction, operationType, srvcClusterReadByIdType, srvcVendorReadByIdType } from "./index";
 export type ParameterRelation = {
     id: string;
     name: string;
     type: $Enums.VariableType;
     value: Prisma.JsonValue;
     vendorId: string;
+};
+export declare const parameterInclude: {
+    select: {
+        id: boolean;
+        name: boolean;
+        type: boolean;
+        value: boolean;
+        vendorId: boolean;
+    };
 };
 export type srvcParameterCreateType = Parameter;
 export type srvcParameterCreateManyType = srvcParameterCreateType[];
@@ -19,11 +28,11 @@ export type srvcParameterReadType = Parameter | null;
 export type srvcParameterReadManyType = Parameter[];
 export type srvcParameterReadFirstorThrowType = Parameter;
 export type srvcParameterReadFirstType = srvcParameterReadFirstorThrowType | null;
-export declare function srvcParameterUpdateOrganization(organization: srvcOrganizationReadByIdType & {
+export declare function srvcParameterUpdateCluster(cluster: srvcClusterReadByIdType & {
     VendorIds: string[];
     AccountIds: string[];
     ProjectIds: string[];
-}): Promise<import("./srvc-organization").srvcOrganizationUpdateType>;
+}): Promise<import("./srvc-cluster").srvcClusterUpdateType>;
 export declare function srvcParameterUpdateVendor(vendor: srvcVendorReadByIdType): Promise<import("./srvc-vendor").srvcVendorUpdateType>;
 export declare function srvcParameterCache(parameter: srvcParameterReadType, operation: operationType): void;
 export declare function srvcParameterCacheById(parameterIds: string[]): void;

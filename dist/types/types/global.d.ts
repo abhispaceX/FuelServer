@@ -1,5 +1,5 @@
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../src/data/prisma/generated/postgresClient";
-import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcActionTemplateParameterReadByIdType, srvcActionTemplateReadByIdType, srvcCommunicationPolicyReadByIdType, srvcDeviceReadByIdType, srvcGatewayReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType, srvcVendorReadByIdType } from "../src/data/services";
+import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcActionTemplateParameterReadByIdType, srvcActionTemplateReadByIdType, srvcCommunicationPolicyReadByIdType, srvcComponentReadByIdType, srvcDeviceReadByIdType, srvcGatewayReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType, srvcVendorReadByIdType } from "../src/data/services";
 declare global {
     var wssDict: Record<string, any>;
     var webSocketClients: any[];
@@ -34,6 +34,7 @@ declare global {
             communicationPolicy?: srvcCommunicationPolicyReadByIdType;
             messagingPolicy?: srvcMessagingPolicyReadByIdType;
             sessionConfig?: any;
+            component?: srvcComponentReadByIdType;
         }
     }
 }

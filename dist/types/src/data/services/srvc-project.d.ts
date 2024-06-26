@@ -1,10 +1,18 @@
 import { SpaceType, PricingPolicy, Project, ProjectType, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { AddressRelation, DocumentRelation, SpaceRelation, OrganizationRelation, PostgresPrismaTransaction, ServiceReportRelation, TicketRelation } from "./index";
+import { AddressRelation, DocumentRelation, SpaceRelation, ClusterRelation, PostgresPrismaTransaction, ServiceReportRelation, TicketRelation } from "./index";
 export type ProjectRelation = {
     id: string;
     name: string;
     pricingPolicyId: string;
-    organizationId: string;
+    clusterId: string;
+};
+export declare const projectInclude: {
+    select: {
+        id: boolean;
+        name: boolean;
+        pricingPolicyId: boolean;
+        clusterId: boolean;
+    };
 };
 export type srvcProjectCreateType = Project & {
     Address: AddressRelation | null;
@@ -15,7 +23,7 @@ export type srvcProjectCreateType = Project & {
 } & {
     SpaceTypes: SpaceType[];
 } & {
-    Organization: OrganizationRelation;
+    Cluster: ClusterRelation;
 } & {
     ProjectType: ProjectType | null;
 } & {
@@ -35,7 +43,7 @@ export type srvcProjectUpdateType = Project & {
 } & {
     SpaceTypes: SpaceType[];
 } & {
-    Organization: OrganizationRelation;
+    Cluster: ClusterRelation;
 } & {
     ProjectType: ProjectType | null;
 } & {
@@ -55,7 +63,7 @@ export type srvcProjectDeleteType = Project & {
 } & {
     SpaceTypes: SpaceType[];
 } & {
-    Organization: OrganizationRelation;
+    Cluster: ClusterRelation;
 } & {
     ProjectType: ProjectType | null;
 } & {
@@ -75,7 +83,7 @@ export type srvcProjectReadByIdType = (Project & {
 } & {
     SpaceTypes: SpaceType[];
 } & {
-    Organization: OrganizationRelation;
+    Cluster: ClusterRelation;
 } & {
     ProjectType: ProjectType | null;
 } & {
@@ -95,7 +103,7 @@ export type srvcProjectReadType = (Project & {
 } & {
     SpaceTypes?: SpaceType[];
 } & {
-    Organization?: OrganizationRelation;
+    Cluster?: ClusterRelation;
 } & {
     ProjectType?: ProjectType | null;
 } & {
@@ -114,7 +122,7 @@ export type srvcProjectReadManyType = (Project & {
 } & {
     SpaceTypes?: SpaceType[];
 } & {
-    Organization?: OrganizationRelation;
+    Cluster?: ClusterRelation;
 } & {
     ProjectType?: ProjectType | null;
 } & {
@@ -133,7 +141,7 @@ export type srvcProjectReadFirstorThrowType = Project & {
 } & {
     SpaceTypes?: SpaceType[];
 } & {
-    Organization?: OrganizationRelation;
+    Cluster?: ClusterRelation;
 } & {
     ProjectType?: ProjectType | null;
 } & {

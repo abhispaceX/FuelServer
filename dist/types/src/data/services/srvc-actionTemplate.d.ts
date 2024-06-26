@@ -6,6 +6,14 @@ export type ActionTemplateRelation = {
     messagingPolicyId: string;
     itemId: string;
 };
+export declare const actionTemplateInclude: {
+    select: {
+        id: boolean;
+        name: boolean;
+        messagingPolicyId: boolean;
+        itemId: boolean;
+    };
+};
 export type srvcActionTemplateCreateType = ActionTemplate & {
     ActionTemplateParameters: ActionTemplateParameter[];
 } & {

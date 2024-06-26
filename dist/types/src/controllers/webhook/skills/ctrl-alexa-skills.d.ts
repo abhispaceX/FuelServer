@@ -8,17 +8,13 @@ export declare const ConfirmDeviceNameIntentHandler: {
     canHandle(handlerInput: HandlerInput): boolean;
     handle(handlerInput: any): Promise<any>;
 };
-export declare const ConfirmSegmentIntentHandler: {
-    canHandle(handlerInput: HandlerInput): boolean;
-    handle(handlerInput: any): Promise<any>;
-};
-export declare const ConfirmSpaceIntentHandler: {
+export declare const ConfirmSegmentNameIntentHandler: {
     canHandle(handlerInput: HandlerInput): boolean;
     handle(handlerInput: any): Promise<any>;
 };
 export declare const SetDeviceSettingsIntentHandler: {
     canHandle(handlerInput: HandlerInput): boolean;
-    handle(handlerInput: any): any;
+    handle(handlerInput: any): Promise<any>;
 };
 export declare const CheckDeviceStatusIntentHandler: {
     canHandle(handlerInput: HandlerInput): boolean;

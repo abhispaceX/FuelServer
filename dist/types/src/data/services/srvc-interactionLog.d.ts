@@ -4,6 +4,12 @@ export type InteractionLogRelation = {
     id: string;
     deviceId: string;
 };
+export declare const interactionLogInclude: {
+    select: {
+        id: boolean;
+        deviceId: boolean;
+    };
+};
 export type srvcInteractionLogCreateType = InteractionLog & {
     Device: DeviceRelation;
 } & {

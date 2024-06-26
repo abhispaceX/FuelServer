@@ -5,6 +5,13 @@ export type ComponentRelation = {
     componentNumber: number;
     deviceId: string;
 };
+export declare const componentInclude: {
+    select: {
+        id: boolean;
+        componentNumber: boolean;
+        deviceId: boolean;
+    };
+};
 export type srvcComponentCreateType = Component & {
     Device: DeviceRelation;
 };

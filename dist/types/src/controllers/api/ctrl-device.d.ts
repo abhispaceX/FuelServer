@@ -1,10 +1,11 @@
 import { $Enums } from "../../data/prisma/generated/mongoClient";
-import { srvcDeviceCreateType, srvcDeviceReadByIdType } from "../../data/services";
+import { srvcComponentReadByIdType, srvcDeviceCreateType, srvcDeviceReadByIdType } from "../../data/services";
 type handleDeviceCreate = {
     deviceName: string;
     projectId: string;
     itemId: string;
     serialNumber: string;
+    segmentId?: string;
     gatewayForeignId?: string;
     foreignId?: string;
     metadata?: Record<string, any>;
@@ -84,6 +85,7 @@ export declare function handleDeviceUpdate(params: {
         coordinates: number[];
         metadata: Record<string, any>;
         projectId: string;
+        segmentId?: string;
         provisionState: $Enums.ProvisionState;
         deviceStatus: $Enums.DeviceState;
         serialNumber: string;
@@ -91,4 +93,8 @@ export declare function handleDeviceUpdate(params: {
         gatewayForeignId: string;
     };
 }): Promise<import("../../data/services").srvcDeviceUpdateType>;
+export declare function handleComponentUpdate(component: srvcComponentReadByIdType, data: {
+    associationType?: $Enums.AssociationType;
+    foreignId?: string;
+}): Promise<import("../../data/services").srvcComponentUpdateType>;
 export {};

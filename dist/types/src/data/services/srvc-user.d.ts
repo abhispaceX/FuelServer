@@ -5,6 +5,13 @@ export type UserRelation = {
     firstName: string | null;
     lastName: string | null;
 };
+export declare const userInclude: {
+    select: {
+        id: boolean;
+        firstName: boolean;
+        lastName: boolean;
+    };
+};
 export type srvcUserCreateType = User & {
     Account: AccountRelation | null;
 } & {

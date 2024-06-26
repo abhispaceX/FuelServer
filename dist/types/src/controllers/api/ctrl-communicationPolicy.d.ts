@@ -24,6 +24,8 @@ type handleMessagingPolicyData = {
     payloadCentricTopic?: string;
     payloadFormat?: string;
     confPayloadFormat?: string;
+    isPreFilled?: boolean;
+    headers?: string;
     QOS?: number;
     retain?: boolean;
     messageExpiry?: number;
@@ -46,6 +48,7 @@ type handleMessagingPolicyUpdateData = {
     payloadCentricTopic?: string;
     payloadFormat?: string;
     confPayloadFormat?: string;
+    headers?: string;
     QOS?: number;
     retain?: boolean;
     messageExpiry?: number;
@@ -83,7 +86,7 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
         name: string;
         synonyms: string[];
         vendorId: string;
-        organizationId: string;
+        clusterId: string;
         description: string | null;
         parameterIds: string[];
         createdAt: Date;

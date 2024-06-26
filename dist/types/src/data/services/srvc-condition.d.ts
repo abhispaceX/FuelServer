@@ -4,6 +4,12 @@ export type ConditionRelation = {
     id: string;
     ParameterId: string;
 };
+export declare const conditionInclude: {
+    select: {
+        id: boolean;
+        ParameterId: boolean;
+    };
+};
 export type srvcConditionCreateType = Condition & {
     Events: Event[];
 };

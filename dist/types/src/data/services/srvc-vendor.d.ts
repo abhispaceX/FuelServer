@@ -1,46 +1,53 @@
 import { Vendor, Prisma as postgresPrisma } from "../prisma/generated/postgresClient";
-import { OrganizationRelation, PostgresPrismaTransaction, VendorAuthTokenRelation } from "./index";
+import { ClusterRelation, PostgresPrismaTransaction, VendorAuthTokenRelation } from "./index";
 export type VendorRelation = {
     id: string;
     name: string;
-    organizationId: string;
+    clusterId: string;
+};
+export declare const vendorInclude: {
+    select: {
+        id: boolean;
+        name: boolean;
+        clusterId: boolean;
+    };
 };
 export type srvcVendorCreateType = Vendor & {
-    Organization: OrganizationRelation;
+    Cluster: ClusterRelation;
 } & {
     VendorAuthToken: VendorAuthTokenRelation | null;
 };
 export type srvcVendorCreateManyType = srvcVendorCreateType[];
 export type srvcVendorUpdateType = Vendor & {
-    Organization: OrganizationRelation;
+    Cluster: ClusterRelation;
 } & {
     VendorAuthToken: VendorAuthTokenRelation | null;
 };
 export type srvcVendorUpdateManyType = srvcVendorUpdateType[];
 export type srvcVendorDeleteType = Vendor & {
-    Organization: OrganizationRelation;
+    Cluster: ClusterRelation;
 } & {
     VendorAuthToken: VendorAuthTokenRelation | null;
 };
 export type srvcVendorDeleteManyType = srvcVendorDeleteType[];
 export type srvcVendorReadByIdType = (Vendor & {
-    Organization: OrganizationRelation;
+    Cluster: ClusterRelation;
 } & {
     VendorAuthToken: VendorAuthTokenRelation | null;
 }) | null;
 export type srvcVendorReadManyByIdType = srvcVendorReadByIdType[];
 export type srvcVendorReadType = (Vendor & {
-    Organization?: OrganizationRelation;
+    Cluster?: ClusterRelation;
 } & {
     VendorAuthToken?: VendorAuthTokenRelation | null;
 }) | null;
 export type srvcVendorReadManyType = (Vendor & {
-    Organization?: OrganizationRelation;
+    Cluster?: ClusterRelation;
 } & {
     VendorAuthToken?: VendorAuthTokenRelation | null;
 })[];
 export type srvcVendorReadFirstorThrowType = Vendor & {
-    Organization?: OrganizationRelation;
+    Cluster?: ClusterRelation;
 } & {
     VendorAuthToken?: VendorAuthTokenRelation | null;
 };

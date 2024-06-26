@@ -3,6 +3,11 @@ import { DeviceRelation, DeviceSessionRelation, MongoPrismaTransaction, Notifica
 export type ActionRelation = {
     id: string;
 };
+export declare const actionInclude: {
+    select: {
+        id: boolean;
+    };
+};
 export type srvcActionCreateType = Action & {
     Notifications: NotificationRelation[];
 } & {

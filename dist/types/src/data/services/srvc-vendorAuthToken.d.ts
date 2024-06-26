@@ -4,6 +4,12 @@ export type VendorAuthTokenRelation = {
     id: string;
     vendorId: string;
 };
+export declare const vendorAuthTokenInclude: {
+    select: {
+        id: boolean;
+        vendorId: boolean;
+    };
+};
 export type srvcVendorAuthTokenCreateType = VendorAuthToken & {
     Vendor: VendorRelation;
 };

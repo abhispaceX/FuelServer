@@ -19,6 +19,7 @@ require('elastic-apm-node').start({
 	ignoreUserAgents: ['curl', 'pingdom'],
 	serverTimeout: '30s'
 });
+
 //Initialize CRON Jobs
 const cron = require("node-cron");
 
@@ -27,14 +28,14 @@ import path from "path";
 import cluster from "cluster";
 import { v4 as uuidv4 } from "uuid";
 import { startServer } from "./src/server";
-import { serverLogger } from "./src/middleware/logger/serverLogger";
+import { serverLogger } from "./src/core/utils/logger/serverLogger";
 import { initiateDeviceConnections } from "./src/controllers/event/ctrl-connection";
 import { sendWEBSOCKETMessage } from "./src/controllers/websockets";
-import { uploadFilesRecursivelyToS3 } from "./src/middleware/logger/archiveLogger";
+import { uploadFilesRecursivelyToS3 } from "./src/core/utils/logger/archiveLogger";
 
 //Initialize Global Express Types
 import "./types/global"
-import { ErrorCodes, ServerError } from "./src/middleware/errors/errorHandler";
+import { ErrorCodes, ServerError } from "./src/core/utils/errors/errorHandler";
 
 //Constants for Cluster
 const port = process.env.PORT || 3001;

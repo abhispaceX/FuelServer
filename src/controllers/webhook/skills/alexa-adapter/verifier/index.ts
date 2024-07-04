@@ -9,8 +9,8 @@ import { IncomingHttpHeaders } from "http";
 import { RequestEnvelope } from "ask-sdk-model";
 import { gte } from "semver";
 import { pki } from "node-forge";
-import { serverLogger } from "../../../../../middleware/logger/serverLogger";
-import { ServerError } from "../../../../../middleware/errors/errorHandler";
+import { serverLogger } from "../../../../../core/utils/logger/serverLogger";
+import { ServerError } from "../../../../../core/utils/errors/errorHandler";
 
 /**
  * Provide constant value

@@ -1,4 +1,4 @@
-import { $Enums, ActionTemplate, ActionTemplateParameter } from "../../data/prisma/generated/mongoClient";
+import { $Enums, ActionTemplate, ActionTemplateParameter } from "../../core/prisma/generated/mongoClient";
 import {
 	srvcDeviceReadByIdType,
 	srvcItemReadById,
@@ -7,10 +7,10 @@ import {
 	srvcMessagingPolicyReadByIdType,
 	srvcParameterReadById,
 	srvcParameterReadByIdType,
-} from "../../data/services";
+} from "../../core/services";
 
-import { mongo } from "../../data/prisma";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { mongo } from "../../core/prisma";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 import {
 	srvcActionTemplateCache,
 	srvcActionTemplateCreate,
@@ -19,11 +19,11 @@ import {
 	srvcActionTemplateReadByIdType,
 	srvcActionTemplateReadFirstType,
 	srvcActionTemplateUpdate,
-} from "../../data/services/srvc-actionTemplate";
-import { srvcActionTemplateParameterCreate, srvcActionTemplateParameterUpdate } from "../../data/services/srvc-actionTemplateParameter";
+} from "../../core/services/srvc-actionTemplate";
+import { srvcActionTemplateParameterCreate, srvcActionTemplateParameterUpdate } from "../../core/services/srvc-actionTemplateParameter";
 import { CreateActionRequest, fillPayloadTemplateValues, handleActionRouting } from "./action";
-import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../data/prisma/generated/postgresClient";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../core/prisma/generated/postgresClient";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 export function isParameterTypeCheck(parameter: srvcParameterReadByIdType, value: any) {
 	if (

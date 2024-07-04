@@ -1,8 +1,8 @@
 import { body, param } from "express-validator";
 import { isDeviceValid, isItemValid, isPostgresId, isProjectValid, objectFieldCheck } from ".";
 
-import { $Enums } from "../../data/prisma/generated/mongoClient";
-import { mongo } from "../../data/prisma";
+import { $Enums } from "../../core/prisma/generated/mongoClient";
+import { mongo } from "../../core/prisma";
 
 export const validateDeviceCreate = () => {
 	return [

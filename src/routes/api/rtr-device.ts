@@ -20,7 +20,7 @@ import {
 	srvcDeviceUpdateProject,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
-} from "../../data/services";
+} from "../../core/services";
 import {
 	validateComponentUpdate,
 	validateDeviceCreate,
@@ -36,10 +36,10 @@ import {
 } from "../../middleware/route-validations/rvs-device";
 
 import authMiddleware from "../../middleware/authentication/mw-auth";
-import { cacheRoute } from "../../data/caching/mw-cache";
+import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 
 /**
  * This file contains routes related to Device API router
@@ -338,8 +338,8 @@ router.post(
 			let resp = await handleDeviceCreateMany({ data: req.body.data }, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						device: srvcDeviceCreateType;
-				  }>[]
+					device: srvcDeviceCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];
@@ -529,7 +529,7 @@ router.patch(
 		try {
 			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			if (!req.component) throw new ServerError("Invalid Component Id, Could not find Component.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			if (req.component.deviceId!== req.device?.id)
+			if (req.component.deviceId !== req.device?.id)
 				throw new ServerError(
 					"Component does not belongs to the provided Device. Check your url parameters.",
 					ErrorCodes.FAILED_TO_READ_DOCUMENT

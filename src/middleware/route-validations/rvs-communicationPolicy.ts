@@ -1,8 +1,8 @@
 import { body, param } from "express-validator";
 import { isCommunicationPolicyValid, isItemTypeValid, isMongoId, isParameterValid, isValidPayload, isValidPayloadType, objectFieldCheck, parameterIdsTypeCheck } from ".";
 
-import { $Enums } from "../../data/prisma/generated/mongoClient";
-import { mongo } from "../../data/prisma";
+import { $Enums } from "../../core/prisma/generated/mongoClient";
+import { mongo } from "../../core/prisma";
 
 export const validateCommunicationPolicyCreate = () => {
 	return [
@@ -352,7 +352,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.withMessage("Payload format is Invalid!"),
 		body("data.*.isPreFilled").optional().isBoolean(),
 		body("data.*.headers")
-		.optional()
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()

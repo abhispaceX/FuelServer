@@ -9,6 +9,9 @@ services:
     prometheus:
         image: prom/prometheus:latest
         container_name: prometheus
+        environment:
+            - JOB_NAME=fuel-server-stage
+            - TARGET_HOST=host.docker.internal:8000
         extra_hosts:
             - "host.docker.internal:host-gateway"
         volumes:

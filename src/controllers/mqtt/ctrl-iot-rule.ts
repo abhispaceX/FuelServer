@@ -11,8 +11,8 @@ import {
 	UpdateTopicRuleDestinationCommand,
 } from "@aws-sdk/client-iot";
 
-import { serverLogger } from "../../middleware/logger/serverLogger";
-import { ErrorCodes, ServerError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 
 /**
  * Creates a new AWS IoT rule with specified actions based on the provided parameters that triggers an HTTP endpoint.
@@ -61,7 +61,7 @@ export const createIoTRuleWithHttpAction = async (params: {
 				http: {
 					confirmationUrl: params.confirmationUrl,
 					url: params.url,
-										headers: [
+					headers: [
 						{
 							key: "Content-Type", // required
 							value: "application/json", // required

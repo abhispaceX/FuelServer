@@ -16,7 +16,7 @@ import {
 	srvcVendorReadById,
 	srvcVendorReadByIdType,
 	srvcVendorReadManyById,
-} from "../../data/services";
+} from "../../core/services";
 import {
 	validateParameterCreate,
 	validateParameterDelete,
@@ -28,13 +28,13 @@ import {
 	validateParametersUpdateMany,
 } from "../../middleware/route-validations/rvs-parameter";
 
-import { Parameter } from "../../data/prisma/generated/mongoClient";
+import { Parameter } from "../../core/prisma/generated/mongoClient";
 import authMiddleware from "../../middleware/authentication/mw-auth";
-import { cacheRoute } from "../../data/caching/mw-cache";
-import { mongo } from "../../data/prisma";
+import { cacheRoute } from "../../core/caching/mw-cache";
+import { mongo } from "../../core/prisma";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 
 const router = express.Router({ mergeParams: true });
 

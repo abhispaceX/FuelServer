@@ -1,11 +1,11 @@
-import { AuthType, VendorAuthToken } from "../../data/prisma/generated/postgresClient";
+import { AuthType, VendorAuthToken } from "../../core/prisma/generated/postgresClient";
 import QueryString, { ParsedQs } from "qs";
-import { srvcVendorAuthTokenRead, srvcVendorAuthTokenUpdate } from "../../data/services/srvc-vendorAuthToken";
+import { srvcVendorAuthTokenRead, srvcVendorAuthTokenUpdate } from "../../core/services/srvc-vendorAuthToken";
 
 import axios from "axios";
-import { serverLogger } from "../../middleware/logger/serverLogger";
-import { srvcVendorReadByIdType } from "../../data/services";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { srvcVendorReadByIdType } from "../../core/services";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 export async function handleVendorOAuth(
 	vendor: srvcVendorReadByIdType,

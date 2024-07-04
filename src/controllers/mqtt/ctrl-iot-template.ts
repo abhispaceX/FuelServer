@@ -1,4 +1,4 @@
-import { Parameter } from "../../data/prisma/generated/mongoClient";
+import { Parameter } from "../../core/prisma/generated/mongoClient";
 
 export function parameterType(paramType: string) {
     let parameterType = "";
@@ -16,11 +16,11 @@ export function parameterType(paramType: string) {
     return parameterType;
 }
 
-export function conditionTemplate(parameterName: string, parameterActualName: string, paramType: string, componentType: string, componentName: string | number[], index: number){
-    
+export function conditionTemplate(parameterName: string, parameterActualName: string, paramType: string, componentType: string, componentName: string | number[], index: number) {
+
     let cppParameterType = parameterType(paramType)
-    if(index>=0){
-        if(componentType === "ID" || componentType === "NUMBER") {
+    if (index >= 0) {
+        if (componentType === "ID" || componentType === "NUMBER") {
             let resultCondition = `
     // Check if "${parameterActualName}" parameter is present and is type ${cppParameterType}
     if(doc["payload"][${index}].containsKey("${parameterName}") && doc["payload"][${index}]["${parameterName}"].is<${cppParameterType}>()){
@@ -68,7 +68,7 @@ export function conditionTemplate(parameterName: string, parameterActualName: st
         }
     }
     else {
-        if(componentType === "ID" || componentType === "NUMBER") {
+        if (componentType === "ID" || componentType === "NUMBER") {
             let resultCondition = `
     // Check if "${parameterActualName}" parameter is present and is type ${cppParameterType}
     if(doc["payload"].containsKey("${parameterName}") && doc["payload"]["${parameterName}"].is<${cppParameterType}>()){
@@ -117,9 +117,9 @@ export function conditionTemplate(parameterName: string, parameterActualName: st
     }
 }
 
-export function writeTemplate(parameter: Parameter){
-    if(parameter.pinType == "DIGITAL"){
-        if(parameter.name=="on" && parameter.pinCount==1){
+export function writeTemplate(parameter: Parameter) {
+    if (parameter.pinType == "DIGITAL") {
+        if (parameter.name == "on" && parameter.pinCount == 1) {
             return `
 void ${parameter.name}Write(bool status, int pins[1]){
     if (status) {
@@ -132,7 +132,7 @@ void ${parameter.name}Write(bool status, int pins[1]){
     }
 }`
         }
-        else if(parameter.name=="digitalBrightness" && parameter.pinCount==2){
+        else if (parameter.name == "digitalBrightness" && parameter.pinCount == 2) {
             return `
 void ${parameter.name}Write(bool status, int pins[2]){
     if (status) {
@@ -147,7 +147,7 @@ void ${parameter.name}Write(bool status, int pins[2]){
     }
 }`
         }
-        else if(parameter.name=="digitalColor" && parameter.pinCount==3){
+        else if (parameter.name == "digitalColor" && parameter.pinCount == 3) {
             return `
 void ${parameter.name}Write(JsonObject& status, int pins[3]){
     if(status["red"]){
@@ -170,7 +170,7 @@ void ${parameter.name}Write(JsonObject& status, int pins[3]){
     }
 }`
         }
-        else if(parameter.name=="digitalSpeed" && parameter.pinCount==2){
+        else if (parameter.name == "digitalSpeed" && parameter.pinCount == 2) {
             return `
 void ${parameter.name}Write(int status, int pins[4]){
     if(status==0){
@@ -208,14 +208,14 @@ void ${parameter.name}Write(bool status, int pins[${parameter.pinCount}]){
 `
         }
     }
-    else if(parameter.pinType == "ANALOG"){
-        if(parameter.name=="analogBrightness" && parameter.pinCount==1){
+    else if (parameter.pinType == "ANALOG") {
+        if (parameter.name == "analogBrightness" && parameter.pinCount == 1) {
             return `
 void ${parameter.name}Write(int status, int pins[1]){
     analogWrite(pins[0], status);
 }`
         }
-        else if(parameter.name=="analogColor" && parameter.pinCount==3){
+        else if (parameter.name == "analogColor" && parameter.pinCount == 3) {
             return `
 void ${parameter.name}Write(JsonObject& status, int pins[3]){
     if(status["red"]>=0 && status["red"]<=255){
@@ -229,7 +229,7 @@ void ${parameter.name}Write(JsonObject& status, int pins[3]){
     }
 }`
         }
-        else if(parameter.name=="analogSpeed" && parameter.pinCount==1){
+        else if (parameter.name == "analogSpeed" && parameter.pinCount == 1) {
             return `
 void ${parameter.name}Write(int status, int pins[1]){
     analogWrite(pins[0], status);
@@ -246,16 +246,16 @@ void ${parameter.name}Write(${paramType} status, int pins[${parameter.pinCount}]
     }
 }
 
-export function readTemplate(parameter: Parameter){
-    if(parameter.pinType == "DIGITAL"){
-        if(parameter.name=="on" && parameter.pinCount==1){
+export function readTemplate(parameter: Parameter) {
+    if (parameter.pinType == "DIGITAL") {
+        if (parameter.name == "on" && parameter.pinCount == 1) {
             return `
 // Function to control the lamp based on status and pin
 bool ${parameter.name}Read(int pins[1]) {
     return digitalRead(pins[0]);
 }`
         }
-        else if(parameter.name=="digitalBrightness" && parameter.pinCount==2){
+        else if (parameter.name == "digitalBrightness" && parameter.pinCount == 2) {
             return `
 bool ${parameter.name}Read(int pins[2]){
     int high = digitalRead(pins[1]);
@@ -268,7 +268,7 @@ bool ${parameter.name}Read(int pins[2]){
     }
 }`
         }
-        else if(parameter.name=="digitalColor" && parameter.pinCount==3){
+        else if (parameter.name == "digitalColor" && parameter.pinCount == 3) {
             return `
 JsonObject ${parameter.name}Read(int pins[3]){
     StaticJsonDocument<256> stateDoc;
@@ -278,7 +278,7 @@ JsonObject ${parameter.name}Read(int pins[3]){
     return stateDoc.as<JsonObject>();
 }`
         }
-        else if(parameter.name=="digitalSpeed" && parameter.pinCount==2){
+        else if (parameter.name == "digitalSpeed" && parameter.pinCount == 2) {
             return `
 int ${parameter.name}Read(int pins[4]){
     int pin0 = digitalRead(pins[0]);
@@ -310,14 +310,14 @@ bool ${parameter.name}Read(int pins[1]) {
 }`
         }
     }
-    else if(parameter.pinType == "ANALOG"){
-        if(parameter.name=="analogBrightness" && parameter.pinCount==1){
+    else if (parameter.pinType == "ANALOG") {
+        if (parameter.name == "analogBrightness" && parameter.pinCount == 1) {
             return `
 int ${parameter.name}Read(int pins[1]){
     return analogRead(pins[0]);
 `
         }
-        else if(parameter.name=="analogColor" && parameter.pinCount==3){
+        else if (parameter.name == "analogColor" && parameter.pinCount == 3) {
             return `
 JsonObject ${parameter.name}Read(int pins[3]){
     StaticJsonDocument<256> stateDoc;
@@ -327,7 +327,7 @@ JsonObject ${parameter.name}Read(int pins[3]){
     return stateDoc.as<JsonObject>();
 }`
         }
-        else if(parameter.name=="analogSpeed" && parameter.pinCount==1){
+        else if (parameter.name == "analogSpeed" && parameter.pinCount == 1) {
             return `
 int ${parameter.name}Read(int pins[1]){
     return analogRead(pins[0]);
@@ -335,7 +335,7 @@ int ${parameter.name}Read(int pins[1]){
         }
         else {
             let paramType = parameterType(parameter.type);
-                return `
+            return `
 //check whether your array of pins size and type of returning function are there according to your need.
 ${paramType} ${parameter.name}Read(int pins[1]) {
     //write your own logic here to read the state of your device for specified pins
@@ -344,7 +344,7 @@ ${paramType} ${parameter.name}Read(int pins[1]) {
     }
 }
 
-export function syncTemplate () {
+export function syncTemplate() {
     return `
 bool sync(JsonObject& paramDoc) {
     StaticJsonDocument<256> doc;
@@ -381,7 +381,7 @@ bool sync(JsonObject& paramDoc) {
 }`;
 }
 
-export function syncConditionTemplate () {
+export function syncConditionTemplate() {
     return `
     if(topic == topicDoc["sync"]) {
         preDefinedTopic = true;
@@ -392,7 +392,7 @@ export function syncConditionTemplate () {
     }`;
 }
 
-export function otaRequestFunctionTemplate () {
+export function otaRequestFunctionTemplate() {
     return `
     String otaRequest(JsonObject& paramDoc) {
         StaticJsonDocument<256> doc;    // Document for incoming MQTT message
@@ -431,7 +431,7 @@ export function otaRequestFunctionTemplate () {
     }`
 }
 
-export function otaRequestConditionTemplate () {
+export function otaRequestConditionTemplate() {
     return `
     if(strcmp(topic, topicDoc["otarequest"].as<const char*>()) == 0) {
         preDefinedTopic = true;
@@ -445,7 +445,7 @@ export function otaRequestConditionTemplate () {
     }`
 }
 
-export function otaInitializeFunctionTemplate () {
+export function otaInitializeFunctionTemplate() {
     return `
     bool otaInitialize(JsonObject& paramDoc){
         //Serial.println("OtaInitialize");
@@ -475,7 +475,7 @@ export function otaInitializeFunctionTemplate () {
     }`
 }
 
-export function otaInitializeConditionTemplate () {
+export function otaInitializeConditionTemplate() {
     return `
     if(strcmp(topic, topicDoc["otainitialize"].as<const char*>()) == 0) {
         preDefinedTopic = true;
@@ -534,7 +534,7 @@ export function otaUtilsFunctionsTemplate() {
     }`
 }
 
-export function bootTemplate () {
+export function bootTemplate() {
     return `
 void publishBoot() {
     StaticJsonDocument<256> doc; 
@@ -546,7 +546,7 @@ void publishBoot() {
 }`;
 }
 
-export function lockTemplate () {
+export function lockTemplate() {
     return `
 bool lock(bool status) {
     EEPROM.write(EEPROM_LOCK, status);
@@ -554,7 +554,7 @@ bool lock(bool status) {
 }`;
 }
 
-export function bluetoothTemplate () {
+export function bluetoothTemplate() {
     return `
 bool bluetooth(bool status) {
     if(status) {
@@ -567,7 +567,7 @@ bool bluetooth(bool status) {
 }`;
 }
 
-export function bluetoothConditionTemplate () {
+export function bluetoothConditionTemplate() {
     return `
     if(strcmp(topic, topicDoc["bluetooth"].as<const char*>()) == 0 && doc.containsKey("payload") && doc["payload"].containsKey("bluetooth") && doc["payload"]["bluetooth"].is<bool>()) {
         preDefinedTopic = true;
@@ -577,7 +577,7 @@ export function bluetoothConditionTemplate () {
     }`;
 }
 
-export function bluetoothUtilsFunctionsTemplate () {
+export function bluetoothUtilsFunctionsTemplate() {
     return `
 BLEServer* pServer;
 BLEService* pService;
@@ -704,7 +704,7 @@ export function deviceReadFunction(parameterName: string) {
         }`;
 }
 
-export function topicTemplate(topicName: string, condition: string, topic: string, confPayload: string|null) {
+export function topicTemplate(topicName: string, condition: string, topic: string, confPayload: string | null) {
     return `
 void ${topicName}(JsonObject& state) {
     StaticJsonDocument<256> payloadDoc; // use this payloadDoc object to structure your publish message

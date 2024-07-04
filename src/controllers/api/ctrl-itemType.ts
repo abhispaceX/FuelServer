@@ -1,4 +1,4 @@
-import { CommunicationPolicy, ItemType, Parameter } from "../../data/prisma/generated/mongoClient";
+import { CommunicationPolicy, ItemType, Parameter } from "../../core/prisma/generated/mongoClient";
 import {
 	CommunicationPolicyRelation,
 	srvcItemTypeCache,
@@ -10,13 +10,13 @@ import {
 	srvcParameterReadFirst,
 	srvcParameterReadManyById,
 	srvcVendorReadById,
-} from "../../data/services";
+} from "../../core/services";
 
-import { MongoPrismaTransaction } from "../../data/services/index";
+import { MongoPrismaTransaction } from "../../core/services/index";
 import { createThingType } from "../mqtt/ctrl-iot-thing";
-import { mongo } from "../../data/prisma";
-import { serverLogger } from "../../middleware/logger/serverLogger";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { mongo } from "../../core/prisma";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 type handleItemTypeData = {
 	name: string;

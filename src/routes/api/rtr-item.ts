@@ -12,7 +12,7 @@ import {
 	srvcItemUpdateVendor,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
-} from "../../data/services";
+} from "../../core/services";
 import {
 	validateItemCreate,
 	validateItemDelete,
@@ -26,11 +26,11 @@ import {
 
 import { Iot } from "aws-sdk";
 import authMiddleware from "../../middleware/authentication/mw-auth";
-import { cacheRoute } from "../../data/caching/mw-cache";
+import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { srvcGatewayUpdate } from "../../data/services/srvc-gateway";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { srvcGatewayUpdate } from "../../core/services/srvc-gateway";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 
 /**
  * This file contains routes related to Item API router
@@ -296,9 +296,9 @@ router.post(
 			let resp = await handleItemCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						item: srvcItemCreateType;
-						itemThingGroup: Iot.CreateThingGroupResponse;
-				  }>[]
+					item: srvcItemCreateType;
+					itemThingGroup: Iot.CreateThingGroupResponse;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let vendorIds = [...new Set(response.map((e) => e.value.item.vendorId).filter((e) => e !== null || e !== undefined))];

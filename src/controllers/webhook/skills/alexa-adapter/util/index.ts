@@ -3,7 +3,7 @@ import { Skill, createAskSdkError } from 'ask-sdk-core';
 
 import { IncomingHttpHeaders } from 'http';
 import { Verifier } from '../verifier';
-import { serverLogger } from "../../../../../middleware/logger/serverLogger";
+import { serverLogger } from "../../../../../core/utils/logger/serverLogger";
 
 /**
  * Verify request and dispatch

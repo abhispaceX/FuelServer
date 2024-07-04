@@ -4,7 +4,7 @@
 
 import express, { NextFunction, Request, Response } from "express";
 import { handleActionRouting, handleMultipleActionRouting } from "../../controllers/api/action";
-import { srvcActionDelete, srvcActionDeleteMany, srvcActionReadById, srvcActionReadMany, srvcActionUpdate } from "../../data/services";
+import { srvcActionDelete, srvcActionDeleteMany, srvcActionReadById, srvcActionReadMany, srvcActionUpdate } from "../../core/services";
 import {
 	validateActionCreate,
 	validateActionDelete,
@@ -17,10 +17,10 @@ import {
 } from "../../middleware/route-validations/rvs-action";
 
 import authMiddleware from "../../middleware/authentication/mw-auth";
-import { cacheRoute } from "../../data/caching/mw-cache";
+import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 
 const router = express.Router({ mergeParams: true });
 

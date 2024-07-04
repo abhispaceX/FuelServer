@@ -10,7 +10,7 @@ import {
 	handleActionTemplateUpdate,
 	handleActionTemplateUpdateMany,
 } from "../../controllers/api/ctrl-actionTemplate";
-import { srvcDeviceReadById, srvcRevisionCreate, srvcRevisionCreateMany } from "../../data/services";
+import { srvcDeviceReadById, srvcRevisionCreate, srvcRevisionCreateMany } from "../../core/services";
 import {
 	validateActionTemplateCreate,
 	validateActionTemplateDelete,
@@ -33,9 +33,9 @@ import {
 } from "../../middleware/route-validations/rvs-actionTemplate";
 
 import authMiddleware from "../../middleware/authentication/mw-auth";
-import { cacheRoute } from "../../data/caching/mw-cache";
+import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { srvcActionTemplateParameterReadManyById } from "../../data/services/srvc-actionTemplateParameter";
+import { srvcActionTemplateParameterReadManyById } from "../../core/services/srvc-actionTemplateParameter";
 import {
 	srvcActionTemplateCreateType,
 	srvcActionTemplateReadById,
@@ -43,14 +43,14 @@ import {
 	srvcActionTemplateReadFirst,
 	srvcActionTemplateReadMany,
 	srvcActionTemplateReadManyById,
-} from "../../data/services/srvc-actionTemplate";
+} from "../../core/services/srvc-actionTemplate";
 import {
 	srvcActionTemplateParameterDelete,
 	srvcActionTemplateParameterReadById,
 	srvcActionTemplateParameterReadMany,
-} from "../../data/services/srvc-actionTemplateParameter";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+} from "../../core/services/srvc-actionTemplateParameter";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 
 /**
  * This file contains routes related to ActionTemplate API router
@@ -193,8 +193,8 @@ router.post(
 			let resp = await handleActionTemplateCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						actionTemplate: srvcActionTemplateCreateType;
-				  }>[]
+					actionTemplate: srvcActionTemplateCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw (new ServerError("No ActionTemplates were created, something went wrong."), ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "ActionTemplates Created Successfully" });

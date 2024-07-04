@@ -1,6 +1,6 @@
 import {
 	$Enums
-} from "../../data/prisma/generated/mongoClient";
+} from "../../core/prisma/generated/mongoClient";
 import {
 	srvcCommunicationPolicyReadFirst,
 	srvcCommunicationPolicyReadFirstType,
@@ -12,10 +12,10 @@ import {
 	srvcItemUpdateOrganization,
 	srvcItemUpdateVendor,
 	srvcOrganizationReadByIdType,
-} from "../../data/services";
+} from "../../core/services";
 
-import { mongo } from "../../data/prisma";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { mongo } from "../../core/prisma";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 import {
 	srvcGatewayCache,
 	srvcGatewayCreate,
@@ -24,9 +24,9 @@ import {
 	srvcGatewayReadByIdType,
 	srvcGatewayReadFirstorThrowType,
 	srvcGatewayUpdate,
-} from "../../data/services/srvc-gateway";
+} from "../../core/services/srvc-gateway";
 import { handleItemCreate } from "./ctrl-item";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 export async function handleGatewayCreate(
 	data: {
@@ -64,8 +64,8 @@ export async function handleGatewayCreate(
 				const vendorId = communicationPolicy.ItemType?.vendorId;
 				const modTags = data.tags
 					? data.tags.map((e) => {
-							return e.value;
-					  })
+						return e.value;
+					})
 					: [];
 				if (!itemTypeId || !vendorId)
 					throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -124,7 +124,7 @@ export async function handleGatewayCreate(
 
 		return { gateway, item, communicationPolicy };
 	} catch (err) {
-		
+
 		throw err;
 	}
 }
@@ -176,8 +176,8 @@ export async function handleGatewayCreateMany(
 							const vendorId = communicationPolicy.ItemType?.vendorId;
 							const modTags = data.tags
 								? data.tags.map((e) => {
-										return e.value;
-								  })
+									return e.value;
+								})
 								: [];
 							if (!itemTypeId || !vendorId)
 								throw new ServerError("Communication Policy is not configured Properly. Check Communication Policies ItemType & Vendor.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -246,7 +246,7 @@ export async function handleGatewayCreateMany(
 
 		return gateways;
 	} catch (err) {
-		
+
 		throw err;
 	}
 }
@@ -277,8 +277,8 @@ export async function handleGatewayUpdate(params: {
 			async (transaction) => {
 				const modTags = params.data.tags
 					? params.data.tags.map((e) => {
-							return e.value;
-					  })
+						return e.value;
+					})
 					: params!.gateway!.tags;
 				let modData: any = {
 					...params.data,
@@ -386,7 +386,7 @@ export async function handleGatewayUpdate(params: {
 
 		return { updatedGateway };
 	} catch (err) {
-		
+
 		throw err;
 	}
 }
@@ -422,8 +422,8 @@ export async function handleGatewayUpdateMany(params: {
 							let gateway = await srvcGatewayReadById(data.id);
 							const modTags = data.tags
 								? data.tags.map((e) => {
-										return e.value;
-								  })
+									return e.value;
+								})
 								: gateway!.tags;
 							let modData: any = {
 								...params.data,
@@ -541,7 +541,7 @@ export async function handleGatewayUpdateMany(params: {
 		});
 		return { gateways, documentStore };
 	} catch (err) {
-		
+
 		throw err;
 	}
 }
@@ -554,7 +554,7 @@ export async function handleGatewayDelete(
 		const { deletedGateway } = await mongo.$transaction(
 			async (transaction) => {
 				let items: srvcItemReadManyType;
-				if(gateway?.primaryItemId){
+				if (gateway?.primaryItemId) {
 					items = await srvcItemReadMany(
 						{
 							where: {
@@ -608,7 +608,7 @@ export async function handleGatewayDelete(
 							"This Item has Dependencies that need to be removed before it can be deleted. Delete or update the Devices associated with this Item.", ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 						);
 					}
-					if(_item.id) {
+					if (_item.id) {
 						let item = await srvcItemDelete({ where: { id: gateway?.primaryItemId } }, transaction);
 						if (item && organization) {
 							await srvcItemUpdateOrganization(organization);
@@ -645,7 +645,7 @@ export async function handleGatewayDelete(
 
 		return deletedGateway;
 	} catch (err) {
-		
+
 		throw err;
 	}
 }

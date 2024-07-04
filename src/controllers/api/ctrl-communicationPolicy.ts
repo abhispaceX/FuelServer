@@ -1,4 +1,4 @@
-import { $Enums, CommunicationPolicy, DeviceSessionConfig, MessagingPolicy, Parameter } from "../../data/prisma/generated/mongoClient";
+import { $Enums, CommunicationPolicy, DeviceSessionConfig, MessagingPolicy, Parameter } from "../../core/prisma/generated/mongoClient";
 import { deviceRegex, extractData, extractDataFromObjectTemplate, extractNestedStrings, paramRegex, processSpreadOfPayload } from "./action";
 import {
 	MessagingPolicyRelation,
@@ -25,12 +25,12 @@ import {
 	srvcParameterUpdate,
 	srvcVendorAuthTokenReadById,
 	srvcVendorReadById,
-} from "../../data/services";
+} from "../../core/services";
 
-import { MongoPrismaTransaction } from "../../data/services/index";
-import { mongo } from "../../data/prisma";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { MongoPrismaTransaction } from "../../core/services/index";
+import { mongo } from "../../core/prisma";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { isValidPayload } from "../../middleware/route-validations";
 
 type handleCommunicationPolicyData = {
@@ -562,7 +562,7 @@ export async function handleMessagingPolicyCreate(
 				}
 			}
 		} else if (data.headers) {
-			data.headers =  isValidPayload(data.headers)? data.headers : undefined;
+			data.headers = isValidPayload(data.headers) ? data.headers : undefined;
 		}
 
 		let parameters: string[] = [];
@@ -576,12 +576,12 @@ export async function handleMessagingPolicyCreate(
 		) {
 			messageStructure =
 				communicationPolicy.messageStructure &&
-				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
+					(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
 					? communicationPolicy.messageStructure
 					: "";
 			messageStructure =
 				communicationPolicy.payloadCentricMessageStructure &&
-				(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !data?.isTopicUnique))
+					(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !data?.isTopicUnique))
 					? communicationPolicy.payloadCentricMessageStructure
 					: messageStructure;
 			let communicationPolicyTemplate = messageStructure.replace(deviceRegex, (match) => `"${match}"`);
@@ -626,12 +626,12 @@ export async function handleMessagingPolicyCreate(
 		) {
 			confMessageStructure =
 				communicationPolicy.confMessageStructure &&
-				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
+					(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
 					? communicationPolicy.confMessageStructure
 					: "";
 			confMessageStructure =
 				communicationPolicy.payloadCentricConfMessageStructure &&
-				(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !data?.isTopicUnique))
+					(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !data?.isTopicUnique))
 					? communicationPolicy.payloadCentricConfMessageStructure
 					: confMessageStructure;
 			let communicationPolicyTemplate = confMessageStructure.replace(deviceRegex, (match) => `"${match}"`);
@@ -860,7 +860,7 @@ export async function handleMessagingPolicyCreateMany(
 								}
 							}
 						} else if (e.headers) {
-							e.headers =  isValidPayload(e.headers)? e.headers : undefined;
+							e.headers = isValidPayload(e.headers) ? e.headers : undefined;
 						}
 
 						let parameters: string[] = [];
@@ -874,12 +874,12 @@ export async function handleMessagingPolicyCreateMany(
 						) {
 							let messageStructure =
 								communicationPolicy.messageStructure &&
-								(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && e?.isTopicUnique))
+									(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && e?.isTopicUnique))
 									? communicationPolicy.messageStructure
 									: "";
 							messageStructure =
 								communicationPolicy.payloadCentricMessageStructure &&
-								(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !e?.isTopicUnique))
+									(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !e?.isTopicUnique))
 									? communicationPolicy.payloadCentricMessageStructure
 									: messageStructure;
 							let communicationPolicyTemplate = messageStructure.replace(deviceRegex, (match) => `"${match}"`);
@@ -936,12 +936,12 @@ export async function handleMessagingPolicyCreateMany(
 						) {
 							let confMessageStructure =
 								communicationPolicy.confMessageStructure &&
-								(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && e?.isTopicUnique))
+									(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && e?.isTopicUnique))
 									? communicationPolicy.confMessageStructure
 									: "";
 							confMessageStructure =
 								communicationPolicy.payloadCentricConfMessageStructure &&
-								(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !e?.isTopicUnique))
+									(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !e?.isTopicUnique))
 									? communicationPolicy.payloadCentricConfMessageStructure
 									: confMessageStructure;
 							let communicationPolicyTemplate = confMessageStructure.replace(deviceRegex, (match) => `"${match}"`);
@@ -1146,7 +1146,7 @@ export async function handleMessagingPolicyUpdate(
 
 	try {
 		if (data.headers) {
-			data.headers =  isValidPayload(data.headers)? data.headers : undefined;
+			data.headers = isValidPayload(data.headers) ? data.headers : undefined;
 		}
 		let parameterIds: string[] = [...messagingPolicy?.parameterIds];
 		if (!(data.parameterIds instanceof Array)) {
@@ -1197,12 +1197,12 @@ export async function handleMessagingPolicyUpdate(
 		) {
 			let messageStructure =
 				communicationPolicy.messageStructure &&
-				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
+					(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
 					? communicationPolicy.messageStructure
 					: "";
 			messageStructure =
 				communicationPolicy.payloadCentricMessageStructure &&
-				(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !data?.isTopicUnique))
+					(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !data?.isTopicUnique))
 					? communicationPolicy.payloadCentricMessageStructure
 					: messageStructure;
 			let communicationPolicyTemplate = messageStructure.replace(deviceRegex, (match) => `"${match}"`);
@@ -1247,12 +1247,12 @@ export async function handleMessagingPolicyUpdate(
 		) {
 			let confMessageStructure =
 				communicationPolicy.confMessageStructure &&
-				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
+					(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && data?.isTopicUnique))
 					? communicationPolicy.confMessageStructure
 					: "";
 			confMessageStructure =
 				communicationPolicy.payloadCentricConfMessageStructure &&
-				(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !data?.isTopicUnique))
+					(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !data?.isTopicUnique))
 					? communicationPolicy.payloadCentricConfMessageStructure
 					: confMessageStructure;
 			let communicationPolicyTemplate = confMessageStructure.replace(deviceRegex, (match) => `"${match}"`);
@@ -1442,8 +1442,8 @@ export async function handleMessagingPolicyDelete(messagingPolicy: MessagingPoli
 			if (sessionConfig.start === messagingPolicy.id || sessionConfig.stop === messagingPolicy.id) {
 				throw new ServerError(
 					"This Messaging Policy [" +
-						messagingPolicy.id +
-						"] belongs to a Start/Stop message of a sessionConfig. To delete this messaging policy, remove the messaging policy from the sessionConfig it belongs to.",
+					messagingPolicy.id +
+					"] belongs to a Start/Stop message of a sessionConfig. To delete this messaging policy, remove the messaging policy from the sessionConfig it belongs to.",
 					ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 				);
 			} else {

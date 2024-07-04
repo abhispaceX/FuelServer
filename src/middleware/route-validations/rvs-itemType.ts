@@ -1,7 +1,7 @@
 import { body, param } from "express-validator";
 import { isItemTypeValid, isParameterValid, isPostgresId, isVendorValid, objectFieldCheck, parameterIdsTypeCheck } from ".";
 
-import { mongo } from "../../data/prisma";
+import { mongo } from "../../core/prisma";
 
 export const validateItemTypeCreate = () => {
 	return [

@@ -30,15 +30,15 @@ import {
 	utilsMqttFileTemplate,
 	utilsWebSocketFileTemplate,
 } from "./ctrl-iot-fileTemplate";
-import { mongo } from "../../data/prisma";
+import { mongo } from "../../core/prisma";
 
 import Handlebars from "handlebars";
 import { S3 } from "aws-sdk";
 import { Stream } from "stream";
 import { fillPayloadTemplateValues } from "../api/action";
-import { serverLogger } from "../../middleware/logger/serverLogger";
-import { srvcDeviceReadFirst } from "../../data/services";
-import { ErrorCodes, ServerError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { srvcDeviceReadFirst } from "../../core/services";
+import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 
 var archiver = require("archiver");
 
@@ -521,7 +521,7 @@ export const downloadRecentFirmwareCode = async (deviceId: string, res: any) => 
 		});
 		archive.finalize();
 	} catch (err) {
-		throw new ServerError(`Failed to Download Firmware`, ErrorCodes.FAILED_TO_DOWNLOAD_FILE_FROM_AWS, {deviceId: deviceId, message: `Failed to Download Firmware.`}, err)
+		throw new ServerError(`Failed to Download Firmware`, ErrorCodes.FAILED_TO_DOWNLOAD_FILE_FROM_AWS, { deviceId: deviceId, message: `Failed to Download Firmware.` }, err)
 	}
 };
 
@@ -561,7 +561,7 @@ export const downloadRecentBinFirmware = async (deviceId: string, res: any) => {
 			serverLogger.info(`Firmware Bin Download Success: ${key}`);
 		});
 	} catch (err) {
-		throw new ServerError(`Failed to Download Bin Firmware`, ErrorCodes.FAILED_TO_DOWNLOAD_FILE_FROM_AWS, {message: `Failed to Download Bin Firmware: ${err}`, deviceId: deviceId}, err)
+		throw new ServerError(`Failed to Download Bin Firmware`, ErrorCodes.FAILED_TO_DOWNLOAD_FILE_FROM_AWS, { message: `Failed to Download Bin Firmware: ${err}`, deviceId: deviceId }, err)
 	}
 };
 
@@ -598,7 +598,7 @@ export async function uploadFirmwareToS3(firmwares: { fileName: string; code: an
 			})
 		);
 	} catch (err) {
-		throw new ServerError(`Failed to Upload Firmware`, ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS, {deviceId: deviceId, message: `Failed to Upload Firmware`}, err)	
+		throw new ServerError(`Failed to Upload Firmware`, ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS, { deviceId: deviceId, message: `Failed to Upload Firmware` }, err)
 	}
 }
 
@@ -627,7 +627,7 @@ export async function uploadBinFirmwareToS3(filePath: string, deviceId: string):
 		const s3ObjectUrl = `https://${bucketName}.s3.amazonaws.com/${firmwareKey}`;
 		return { fileName: fileName, url: s3ObjectUrl };
 	} catch (err) {
-		throw new ServerError(`Failed to Upload Firmware`, ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS, {message: `Failed to Upload Bin Firmware`}, err)
+		throw new ServerError(`Failed to Upload Firmware`, ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS, { message: `Failed to Upload Bin Firmware` }, err)
 	}
 }
 
@@ -657,7 +657,7 @@ export async function uploadCertificatesToS3(firmwares: { fileName: string; code
 			})
 		);
 	} catch (err) {
-		throw new ServerError(`Failed to Upload Certificate`, ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS, {deviceId, message: `Failed to Upload Certificate`}, err);
+		throw new ServerError(`Failed to Upload Certificate`, ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS, { deviceId, message: `Failed to Upload Certificate` }, err);
 	}
 }
 
@@ -683,6 +683,6 @@ export const getFirmwareAuthToken = async (deviceId: string) => {
 			throw new ServerError("Invalid Access Token, Device does not have an Access Token Available.");
 		return device?.ConnectionPolicy?.Certificate?.accessToken;
 	} catch (err) {
-		throw new ServerError(`Could not Retrieve Firmware Auth Token`, ErrorCodes.DOCUMENT_NOT_FOUND, {deviceId, message: `Could not Retrieve Firmware Auth Token`}, err)
+		throw new ServerError(`Could not Retrieve Firmware Auth Token`, ErrorCodes.DOCUMENT_NOT_FOUND, { deviceId, message: `Could not Retrieve Firmware Auth Token` }, err)
 	}
 };

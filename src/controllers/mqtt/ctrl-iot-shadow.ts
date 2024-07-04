@@ -7,9 +7,9 @@ import {
 } from "@aws-sdk/client-iot-data-plane";
 
 import { listThingsInThingGroup } from "./ctrl-iot-thing";
-import { mongo } from "../../data/prisma";
-import { serverLogger } from "../../middleware/logger/serverLogger";
-import { ErrorCodes, ServerError } from "../../middleware/errors/errorHandler";
+import { mongo } from "../../core/prisma";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 
 interface UpdateThingShadowPayload {
 	state: {

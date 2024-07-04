@@ -1,9 +1,9 @@
 import { confirmHTTPRule, handleShadowUpdate, validateOta } from "../../controllers/webhook/ctrl-awsRule";
 import express, { NextFunction, Request, Response } from "express";
-import { srvcCommunicationPolicyReadById, srvcDeviceReadById, srvcMessagingPolicyReadById } from "../../data/services";
+import { srvcCommunicationPolicyReadById, srvcDeviceReadById, srvcMessagingPolicyReadById } from "../../core/services";
 
 import { extractData, extractDataFromObjectTemplate, paramRegex, processPublishData, processSpreadOfPayload } from "../../controllers/api/action";
-import { ServerError } from "../../middleware/errors/errorHandler";
+import { ServerError } from "../../core/utils/errors/errorHandler";
 
 const router = express.Router();
 

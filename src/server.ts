@@ -3,26 +3,26 @@
 /**
  * Module dependencies.
  */
-import { drainRedisPool, redisPool } from "./data/caching/redisConnectionHandler";
+import { drainRedisPool, redisPool } from "./core/caching/redisConnectionHandler";
 import express, { Application } from "express";
-import { handleMonitors } from "./monitors";
-import { initiatePrismaConnectors, mongo, postgres } from "./data/prisma";
+import { handleMonitors } from "./core/monitors";
+import { initiatePrismaConnectors, mongo, postgres } from "./core/prisma";
 import AWS from "aws-sdk";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import { extendResponseJSON } from "./middleware/communication/mw-response";
+import { extendResponseJSON } from "./core/utils/middleware/mw-response";
 import helmet from "helmet";
 import { initiateWebsocketServer } from "./controllers/event/ctrl-connection";
-import logRequestsAndResponse from "./middleware/logger/requestResponseLogger";
+import logRequestsAndResponse from "./core/utils/logger/requestResponseLogger";
 import path from "path";
 import rateLimit from "express-rate-limit";
 import readline from "readline";
-import { serverLogger } from "./middleware/logger/serverLogger";
+import { serverLogger } from "./core/utils/logger/serverLogger";
 import setRoutes from "./routes/index";
 import toobusy from "toobusy-js";
-import { ErrorCodes, ServerError, handleError } from "./middleware/errors/errorHandler";
-import { errorHandlerMiddleware } from "./middleware/errors/errorMiddleware";
+import { ErrorCodes, ServerError, handleError } from "./core/utils/errors/errorHandler";
+import { errorHandlerMiddleware } from "./core/utils/errors/errorMiddleware";
 
 /**
  * Start the server

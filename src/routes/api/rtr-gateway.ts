@@ -13,7 +13,7 @@ import {
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
 	srvcVendorUpdate,
-} from "../../data/services";
+} from "../../core/services";
 import {
 	validateGatewayCreate,
 	validateGatewayDelete,
@@ -26,7 +26,7 @@ import {
 } from "../../middleware/route-validations/rvs-gateway";
 
 import authMiddleware from "../../middleware/authentication/mw-auth";
-import { cacheRoute } from "../../data/caching/mw-cache";
+import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import {
 	srvcGatewayCreateType,
@@ -34,9 +34,9 @@ import {
 	srvcGatewayReadByIdType,
 	srvcGatewayReadMany,
 	srvcGatewayReadManyById,
-} from "../../data/services/srvc-gateway";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+} from "../../core/services/srvc-gateway";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 
 /**
  * This file contains routes related to Gateway API router
@@ -284,8 +284,8 @@ router.post(
 			let resp = await handleGatewayCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						gateway: srvcGatewayCreateType;
-				  }>[]
+					gateway: srvcGatewayCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No Gateways were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let vendorIds = [

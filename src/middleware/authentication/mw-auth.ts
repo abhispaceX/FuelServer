@@ -1,18 +1,18 @@
-import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../data/prisma/generated/postgresClient";
-import { AccessPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item } from "../../data/prisma/generated/mongoClient";
+import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../core/prisma/generated/postgresClient";
+import { AccessPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item } from "../../core/prisma/generated/mongoClient";
 import express, { NextFunction, Request, Response } from "express";
 import jwt, { JwtPayload } from "jsonwebtoken";
-import { mongo, postgres } from "../../data/prisma";
+import { mongo, postgres } from "../../core/prisma";
 import {
 	srvcAccountReadById,
 	srvcAccountReadByIdType,
 	srvcDeviceReadManyByIdType,
 	srvcOrganizationReadById,
 	srvcProjectReadManyById,
-} from "../../data/services";
+} from "../../core/services";
 
-import { serverLogger } from "../logger/serverLogger";
-import { ErrorCodes, ServerError, handleError } from "../errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 // Throw an error if AUTH_SECRET environment variable is not set
 if (!process.env.AUTH_SECRET) {

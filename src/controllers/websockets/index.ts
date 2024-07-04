@@ -4,7 +4,7 @@ export { };
 
 import {
 	Device,
-} from "../../data/prisma/generated/mongoClient";
+} from "../../core/prisma/generated/mongoClient";
 import { fillPayloadTemplateValues, handleActionRouting, processPublishData } from "../api/action";
 import {
 	ConnectionPolicyRelation,
@@ -17,14 +17,14 @@ import {
 	srvcDeviceReadById,
 	srvcDeviceUpdate,
 	srvcDeviceUpdateMany,
-} from "../../data/services";
+} from "../../core/services";
 
 import { IncomingMessage } from "http";
 import WebSocket from "ws";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 import tls from "tls";
-import { handleCacheData } from "../../data/caching/mw-cache";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { handleCacheData } from "../../core/caching/mw-cache";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 global.wssDict = {};
 global.webSocketClients = []; // for cleanup only
@@ -298,7 +298,7 @@ export async function sendWEBSOCKETMessage(ws: any, payload: any, station: Devic
 		try {
 			ws.send(payload, (err: any) => {
 				if (err) {
-					serverLogger.error("Websocket Error: " + err, {operation: 'Message',context: {payload, device: {id: station.id, deviceName: station.deviceName}}});
+					serverLogger.error("Websocket Error: " + err, { operation: 'Message', context: { payload, device: { id: station.id, deviceName: station.deviceName } } });
 					reject(err);
 				} else {
 					serverLogger.info("Request sent to " + station.id + " with the following payload: " + payload);

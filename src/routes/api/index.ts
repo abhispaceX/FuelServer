@@ -3,7 +3,7 @@
  */
 
 import express from "express";
-import { srvcOrganizationReadById, srvcOrganizationReadByIdType } from "../../data/services";
+import { srvcOrganizationReadById, srvcOrganizationReadByIdType } from "../../core/services";
 
 import actionRouter from "./rtr-action";
 import communicationPolicyRouter from "./rtr-communicationPolicy";
@@ -15,7 +15,7 @@ import itemTypeRouter from "./rtr-itemType";
 import parameterRouter from "./rtr-parameter";
 import actionTemplateRouter from "./rtr-actionTemplate";
 import protectedRouter from "./protected";
-import { ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 const router = express.Router();
 

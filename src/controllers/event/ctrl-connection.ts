@@ -1,7 +1,7 @@
 import { Application, Request } from "express";
-import { Certificate, ConnectionPolicy, Device } from "../../data/prisma/generated/mongoClient";
+import { Certificate, ConnectionPolicy, Device } from "../../core/prisma/generated/mongoClient";
 import { WebSocket, WebSocketServer } from "ws";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 import jwt from "jsonwebtoken";
 import { popWebsocketClient, pushWebsocketClient, spawnWebsocketClient } from "../websockets";
 import {
@@ -12,14 +12,14 @@ import {
 	srvcDeviceReadMany,
 	srvcDeviceUpdateMany,
 	srvcMessagingPolicyReadFirst,
-} from "../../data/services";
+} from "../../core/services";
 
 import { Server } from "http";
-import { mongo } from "../../data/prisma";
+import { mongo } from "../../core/prisma";
 import { isMongoId } from "../../middleware/route-validations";
-import { getDeviceLogger } from "../../middleware/logger/deviceLogger";
+import { getDeviceLogger } from "../../core/utils/logger/deviceLogger";
 import { CreateActionRequest, fillPayloadTemplateValues, handleActionRouting } from "../api/action";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 type decodedWSToken = {
 	deviceId?: string;

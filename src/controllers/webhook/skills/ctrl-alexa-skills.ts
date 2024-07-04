@@ -1,8 +1,8 @@
 import { HandlerInput, ResponseBuilder, ResponseInterceptor, SkillBuilders, DefaultApiClient } from "ask-sdk-core";
 
 import { ExpressAdapter } from "./alexa-adapter/adapter";
-import { serverLogger } from "../../../middleware/logger/serverLogger";
-import { mongo, postgres } from "../../../data/prisma";
+import { serverLogger } from "../../../core/utils/logger/serverLogger";
+import { mongo, postgres } from "../../../core/prisma";
 import { handleActionTemplateTrigger } from "../../api/ctrl-actionTemplate";
 import {
 	srvcActionTemplateReadById,
@@ -10,8 +10,8 @@ import {
 	srvcDeviceReadMany,
 	srvcItemTypeReadMany,
 	srvcSegmentReadMany,
-} from "../../../data/services";
-import { $Enums } from "../../../data/prisma/generated/mongoClient";
+} from "../../../core/services";
+import { $Enums } from "../../../core/prisma/generated/mongoClient";
 
 function sendProgressiveResponse(handlerInput: any) {
 	// Send a progressive response
@@ -412,8 +412,7 @@ const LogRequestInterceptor = {
 	process(handlerInput: HandlerInput) {
 		// Log Request
 		serverLogger.info(
-			`ASK Request Recieved: {SessionId: ${handlerInput.requestEnvelope.session?.sessionId}, ApplicationId: ${
-				handlerInput.requestEnvelope.session?.application.applicationId
+			`ASK Request Recieved: {SessionId: ${handlerInput.requestEnvelope.session?.sessionId}, ApplicationId: ${handlerInput.requestEnvelope.session?.application.applicationId
 			}, UserId: ${handlerInput.requestEnvelope.session?.user.userId}, Request: ${JSON.stringify(handlerInput.requestEnvelope.request)}}`,
 			{
 				operation: "ALEXA",

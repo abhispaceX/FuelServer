@@ -1,4 +1,4 @@
-import { $Enums } from "../../data/prisma/generated/mongoClient";
+import { $Enums } from "../../core/prisma/generated/mongoClient";
 import {
 	DeleteTopicRuleDestinationCommand,
 	DetachThingPrincipalCommand,
@@ -6,7 +6,7 @@ import {
 	ListTopicRuleDestinationsCommand,
 	RemoveThingFromThingGroupCommand,
 } from "@aws-sdk/client-iot";
-import { Vendor } from "../../data/prisma/generated/postgresClient";
+import { Vendor } from "../../core/prisma/generated/postgresClient";
 import {
 	addThingToThingGroup,
 	attachThingPrincipal,
@@ -17,8 +17,8 @@ import {
 	updateThing,
 } from "../mqtt/ctrl-iot-thing";
 import { createIoTRuleWithHttpAction, createRuleDestination, deleteIoTRule } from "../mqtt/ctrl-iot-rule";
-import { serverLogger } from "../../middleware/logger/serverLogger";
-import { getDeviceLogger } from "../../middleware/logger/deviceLogger";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { getDeviceLogger } from "../../core/utils/logger/deviceLogger";
 import {
 	MessagingPolicyRelation,
 	OrganizationRelation,
@@ -45,16 +45,16 @@ import {
 	srvcSegmentUpdate,
 	srvcTransactionCacheByObject,
 	srvcVendorReadById,
-} from "../../data/services";
+} from "../../core/services";
 
 import { WebSocketServer } from "ws";
 import { attachPolicyToDevice } from "../mqtt/ctrl-iot-policy";
 import jwt from "jsonwebtoken";
-import { mongo } from "../../data/prisma";
+import { mongo } from "../../core/prisma";
 import * as crypto from "crypto";
 import { fillPayloadTemplateValues } from "./action";
 import { uploadCertificatesToS3 } from "../mqtt/ctrl-iot-firmware";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 type handleDeviceCreate = {
 	deviceName: string;
@@ -712,9 +712,8 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 						if (communicationPolicy?.id) {
 							let arn = await createIoTRuleWithHttpAction({
 								ruleType: "url",
-								ruleName: `https_publish_${device.id}_${
-									communicationPolicy.id
-								}_Topic${communicationPolicy.payloadCentricTopics.indexOf(payloadCentricTopic)}`,
+								ruleName: `https_publish_${device.id}_${communicationPolicy.id
+									}_Topic${communicationPolicy.payloadCentricTopics.indexOf(payloadCentricTopic)}`,
 								sql: `SELECT * FROM '${modifiedTopic}'`,
 								url: process.env.FUELSERVERURL + `/hooks/aws/rule/payloadCentric/publish/${device.id}/${communicationPolicy.id}`,
 								confirmationUrl: process.env.FUELSERVERURL + `/hooks/aws/rule/payloadCentric/publish/${device.id}`,

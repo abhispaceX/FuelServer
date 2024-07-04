@@ -1,13 +1,13 @@
-import { Action, CommunicationPolicy, Device } from "../../../data/prisma/generated/mongoClient";
+import { Action, CommunicationPolicy, Device } from "../../../core/prisma/generated/mongoClient";
 import { ActionSpec, PayloadValidation, isValidMessage, processSubscribeData } from ".";
 import { findWebsocketClient, sendWEBSOCKETMessage } from "../../websockets";
 
-import { handleCacheData } from "../../../data/caching/mw-cache";
-import { serverLogger } from "../../../middleware/logger/serverLogger";
-import { ComponentRelation, ConnectionPolicyRelation, ItemRelation, MessagingPolicyRelation, srvcDeviceReadByIdType } from "../../../data/services";
+import { handleCacheData } from "../../../core/caching/mw-cache";
+import { serverLogger } from "../../../core/utils/logger/serverLogger";
+import { ComponentRelation, ConnectionPolicyRelation, ItemRelation, MessagingPolicyRelation, srvcDeviceReadByIdType } from "../../../core/services";
 import { sendAndAwaitForResponseFromSingleProcess } from "../../../..";
-import { getDeviceLogger } from "../../../middleware/logger/deviceLogger";
-import { ServerError, handleError } from "../../../middleware/errors/errorHandler";
+import { getDeviceLogger } from "../../../core/utils/logger/deviceLogger";
+import { ServerError, handleError } from "../../../core/utils/errors/errorHandler";
 
 export const handleWEBSOCKETAction = async (
 	device: Device & {

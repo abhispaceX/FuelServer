@@ -9,8 +9,8 @@ import { validateDownloadRecent, validateGenerate, validateUpload } from "../../
 
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { srvcDeviceReadById } from "../../data/services";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { srvcDeviceReadById } from "../../core/services";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 const router = express.Router({ mergeParams: true });
 
@@ -103,7 +103,8 @@ router.param("deviceId", async (req, res, next) => {
 			next();
 		}
 	} catch (err) {
-		next(err)	}
+		next(err)
+	}
 });
 
 export default router;

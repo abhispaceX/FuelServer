@@ -1,14 +1,14 @@
-import { $Enums, Parameter } from "../../data/prisma/generated/mongoClient";
-import { mongo } from "../../data/prisma";
+import { $Enums, Parameter } from "../../core/prisma/generated/mongoClient";
+import { mongo } from "../../core/prisma";
 import {
 	srvcParameterCache,
 	srvcParameterCreate,
 	srvcParameterReadFirst,
 	srvcParameterUpdate,
 	srvcVendorReadById,
-} from "../../data/services";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+} from "../../core/services";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 
 type handleParameterData = {
 	name: string;
@@ -31,7 +31,7 @@ type handleParameterData = {
  * @throws {Error} If an error occurs during the parameter creation process.
  *
  */
-export async function handleParameterCreate(data: handleParameterData, organizationId: string, ) {
+export async function handleParameterCreate(data: handleParameterData, organizationId: string,) {
 	try {
 		data = {
 			name: data.name,
@@ -48,7 +48,7 @@ export async function handleParameterCreate(data: handleParameterData, organizat
 				const isValidParamName = await srvcParameterReadFirst({ where: { name: data.name, vendorId: data.vendorId } });
 				if (isValidParamName) throw new ServerError("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				const modData = validateParameterTypes(data);
-				const parameter = await srvcParameterCreate({ data: { ...modData, organizationId: organizationId} }, transaction);
+				const parameter = await srvcParameterCreate({ data: { ...modData, organizationId: organizationId } }, transaction);
 				return parameter;
 			},
 			{
@@ -105,7 +105,7 @@ export async function handleParameterUpdate(params: { parameter: Parameter; data
 			if (isValidParamName) throw new ServerError("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 		}
 		let modData = params.data;
-		if (params.data.value!==undefined && params.data.value!==null && params.data.value !== params.parameter.value) {
+		if (params.data.value !== undefined && params.data.value !== null && params.data.value !== params.parameter.value) {
 			if (!params.data.type) params.data.type = params.parameter.type;
 			modData = validateParameterTypes(params.data);
 		}

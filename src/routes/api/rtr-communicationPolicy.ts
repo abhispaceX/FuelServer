@@ -28,7 +28,7 @@ import {
 	srvcMessagingPolicyReadManyById,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
-} from "../../data/services";
+} from "../../core/services";
 import {
 	validateCommunicationPoliciesCreateMany,
 	validateCommunicationPoliciesDeleteMany,
@@ -51,10 +51,10 @@ import {
 } from "../../middleware/route-validations/rvs-communicationPolicy";
 
 import authMiddleware from "../../middleware/authentication/mw-auth";
-import { cacheRoute } from "../../data/caching/mw-cache";
+import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
-import { serverLogger } from "../../middleware/logger/serverLogger";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
 
 const router = express.Router({ mergeParams: true });
 
@@ -605,8 +605,8 @@ router.post(
 			let resp = await handleCommunicationPolicyCreateMany(req.body.data, req.organization.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						communicationPolicy: srvcCommunicationPolicyCreateType;
-				  }>[]
+					communicationPolicy: srvcCommunicationPolicyCreateType;
+				}>[]
 				| undefined;
 			if (!response)
 				throw new ServerError("No CommunicationPolicies were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);

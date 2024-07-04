@@ -36,8 +36,8 @@ import {
 import { CreateThingGroupResponse, CreateThingResponse, CreateThingTypeResponse } from "aws-sdk/clients/iot";
 
 import { UpdateCertificateResponse } from "aws-sdk/clients/transfer";
-import { serverLogger } from "../../middleware/logger/serverLogger";
-import { ErrorCodes, ServerError } from "../../middleware/errors/errorHandler";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 
 /**
  * Creates a new IoT Thing in AWS IoT.

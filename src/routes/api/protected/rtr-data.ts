@@ -84,10 +84,10 @@ import {
 	srvcTransactionReadManyById,
 	srvcTransactionUpdate,
 	srvcTransactionUpdateMany
-} from "../../../data/services";
+} from "../../../core/services";
 
-import { cacheRoute } from "../../../data/caching/mw-cache";
-import { ServerError, handleError } from "../../../middleware/errors/errorHandler";
+import { cacheRoute } from "../../../core/caching/mw-cache";
+import { ServerError, handleError } from "../../../core/utils/errors/errorHandler";
 
 const router = express.Router();
 
@@ -99,7 +99,7 @@ router.post("/action/create", async (req: Request, res: Response, next: NextFunc
 			data: action,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -112,7 +112,7 @@ router.post("/action/createMany", async (req: Request, res: Response, next: Next
 			data: action,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -127,7 +127,7 @@ router.post("/action/readMany", cacheRoute(), async (req: Request, res: Response
 			data: actions,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -142,7 +142,7 @@ router.post("/action/read", cacheRoute(), async (req: Request, res: Response, ne
 			data: action,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -157,7 +157,7 @@ router.post("/action/readFirst", cacheRoute(), async (req: Request, res: Respons
 			data: action,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -172,7 +172,7 @@ router.post("/action/readFirstorThrow", cacheRoute(), async (req: Request, res: 
 			data: action,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -187,7 +187,7 @@ router.post("/action/readById/:actionId", cacheRoute(), async (req: Request, res
 			data: action,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -202,7 +202,7 @@ router.post("/action/readManyById", cacheRoute(), async (req: Request, res: Resp
 			data: action,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -216,7 +216,7 @@ router.post("/action/update", async (req: Request, res: Response, next: NextFunc
 			data: action,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -230,7 +230,7 @@ router.get("/action/delete", async (req: Request, res: Response, next: NextFunct
 			data: action,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -244,7 +244,7 @@ router.post("/action/updateMany", async (req: Request, res: Response, next: Next
 			data: action,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -258,7 +258,7 @@ router.post("/action/deleteMany", async (req: Request, res: Response, next: Next
 			data: action,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -272,7 +272,7 @@ router.post("/communicationPolicy/create", async (req: Request, res: Response, n
 			data: communicationPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -285,7 +285,7 @@ router.post("/communicationPolicy/createMany", async (req: Request, res: Respons
 			data: communicationPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -300,7 +300,7 @@ router.post("/communicationPolicy/readMany", cacheRoute(), async (req: Request, 
 			data: communicationPolicys,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -315,7 +315,7 @@ router.post("/communicationPolicy/read", cacheRoute(), async (req: Request, res:
 			data: communicationPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -330,7 +330,7 @@ router.post("/communicationPolicy/readFirst", cacheRoute(), async (req: Request,
 			data: communicationPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -345,7 +345,7 @@ router.post("/communicationPolicy/readFirstorThrow", cacheRoute(), async (req: R
 			data: communicationPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -360,7 +360,7 @@ router.post("/communicationPolicy/readById/:communicationPolicyId", cacheRoute()
 			data: communicationPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -375,7 +375,7 @@ router.post("/communicationPolicy/readManyById", cacheRoute(), async (req: Reque
 			data: communicationPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -389,7 +389,7 @@ router.post("/communicationPolicy/update", async (req: Request, res: Response, n
 			data: communicationPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -403,7 +403,7 @@ router.get("/communicationPolicy/delete", async (req: Request, res: Response, ne
 			data: communicationPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -417,7 +417,7 @@ router.post("/communicationPolicy/updateMany", async (req: Request, res: Respons
 			data: communicationPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -431,7 +431,7 @@ router.post("/communicationPolicy/deleteMany", async (req: Request, res: Respons
 			data: communicationPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -445,7 +445,7 @@ router.post("/device/create", async (req: Request, res: Response, next: NextFunc
 			data: device,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -458,7 +458,7 @@ router.post("/device/createMany", async (req: Request, res: Response, next: Next
 			data: device,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -473,7 +473,7 @@ router.post("/device/readMany", cacheRoute(), async (req: Request, res: Response
 			data: devices,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -488,7 +488,7 @@ router.post("/device/read", cacheRoute(), async (req: Request, res: Response, ne
 			data: device,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -503,7 +503,7 @@ router.post("/device/readFirst", cacheRoute(), async (req: Request, res: Respons
 			data: device,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -518,7 +518,7 @@ router.post("/device/readFirstorThrow", cacheRoute(), async (req: Request, res: 
 			data: device,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -533,7 +533,7 @@ router.post("/device/readById/:deviceId", cacheRoute(), async (req: Request, res
 			data: device,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -548,7 +548,7 @@ router.post("/device/readManyById", cacheRoute(), async (req: Request, res: Resp
 			data: device,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -562,7 +562,7 @@ router.post("/device/update", async (req: Request, res: Response, next: NextFunc
 			data: device,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -576,7 +576,7 @@ router.post("/device/delete", async (req: Request, res: Response, next: NextFunc
 			data: device,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -590,7 +590,7 @@ router.post("/device/updateMany", async (req: Request, res: Response, next: Next
 			data: device,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -604,7 +604,7 @@ router.post("/device/deleteMany", async (req: Request, res: Response, next: Next
 			data: device,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -617,7 +617,7 @@ router.post("/item/create", async (req: Request, res: Response, next: NextFuncti
 			data: item,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -630,7 +630,7 @@ router.post("/item/createMany", async (req: Request, res: Response, next: NextFu
 			data: item,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -645,7 +645,7 @@ router.post("/item/readMany", cacheRoute(), async (req: Request, res: Response, 
 			data: items,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -660,7 +660,7 @@ router.post("/item/read", cacheRoute(), async (req: Request, res: Response, next
 			data: item,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -675,7 +675,7 @@ router.post("/item/readFirst", cacheRoute(), async (req: Request, res: Response,
 			data: item,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -690,7 +690,7 @@ router.post("/item/readFirstorThrow", cacheRoute(), async (req: Request, res: Re
 			data: item,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -705,7 +705,7 @@ router.post("/item/readById/:itemId", cacheRoute(), async (req: Request, res: Re
 			data: item,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -720,7 +720,7 @@ router.post("/item/readManyById", cacheRoute(), async (req: Request, res: Respon
 			data: item,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -734,7 +734,7 @@ router.post("/item/update", async (req: Request, res: Response, next: NextFuncti
 			data: item,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -748,7 +748,7 @@ router.get("/item/delete", async (req: Request, res: Response, next: NextFunctio
 			data: item,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -762,7 +762,7 @@ router.post("/item/updateMany", async (req: Request, res: Response, next: NextFu
 			data: item,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -776,7 +776,7 @@ router.post("/item/deleteMany", async (req: Request, res: Response, next: NextFu
 			data: item,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -789,7 +789,7 @@ router.post("/itemType/create", async (req: Request, res: Response, next: NextFu
 			data: itemType,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -802,7 +802,7 @@ router.post("/itemType/createMany", async (req: Request, res: Response, next: Ne
 			data: itemType,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -817,7 +817,7 @@ router.post("/itemType/readMany", cacheRoute(), async (req: Request, res: Respon
 			data: itemTypes,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -832,7 +832,7 @@ router.post("/itemType/read", cacheRoute(), async (req: Request, res: Response, 
 			data: itemType,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -847,7 +847,7 @@ router.post("/itemType/readFirst", cacheRoute(), async (req: Request, res: Respo
 			data: itemType,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -862,7 +862,7 @@ router.post("/itemType/readFirstorThrow", cacheRoute(), async (req: Request, res
 			data: itemType,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -877,7 +877,7 @@ router.post("/itemType/readById/:itemTypeId", cacheRoute(), async (req: Request,
 			data: itemType,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -892,7 +892,7 @@ router.post("/itemType/readManyById", cacheRoute(), async (req: Request, res: Re
 			data: itemType,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -906,7 +906,7 @@ router.post("/itemType/update", async (req: Request, res: Response, next: NextFu
 			data: itemType,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -920,7 +920,7 @@ router.get("/itemType/delete", async (req: Request, res: Response, next: NextFun
 			data: itemType,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -934,7 +934,7 @@ router.post("/itemType/updateMany", async (req: Request, res: Response, next: Ne
 			data: itemType,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -948,7 +948,7 @@ router.post("/itemType/deleteMany", async (req: Request, res: Response, next: Ne
 			data: itemType,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -961,7 +961,7 @@ router.post("/messagingPolicy/create", async (req: Request, res: Response, next:
 			data: messagingPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -974,7 +974,7 @@ router.post("/messagingPolicy/createMany", async (req: Request, res: Response, n
 			data: messagingPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -989,7 +989,7 @@ router.post("/messagingPolicy/readMany", cacheRoute(), async (req: Request, res:
 			data: messagingPolicys,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1004,7 +1004,7 @@ router.post("/messagingPolicy/read", cacheRoute(), async (req: Request, res: Res
 			data: messagingPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1019,7 +1019,7 @@ router.post("/messagingPolicy/readFirst", cacheRoute(), async (req: Request, res
 			data: messagingPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1034,7 +1034,7 @@ router.post("/messagingPolicy/readFirstorThrow", cacheRoute(), async (req: Reque
 			data: messagingPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1049,7 +1049,7 @@ router.post("/messagingPolicy/readById/:messagingPolicyId", cacheRoute(), async 
 			data: messagingPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1064,7 +1064,7 @@ router.post("/messagingPolicy/readManyById", cacheRoute(), async (req: Request, 
 			data: messagingPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1078,7 +1078,7 @@ router.post("/messagingPolicy/update", async (req: Request, res: Response, next:
 			data: messagingPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1092,7 +1092,7 @@ router.get("/messagingPolicy/delete", async (req: Request, res: Response, next: 
 			data: messagingPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1106,7 +1106,7 @@ router.post("/messagingPolicy/updateMany", async (req: Request, res: Response, n
 			data: messagingPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1120,7 +1120,7 @@ router.post("/messagingPolicy/deleteMany", async (req: Request, res: Response, n
 			data: messagingPolicy,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1133,7 +1133,7 @@ router.post("/transaction/create", async (req: Request, res: Response, next: Nex
 			data: transaction,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1146,7 +1146,7 @@ router.post("/transaction/createMany", async (req: Request, res: Response, next:
 			data: transaction,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1161,7 +1161,7 @@ router.post("/transaction/readMany", cacheRoute(), async (req: Request, res: Res
 			data: actions,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1176,7 +1176,7 @@ router.post("/transaction/read", cacheRoute(), async (req: Request, res: Respons
 			data: transaction,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1191,7 +1191,7 @@ router.post("/transaction/readFirst", cacheRoute(), async (req: Request, res: Re
 			data: transaction,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1206,7 +1206,7 @@ router.post("/transaction/readFirstorThrow", cacheRoute(), async (req: Request, 
 			data: transaction,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1221,7 +1221,7 @@ router.post("/transaction/readById/:transactionId", cacheRoute(), async (req: Re
 			data: transaction,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1236,7 +1236,7 @@ router.post("/transaction/readManyById", cacheRoute(), async (req: Request, res:
 			data: transaction,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1250,7 +1250,7 @@ router.post("/transaction/update", async (req: Request, res: Response, next: Nex
 			data: transaction,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1264,7 +1264,7 @@ router.get("/transaction/delete", async (req: Request, res: Response, next: Next
 			data: transaction,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1278,7 +1278,7 @@ router.post("/transaction/updateMany", async (req: Request, res: Response, next:
 			data: transaction,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });
@@ -1292,7 +1292,7 @@ router.post("/transaction/deleteMany", async (req: Request, res: Response, next:
 			data: transaction,
 		});
 	} catch (err) {
-		
+
 		next(err)
 	}
 });

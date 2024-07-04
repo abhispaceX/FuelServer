@@ -8,7 +8,7 @@ import {
 	ItemType,
 	MessagingPolicy,
 	Parameter,
-} from "../../data/prisma/generated/mongoClient";
+} from "../../core/prisma/generated/mongoClient";
 import {
 	CommunicationPolicyRelation,
 	MongoPrismaTransaction,
@@ -28,13 +28,13 @@ import {
 	srvcItemReadByIdType,
 	srvcItemUpdate,
 	srvcVendorReadById,
-} from "../../data/services";
+} from "../../core/services";
 import { createThingGroup, deleteThingGroup } from "../mqtt/ctrl-iot-thing";
 
-import { mongo } from "../../data/prisma";
-import { serverLogger } from "../../middleware/logger/serverLogger";
-import { srvcGatewayReadById, srvcGatewayUpdate } from "../../data/services/srvc-gateway";
-import { ErrorCodes, ServerError, handleError } from "../../middleware/errors/errorHandler";
+import { mongo } from "../../core/prisma";
+import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { srvcGatewayReadById, srvcGatewayUpdate } from "../../core/services/srvc-gateway";
+import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 export async function handleItemCreate(
 	data: {
@@ -92,8 +92,8 @@ export async function handleItemCreate(
 				const vendorId = communicationPolicy.ItemType?.vendorId;
 				const modTags = data.tags
 					? data.tags.map((e) => {
-							return e.value;
-					  })
+						return e.value;
+					})
 					: [];
 				if (!itemTypeId || !vendorId)
 					throw new ServerError(
@@ -135,8 +135,8 @@ export async function handleItemCreate(
 					throw new ServerError("Invalid Vendor Id Found, Problem when creating Item Thing Group.", ErrorCodes.FAILED_TO_CREATE_IN_AWS);
 				const ThingGroupModTags = data.tags
 					? data.tags.map((e, i) => {
-							return { Key: `${e.key}`, Value: `${e.value}` };
-					  })
+						return { Key: `${e.key}`, Value: `${e.value}` };
+					})
 					: [];
 				const itemThingGroup = await createThingGroup({
 					thingGroupName: `${item.id}`,
@@ -256,8 +256,8 @@ export async function handleItemCreateMany(
 							const vendorId = communicationPolicy.ItemType?.vendorId;
 							const modTags = _item.tags
 								? _item.tags.map((e) => {
-										return e.value;
-								  })
+									return e.value;
+								})
 								: [];
 							if (!itemTypeId || !vendorId) {
 								throw new ServerError(
@@ -309,8 +309,8 @@ export async function handleItemCreateMany(
 								);
 							const _modTags = _item.tags
 								? _item.tags.map((e, i) => {
-										return { Key: `${e.key}`, Value: `${e.value}` };
-								  })
+									return { Key: `${e.key}`, Value: `${e.value}` };
+								})
 								: [];
 							const itemThingGroup = await createThingGroup({
 								thingGroupName: `${item.id}`,
@@ -496,8 +496,8 @@ export async function handleItemUpdate(params: {
 					);
 				const modTags = params.data.tags
 					? params.data.tags.map((e) => {
-							return e.value;
-					  })
+						return e.value;
+					})
 					: params.item.tags;
 				let modData: any = {
 					...params.data,
@@ -687,8 +687,8 @@ export async function handleItemUpdateMany(params: {
 								);
 							const modTags = _item.tags
 								? _item.tags.map((e) => {
-										return e.value;
-								  })
+									return e.value;
+								})
 								: item.tags;
 							let modData: any = {
 								..._item,

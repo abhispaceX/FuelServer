@@ -15,9 +15,9 @@ import {
 	Parameter,
 	Prisma,
 	Transaction,
-} from "../../../data/prisma/generated/mongoClient";
-import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../../data/prisma/generated/postgresClient";
-import { serverLogger } from "../../../middleware/logger/serverLogger";
+} from "../../../core/prisma/generated/mongoClient";
+import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../../core/prisma/generated/postgresClient";
+import { serverLogger } from "../../../core/utils/logger/serverLogger";
 import { array as wfArray, math as wfMath, string as wfString, crypto as wfCrypto } from "wavefuel-utils";
 import {
 	AccessPolicyRelation,
@@ -64,7 +64,7 @@ import {
 	srvcTransactionUpdate,
 	srvcVendorAuthTokenReadByIdType,
 	srvcVendorReadByIdType,
-} from "../../../data/services";
+} from "../../../core/services";
 
 import crypto from "crypto";
 import * as qs from "qs";
@@ -74,9 +74,9 @@ import { handleWEBSOCKETAction } from "./ctrl-websocket";
 import { isActionAllowedByAccount } from "../../../middleware/authentication/mw-auth";
 import { isMongoId } from "../../../middleware/route-validations";
 import { listThingsInThingGroup } from "../../mqtt/ctrl-iot-thing";
-import { mongo } from "../../../data/prisma";
-import { getDeviceLogger } from "../../../middleware/logger/deviceLogger";
-import { ErrorCodes, ServerError, handleError } from "../../../middleware/errors/errorHandler";
+import { mongo } from "../../../core/prisma";
+import { getDeviceLogger } from "../../../core/utils/logger/deviceLogger";
+import { ErrorCodes, ServerError, handleError } from "../../../core/utils/errors/errorHandler";
 
 export type CreateActionRequest = {
 	action: {
@@ -374,8 +374,7 @@ export async function isValidMessage(
 						)
 					) {
 						throw new ServerError(
-							`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${
-								parameter.type
+							`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${parameter.type
 							}.\nParameter Value: ${JSON.stringify(parameter.value)}.`,
 							ErrorCodes.BAD_REQUEST
 						);
@@ -937,9 +936,9 @@ export async function processPublishData(
 			payload: Record<string, any> = {};
 		let modMessagingPolicy:
 			| (MessagingPolicy & {
-					CommunicationPolicy: CommunicationPolicyRelation;
-					Parameters: ParameterRelation[];
-			  })
+				CommunicationPolicy: CommunicationPolicyRelation;
+				Parameters: ParameterRelation[];
+			})
 			| null
 			| undefined;
 		let action: any;
@@ -1001,12 +1000,12 @@ export async function processPublishData(
 		}
 		let messageStructure =
 			communicationPolicy.messageStructure &&
-			(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && messagingPolicy?.isTopicUnique))
+				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && messagingPolicy?.isTopicUnique))
 				? communicationPolicy.messageStructure
 				: "";
 		messageStructure =
 			communicationPolicy.payloadCentricMessageStructure &&
-			(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !messagingPolicy?.isTopicUnique))
+				(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !messagingPolicy?.isTopicUnique))
 				? communicationPolicy.payloadCentricMessageStructure
 				: messageStructure;
 		let communicationPolicyTemplate = messageStructure.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`);
@@ -2000,8 +1999,7 @@ export const fillPayloadTemplateValues = (
 					return "null";
 				}
 				throw new ServerError(
-					`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"} sent as ${match}. Check if the ${match} is valid in ${
-						match[0] === "$" ? "Payload sent" : "data accessible."
+					`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."
 					}`,
 					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 				);
@@ -2024,8 +2022,7 @@ export const fillPayloadTemplateValues = (
 							return "null";
 						}
 						throw new ServerError(
-							`Didn't find any value for ${
-								match[0] === "$" ? "Parameter" : "Data"
+							`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"
 							} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."}`,
 							ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 						);

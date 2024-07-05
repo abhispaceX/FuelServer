@@ -14,7 +14,7 @@ export const validateItemTypeCreate = () => {
 			.custom(isPostgresId)
 			.withMessage("Vendor Id should be a valid PostgresId")
 			.custom(isVendorValid)
-			.withMessage("Unauthorized Request: Invalid Vendor Id, This Vendor Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("description").optional().isString().withMessage("Invalid Item Type Description").trim(),
 		body("parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
 		body("parameterIds.*")
@@ -25,7 +25,7 @@ export const validateItemTypeCreate = () => {
 			.trim()
 			.withMessage("The values in Parameter Ids must be a string containing the Parameter Id")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 	];
 };
 
@@ -39,7 +39,7 @@ export const validateItemTypeRead = () => {
 			.withMessage("ItemType Id needs to be a Database ID Key")
 			.trim()
 			.custom(isItemTypeValid)
-			.withMessage("Unauthorized Request: Invalid ItemType Id, This ItemType Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid ItemType Id, This ItemType Does not exist within Cluster"),
 	];
 };
 
@@ -47,7 +47,7 @@ export const validateItemTypeUpdate = () => {
 	return [
 		body("name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("description").optional().isString().withMessage("Invalid Item Type Description").trim(),
-		body("parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+		body("parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 	];
 };
 
@@ -61,7 +61,7 @@ export const validateItemTypeDelete = () => {
 			.withMessage("ItemType Id needs to be a Database ID Key")
 			.trim()
 			.custom(isItemTypeValid)
-			.withMessage("Unauthorized Request: Invalid ItemType Id, This ItemType Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid ItemType Id, This ItemType Does not exist within Cluster"),
 	];
 };
 
@@ -77,7 +77,7 @@ export const validateItemTypesCreateMany = () => {
 			.custom(isPostgresId)
 			.withMessage("Vendor Id should be a valid PostgresId")
 			.custom(isVendorValid)
-			.withMessage("Unauthorized Request: Invalid Vendor Id, This Vendor Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("data.*.description").optional().isString().withMessage("Invalid Item Type Description").trim(),
 		body("data.*.parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
 		body("data.*.parameterIds.*")
@@ -88,7 +88,7 @@ export const validateItemTypesCreateMany = () => {
 			.trim()
 			.withMessage("The values in Parameter Ids must be a string containing the Parameter Id")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 	];
 };
 
@@ -143,10 +143,10 @@ export const validateItemTypesUpdateMany = () => {
 			.withMessage("Item Type Id must be a non-empty string")
 			.trim()
 			.custom(isItemTypeValid)
-			.withMessage("Unauthorized Request: Invalid ItemType Id, This ItemType Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid ItemType Id, This ItemType Does not exist within Cluster"),
 		body("data.*.name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("data.*.description").optional().isString().withMessage("Invalid Item Type Description").trim(),
-		body("data.*.parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+		body("data.*.parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 	];
 };
 
@@ -162,6 +162,6 @@ export const validateItemTypesDeleteMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Item Id in Ids Array")
 			.custom(isItemTypeValid)
-			.withMessage("Unauthorized Request: Invalid ItemType Id, This ItemType Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid ItemType Id, This ItemType Does not exist within Cluster"),
 	];
 };

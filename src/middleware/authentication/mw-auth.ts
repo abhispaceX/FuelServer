@@ -1,4 +1,4 @@
-import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../core/prisma/generated/postgresClient";
+import { AccessContext, Account, ApplicationAccessContext, Cluster, Project, Role } from "../../core/prisma/generated/postgresClient";
 import { AccessPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item } from "../../core/prisma/generated/mongoClient";
 import express, { NextFunction, Request, Response } from "express";
 import jwt, { JwtPayload } from "jsonwebtoken";
@@ -7,7 +7,7 @@ import {
 	srvcAccountReadById,
 	srvcAccountReadByIdType,
 	srvcDeviceReadManyByIdType,
-	srvcOrganizationReadById,
+	srvcClusterReadById,
 	srvcProjectReadManyById,
 } from "../../core/services";
 
@@ -49,16 +49,16 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 		// 	if (!accessToken) {
 		// 		throw new ServerError("Access denied. No Access Token provided.", ErrorCodes.ACCESS_DENIED);
 		// 	}
-		// 	if (!req.organization) throw new ServerError("Invalid API Call, no Organization Id found", ErrorCodes.REQUEST_NOT_STRUCTURED);
+		// 	if (!req.cluster) throw new ServerError("Invalid API Call, no Cluster Id found", ErrorCodes.REQUEST_NOT_STRUCTURED);
 		// 	let parsedPath = parseRequestRoute(req.url);
 		// 	let accessContext: any = await postgres.applicationAccessContext.findFirst({
 		// 		where: { accessToken: accessToken },
 		// 		include: {
-		// 			Account: { include: { Organizations: { where: { id: req.organization.id } }, Projects: true } },
+		// 			Account: { include: { Clusters: { where: { id: req.cluster.id } }, Projects: true } },
 		// 		},
 		// 	});
-		// 	if (!accessContext?.Account?.Organizations || req.organization?.id !== accessContext?.Account?.Organizations[0].id) {
-		// 		throw new ServerError("Access Denied, Organization Id is not associated with this AccessToken. Please provide appropriate values", ErrorCodes.ACCESS_DENIED)
+		// 	if (!accessContext?.Account?.Clusters || req.cluster?.id !== accessContext?.Account?.Clusters[0].id) {
+		// 		throw new ServerError("Access Denied, Cluster Id is not associated with this AccessToken. Please provide appropriate values", ErrorCodes.ACCESS_DENIED)
 		// 	}
 		// 	if (accessContext && accessContext.FUS && accessContext.FUS.routes && accessContext.FUS.methods) {
 		// 		if (!(accessContext.FUS.methods as string[]).includes(req.method)) {
@@ -106,7 +106,7 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction) =
 		// 	if (!accessToken) {
 		// 		throw new ServerError("Access denied. No Access Token provided.", ErrorCodes.ACCESS_DENIED);
 		// 	}
-		// 	if (!req.organization) throw new ServerError("Invalid API Call, no Organization Id found", ErrorCodes.ACCESS_DENIED);
+		// 	if (!req.cluster) throw new ServerError("Invalid API Call, no Cluster Id found", ErrorCodes.ACCESS_DENIED);
 		// 	let parsedPath = parseRequestRoute(req.url);
 		// 	if (parsedPath !== 'download/recent') {
 		// 		throw new ServerError("Access denied for this route.", ErrorCodes.ACCESS_DENIED);
@@ -138,7 +138,7 @@ export const isActionAllowedByAccount = async (
 	devices: srvcDeviceReadManyByIdType,
 	accessContext: ApplicationAccessContext & {
 		FUS: AccessContext;
-		Account: Account & { Organizations: Organization[]; Role: Role; Projects: Project[] };
+		Account: Account & { Clusters: Cluster[]; Role: Role; Projects: Project[] };
 	}
 ) => {
 	// Extract the token from the request headers
@@ -149,19 +149,19 @@ export const isActionAllowedByAccount = async (
 		// 	accessContext.FUS &&
 		// 	accessContext.FUS.routes &&
 		// 	(accessContext.FUS.routes as Record<string, any>)["action"] &&
-		// 	accessContext.Account?.Organizations[0] &&
+		// 	accessContext.Account?.Clusters[0] &&
 		// 	accessContext.Account.Projects
 		// ) {
 		// 	let deviceIds: string[] = [];
 		// 	let projectIds: string[] = [];
 		// 	let accessContextProjectIds: string[];
-		// 	let organization = await srvcOrganizationReadById(accessContext.Account.Organizations[0].id);
+		// 	let cluster = await srvcClusterReadById(accessContext.Account.Clusters[0].id);
 		// 	if (
-		// 		organization &&
+		// 		cluster &&
 		// 		(accessContext.FUS.routes as Record<string, any>)["action"]?.params?.deviceId.includes("*") &&
 		// 		(accessContext.FUS.routes as Record<string, any>)["action"]?.params?.projectId.includes("*")
 		// 	) {
-		// 		accessContextProjectIds = organization.Projects.map((e) => e.id);
+		// 		accessContextProjectIds = cluster.Projects.map((e) => e.id);
 		// 	} else {
 		// 		accessContextProjectIds = accessContext.Account.Projects.map((e) => e.id);
 		// 	}

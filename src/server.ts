@@ -11,7 +11,7 @@ import AWS from "aws-sdk";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import { extendResponseJSON } from "./core/utils/middleware/mw-response";
+import { extendResponseJSON } from "./core/middleware/mw-response";
 import helmet from "helmet";
 import { initiateWebsocketServer } from "./controllers/event/ctrl-connection";
 import logRequestsAndResponse from "./core/utils/logger/requestResponseLogger";

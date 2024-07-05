@@ -8,7 +8,7 @@ import {
 	srvcItemReadByIdType,
 	srvcItemReadMany,
 	srvcItemReadManyById,
-	srvcItemUpdateOrganization,
+	srvcItemUpdateCluster,
 	srvcItemUpdateVendor,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
@@ -74,10 +74,10 @@ const router = express.Router({ mergeParams: true });
 
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-		let { item, itemThingGroup, communicationPolicy, itemParamConfigurations } = await handleItemCreate(req.body, req.organization.id);
+		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+		let { item, itemThingGroup, communicationPolicy, itemParamConfigurations } = await handleItemCreate(req.body, req.cluster.id);
 		if (communicationPolicy && item) {
-			await srvcItemUpdateOrganization(req.organization);
+			await srvcItemUpdateCluster(req.cluster);
 			await srvcItemUpdateVendor(item.vendorId);
 		}
 		res.status(200).json({ data: { item, itemThingGroup, itemParamConfigurations }, message: "Item Created Successfully" });
@@ -110,7 +110,7 @@ router.get(
 				documentType: "ITEM",
 				operation: "READ",
 				ref: {
-					organizationId: req?.item?.organizationId,
+					clusterId: req?.item?.clusterId,
 					vendorId: req?.item?.vendorId,
 					itemTypeId: req?.item?.itemTypeId,
 					communicationPolicyId: req?.item?.communicationPolicyId,
@@ -226,8 +226,8 @@ router.delete(
 					},
 				});
 			}
-			if (item && req.organization) {
-				await srvcItemUpdateOrganization(req.organization);
+			if (item && req.cluster) {
+				await srvcItemUpdateCluster(req.cluster);
 				await srvcItemUpdateVendor(item.vendorId);
 			}
 			serverLogger.info("Item Successfully Deleted: " + item?.id, {
@@ -236,7 +236,7 @@ router.delete(
 				documentType: "ITEM",
 				operation: "DELETE",
 				ref: {
-					organizationId: item?.organizationId,
+					clusterId: item?.clusterId,
 					vendorId: item?.vendorId,
 					itemTypeId: item?.itemTypeId,
 					communicationPolicyId: item?.communicationPolicyId,
@@ -292,8 +292,8 @@ router.post(
 					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 				);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			let resp = await handleItemCreateMany(req.body.data, req.organization.id);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let resp = await handleItemCreateMany(req.body.data, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 					item: srvcItemCreateType;
@@ -302,8 +302,8 @@ router.post(
 				| undefined;
 			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let vendorIds = [...new Set(response.map((e) => e.value.item.vendorId).filter((e) => e !== null || e !== undefined))];
-			if (req.organization && vendorIds.length !== 0) {
-				await srvcItemUpdateOrganization(req.organization);
+			if (req.cluster && vendorIds.length !== 0) {
+				await srvcItemUpdateCluster(req.cluster);
 				await Promise.all(
 					vendorIds.map(async (e) => {
 						return await srvcItemUpdateVendor(e);
@@ -340,7 +340,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let items = await srvcItemReadMany({
-				where: { ...req.body.where, organizationId: req.organization?.id },
+				where: { ...req.body.where, clusterId: req.cluster?.id },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -352,7 +352,7 @@ router.post(
 				operation: "READMANY",
 				context: {
 					query: JSON.stringify({
-						where: { ...req.body.where, organizationId: req.organization?.id },
+						where: { ...req.body.where, clusterId: req.cluster?.id },
 						select: req.body.select,
 						orderBy: req.body.orderBy,
 						skip: req.body.skip,
@@ -462,8 +462,8 @@ router.delete(
 					}
 				});
 				let vendorIds = [...new Set(deletedItems.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined))];
-				if (req.organization && vendorIds.length !== 0 && deletedItems.length !== 0) {
-					await srvcItemUpdateOrganization(req.organization);
+				if (req.cluster && vendorIds.length !== 0 && deletedItems.length !== 0) {
+					await srvcItemUpdateCluster(req.cluster);
 					await Promise.all(
 						vendorIds.map(async (e) => {
 							return await srvcItemUpdateVendor(e);

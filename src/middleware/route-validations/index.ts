@@ -17,10 +17,10 @@ export const objectFieldCheck = (object: any, validFields: any) => {
 
 export const isAccountValid = (val: string, request: Meta) => {
 	if (
-		request.req.organization &&
-		request.req.organization.AccoundIds &&
-		request.req.organization.AccoundIds.length > 0 &&
-		request.req.organization.AccoundIds.includes(val)
+		request.req.cluster &&
+		request.req.cluster.AccoundIds &&
+		request.req.cluster.AccoundIds.length > 0 &&
+		request.req.cluster.AccoundIds.includes(val)
 	) {
 		return true;
 	} else {
@@ -30,10 +30,10 @@ export const isAccountValid = (val: string, request: Meta) => {
 
 export const isVendorValid = (val: string, request: Meta) => {
 	if (
-		request.req.organization &&
-		request.req.organization.VendorIds &&
-		request.req.organization.VendorIds.length > 0 &&
-		request.req.organization.VendorIds.includes(val)
+		request.req.cluster &&
+		request.req.cluster.VendorIds &&
+		request.req.cluster.VendorIds.length > 0 &&
+		request.req.cluster.VendorIds.includes(val)
 	) {
 		return true;
 	} else {
@@ -43,10 +43,10 @@ export const isVendorValid = (val: string, request: Meta) => {
 
 export const isProjectValid = (val: string, request: Meta) => {
 	if (
-		request.req.organization &&
-		request.req.organization.ProjectIds &&
-		request.req.organization.ProjectIds.length > 0 &&
-		request.req.organization.ProjectIds.includes(val)
+		request.req.cluster &&
+		request.req.cluster.ProjectIds &&
+		request.req.cluster.ProjectIds.length > 0 &&
+		request.req.cluster.ProjectIds.includes(val)
 	) {
 		return true;
 	} else {
@@ -56,10 +56,10 @@ export const isProjectValid = (val: string, request: Meta) => {
 
 export const isParameterValid = (val: string, request: Meta) => {
 	if (
-		request.req.organization &&
-		request.req.organization.ParameterIds &&
-		request.req.organization.ParameterIds.length > 0 &&
-		request.req.organization.ParameterIds.includes(val)
+		request.req.cluster &&
+		request.req.cluster.ParameterIds &&
+		request.req.cluster.ParameterIds.length > 0 &&
+		request.req.cluster.ParameterIds.includes(val)
 	) {
 		return true;
 	} else {
@@ -69,10 +69,10 @@ export const isParameterValid = (val: string, request: Meta) => {
 
 export const isItemTypeValid = (val: string, request: Meta) => {
 	if (
-		request.req.organization &&
-		request.req.organization.ItemTypeIds &&
-		request.req.organization.ItemTypeIds.length > 0 &&
-		request.req.organization.ItemTypeIds.includes(val)
+		request.req.cluster &&
+		request.req.cluster.ItemTypeIds &&
+		request.req.cluster.ItemTypeIds.length > 0 &&
+		request.req.cluster.ItemTypeIds.includes(val)
 	) {
 		return true;
 	} else {
@@ -82,10 +82,10 @@ export const isItemTypeValid = (val: string, request: Meta) => {
 
 export const isItemValid = (val: string, request: Meta) => {
 	if (
-		request.req.organization &&
-		request.req.organization.ItemIds &&
-		request.req.organization.ItemIds.length > 0 &&
-		request.req.organization.ItemIds.includes(val)
+		request.req.cluster &&
+		request.req.cluster.ItemIds &&
+		request.req.cluster.ItemIds.length > 0 &&
+		request.req.cluster.ItemIds.includes(val)
 	) {
 		return true;
 	} else {
@@ -95,10 +95,10 @@ export const isItemValid = (val: string, request: Meta) => {
 
 export const isCommunicationPolicyValid = (val: string, request: Meta) => {
 	if (
-		request.req.organization &&
-		request.req.organization.CommunicationPolicyIds &&
-		request.req.organization.CommunicationPolicyIds.length > 0 &&
-		request.req.organization.CommunicationPolicyIds.includes(val)
+		request.req.cluster &&
+		request.req.cluster.CommunicationPolicyIds &&
+		request.req.cluster.CommunicationPolicyIds.length > 0 &&
+		request.req.cluster.CommunicationPolicyIds.includes(val)
 	) {
 		return true;
 	} else {
@@ -108,10 +108,10 @@ export const isCommunicationPolicyValid = (val: string, request: Meta) => {
 
 export const isDeviceValid = (val: string, request: Meta) => {
 	if (
-		request.req.organization &&
-		request.req.organization.DeviceIds &&
-		request.req.organization.DeviceIds.length > 0 &&
-		request.req.organization.DeviceIds.includes(val)
+		request.req.cluster &&
+		request.req.cluster.DeviceIds &&
+		request.req.cluster.DeviceIds.length > 0 &&
+		request.req.cluster.DeviceIds.includes(val)
 	) {
 		return true;
 	} else {

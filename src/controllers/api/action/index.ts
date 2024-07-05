@@ -16,7 +16,7 @@ import {
 	Prisma,
 	Transaction,
 } from "../../../core/prisma/generated/mongoClient";
-import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../../core/prisma/generated/postgresClient";
+import { AccessContext, Account, ApplicationAccessContext, Cluster, Project, Role } from "../../../core/prisma/generated/postgresClient";
 import { serverLogger } from "../../../core/utils/logger/serverLogger";
 import { array as wfArray, math as wfMath, string as wfString, crypto as wfCrypto } from "wavefuel-utils";
 import {
@@ -154,7 +154,7 @@ export async function handleActionRouting(
 	data: CreateActionRequest,
 	auth?: ApplicationAccessContext & {
 		FUS: AccessContext;
-		Account: Account & { Organizations: Organization[]; Role: Role; Projects: Project[] };
+		Account: Account & { Clusters: Cluster[]; Role: Role; Projects: Project[] };
 	}
 ) {
 	try {
@@ -295,7 +295,7 @@ export async function handleMultipleActionRouting(
 	actions: CreateActionRequest[],
 	auth?: ApplicationAccessContext & {
 		FUS: AccessContext;
-		Account: Account & { Organizations: Organization[]; Role: Role; Projects: Project[] };
+		Account: Account & { Clusters: Cluster[]; Role: Role; Projects: Project[] };
 	}
 ) {
 	const resp = await Promise.allSettled(
@@ -617,7 +617,7 @@ export const processSubscribeData = async (
 	if (!messagingPolicy) {
 		throw new ServerError("Invalid Messaging Policy, Could not process Payload appropriately.", ErrorCodes.DOCUMENT_NOT_FOUND);
 	}
-	let otaUrl: string = `${process.env.FUELSERVERURL}/api/${device.organizationId}/firmware/download/recent/bin/${device.id}`;
+	let otaUrl: string = `${process.env.FUELSERVERURL}/api/${device.clusterId}/firmware/download/recent/bin/${device.id}`;
 	const modMessagingPolicy = messagingPolicy;
 	let confMessagingStructure = modMessagingPolicy.confPayloadFormat || "";
 	let item = await srvcItemReadById(device.itemId);

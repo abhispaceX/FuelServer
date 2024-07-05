@@ -15,7 +15,7 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 				deviceBaseName: string;
 				itemId: string;
 				projectId: string;
-				organizationId: string;
+				clusterId: string;
 				baseSerialNumber: string;
 				startIndex?: number;
 				[key: string]: any;
@@ -42,7 +42,7 @@ router.post("/WebsocketGenerator", async (req: Request, res: Response, next: Nex
 						data: {
 							deviceName: body.deviceBaseName + i.toLocaleString(undefined, { minimumIntegerDigits: 3 }).replace(",", ""),
 							projectId: body.projectId,
-							organizationId: body.organizationId,
+							clusterId: body.clusterId,
 							serialNumber: body.baseSerialNumber + i.toLocaleString(undefined, { minimumIntegerDigits: 3 }).replace(",", ""),
 							Item: {
 								connect: {

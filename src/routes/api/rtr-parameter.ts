@@ -9,7 +9,7 @@ import {
 	srvcParameterDeleteMany,
 	srvcParameterReadById,
 	srvcParameterReadMany,
-	srvcParameterUpdateOrganization,
+	srvcParameterUpdateCluster,
 	srvcParameterUpdateVendor,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
@@ -67,11 +67,11 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParameterCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization)
-				throw new ServerError("Could not find Organization. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			let resp = await handleParameterCreate(req.body, req.organization.id);
-			if (req.organization && resp.vendor && resp.parameter) {
-				await srvcParameterUpdateOrganization(req.organization);
+			if (!req.cluster)
+				throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let resp = await handleParameterCreate(req.body, req.cluster.id);
+			if (req.cluster && resp.vendor && resp.parameter) {
+				await srvcParameterUpdateCluster(req.cluster);
 				await srvcParameterUpdateVendor(resp.vendor);
 			}
 			res.status(200).json({ data: resp.parameter, message: "Parameter Created Successfully" });
@@ -105,7 +105,7 @@ router.get(
 				documentType: "PARAMETER",
 				operation: "READ",
 				ref: {
-					organizationId: req?.parameter?.organizationId,
+					clusterId: req?.parameter?.clusterId,
 					vendorId: req?.parameter?.vendorId,
 					type: req?.parameter?.type,
 					value: JSON.stringify(req?.parameter?.value),
@@ -142,15 +142,15 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateParameterUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization)
-				throw new ServerError("Could not find Organization. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.cluster)
+				throw new ServerError("Could not find Cluster. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			if (!req.parameter) throw new ServerError("Invalid Parameter Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let updatedParameter = await handleParameterUpdate(
 				{
 					parameter: req.parameter!,
 					data: req.body,
 				},
-				req.organization.id
+				req.cluster.id
 			);
 			await srvcRevisionCreate({
 				data: {
@@ -199,8 +199,8 @@ router.delete(
 			}
 			let vendor = await srvcVendorReadById(_parameter.vendorId);
 			let parameter = await srvcParameterDelete({ where: { id: req.parameter?.id } });
-			if (vendor && parameter && req.organization) {
-				await srvcParameterUpdateOrganization(req.organization);
+			if (vendor && parameter && req.cluster) {
+				await srvcParameterUpdateCluster(req.cluster);
 				await srvcParameterUpdateVendor(vendor);
 			}
 
@@ -210,7 +210,7 @@ router.delete(
 				documentType: "PARAMETER",
 				operation: "DELETE",
 				ref: {
-					organizationId: parameter?.organizationId,
+					clusterId: parameter?.clusterId,
 					vendorId: parameter?.vendorId,
 					type: parameter?.type,
 					value: JSON.stringify(parameter?.value),
@@ -248,14 +248,14 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParametersCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization)
-				throw new ServerError("Could not find Organization. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.cluster)
+				throw new ServerError("Could not find Cluster. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let parameters: any = [];
 			let resp = (
 				await Promise.allSettled(
 					req.body.data.map(async (e: any) => {
 						try {
-							return await handleParameterCreate(e, req.organization!.id);
+							return await handleParameterCreate(e, req.cluster!.id);
 						} catch (err) {
 							handleError({ err, shouldLog: true, shouldThrow: true });
 						}
@@ -281,8 +281,8 @@ router.post(
 				let _parameters = response.map((e) => e.value.parameter).filter((e) => e !== null || e !== undefined);
 
 				let vendors = [...new Set(_vendors)];
-				if (req.organization && vendors.length !== 0 && _parameters.length !== 0) {
-					await srvcParameterUpdateOrganization(req.organization);
+				if (req.cluster && vendors.length !== 0 && _parameters.length !== 0) {
+					await srvcParameterUpdateCluster(req.cluster);
 					await Promise.all(
 						vendors.map(async (e) => {
 							return await srvcParameterUpdateVendor(e);
@@ -319,9 +319,9 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParametersReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			let parameters = await srvcParameterReadMany({
-				where: { ...req.body.where, organizationId: req.organization.id },
+				where: { ...req.body.where, clusterId: req.cluster.id },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -333,7 +333,7 @@ router.post(
 				operation: "READMANY",
 				context: {
 					query: JSON.stringify({
-						where: { ...req.body.where, organizationId: req.organization.id },
+						where: { ...req.body.where, clusterId: req.cluster.id },
 						select: req.body.select,
 						orderBy: req.body.orderBy,
 						skip: req.body.skip,
@@ -372,8 +372,8 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateParametersUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization)
-				throw new ServerError("Could not find Organization. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.cluster)
+				throw new ServerError("Could not find Cluster. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let documentStore: any[] = [];
 			let parameters = (
 				await Promise.allSettled(
@@ -382,7 +382,7 @@ router.patch(
 							let parameter = await srvcParameterReadById(e.id);
 							e.id = undefined;
 							if (!parameter) throw new ServerError("Invalid Parameter Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-							let updatedParameter = await handleParameterUpdate({ parameter: parameter, data: e }, req.organization!.id);
+							let updatedParameter = await handleParameterUpdate({ parameter: parameter, data: e }, req.cluster!.id);
 							documentStore.push({
 								documentId: updatedParameter.id,
 								newDocument: updatedParameter,
@@ -429,9 +429,9 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateParametersDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			let deleteParameters = await mongo.parameter.findMany({
-				where: { id: { in: req.body.data.ids }, organizationId: req.organization.id },
+				where: { id: { in: req.body.data.ids }, clusterId: req.cluster.id },
 				include: { ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
 			});
 			if (deleteParameters && deleteParameters.length > 0) {
@@ -449,8 +449,8 @@ router.delete(
 				let _vendorIds = parameters.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined);
 				let vendorIds = [...new Set(_vendorIds)];
 				let vendors = await srvcVendorReadManyById(vendorIds);
-				if (req.organization && vendors.length !== 0 && parameters.length !== 0) {
-					await srvcParameterUpdateOrganization(req.organization);
+				if (req.cluster && vendors.length !== 0 && parameters.length !== 0) {
+					await srvcParameterUpdateCluster(req.cluster);
 					await Promise.all(
 						vendors.map(async (e) => {
 							return await srvcParameterUpdateVendor(e);

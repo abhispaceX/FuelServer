@@ -9,7 +9,7 @@ import {
 	srvcItemTypeDeleteMany,
 	srvcItemTypeReadById,
 	srvcItemTypeReadMany,
-	srvcItemTypeUpdateOrganization,
+	srvcItemTypeUpdateCluster,
 	srvcItemTypeUpdateVendor,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
@@ -52,7 +52,7 @@ const router = express.Router();
  * @name POST /api/itemType/create/one
  *
  * @property {string} name - The name of the itemType. Must be a non-empty string.
- * @property {string} organizationId - The Organization ID associated with the itemType. Must be a non-empty string.
+ * @property {string} clusterId - The Cluster ID associated with the itemType. Must be a non-empty string.
  * @property {string} vendorId - The vendor ID associated with the itemType. Must be a non-empty string.
  * @property {string} [description] - (Optional) Description of the itemType.
  * @property {string[]} [parameterIds] - (Optional) Parameter IDs associated with the itemType.
@@ -67,11 +67,11 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization)
-				throw new ServerError("Could not find Organization. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			let resp = await handleItemTypeCreate(req.body, req.organization.id);
-			if (req.organization && resp.vendor) {
-				await srvcItemTypeUpdateOrganization(req.organization);
+			if (!req.cluster)
+				throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let resp = await handleItemTypeCreate(req.body, req.cluster.id);
+			if (req.cluster && resp.vendor) {
+				await srvcItemTypeUpdateCluster(req.cluster);
 				await srvcItemTypeUpdateVendor(resp.vendor);
 			}
 			res.status(200).json({ data: resp.itemType, message: "Item Type Created Successfully" });
@@ -103,7 +103,7 @@ router.get(
 				documentName: req?.itemType?.name,
 				documentType: "ITEM_TYPE",
 				operation: "READ",
-				ref: { organizationId: req?.itemType?.organizationId, vendorId: req?.itemType?.vendorId },
+				ref: { clusterId: req?.itemType?.clusterId, vendorId: req?.itemType?.vendorId },
 			});
 			res.status(200).json({ data: req.itemType, message: "Item Type Policy Retrieved Successfully" });
 		} catch (err) {
@@ -133,15 +133,15 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization)
-				throw new ServerError("Could not find Organization. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.cluster)
+				throw new ServerError("Could not find Cluster. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			if (!req.itemType) throw new ServerError("Invalid Item Type Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let updatedItemType = await handleItemTypeUpdate(
 				{
 					itemType: req.itemType!,
 					data: req.body,
 				},
-				req.organization.id
+				req.cluster.id
 			);
 			await srvcRevisionCreate({
 				data: {
@@ -186,8 +186,8 @@ router.delete(
 			}
 			let vendor = await srvcVendorReadById(req.itemType.vendorId);
 			let itemType = await srvcItemTypeDelete({ where: { id: req.itemType?.id } });
-			if (vendor && itemType && req.organization) {
-				await srvcItemTypeUpdateOrganization(req.organization);
+			if (vendor && itemType && req.cluster) {
+				await srvcItemTypeUpdateCluster(req.cluster);
 				await srvcItemTypeUpdateVendor(vendor);
 			}
 			serverLogger.info("ItemType Successfully Deleted: " + itemType?.id, {
@@ -195,7 +195,7 @@ router.delete(
 				documentName: itemType?.name,
 				documentType: "ITEM_TYPE",
 				operation: "DELETE",
-				ref: { organizationId: itemType?.organizationId, vendorId: itemType?.vendorId },
+				ref: { clusterId: itemType?.clusterId, vendorId: itemType?.vendorId },
 			});
 			res.status(200).json({ data: itemType, message: "Item Type Deleted Successfully" });
 		} catch (err) {
@@ -212,7 +212,7 @@ router.delete(
  *
  * @property {object[]} body - The array of itemType input object.
  * @property {string} data[].name - The name of the itemType. Must be a non-empty string.
- * @property {string} data[].organizationId - The Organization ID associated with the itemType. Must be a non-empty string.
+ * @property {string} data[].clusterId - The Cluster ID associated with the itemType. Must be a non-empty string.
  * @property {string} data[].vendorId - The vendor ID associated with the itemType. Must be a non-empty string.
  * @property {string} [data[].description] - (Optional) Description of the itemType.
  * @property {string[]} [data[].parameterIds] - (Optional) Parameter IDs associated with the itemType.
@@ -233,9 +233,9 @@ router.post(
 					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 				);
 			}
-			if (!req.organization)
-				throw new ServerError("Could not find Organization. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			let resp = await handleItemTypeCreateMany(req.body.data, req.organization.id);
+			if (!req.cluster)
+				throw new ServerError("Could not find Cluster. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let resp = await handleItemTypeCreateMany(req.body.data, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 					itemType: ItemType;
@@ -250,8 +250,8 @@ router.post(
 					data: resp,
 				};
 			let vendors = [...new Set(response.map((e) => e.value.vendor).filter((e) => e !== null || e !== undefined))];
-			if (req.organization && vendors.length !== 0) {
-				await srvcItemTypeUpdateOrganization(req.organization);
+			if (req.cluster && vendors.length !== 0) {
+				await srvcItemTypeUpdateCluster(req.cluster);
 				await Promise.all(
 					vendors.map(async (e) => {
 						return await srvcItemTypeUpdateVendor(e);
@@ -287,9 +287,9 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			let itemTypes = await srvcItemTypeReadMany({
-				where: { ...req.body.where, organizationId: req.organization.id },
+				where: { ...req.body.where, clusterId: req.cluster.id },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -301,7 +301,7 @@ router.post(
 				operation: "READMANY",
 				context: {
 					query: JSON.stringify({
-						where: { ...req.body.where, organizationId: req.organization.id },
+						where: { ...req.body.where, clusterId: req.cluster.id },
 						select: req.body.select,
 						orderBy: req.body.orderBy,
 						skip: req.body.skip,
@@ -338,8 +338,8 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization)
-				throw new ServerError("Could not find Organization. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.cluster)
+				throw new ServerError("Could not find Cluster. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let documentStore: any[] = [];
 			let itemTypes = (
 				await Promise.allSettled(
@@ -356,7 +356,7 @@ router.patch(
 									itemType: itemType,
 									data: e,
 								},
-								req.organization!.id
+								req.cluster!.id
 							);
 							documentStore.push({
 								documentId: updatedItemType.id,
@@ -404,9 +404,9 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			let itemTypes = await mongo.itemType.findMany({
-				where: { id: { in: req.body.data.ids }, organizationId: req.organization.id },
+				where: { id: { in: req.body.data.ids }, clusterId: req.cluster.id },
 				include: { CommunicationPolicies: true, Items: true },
 			});
 			if (itemTypes && itemTypes.length > 0) {
@@ -421,8 +421,8 @@ router.delete(
 				let deletedItemTypes = await srvcItemTypeDeleteMany({ where: { id: { in: req.body.data.ids } } });
 				let vendorIds = [...new Set(deletedItemTypes.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined))];
 				let vendors = await srvcVendorReadManyById(vendorIds);
-				if (req.organization && vendors.length !== 0 && deletedItemTypes.length !== 0) {
-					await srvcItemTypeUpdateOrganization(req.organization);
+				if (req.cluster && vendors.length !== 0 && deletedItemTypes.length !== 0) {
+					await srvcItemTypeUpdateCluster(req.cluster);
 					await Promise.all(
 						vendors.map(async (e) => {
 							return await srvcItemTypeUpdateVendor(e);
@@ -449,7 +449,7 @@ router.delete(
  * @name itemTypeIdMiddleware
  * @memberof router
  * @param {Request} req - Express Request object containing client request information.
- * @param {{id: string, name: string, vendorId: string, organizationId: string, description?: string, parameterIds: string[], Parameters: { id: string, name: string, value?: any | null, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", pinCount?: number | null, pinType?: "DIGITAL" | "ANALOG" | null, vendorId: string, itemTypeIds: string[], messagingPolicyIds: string[], createdAt: Date, updatedAt: Date}[], Items: Item[], CommunicationPolicies: {id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, createdAt: Date, updatedAt: Date}[], createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
+ * @param {{id: string, name: string, vendorId: string, clusterId: string, description?: string, parameterIds: string[], Parameters: { id: string, name: string, value?: any | null, type: "STRING" | "INTEGER" | "FLOAT" | "BOOLEAN" | "ARRAY" | "INTEGER_RANGE" | "FLOAT_RANGE" | "ENUM" | "JSON", pinCount?: number | null, pinType?: "DIGITAL" | "ANALOG" | null, vendorId: string, itemTypeIds: string[], messagingPolicyIds: string[], createdAt: Date, updatedAt: Date}[], Items: Item[], CommunicationPolicies: {id: string, name: string, itemTypeId: string, version?: number | null, protocol: "WEBSOCKET" | "MQTT" | "HTTP" | "OCPP" | "ZIGBEE" | "BLEMESH", isFirmwareControlled?: boolean | null, createdAt: Date, updatedAt: Date}[], createdAt: Date, updatedAt: Date}} res - Express Response object for sending the server response.
  * @param {NextFunction} next - Express NextFunction to pass control to the next middleware.
  *
  * @throws {Error} If the specified ItemType is not found.

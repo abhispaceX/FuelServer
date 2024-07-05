@@ -57,7 +57,7 @@ const router = express.Router({ mergeParams: true });
  */
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if (!req.organization) throw new ServerError("Could not find Organization. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		if (req.account?.id && !req.body.accountId) {
 			req.body.accountId = req.account?.id;
 		}
@@ -249,7 +249,7 @@ router.post(
 					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 				);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			for (let i in req.body.data) {
 				if (req.account?.id && !req.body.data[i].action.accountId) {
 					req.body.data[i].action.accountId = req.account?.id;
@@ -290,7 +290,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let actions = await srvcActionReadMany({
-				where: { ...req.body.where, accountId: { in: req.organization?.AccountIds } },
+				where: { ...req.body.where, accountId: { in: req.cluster?.AccountIds } },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -302,7 +302,7 @@ router.post(
 				documentType: "ACTION",
 				context: {
 					query: JSON.stringify({
-						where: { ...req.body.where, accountId: { in: req.organization?.AccountIds } },
+						where: { ...req.body.where, accountId: { in: req.cluster?.AccountIds } },
 						select: req.body.select,
 						orderBy: req.body.orderBy,
 						skip: req.body.skip,

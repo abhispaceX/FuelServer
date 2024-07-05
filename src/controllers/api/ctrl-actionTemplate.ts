@@ -22,7 +22,7 @@ import {
 } from "../../core/services/srvc-actionTemplate";
 import { srvcActionTemplateParameterCreate, srvcActionTemplateParameterUpdate } from "../../core/services/srvc-actionTemplateParameter";
 import { CreateActionRequest, fillPayloadTemplateValues, handleActionRouting } from "./action";
-import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../../core/prisma/generated/postgresClient";
+import { AccessContext, Account, ApplicationAccessContext, Cluster, Project, Role } from "../../core/prisma/generated/postgresClient";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 export function isParameterTypeCheck(parameter: srvcParameterReadByIdType, value: any) {
@@ -583,7 +583,7 @@ export async function handleActionTemplateTrigger(
 	device: srvcDeviceReadByIdType,
 	auth?: ApplicationAccessContext & {
 		FUS: AccessContext;
-		Account: Account & { Organizations: Organization[]; Role: Role; Projects: Project[] };
+		Account: Account & { Clusters: Cluster[]; Role: Role; Projects: Project[] };
 	}
 ) {
 	try {

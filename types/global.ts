@@ -1,5 +1,5 @@
 import { AccessContext, Account, ApplicationAccessContext, Organization, Project, Role } from "../src/core/prisma/generated/postgresClient";
-import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcActionTemplateParameterReadByIdType, srvcActionTemplateReadByIdType, srvcCommunicationPolicyReadByIdType, srvcComponentReadByIdType, srvcDeviceReadByIdType, srvcGatewayReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType, srvcVendorReadByIdType } from "../src/core/services";
+import { srvcAccountReadByIdType, srvcActionReadByIdType, srvcActionTemplateParameterReadByIdType, srvcActionTemplateReadByIdType, srvcClusterReadByIdType, srvcCommunicationPolicyReadByIdType, srvcComponentReadByIdType, srvcDeviceReadByIdType, srvcGatewayReadByIdType, srvcItemReadByIdType, srvcItemTypeReadByIdType, srvcMessagingPolicyReadByIdType, srvcOrganizationReadByIdType, srvcParameterReadByIdType, srvcProjectReadByIdType, srvcVendorReadByIdType } from "../src/core/services";
 
 declare global {
     var wssDict: Record<string, any>;
@@ -11,7 +11,7 @@ declare global {
             isCached?: boolean;
             account?: srvcAccountReadByIdType;
             vendor?: srvcVendorReadByIdType;
-            organization?: srvcOrganizationReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[] };
+            cluster?: srvcClusterReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[] };
             device?: srvcDeviceReadByIdType;
             item?: srvcItemReadByIdType;
             actionTemplate?: srvcActionTemplateReadByIdType;

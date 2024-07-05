@@ -16,7 +16,7 @@ export const validateGatewayCreate = () => {
 			.isMongoId()
 			.withMessage("Invalid Item Id")
 			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
 		body("communicationPolicyId")
 			.isString()
 			.trim()
@@ -25,7 +25,7 @@ export const validateGatewayCreate = () => {
 			.isMongoId()
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
 		body("connectionProtocol").isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("metadata").optional().isObject(),
@@ -48,7 +48,7 @@ export const validateGatewayUpdate = () => {
 			.withMessage("Gateway Id must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("Gateway Id needs to be a Database ID Key")
-			.withMessage("Unauthorized Request: Invalid Gateway Id, This Gateway Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Gateway Id, This Gateway Does not exist within Cluster"),
 		body("name").optional().isString().trim().notEmpty().withMessage("Gateway Name must be a non-empty string"),
 		body("communicationPolicyId")
 			.optional()
@@ -59,7 +59,7 @@ export const validateGatewayUpdate = () => {
 			.isMongoId()
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
 		body("connectionProtocol").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("description").optional().optional().isString().trim().withMessage("Invalid Item Description"),
 		body("metadata").optional().isObject(),
@@ -82,7 +82,7 @@ export const validateGatewayRead = () => {
 			.withMessage("Gateway Id must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("Gateway Id needs to be a Database ID Key")
-			.withMessage("Unauthorized Request: Invalid Gateway Id, This Gateway Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Gateway Id, This Gateway Does not exist within Cluster"),
 	];
 };
 
@@ -95,7 +95,7 @@ export const validateGatewayDelete = () => {
 			.withMessage("Gateway Id must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("Gateway Id needs to be a Database ID Key")
-			.withMessage("Unauthorized Request: Invalid Gateway Id, This Gateway Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Gateway Id, This Gateway Does not exist within Cluster"),
 	];
 };
 
@@ -112,7 +112,7 @@ export const validateGatewaysCreateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Item Id")
 			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
 		body("data.*.communicationPolicyId")
 			.isString()
 			.trim()
@@ -121,7 +121,7 @@ export const validateGatewaysCreateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
 		body("data.*.connectionProtocol").isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("data.*.description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("data.*.metadata").optional().isObject(),
@@ -189,7 +189,7 @@ export const validateGatewaysUpdateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
 		body("data.*.connectionProtocol")
 			.optional()
 			.isString()
@@ -219,6 +219,6 @@ export const validateGatewaysDeleteMany = () => {
 			.notEmpty()
 			.isMongoId()
 			.withMessage("Invalid Gateway Id in Ids Array")
-			.withMessage("Unauthorized Request: Invalid Gateway Id, This Gateway Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Gateway Id, This Gateway Does not exist within Cluster"),
 	];
 };

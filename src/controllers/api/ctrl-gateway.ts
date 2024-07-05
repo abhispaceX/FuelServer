@@ -9,9 +9,9 @@ import {
 	srvcItemReadMany,
 	srvcItemReadManyType,
 	srvcItemUpdate,
-	srvcItemUpdateOrganization,
+	srvcItemUpdateCluster,
 	srvcItemUpdateVendor,
-	srvcOrganizationReadByIdType,
+	srvcClusterReadByIdType,
 } from "../../core/services";
 
 import { mongo } from "../../core/prisma";
@@ -38,7 +38,7 @@ export async function handleGatewayCreate(
 		metadata?: Record<string, any>;
 		tags?: { key: string; value: string }[];
 	},
-	organizationId: string
+	clusterId: string
 ) {
 	try {
 		data = {
@@ -89,7 +89,7 @@ export async function handleGatewayCreate(
 					gatewayId: gateway.id,
 					isGateway: true,
 				};
-				const item = await handleItemCreate(itemData, organizationId, transaction);
+				const item = await handleItemCreate(itemData, clusterId, transaction);
 				let updateData = {
 					where: {
 						id: gateway.id,
@@ -105,7 +105,7 @@ export async function handleGatewayCreate(
 					documentType: "GATEWAY",
 					operation: "CREATE",
 					ref: {
-						organizationId: gateway.CommunicationPolicy.organizationId,
+						clusterId: gateway.CommunicationPolicy.clusterId,
 						vendorId: gateway.CommunicationPolicy.vendorId,
 						primaryItemId: gateway.primaryItemId,
 						communicationPolicyId: gateway.communicationPolicyId,
@@ -139,7 +139,7 @@ export async function handleGatewayCreateMany(
 		metadata?: Record<string, any>;
 		tags?: { key: string; value: string }[];
 	}[],
-	organizationId: string
+	clusterId: string
 ) {
 	try {
 		let gateways = await mongo.$transaction(
@@ -201,7 +201,7 @@ export async function handleGatewayCreateMany(
 								gatewayId: gateway.id,
 								isGateway: true,
 							};
-							const item = await handleItemCreate(itemData, organizationId, transaction);
+							const item = await handleItemCreate(itemData, clusterId, transaction);
 							let updateData = {
 								where: {
 									id: gateway.id,
@@ -217,7 +217,7 @@ export async function handleGatewayCreateMany(
 								documentType: "GATEWAY",
 								operation: "CREATE",
 								ref: {
-									organizationId: gateway.CommunicationPolicy.organizationId,
+									clusterId: gateway.CommunicationPolicy.clusterId,
 									vendorId: gateway.CommunicationPolicy.vendorId,
 									primaryItemId: gateway.primaryItemId,
 									communicationPolicyId: gateway.communicationPolicyId,
@@ -367,7 +367,7 @@ export async function handleGatewayUpdate(params: {
 					documentType: "GATEWAY",
 					operation: "UPDATE",
 					ref: {
-						organizationId: updatedGateway?.CommunicationPolicy?.organizationId,
+						clusterId: updatedGateway?.CommunicationPolicy?.clusterId,
 						vendorId: updatedGateway?.CommunicationPolicy?.vendorId,
 						primaryItemId: updatedGateway?.primaryItemId,
 						communicationPolicyId: updatedGateway?.communicationPolicyId,
@@ -510,7 +510,7 @@ export async function handleGatewayUpdateMany(params: {
 								documentType: "GATEWAY",
 								operation: "UPDATE",
 								ref: {
-									organizationId: updatedGateway?.CommunicationPolicy?.organizationId,
+									clusterId: updatedGateway?.CommunicationPolicy?.clusterId,
 									vendorId: updatedGateway?.CommunicationPolicy?.vendorId,
 									primaryItemId: updatedGateway?.primaryItemId,
 									communicationPolicyId: updatedGateway?.communicationPolicyId,
@@ -548,7 +548,7 @@ export async function handleGatewayUpdateMany(params: {
 
 export async function handleGatewayDelete(
 	gateway: srvcGatewayReadFirstorThrowType,
-	organization: srvcOrganizationReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[] }
+	cluster: srvcClusterReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[] }
 ) {
 	try {
 		const { deletedGateway } = await mongo.$transaction(
@@ -610,8 +610,8 @@ export async function handleGatewayDelete(
 					}
 					if (_item.id) {
 						let item = await srvcItemDelete({ where: { id: gateway?.primaryItemId } }, transaction);
-						if (item && organization) {
-							await srvcItemUpdateOrganization(organization);
+						if (item && cluster) {
+							await srvcItemUpdateCluster(cluster);
 							await srvcItemUpdateVendor(item.vendorId);
 						}
 					}
@@ -628,7 +628,7 @@ export async function handleGatewayDelete(
 					documentType: "GATEWAY",
 					operation: "DELETE",
 					ref: {
-						organizationId: deletedGateway?.CommunicationPolicy?.organizationId,
+						clusterId: deletedGateway?.CommunicationPolicy?.clusterId,
 						vendorId: deletedGateway?.CommunicationPolicy?.vendorId,
 						primaryItemId: deletedGateway?.primaryItemId,
 						communicationPolicyId: deletedGateway?.communicationPolicyId,

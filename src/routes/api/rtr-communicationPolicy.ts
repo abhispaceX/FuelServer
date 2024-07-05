@@ -21,7 +21,7 @@ import {
 	srvcCommunicationPolicyReadById,
 	srvcCommunicationPolicyReadMany,
 	srvcCommunicationPolicyReadManyById,
-	srvcCommunicationPolicyUpdateOrganization,
+	srvcCommunicationPolicyUpdateCluster,
 	srvcCommunicationPolicyUpdateVendor,
 	srvcDeviceSessionConfigReadById,
 	srvcMessagingPolicyReadById,
@@ -93,10 +93,10 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			let { communicationPolicy, baseMessagingPolicies, itemType } = await handleCommunicationPolicyCreate(req.body, req.organization.id);
-			if (req.organization && communicationPolicy && itemType) {
-				await srvcCommunicationPolicyUpdateOrganization(req.organization);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let { communicationPolicy, baseMessagingPolicies, itemType } = await handleCommunicationPolicyCreate(req.body, req.cluster.id);
+			if (req.cluster && communicationPolicy && itemType) {
+				await srvcCommunicationPolicyUpdateCluster(req.cluster);
 				await srvcCommunicationPolicyUpdateVendor(communicationPolicy.vendorId);
 			}
 			res.status(200).json({ data: { communicationPolicy }, message: "Communication Policy Created Successfully" });
@@ -130,7 +130,7 @@ router.get(
 				documentType: "COMMUNICATION_POLICY",
 				operation: "READ",
 				ref: {
-					organizationId: req?.communicationPolicy?.organizationId,
+					clusterId: req?.communicationPolicy?.clusterId,
 					vendorId: req?.communicationPolicy?.vendorId,
 					itemTypeId: req?.communicationPolicy?.itemTypeId,
 					protocol: req?.communicationPolicy?.protocol,
@@ -228,8 +228,8 @@ router.delete(
 			let communicationPolicy = await srvcCommunicationPolicyDelete({
 				where: { id: req.communicationPolicy?.id },
 			});
-			if (req.communicationPolicy.itemTypeId && communicationPolicy && req.organization) {
-				await srvcCommunicationPolicyUpdateOrganization(req.organization);
+			if (req.communicationPolicy.itemTypeId && communicationPolicy && req.cluster) {
+				await srvcCommunicationPolicyUpdateCluster(req.cluster);
 				await srvcCommunicationPolicyUpdateVendor(req.communicationPolicy.vendorId);
 			}
 			serverLogger.info("CommunicationPolicy Successfully Deleted", {
@@ -238,7 +238,7 @@ router.delete(
 				documentType: "COMMUNICATION_POLICY",
 				operation: "DELETE",
 				ref: {
-					organizationId: communicationPolicy?.organizationId,
+					clusterId: communicationPolicy?.clusterId,
 					vendorId: communicationPolicy?.vendorId,
 					itemTypeId: communicationPolicy?.itemTypeId,
 					protocol: communicationPolicy?.protocol,
@@ -338,7 +338,7 @@ router.get(
 				documentType: "MESSAGING_POLICY",
 				operation: "READ",
 				ref: {
-					organizationId: req?.communicationPolicy?.organizationId,
+					clusterId: req?.communicationPolicy?.clusterId,
 					vendorId: req?.communicationPolicy?.vendorId,
 					itemTypeId: req?.communicationPolicy?.itemTypeId,
 					protocol: req?.communicationPolicy?.protocol,
@@ -601,8 +601,8 @@ router.post(
 					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 				);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			let resp = await handleCommunicationPolicyCreateMany(req.body.data, req.organization.id);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let resp = await handleCommunicationPolicyCreateMany(req.body.data, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 					communicationPolicy: srvcCommunicationPolicyCreateType;
@@ -611,8 +611,8 @@ router.post(
 			if (!response)
 				throw new ServerError("No CommunicationPolicies were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let vendorIds = [...new Set(response.map((e) => e.value.communicationPolicy?.vendorId).filter((e) => e !== null || e !== undefined))];
-			if (req.organization && vendorIds.length !== 0) {
-				await srvcCommunicationPolicyUpdateOrganization(req.organization);
+			if (req.cluster && vendorIds.length !== 0) {
+				await srvcCommunicationPolicyUpdateCluster(req.cluster);
 				await Promise.all(
 					vendorIds.map(async (e) => {
 						if (e) {
@@ -779,8 +779,8 @@ router.delete(
 				});
 				let deletedCommPolicies = await srvcCommunicationPolicyDeleteMany({ where: { id: { in: req.body.data.ids } } });
 				let vendorIds = [...new Set(deletedCommPolicies.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined))];
-				if (req.organization && vendorIds.length !== 0 && deletedCommPolicies.length !== 0) {
-					await srvcCommunicationPolicyUpdateOrganization(req.organization);
+				if (req.cluster && vendorIds.length !== 0 && deletedCommPolicies.length !== 0) {
+					await srvcCommunicationPolicyUpdateCluster(req.cluster);
 					await Promise.all(
 						vendorIds.map(async (e) => {
 							return await srvcCommunicationPolicyUpdateVendor(e);

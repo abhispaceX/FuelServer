@@ -480,7 +480,7 @@ const LaunchRequestHandler = {
 	},
 	async handle(handlerInput: HandlerInput) {
 		// Typical voice response
-		const speechText = `Hello from ${process.env.COMPANY_NAME}, what do you want to do?`;
+		const speechText = `Hello from ${process.env.ORGANIZATION_NAME}, what do you want to do?`;
 		const rePromptText = "What do you want to do?";
 		var builder: ResponseBuilder = handlerInput.responseBuilder.speak(speechText).reprompt(rePromptText);
 		const sessionAttributes = handlerInput.attributesManager.getSessionAttributes();

@@ -15,7 +15,7 @@ export const validateItemCreate = () => {
 			.isMongoId()
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
 		body("description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("itemCode").optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("image")
@@ -51,7 +51,7 @@ export const validateItemCreate = () => {
 			.isMongoId()
 			.withMessage("Invalid Parameter Id in Parameter Configuration")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("parameterConfiguration.*.pins").optional().isArray().withMessage("Pins should be an array in Parameter Configuration."),
 		body("parameterConfiguration.*.pins.*"),
 		body("parameterConfiguration.*.type")
@@ -80,7 +80,7 @@ export const validateItemUpdate = () => {
 			.isMongoId()
 			.withMessage("Item Id needs to be a Database ID Key")
 			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
 		body("name").optional().isString().trim().notEmpty().withMessage("Item Name must be a non-empty string"),
 		body("communicationPolicyId")
 			.optional()
@@ -91,7 +91,7 @@ export const validateItemUpdate = () => {
 			.isMongoId()
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
 		body("description").optional().optional().isString().trim().withMessage("Invalid Item Description"),
 		body("itemCode").optional().optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("image")
@@ -127,7 +127,7 @@ export const validateItemUpdate = () => {
 			.isMongoId()
 			.withMessage("Invalid Parameter Id in Parameter Configuration")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("parameterConfiguration.*.pins").optional().isArray().withMessage("Pins should be an array in Parameter Configuration."),
 		body("parameterConfiguration.*.pins.*"),
 		body("parameterConfiguration.*.type")
@@ -156,7 +156,7 @@ export const validateItemRead = () => {
 			.isMongoId()
 			.withMessage("Item Id needs to be a Database ID Key")
 			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
 	];
 };
 
@@ -170,7 +170,7 @@ export const validateItemDelete = () => {
 			.isMongoId()
 			.withMessage("Item Id needs to be a Database ID Key")
 			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
 	];
 };
 
@@ -186,7 +186,7 @@ export const validateItemsCreateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
 		body("data.*.description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("data.*.itemCode").optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("data.*.image")
@@ -222,7 +222,7 @@ export const validateItemsCreateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Parameter Id in Parameter Configuration")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("data.*.parameterConfiguration.*.pins").optional().isArray().withMessage("Pins should be an array in Parameter Configuration."),
 		body("data.*.parameterConfiguration.*.pins.*").isNumeric().withMessage("All values inside pins array should be number."),
 		body("data.*.parameterConfiguration.*.type")
@@ -295,7 +295,7 @@ export const validateItemsUpdateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
 		body("data.*.description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("data.*.itemCode").optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("data.*.image")
@@ -331,7 +331,7 @@ export const validateItemsUpdateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Parameter Id in Parameter Configuration")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("data.*.parameterConfiguration.*.pins").optional().isArray().withMessage("Pins should be an array in Parameter Configuration."),
 		body("data.*.parameterConfiguration.*.pins.*").isNumeric().withMessage("All values inside pins array should be number."),
 		body("data.*.parameterConfiguration.*.type")
@@ -361,6 +361,6 @@ export const validateItemsDeleteMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Item Id in Ids Array")
 			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
 	];
 };

@@ -37,7 +37,7 @@ export async function handleVendorOAuth(
 				documentName: vendor.name,
 				documentType: 'VENDOR',
 				operation: "UPDATE",
-				context: { organizationId: vendor.organizationId, type: vendor.industry },
+				context: { clusterId: vendor.clusterId, type: vendor.industry },
 			});
 			if (type === "OAUTH2") {
 				return await handleOauth2(vendorAuthToken, authCode);

@@ -14,7 +14,7 @@ export const validateParameterCreate = () => {
 			.withMessage("Vendor Id must be a non-empty string")
 			.trim()
 			.custom(isVendorValid)
-			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Organization"),
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("value").optional(),
 		body("pinCount").optional().isNumeric().withMessage("Pin Count must be a Number"),
 		body("pinType").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.PinType)).withMessage("Invalid PinType"),
@@ -30,7 +30,7 @@ export const validateParameterRead = () => {
 			.isMongoId()
 			.withMessage("Parameter Id needs to be a Database ID Key")
 			.trim()
-			.custom(isParameterValid).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.custom(isParameterValid).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 	];
 };
 
@@ -43,7 +43,7 @@ export const validateParameterUpdate = () => {
 			.isMongoId()
 			.withMessage("Parameter Id needs to be a Database ID Key")
 			.trim()
-			.custom(isParameterValid).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.custom(isParameterValid).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("type").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
 		body("value").optional(),
@@ -61,7 +61,7 @@ export const validateParameterDelete = () => {
 			.isMongoId()
 			.withMessage("Parameter Id needs to be a Database ID Key")
 			.trim()
-			.custom(isParameterValid).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.custom(isParameterValid).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 	];
 };
 
@@ -76,7 +76,7 @@ export const validateParametersCreateMany = () => {
 			.withMessage("Vendor Id must be a non-empty string")
 			.trim()
 			.custom(isVendorValid)
-			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Organization"),
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("data.*.value").optional(),
 		body("data.*.pinCount").optional().isNumeric().withMessage("Pin Count must be a Number"),
 		body("data.*.pinType").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.PinType)).withMessage("Invalid PinType"),
@@ -135,7 +135,7 @@ export const validateParametersUpdateMany = () => {
 			.withMessage("Parameter Id needs to be a Database ID Key")
 			.trim()
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("data.*.name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("data.*.type").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.VariableType)).withMessage("Invalid Variable Type"),
 		body("data.*.value").optional(),
@@ -155,6 +155,6 @@ export const validateParametersDeleteMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Parameter Id in Ids Array")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 	];
 };

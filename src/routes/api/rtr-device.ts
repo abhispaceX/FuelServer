@@ -16,7 +16,7 @@ import {
 	srvcDeviceReadById,
 	srvcDeviceReadByIdType,
 	srvcDeviceReadMany,
-	srvcDeviceUpdateOrganization,
+	srvcDeviceUpdateCluster,
 	srvcDeviceUpdateProject,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
@@ -76,10 +76,10 @@ const router = express.Router({ mergeParams: true });
  */
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-		let { device, components, connectionPolicy } = await handleDeviceCreate(req.body, req.organization.id);
-		if (req.organization && device) {
-			await srvcDeviceUpdateOrganization(req.organization);
+		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+		let { device, components, connectionPolicy } = await handleDeviceCreate(req.body, req.cluster.id);
+		if (req.cluster && device) {
+			await srvcDeviceUpdateCluster(req.cluster);
 			await srvcDeviceUpdateProject(device.projectId);
 		}
 		res.status(200).json({
@@ -119,7 +119,7 @@ router.get(
 					itemId: req?.device?.itemId,
 					deviceStatus: req?.device?.deviceStatus,
 					provisionState: req?.device?.provisionState,
-					organizationId: req?.device?.organizationId,
+					clusterId: req?.device?.clusterId,
 					projectId: req?.device?.projectId,
 				},
 			});
@@ -272,8 +272,8 @@ router.delete(
 		try {
 			if (req.device!.provisionState !== "COMPLETED" && req.device!.provisionState !== "IN_PROGRESS") {
 				let device = await srvcDeviceDelete({ where: { id: req.device?.id } });
-				if (device && req.organization) {
-					await srvcDeviceUpdateOrganization(req.organization);
+				if (device && req.cluster) {
+					await srvcDeviceUpdateCluster(req.cluster);
 					await srvcDeviceUpdateProject(device.projectId);
 				}
 				serverLogger.info("Device Successfully Deleted: " + device.id, {
@@ -286,7 +286,7 @@ router.delete(
 						itemId: device.itemId,
 						deviceStatus: device.deviceStatus,
 						provisionState: device.provisionState,
-						organizationId: device.organizationId,
+						clusterId: device.clusterId,
 						projectId: device.projectId,
 					},
 				});
@@ -334,8 +334,8 @@ router.post(
 					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 				);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			let resp = await handleDeviceCreateMany({ data: req.body.data }, req.organization.id);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let resp = await handleDeviceCreateMany({ data: req.body.data }, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 					device: srvcDeviceCreateType;
@@ -343,8 +343,8 @@ router.post(
 				| undefined;
 			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];
-			if (req.organization && projectIds.length !== 0) {
-				await srvcDeviceUpdateOrganization(req.organization);
+			if (req.cluster && projectIds.length !== 0) {
+				await srvcDeviceUpdateCluster(req.cluster);
 				await Promise.all(
 					projectIds.map(async (e) => {
 						return await srvcDeviceUpdateProject(e);
@@ -381,7 +381,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let devices = await srvcDeviceReadMany({
-				where: { ...req.body.where, organizationId: req.organization?.id },
+				where: { ...req.body.where, clusterId: req.cluster?.id },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -392,7 +392,7 @@ router.post(
 				operation: "READMANY",
 				context: {
 					query: JSON.stringify({
-						where: { ...req.body.where, organizationId: req.organization?.id },
+						where: { ...req.body.where, clusterId: req.cluster?.id },
 						select: req.body.select,
 						orderBy: req.body.orderBy,
 						skip: req.body.skip,
@@ -502,8 +502,8 @@ router.delete(
 				where: { id: { in: req.body.data.ids }, provisionState: { notIn: ["COMPLETED", "IN_PROGRESS"] } },
 			});
 			let projectIds = [...new Set(deletedDevices.map((e) => e.projectId).filter((e) => e !== null || e !== undefined))];
-			if (req.organization && projectIds.length !== 0 && deletedDevices.length !== 0) {
-				await srvcDeviceUpdateOrganization(req.organization);
+			if (req.cluster && projectIds.length !== 0 && deletedDevices.length !== 0) {
+				await srvcDeviceUpdateCluster(req.cluster);
 				await Promise.all(
 					projectIds.map(async (e) => {
 						return await srvcDeviceUpdateProject(e);

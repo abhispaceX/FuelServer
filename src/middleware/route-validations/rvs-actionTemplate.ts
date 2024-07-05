@@ -24,7 +24,7 @@ export const validateActionTemplateCreate = () => {
 			.isMongoId()
 			.withMessage("Invalid Item Id")
 			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
 		body("type").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ParameterType)).withMessage("type must be a non-empty string"),
 		body("componentNumbers").optional().isArray().notEmpty().withMessage("componentNumbers needs to be an array and cannot be empty"),
 		body("actionTemplateType")
@@ -41,7 +41,7 @@ export const validateActionTemplateCreate = () => {
 			.isMongoId()
 			.withMessage("Invalid Parameter Id in actionTemplateParameters")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("actionTemplateParameters.*.name").optional().isString().withMessage("Name must be a string").trim(),
 		body("actionTemplateParameters.*.value").optional(),
 		body("actionTemplateParameters.*.isParamsPredefined")
@@ -72,7 +72,7 @@ export const validateActionTemplateUpdate = () => {
 			.isMongoId()
 			.withMessage("Invalid Item Id")
 			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
 		body("actionTemplateType")
 			.optional()
 			.isString()
@@ -94,7 +94,7 @@ export const validateActionTemplateRead = () => {
 			.withMessage("ActionTemplate Id must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("ActionTemplate Id needs to be a Database ID Key")
-			.withMessage("Unauthorized Request: Invalid ActionTemplate Id, This ActionTemplate Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid ActionTemplate Id, This ActionTemplate Does not exist within Cluster"),
 	];
 };
 
@@ -126,7 +126,7 @@ export const validateActionTemplateTrigger = () => {
 			.isMongoId()
 			.withMessage("DeviceId Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization")
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster")
 	];
 };
 
@@ -139,7 +139,7 @@ export const validateDeviceTrigger = () => {
 			.isMongoId()
 			.withMessage("DeviceId Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization")
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster")
 	];
 };
 
@@ -163,7 +163,7 @@ export const validateActionTemplatesCreateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Item Id")
 			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
 		body("data.*.actionTemplateType")
 			.isString()
 			.trim()
@@ -180,7 +180,7 @@ export const validateActionTemplatesCreateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Parameter Id in actionTemplateParameters")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("data.*.actionTemplateParameters.*.name").optional().isString().withMessage("Name must be a string").trim(),
 		body("data.*.actionTemplateParameters.*.value").optional(),
 		body("data.*.actionTemplateParameters.*.isParamsPredefined")
@@ -255,7 +255,7 @@ export const validateActionTemplatesUpdateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Item Id")
 			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
 		body("data.*.actionTemplateType")
 			.optional()
 			.isString()
@@ -293,7 +293,7 @@ export const validateActionTemplateParameterCreate = () => {
 			.isMongoId()
 			.withMessage("Invalid Parameter Id in actionTemplateParameters")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("name").optional().isString().withMessage("Name must be a string").trim(),
 		body("value").optional(),
 		body("isParamsPredefined").isBoolean().notEmpty().withMessage("isParamsPredefined needs to be boolean and cannot be empty"),
@@ -317,7 +317,7 @@ export const validateActionTemplateParameterUpdate = () => {
 			.isMongoId()
 			.withMessage("Invalid Parameter Id in actionTemplateParameters")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("name").optional().isString().withMessage("Name must be a string").trim(),
 		body("value").optional(),
 		body("isParamsPredefined").optional().isBoolean().notEmpty().withMessage("isParamsPredefined needs to be boolean and cannot be empty"),
@@ -333,7 +333,7 @@ export const validateActionTemplateParameterRead = () => {
 			.withMessage("ActionTemplateParameter Id must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("ActionTemplateParameter Id needs to be a Database ID Key")
-			.withMessage("Unauthorized Request: Invalid ActionTemplateParameter Id, This ActionTemplateParameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid ActionTemplateParameter Id, This ActionTemplateParameter Does not exist within Cluster"),
 	];
 };
 
@@ -346,7 +346,7 @@ export const validateActionTemplateParameterDelete = () => {
 			.withMessage("ActionTemplateParameter Id must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("ActionTemplateParameter Id needs to be a Database ID Key")
-			.withMessage("Unauthorized Request: Invalid ActionTemplateParameter Id, This ActionTemplateParameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid ActionTemplateParameter Id, This ActionTemplateParameter Does not exist within Cluster"),
 	];
 };
 
@@ -367,7 +367,7 @@ export const validateActionTemplateParametersCreateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Parameter Id in actionTemplateParameters")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("data.*.name").optional().isString().withMessage("Name must be a string").trim(),
 		body("data.*.value").optional(),
 		body("data.*.isParamsPredefined").isBoolean().notEmpty().withMessage("isParamsPredefined needs to be boolean and cannot be empty"),
@@ -392,7 +392,7 @@ export const validateActionTemplateParametersUpdateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Parameter Id in actionTemplateParameters")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("data.*.name").optional().isString().withMessage("Name must be a string").trim(),
 		body("data.*.value").optional(),
 		body("data.*.isParamsPredefined").optional().isBoolean().notEmpty().withMessage("isParamsPredefined needs to be boolean and cannot be empty"),

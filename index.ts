@@ -20,9 +20,6 @@ require('elastic-apm-node').start({
 	serverTimeout: '30s'
 });
 
-//Initialize CRON Jobs
-const cron = require("node-cron");
-
 //Initialize Server Specific Packages
 import path from "path";
 import cluster from "cluster";
@@ -36,6 +33,7 @@ import { uploadFilesRecursivelyToS3 } from "./src/core/utils/logger/archiveLogge
 //Initialize Global Express Types
 import "./types/global"
 import { ErrorCodes, ServerError } from "./src/core/utils/errors/errorHandler";
+import { handleLogArchival } from "./src/core/cron/logArchiver";
 
 //Constants for Cluster
 const port = process.env.PORT || 3001;
@@ -208,15 +206,6 @@ if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 				});
 			}
 		}
-	});
-}
-
-//Global Cluster Controllers and CRON Jobs
-export function handleLogArchival() {
-	const projectRoot = path.join(__dirname, `./logs`);
-	// Schedule the task to run daily at midnight
-	cron.schedule("0 0 * * *", () => {
-		uploadFilesRecursivelyToS3(projectRoot, "fus-archived-logs");
 	});
 }
 

@@ -63,7 +63,7 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let actionTemplate = await handleActionTemplateCreate(req.body);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Created Successfully" });
 		} catch (err) {
@@ -124,7 +124,7 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			if (!req.actionTemplate) throw new ServerError("Invalid Action Template was sent!", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			let actionTemplate = await handleActionTemplateDelete(req.actionTemplate);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Type Deleted Successfully" });
@@ -139,7 +139,7 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateActionTemplateTrigger())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			if (!req.actionTemplate)
 				throw new ServerError("Could not find ActionTemplate. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
@@ -156,7 +156,7 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateDeviceTrigger())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			let actionTemplate = await srvcActionTemplateReadFirst({
 				where: {
@@ -189,7 +189,7 @@ router.post(
 					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 				);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleActionTemplateCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{

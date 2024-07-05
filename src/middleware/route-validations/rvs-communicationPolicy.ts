@@ -15,7 +15,7 @@ export const validateCommunicationPolicyCreate = () => {
 			.isMongoId()
 			.withMessage("Invalid ItemType Id")
 			.custom(isItemTypeValid)
-			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Cluster"),
 		body("isFirmwareControlled").optional().isBoolean().withMessage("Invalid isFirmwareControl Value"),
 		body("messageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("confMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
@@ -46,7 +46,7 @@ export const validateCommunicationPoliciesCreateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid ItemType Id")
 			.custom(isItemTypeValid)
-			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Cluster"),
 		body("data.*.isFirmwareControlled").optional().isBoolean().withMessage("Invalid isFirmwareControl Value"),
 		body("data.*.messageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.confMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
@@ -75,7 +75,7 @@ export const validateCommunicationPolicyRead = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 	];
 };
 
@@ -132,7 +132,7 @@ export const validateCommunicationPolicyUpdate = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 		body("name").optional().isString().trim().notEmpty().withMessage("Name needs to be a string and not empty."),
 		body("protocol").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol sent!"),
 		body("itemTypeId")
@@ -143,7 +143,7 @@ export const validateCommunicationPolicyUpdate = () => {
 			.isMongoId()
 			.withMessage("Invalid ItemType Id is Sent!")
 			.custom(isItemTypeValid)
-			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Cluster"),
 		body("version").optional().isFloat().notEmpty().withMessage("Version needs to be a Float Variable and cannot be Empty."),
 		body("messageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
@@ -175,7 +175,7 @@ export const validateCommunicationPoliciesUpdateMany = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 		body("data.*.name").optional().isString().trim().notEmpty().withMessage("Name needs to be a string and not empty."),
 		body("data.*.protocol")
 			.optional()
@@ -192,7 +192,7 @@ export const validateCommunicationPoliciesUpdateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid ItemType Id")
 			.custom(isItemTypeValid)
-			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Type Id, This ItemType Does not exist within Cluster"),
 		body("data.*.version").optional().isFloat().notEmpty().withMessage("Version needs to be a Float Variable and cannot be Empty."),
 		body("data.*.messageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.confMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
@@ -223,7 +223,7 @@ export const validateCommunicationPolicyDelete = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 	];
 };
 
@@ -239,7 +239,7 @@ export const validateCommunicationPoliciesDeleteMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Item Id in Ids Array")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 	];
 };
 
@@ -253,7 +253,7 @@ export const validateMessagingPolicyCreate = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 		body("topic").isString().trim().notEmpty().withMessage("Topic Name is required"),
 		body("isTopicUnique").optional().isBoolean().withMessage("isTopicUnique must be Boolean"),
 		body("payloadCentricTopic").optional().isString().trim().withMessage("Third Party Topic cannot be empty"),
@@ -268,7 +268,7 @@ export const validateMessagingPolicyCreate = () => {
 			.isMongoId()
 			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("payloadFormat")
 			.isString()
 			.trim()
@@ -300,7 +300,7 @@ export const validateMessagingPolicyCreate = () => {
 			.isMongoId()
 			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id")
 			.custom(isMongoId)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("commandType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("retain").optional().isBoolean(),
 		body("messageExpiry").optional().isInt(),
@@ -320,7 +320,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 		body("data").isArray().notEmpty().withMessage("CommunicationPolicies Array must not be Empty"),
 		body("data.*.topic").isString().trim().notEmpty().withMessage("Topic Name is required"),
 		body("data.*.isTopicUnique").optional().isBoolean().withMessage("isTopicUnique must be Boolean"),
@@ -336,7 +336,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id")
 			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("data.*.payloadFormat")
 			.optional()
 			.isString()
@@ -375,7 +375,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid parameter Id is sent in parameterIds. Check the invalid Id")
 			.custom(isMongoId)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("data.*.commandType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.CommandType)).withMessage("Invalid CommandType"), // Assuming CommandType is a string enum
 		body("data.*.retain").optional().isBoolean(),
 		body("data.*.messageExpiry").optional().isInt(),
@@ -395,7 +395,7 @@ export const validateMessagingPolicyRead = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 		param("messagingPolicyId")
 			.isString()
 			.trim()
@@ -416,7 +416,7 @@ export const validateMessagingPolicyUpdate = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 		param("messagingPolicyId")
 			.isString()
 			.trim()
@@ -430,7 +430,7 @@ export const validateMessagingPolicyUpdate = () => {
 		body("QOS").optional().isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("messageType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("policyType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
-		body("parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+		body("parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("payloadFormat")
 			.optional()
 			.isString()
@@ -485,7 +485,7 @@ export const validateMessagingPoliciesUpdateMany = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 		body("data").isArray().notEmpty().withMessage("CommunicationPolicies Array must not be Empty"),
 		body("data.*.id")
 			.isString()
@@ -499,7 +499,7 @@ export const validateMessagingPoliciesUpdateMany = () => {
 		body("data.*.QOS").optional().isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("data.*.messageType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("data.*.policyType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
-		body("data.*.parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Organization"),
+		body("data.*.parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("data.*.payloadFormat")
 			.optional()
 			.isString()
@@ -541,7 +541,7 @@ export const validateMessagingPoliciesDeleteMany = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 		body("data.ids").isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
 		body("data.ids.*").isString().isMongoId().notEmpty().isMongoId().withMessage("Invalid Item Id in Ids Array"),
 	];
@@ -557,7 +557,7 @@ export const validateSessionConfigCreate = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 		body("updates").isArray().withMessage("Update must be an array of strings"),
 		body("updates.*").isString().withMessage("Update Messages must be a non-empty string"),
 		body("start").notEmpty().isString().withMessage("Start Messages must be a non-empty string"),
@@ -576,7 +576,7 @@ export const validateSessionConfigRead = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 		param("sessionConfigId")
 			.isString()
 			.trim()
@@ -597,7 +597,7 @@ export const validateSessionConfigDelete = () => {
 			.isMongoId()
 			.withMessage("CommunicationPolicy Id needs to be a Database ID Key")
 			.custom(isCommunicationPolicyValid)
-			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Communication Policy Id, This Communication Policy Does not exist within Cluster"),
 		param("sessionConfigId")
 			.isString()
 			.trim()

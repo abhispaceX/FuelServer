@@ -45,7 +45,7 @@ type handleItemTypeUpdateData = {
  *
  */
 
-export async function handleItemTypeCreate(data: handleItemTypeData, organizationId: string) {
+export async function handleItemTypeCreate(data: handleItemTypeData, clusterId: string) {
 	try {
 		data = {
 			name: data.name,
@@ -72,7 +72,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData, organizatio
 				const modParameterIds: string[] = await addBaseParameters({
 					parameterIds: data.parameterIds,
 					vendorId: vendor.id,
-					organizationId: organizationId,
+					clusterId: clusterId,
 					transaction: transaction,
 				});
 				let modParameterObject: any = { connect: [] };
@@ -84,7 +84,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData, organizatio
 						data: {
 							name: data.name,
 							vendorId: data.vendorId,
-							organizationId: organizationId,
+							clusterId: clusterId,
 							description: data.description ? data.description : "",
 							Parameters: modParameterObject,
 						},
@@ -110,7 +110,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData, organizatio
 			documentName: itemType.name,
 			documentType: "ITEM_TYPE",
 			operation: "CREATE",
-			ref: { organizationId: itemType.organizationId, vendorId: itemType.vendorId },
+			ref: { clusterId: itemType.clusterId, vendorId: itemType.vendorId },
 		});
 		return { itemType, vendor };
 	} catch (err) {
@@ -118,7 +118,7 @@ export async function handleItemTypeCreate(data: handleItemTypeData, organizatio
 	}
 }
 
-export async function handleItemTypeCreateMany(data: handleItemTypeData[], organizationId: string) {
+export async function handleItemTypeCreateMany(data: handleItemTypeData[], clusterId: string) {
 	try {
 		let itemTypes = await mongo.$transaction(
 			async (transaction) => {
@@ -147,7 +147,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], organ
 						const modParameterIds: string[] = await addBaseParameters({
 							parameterIds: e.parameterIds,
 							vendorId: vendor.id,
-							organizationId: organizationId,
+							clusterId: clusterId,
 							transaction: transaction,
 						});
 						let modParameterObject: any = { connect: [] };
@@ -159,7 +159,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], organ
 								data: {
 									name: e.name,
 									vendorId: e.vendorId,
-									organizationId: organizationId,
+									clusterId: clusterId,
 									description: e.description ? e.description : "",
 									Parameters: modParameterObject,
 								},
@@ -175,7 +175,7 @@ export async function handleItemTypeCreateMany(data: handleItemTypeData[], organ
 							documentName: itemType.name,
 							documentType: "ITEM_TYPE",
 							operation: "CREATE",
-							ref: { organizationId: itemType.organizationId, vendorId: itemType.vendorId },
+							ref: { clusterId: itemType.clusterId, vendorId: itemType.vendorId },
 						});
 						return { itemType, vendor, thingType };
 					})
@@ -221,7 +221,7 @@ export async function handleItemTypeUpdate(
 		itemType: ItemType & { CommunicationPolicies?: CommunicationPolicyRelation[] };
 		data: handleItemTypeUpdateData & { Parameters?: { connect: { id: string }[]; disconnect: { id: string }[] } };
 	},
-	organizationId: string
+	clusterId: string
 ) {
 	params.data = {
 		name: params.data.name,
@@ -315,7 +315,7 @@ export async function handleItemTypeUpdate(
 		params.data.Parameters = { connect: connectParameter, disconnect: disconnectParameter };
 	}
 	const updatedItemType = await srvcItemTypeUpdate({
-		where: { id: params.itemType.id, organizationId: organizationId },
+		where: { id: params.itemType.id, clusterId: clusterId },
 		data: { ...params.data },
 	});
 
@@ -324,7 +324,7 @@ export async function handleItemTypeUpdate(
 		documentName: updatedItemType.name,
 		documentType: "ITEM_TYPE",
 		operation: "UPDATE",
-		ref: { organizationId: updatedItemType.organizationId, vendorId: updatedItemType.vendorId },
+		ref: { clusterId: updatedItemType.clusterId, vendorId: updatedItemType.vendorId },
 	});
 
 	return updatedItemType;
@@ -346,7 +346,7 @@ export async function handleItemTypeUpdate(
 export async function addBaseParameters(params: {
 	parameterIds: string[] | undefined;
 	vendorId: string;
-	organizationId: string;
+	clusterId: string;
 	transaction: MongoPrismaTransaction;
 }) {
 	if (!params.parameterIds) params.parameterIds = [];
@@ -364,7 +364,7 @@ export async function addBaseParameters(params: {
 					name: "status",
 					type: "BOOLEAN",
 					vendorId: params.vendorId,
-					organizationId: params.organizationId,
+					clusterId: params.clusterId,
 					value: {
 						BOOLEAN: "*",
 					},
@@ -382,7 +382,7 @@ export async function addBaseParameters(params: {
 					name: "data",
 					type: "JSON",
 					vendorId: params.vendorId,
-					organizationId: params.organizationId,
+					clusterId: params.clusterId,
 					value: {
 						JSON: "*",
 					},
@@ -401,7 +401,7 @@ export async function addBaseParameters(params: {
 						STRING: "*",
 					},
 					vendorId: params.vendorId,
-					organizationId: params.organizationId,
+					clusterId: params.clusterId,
 				},
 			},
 			params.transaction
@@ -417,7 +417,7 @@ export async function addBaseParameters(params: {
 						STRING: "*",
 					},
 					vendorId: params.vendorId,
-					organizationId: params.organizationId,
+					clusterId: params.clusterId,
 				},
 			},
 			params.transaction

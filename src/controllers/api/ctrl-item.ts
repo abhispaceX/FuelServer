@@ -51,7 +51,7 @@ export async function handleItemCreate(
 		gatewayId?: string;
 		isGateway?: boolean;
 	},
-	organizationId: string,
+	clusterId: string,
 	gatewayTransaction?: MongoPrismaTransaction
 ) {
 	try {
@@ -118,7 +118,7 @@ export async function handleItemCreate(
 				};
 				const item = await srvcItemCreate(
 					{
-						data: { ...modData, organizationId: organizationId },
+						data: { ...modData, clusterId: clusterId },
 					},
 					gatewayTransaction ? gatewayTransaction : transaction
 				);
@@ -164,7 +164,7 @@ export async function handleItemCreate(
 			documentType: "ITEM",
 			operation: "CREATE",
 			ref: {
-				organizationId: item.organizationId,
+				clusterId: item.clusterId,
 				vendorId: item.vendorId,
 				itemTypeId: item.itemTypeId,
 				communicationPolicyId: item.communicationPolicyId,
@@ -195,7 +195,7 @@ export async function handleItemCreateMany(
 		gatewayId?: string;
 		isGateway?: boolean;
 	}[],
-	organizationId: string
+	clusterId: string
 ) {
 	try {
 		let items = await mongo.$transaction(
@@ -281,7 +281,7 @@ export async function handleItemCreateMany(
 							};
 							const item = await srvcItemCreate(
 								{
-									data: { ...modData, organizationId: organizationId },
+									data: { ...modData, clusterId: clusterId },
 								},
 								transaction
 							);
@@ -328,7 +328,7 @@ export async function handleItemCreateMany(
 								documentType: "ITEM",
 								operation: "CREATE",
 								ref: {
-									organizationId: item.organizationId,
+									clusterId: item.clusterId,
 									vendorId: item.vendorId,
 									itemTypeId: item.itemTypeId,
 									communicationPolicyId: item.communicationPolicyId,
@@ -427,7 +427,7 @@ export async function handleItemConfigCreate(params: {
 		documentType: "ITEMCONFIGURATION",
 		operation: "CREATE",
 		ref: {
-			organizationId: itemConfiguration?.Item?.organizationId,
+			clusterId: itemConfiguration?.Item?.clusterId,
 			vendorId: itemConfiguration?.Item?.vendorId,
 			itemTypeId: itemConfiguration?.Item?.itemTypeId,
 			communicationPolicyId: itemConfiguration?.Item?.communicationPolicyId,
@@ -585,7 +585,7 @@ export async function handleItemUpdate(params: {
 			documentType: "ITEM",
 			operation: "UPDATE",
 			ref: {
-				organizationId: updatedItem.organizationId,
+				clusterId: updatedItem.clusterId,
 				vendorId: updatedItem.vendorId,
 				itemTypeId: updatedItem.itemTypeId,
 				communicationPolicyId: updatedItem.communicationPolicyId,
@@ -778,7 +778,7 @@ export async function handleItemUpdateMany(params: {
 								documentType: "ITEM",
 								operation: "UPDATE",
 								ref: {
-									organizationId: updatedItem.organizationId,
+									clusterId: updatedItem.clusterId,
 									vendorId: updatedItem.vendorId,
 									itemTypeId: updatedItem.itemTypeId,
 									communicationPolicyId: updatedItem.communicationPolicyId,

@@ -24,7 +24,7 @@ export const validateActionCreate = () => {
 			.withMessage("AccountId must be a string")
 			.trim()
 			.custom(isAccountValid)
-			.withMessage("Unauthorized Request: Invalid Account Id, This Account Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Account Id, This Account Does not exist within Cluster"),
 		body("actionType").optional().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid ActionType"),
 		body("metadata").optional().isObject().withMessage("Invalid Meta Data for Action."),
 	];
@@ -92,7 +92,7 @@ export const validateActionsCreateMany = () => {
 			.withMessage("AccountId must be a string")
 			.trim()
 			.custom(isAccountValid)
-			.withMessage("Unauthorized Request: Invalid Account Id, This Account Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Account Id, This Account Does not exist within Cluster"),
 		body("data.*.actionType").optional().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid ActionType"),
 		body("data.*.metadata").optional().isObject().withMessage("Invalid Meta Data for Action."),
 	];

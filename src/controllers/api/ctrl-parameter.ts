@@ -31,7 +31,7 @@ type handleParameterData = {
  * @throws {Error} If an error occurs during the parameter creation process.
  *
  */
-export async function handleParameterCreate(data: handleParameterData, organizationId: string,) {
+export async function handleParameterCreate(data: handleParameterData, clusterId: string,) {
 	try {
 		data = {
 			name: data.name,
@@ -48,7 +48,7 @@ export async function handleParameterCreate(data: handleParameterData, organizat
 				const isValidParamName = await srvcParameterReadFirst({ where: { name: data.name, vendorId: data.vendorId } });
 				if (isValidParamName) throw new ServerError("Parameter already exists with this Name and Vendor Id, these two combined need to be unique.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				const modData = validateParameterTypes(data);
-				const parameter = await srvcParameterCreate({ data: { ...modData, organizationId: organizationId } }, transaction);
+				const parameter = await srvcParameterCreate({ data: { ...modData, clusterId: clusterId } }, transaction);
 				return parameter;
 			},
 			{
@@ -63,7 +63,7 @@ export async function handleParameterCreate(data: handleParameterData, organizat
 			documentId: parameter.id,
 			documentName: parameter.name,
 			operation: "CREATE",
-			ref: { organizationId: parameter.organizationId, vendorId: parameter.vendorId, type: parameter.type, value: JSON.stringify(parameter.value) },
+			ref: { clusterId: parameter.clusterId, vendorId: parameter.vendorId, type: parameter.type, value: JSON.stringify(parameter.value) },
 		});
 
 		return { parameter, vendor };
@@ -86,7 +86,7 @@ export async function handleParameterCreate(data: handleParameterData, organizat
  * @throws {Error} If an error occurs during the parameter update process.
  *
  */
-export async function handleParameterUpdate(params: { parameter: Parameter; data: handleParameterData }, organizationId: string) {
+export async function handleParameterUpdate(params: { parameter: Parameter; data: handleParameterData }, clusterId: string) {
 	try {
 		params.data = {
 			name: params.data.name,
@@ -117,13 +117,13 @@ export async function handleParameterUpdate(params: { parameter: Parameter; data
 			}
 			modData = validateParameterTypes(params.data);
 		}
-		const updatedParameter = await srvcParameterUpdate({ where: { id: params.parameter.id, organizationId: organizationId }, data: { ...modData } });
+		const updatedParameter = await srvcParameterUpdate({ where: { id: params.parameter.id, clusterId: clusterId }, data: { ...modData } });
 
 		serverLogger.info("Parameter Successfully Updated: " + updatedParameter.id, {
 			documentId: updatedParameter.id,
 			documentName: updatedParameter.name,
 			operation: "UPDATE",
-			ref: { organizationId: updatedParameter.organizationId, vendorId: updatedParameter.vendorId, type: updatedParameter.type, value: JSON.stringify(updatedParameter.value) },
+			ref: { clusterId: updatedParameter.clusterId, vendorId: updatedParameter.vendorId, type: updatedParameter.type, value: JSON.stringify(updatedParameter.value) },
 		});
 
 		return updatedParameter;

@@ -3,7 +3,7 @@
  */
 
 import express from "express";
-import { srvcOrganizationReadById, srvcOrganizationReadByIdType } from "../../core/services";
+import { srvcClusterReadById, srvcClusterReadByIdType, } from "../../core/services";
 
 import actionRouter from "./rtr-action";
 import communicationPolicyRouter from "./rtr-communicationPolicy";
@@ -19,26 +19,26 @@ import { ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 const router = express.Router();
 
-router.use("/:organizationId/protected", protectedRouter);
-router.use("/:organizationId/firmware", firmwareRouter);
-router.use("/:organizationId/action", actionRouter);
-router.use("/:organizationId/parameter", parameterRouter);
-router.use("/:organizationId/itemType", itemTypeRouter);
-router.use("/:organizationId/item", itemRouter);
-router.use("/:organizationId/communicationPolicy", communicationPolicyRouter);
-router.use("/:organizationId/device", deviceRouter);
-router.use("/:organizationId/gateway", gatewayRouter);
-router.use("/:organizationId/actionTemplate", actionTemplateRouter);
+router.use("/:clusterId/protected", protectedRouter);
+router.use("/:clusterId/firmware", firmwareRouter);
+router.use("/:clusterId/action", actionRouter);
+router.use("/:clusterId/parameter", parameterRouter);
+router.use("/:clusterId/itemType", itemTypeRouter);
+router.use("/:clusterId/item", itemRouter);
+router.use("/:clusterId/communicationPolicy", communicationPolicyRouter);
+router.use("/:clusterId/device", deviceRouter);
+router.use("/:clusterId/gateway", gatewayRouter);
+router.use("/:clusterId/actionTemplate", actionTemplateRouter);
 
-router.param("organizationId", async (req, res, next) => {
+router.param("clusterId", async (req, res, next) => {
 	try {
-		let org: srvcOrganizationReadByIdType = await srvcOrganizationReadById(req.params.organizationId);
-		if (!org) throw new ServerError("Could not find Organization. Check your url parameters.");
+		let cluster: srvcClusterReadByIdType = await srvcClusterReadById(req.params.clusterId);
+		if (!cluster) throw new ServerError("Could not find Cluster. Check your url parameters.");
 		else {
-			let vendors: string[] = org.Vendors.map((e) => e.id);
-			let accounts: string[] = org.Accounts.map((e) => e.id);
-			let projects: string[] = org.Projects.map((e) => e.id);
-			req.organization = { ...org, VendorIds: vendors, AccountIds: accounts, ProjectIds: projects };
+			let vendors: string[] = cluster.Vendors.map((e) => e.id);
+			let accounts: string[] = cluster.Accounts.map((e) => e.id);
+			let projects: string[] = cluster.Projects.map((e) => e.id);
+			req.cluster = { ...cluster, VendorIds: vendors, AccountIds: accounts, ProjectIds: projects };
 			next();
 		}
 	} catch (err) {

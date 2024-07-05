@@ -7,9 +7,9 @@ import {
 	handleGatewayUpdateMany,
 } from "../../controllers/api/ctrl-gateway";
 import {
-	srvcItemUpdateOrganization,
+	srvcItemUpdateCluster,
 	srvcItemUpdateVendor,
-	srvcOrganizationUpdate,
+	srvcClusterUpdate,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
 	srvcVendorUpdate,
@@ -83,11 +83,11 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateGatewayCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			let { gateway, item, communicationPolicy } = await handleGatewayCreate(req.body, req.organization.id);
-			await srvcOrganizationUpdate({
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let { gateway, item, communicationPolicy } = await handleGatewayCreate(req.body, req.cluster.id);
+			await srvcClusterUpdate({
 				where: {
-					id: req.organization.id,
+					id: req.cluster.id,
 				},
 				data: {
 					ItemIds: {
@@ -136,7 +136,7 @@ router.get(
 				documentType: "GATEWAY",
 				operation: "READ",
 				ref: {
-					organizationId: req?.gateway?.CommunicationPolicy.organizationId,
+					clusterId: req?.gateway?.CommunicationPolicy.clusterId,
 					vendorId: req?.gateway?.CommunicationPolicy.vendorId,
 					primaryItemId: req?.gateway?.primaryItemId,
 					communicationPolicyId: req?.gateway?.communicationPolicyId,
@@ -230,9 +230,9 @@ router.delete(
 	[authMiddleware, sanitizeAndValidate(validateGatewayDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			if (!req.gateway) throw new ServerError("Could not find Gateway. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
-			let gateway = await handleGatewayDelete(req.gateway, req.organization!);
+			let gateway = await handleGatewayDelete(req.gateway, req.cluster!);
 			res.status(200).json({ data: gateway, message: "Gateway Type Deleted Successfully" });
 		} catch (err) {
 			next(err);
@@ -280,8 +280,8 @@ router.post(
 					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 				);
 			}
-			if (!req.organization) throw new ServerError("Could not find Organization. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			let resp = await handleGatewayCreateMany(req.body.data, req.organization.id);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let resp = await handleGatewayCreateMany(req.body.data, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 					gateway: srvcGatewayCreateType;
@@ -291,8 +291,8 @@ router.post(
 			let vendorIds = [
 				...new Set(response.map((e) => e.value.gateway.Items.map((i) => i.vendorId)).filter((e) => e !== null || e !== undefined)),
 			];
-			if (req.organization && vendorIds.length !== 0) {
-				await srvcItemUpdateOrganization(req.organization);
+			if (req.cluster && vendorIds.length !== 0) {
+				await srvcItemUpdateCluster(req.cluster);
 				await Promise.all(
 					vendorIds.map(async (e) => {
 						e.map(async (i) => {
@@ -429,7 +429,7 @@ router.delete(
 			let gateways = await srvcGatewayReadManyById(req.body.data.ids);
 			if (gateways && gateways.length > 0) {
 				gateways.forEach(async (e) => {
-					if (e) await handleGatewayDelete(e, req.organization!);
+					if (e) await handleGatewayDelete(e, req.cluster!);
 				});
 			}
 			serverLogger.info("Gateways Successfully Deleted", {

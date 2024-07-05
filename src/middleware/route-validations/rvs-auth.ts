@@ -5,8 +5,8 @@ import { ServerError } from "../errors/errorHandler";
 
 export const validateAdminSignup = () => {
 	return [
-		body('organizationName').exists().notEmpty().withMessage('Invalid Organization Name').isString().trim().toLowerCase().custom(async val => {
-			let org = await postgres.organization.findUnique({
+		body('clusterName').exists().notEmpty().withMessage('Invalid Cluster Name').isString().trim().toLowerCase().custom(async val => {
+			let org = await postgres.cluster.findUnique({
 				where: {
 					name: val,
 				},
@@ -14,7 +14,7 @@ export const validateAdminSignup = () => {
 					name: true,
 				},
 			})
-			if(org) throw new ServerError('Organization Name Duplicate: Value Already Exists...');
+			if (org) throw new ServerError('Cluster Name Duplicate: Value Already Exists...');
 		}),
 		body('email').exists().notEmpty().isString().trim().isEmail(),
 		body('phoneNumber').exists().notEmpty().isString().trim().isMobilePhone('any'),
@@ -25,8 +25,8 @@ export const validateAdminSignup = () => {
 
 export const validateSignin = () => {
 	return [
-		body("organizationName").exists().notEmpty().trim().isString().withMessage("Invalid Organization Name").custom(async val => {
-			let org = await postgres.organization.findUnique({
+		body("clusterName").exists().notEmpty().trim().isString().withMessage("Invalid Cluster Name").custom(async val => {
+			let org = await postgres.cluster.findUnique({
 				where: {
 					name: val,
 				},
@@ -34,7 +34,7 @@ export const validateSignin = () => {
 					name: true,
 				},
 			})
-			if(!org) throw new ServerError("Organization Name doesn't Exist");
+			if (!org) throw new ServerError("Cluster Name doesn't Exist");
 		}),
 		body("email").exists().notEmpty().isString().trim().isEmail(),
 		body("password")

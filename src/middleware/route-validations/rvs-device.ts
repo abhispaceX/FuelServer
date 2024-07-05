@@ -15,7 +15,7 @@ export const validateDeviceCreate = () => {
 			.isMongoId()
 			.withMessage("Invalid ItemId sent!")
 			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
 		body("projectId")
 			.isString()
 			.trim()
@@ -24,7 +24,7 @@ export const validateDeviceCreate = () => {
 			.custom(isPostgresId)
 			.withMessage("Invalid projectId sent!")
 			.custom(isProjectValid)
-			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
 		body("segmentId")
 			.optional()
 			.isString()
@@ -58,7 +58,7 @@ export const validateDeviceRead = () => {
 			.isMongoId()
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
 	];
 };
 
@@ -72,7 +72,7 @@ export const validateDeviceUpdate = () => {
 			.isMongoId()
 			.withMessage("Item Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
 		body("deviceName").optional().isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
 		body("foreignId").optional().isString().trim().notEmpty().withMessage("ForeignId must be a non-empty string"),
 		body("gatewayForeignId").optional().isString().trim().notEmpty().withMessage("GatewayForeignId must be a string"),
@@ -85,7 +85,7 @@ export const validateDeviceUpdate = () => {
 			.custom(isPostgresId)
 			.withMessage("Invalid projectId sent!")
 			.custom(isProjectValid)
-			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
 		body("segmentId")
 			.optional()
 			.isString()
@@ -130,7 +130,7 @@ export const validateDeviceDelete = () => {
 			.isMongoId()
 			.withMessage("Item Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
 	];
 };
 
@@ -146,7 +146,7 @@ export const validateDevicesCreateMany = () => {
 			.isMongoId()
 			.withMessage("Invalid ItemId sent!")
 			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
 		body("data.*.projectId")
 			.isString()
 			.trim()
@@ -155,7 +155,7 @@ export const validateDevicesCreateMany = () => {
 			.custom(isPostgresId)
 			.withMessage("Invalid projectId sent!")
 			.custom(isProjectValid)
-			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
 		body("data.*.segmentId")
 			.optional()
 			.isString()
@@ -231,7 +231,7 @@ export const validateDevicesUpdateMany = () => {
 			.withMessage("Device id must be a non-empty string")
 			.trim()
 			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
 		body("data.*.deviceName").optional().isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
 		body("data.*.foreignId").optional().isString().trim().notEmpty().withMessage("ForeignId must be a non-empty string"),
 		body("data.*.gatewayForeignId").optional().isString().trim().notEmpty().withMessage("GatewayForeignId must be a string"),
@@ -244,7 +244,7 @@ export const validateDevicesUpdateMany = () => {
 			.custom(isPostgresId)
 			.withMessage("Invalid projectId sent!")
 			.custom(isProjectValid)
-			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
 		body("data.*.segmentId")
 			.optional()
 			.isString()
@@ -291,7 +291,7 @@ export const validateDevicesDeleteMany = () => {
 			.isMongoId()
 			.withMessage("Invalid Item Id in Ids Array")
 			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
 	];
 };
 
@@ -305,7 +305,7 @@ export const validateDeviceProvision = () => {
 			.isMongoId()
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
 	];
 };
 
@@ -319,7 +319,7 @@ export const validateDeviceDeProvision = () => {
 			.isMongoId()
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
 	];
 };
 
@@ -333,7 +333,7 @@ export const validateComponentUpdate = () => {
 			.isMongoId()
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Organization"),
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
 		param("componentId")
 			.isString()
 			.trim()

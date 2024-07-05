@@ -112,7 +112,7 @@ type handleSessionConfigData = {
  *
  */
 
-export async function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData, organizationId: string) {
+export async function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData, clusterId: string) {
 	try {
 		data = {
 			isFirmwareControlled: data.isFirmwareControlled,
@@ -174,7 +174,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 				}
 
 				const communicationPolicy = await srvcCommunicationPolicyCreate(
-					{ data: { ...data, organizationId: organizationId, vendorId: itemType.vendorId, version: 1.0 } },
+					{ data: { ...data, clusterId: clusterId, vendorId: itemType.vendorId, version: 1.0 } },
 					transaction
 				);
 
@@ -188,7 +188,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
 					documentType: "COMMUNICATION_POLICY",
 					operation: "CREATE",
 					ref: {
-						organizationId: communicationPolicy.organizationId,
+						clusterId: communicationPolicy.clusterId,
 						vendorId: communicationPolicy.vendorId,
 						itemTypeId: communicationPolicy.itemTypeId,
 						protocol: communicationPolicy.protocol,
@@ -228,7 +228,7 @@ export async function handleCommunicationPolicyCreate(data: handleCommunicationP
  *
  */
 
-export async function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[], organizationId: string) {
+export async function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[], clusterId: string) {
 	try {
 		let communicationPolicies: any[] = await mongo.$transaction(
 			async (transaction) => {
@@ -294,7 +294,7 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 						}
 
 						const communicationPolicy = await srvcCommunicationPolicyCreate(
-							{ data: { ...e, vendorId: itemType.vendorId, organizationId: organizationId, version: 1.0 } },
+							{ data: { ...e, vendorId: itemType.vendorId, clusterId: clusterId, version: 1.0 } },
 							transaction
 						);
 						let baseMessagingPolicies;
@@ -308,7 +308,7 @@ export async function handleCommunicationPolicyCreateMany(data: handleCommunicat
 							documentType: "COMMUNICATION_POLICY",
 							operation: "CREATE",
 							ref: {
-								organizationId: communicationPolicy.organizationId,
+								clusterId: communicationPolicy.clusterId,
 								vendorId: communicationPolicy.vendorId,
 								itemTypeId: communicationPolicy.itemTypeId,
 								protocol: communicationPolicy.protocol,
@@ -468,7 +468,7 @@ export async function handleCommunicationPolicyUpdate(
 		documentType: "COMMUNICATION_POLICY",
 		operation: "UPDATE",
 		ref: {
-			organizationId: updatedCommunicationPolicy.organizationId,
+			clusterId: updatedCommunicationPolicy.clusterId,
 			vendorId: updatedCommunicationPolicy.vendorId,
 			itemTypeId: updatedCommunicationPolicy.itemTypeId,
 			protocol: updatedCommunicationPolicy.protocol,
@@ -744,7 +744,7 @@ export async function handleMessagingPolicyCreate(
 			documentType: "MESSAGING_POLICY",
 			operation: "CREATE",
 			ref: {
-				organizationId: communicationPolicy.organizationId,
+				clusterId: communicationPolicy.clusterId,
 				vendorId: communicationPolicy.vendorId,
 				itemTypeId: communicationPolicy.itemTypeId,
 				protocol: communicationPolicy.protocol,
@@ -1064,7 +1064,7 @@ export async function handleMessagingPolicyCreateMany(
 							documentType: "MESSAGING_POLICY",
 							operation: "CREATE",
 							ref: {
-								organizationId: communicationPolicy.organizationId,
+								clusterId: communicationPolicy.clusterId,
 								vendorId: communicationPolicy.vendorId,
 								itemTypeId: communicationPolicy.itemTypeId,
 								protocol: communicationPolicy.protocol,
@@ -1418,7 +1418,7 @@ export async function handleMessagingPolicyUpdate(
 			documentType: "MESSAGING_POLICY",
 			operation: "UPDATE",
 			ref: {
-				organizationId: communicationPolicy?.organizationId,
+				clusterId: communicationPolicy?.clusterId,
 				vendorId: communicationPolicy?.vendorId,
 				itemTypeId: communicationPolicy?.itemTypeId,
 				protocol: communicationPolicy?.protocol,
@@ -1465,7 +1465,7 @@ export async function handleMessagingPolicyDelete(messagingPolicy: MessagingPoli
 		documentType: "MESSAGING_POLICY",
 		operation: "DELETE",
 		ref: {
-			organizationId: deletedMessagingPolicy?.CommunicationPolicy?.organizationId,
+			clusterId: deletedMessagingPolicy?.CommunicationPolicy?.clusterId,
 			vendorId: deletedMessagingPolicy?.CommunicationPolicy?.vendorId,
 			itemTypeId: deletedMessagingPolicy?.CommunicationPolicy?.itemTypeId,
 			protocol: deletedMessagingPolicy?.CommunicationPolicy?.protocol,

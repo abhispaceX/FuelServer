@@ -21,7 +21,7 @@ import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { getDeviceLogger } from "../../core/utils/logger/deviceLogger";
 import {
 	MessagingPolicyRelation,
-	OrganizationRelation,
+	ClusterRelation,
 	srvcCertificateCreate,
 	srvcCertificateRead,
 	srvcCommunicationPolicyReadById,
@@ -75,7 +75,7 @@ export function sha256(data: string): string {
 	return hash.digest("hex");
 }
 
-export async function handleDeviceCreate(data: handleDeviceCreate, organizationId: string) {
+export async function handleDeviceCreate(data: handleDeviceCreate, clusterId: string) {
 	try {
 		data = {
 			deviceName: data.deviceName,
@@ -127,7 +127,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 						ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 					);
 				}
-				let vendor: (Vendor & { Organization: OrganizationRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
+				let vendor: (Vendor & { Cluster: ClusterRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
 				let project: srvcProjectReadByIdType = await srvcProjectReadById(data.projectId);
 				if (!project) {
 					throw new ServerError(
@@ -141,7 +141,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 							deviceName: data.deviceName,
 							projectId: data.projectId,
 							segmentId: data.segmentId,
-							organizationId: organizationId,
+							clusterId: clusterId,
 							foreignId: data.foreignId,
 							gatewayForeignId: data.gatewayForeignId,
 							serialNumber: data.serialNumber,
@@ -308,7 +308,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 				itemId: device.itemId,
 				deviceStatus: device.deviceStatus,
 				provisionState: device.provisionState,
-				organizationId: device.organizationId,
+				clusterId: device.clusterId,
 				projectId: device.projectId,
 			},
 		});
@@ -324,7 +324,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, organizationI
 	}
 }
 
-export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[] }, organizationId: string) {
+export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[] }, clusterId: string) {
 	try {
 		let devices = await mongo.$transaction(
 			async (transaction) => {
@@ -391,7 +391,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 							);
 						}
-						let vendor: (Vendor & { Organization: OrganizationRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
+						let vendor: (Vendor & { Cluster: ClusterRelation }) | null = await srvcVendorReadById(item.ItemType?.vendorId);
 						let project: srvcProjectReadByIdType = await srvcProjectReadById(e.projectId);
 						if (!project) {
 							throw new ServerError(
@@ -409,7 +409,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 									gatewayForeignId: e.gatewayForeignId,
 									serialNumber: e.serialNumber,
 									metadata: e.metadata,
-									organizationId: organizationId,
+									clusterId: clusterId,
 									deviceStatus: "INACTIVE",
 									itemId: item.id,
 									locationId: e.locationId,
@@ -545,7 +545,7 @@ export async function handleDeviceCreateMany(params: { data: handleDeviceCreate[
 								itemId: device.itemId,
 								deviceStatus: device.deviceStatus,
 								provisionState: device.provisionState,
-								organizationId: device.organizationId,
+								clusterId: device.clusterId,
 								projectId: device.projectId,
 							},
 						});
@@ -633,7 +633,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 			let thing = await createThing({
 				thingName: device.id,
 				thingTypeName: `${item.itemTypeId}`,
-				attributes: { projectId: device.projectId, organizationId: vendor.organizationId, itemId: item.id, vendorId: vendor.id },
+				attributes: { projectId: device.projectId, clusterId: vendor.clusterId, itemId: item.id, vendorId: vendor.id },
 			});
 			if (!thing || !thing.thingName) {
 				throw new ServerError("Something went wrong when creating the Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -735,7 +735,7 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 				itemId: updatedDevice.itemId,
 				deviceStatus: updatedDevice.deviceStatus,
 				provisionState: updatedDevice.provisionState,
-				organizationId: updatedDevice.organizationId,
+				clusterId: updatedDevice.clusterId,
 				projectId: updatedDevice.projectId,
 			},
 		});
@@ -927,7 +927,7 @@ export async function handleDeviceUpdate(params: {
 				attributes: {
 					projectId: params.device.projectId,
 					itemId: params.device.itemId,
-					organizationId: vendor?.organizationId,
+					clusterId: vendor?.clusterId,
 					vendorId: vendor.id,
 				},
 			});

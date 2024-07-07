@@ -3,11 +3,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.handleWEBSOCKETAction = void 0;
 const _1 = require(".");
 const websockets_1 = require("../../websockets");
-const mw_cache_1 = require("../../../data/caching/mw-cache");
-const serverLogger_1 = require("../../../middleware/logger/serverLogger");
+const mw_cache_1 = require("../../../core/caching/mw-cache");
+const serverLogger_1 = require("../../../core/utils/logger/serverLogger");
 const __1 = require("../../../..");
-const deviceLogger_1 = require("../../../middleware/logger/deviceLogger");
-const errorHandler_1 = require("../../../middleware/errors/errorHandler");
+const deviceLogger_1 = require("../../../core/utils/logger/deviceLogger");
+const errorHandler_1 = require("../../../core/utils/errors/errorHandler");
 const handleWEBSOCKETAction = async (device, actionSpec, action) => {
     try {
         const isPayloadValid = await (0, _1.isValidMessage)(device, {

@@ -2,8 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.listThingGroupsForThing = exports.attachThingPrincipal = exports.updateCertificate = exports.listCertificates = exports.registerCertificate = exports.deleteCertificate = exports.createCertificate = exports.listThingsInThingGroup = exports.addThingToThingGroup = exports.updateDynamicThingGroup = exports.createDynamicThingGroup = exports.listThingGroups = exports.deleteThingGroup = exports.updateThingGroup = exports.createThingGroup = exports.listThingTypes = exports.deleteThingType = exports.createThingType = exports.listThings = exports.deleteThing = exports.updateThing = exports.createThing = void 0;
 const client_iot_1 = require("@aws-sdk/client-iot");
-const serverLogger_1 = require("../../middleware/logger/serverLogger");
-const errorHandler_1 = require("../../middleware/errors/errorHandler");
+const serverLogger_1 = require("../../core/utils/logger/serverLogger");
+const errorHandler_1 = require("../../core/utils/errors/errorHandler");
 /**
  * Creates a new IoT Thing in AWS IoT.
  *

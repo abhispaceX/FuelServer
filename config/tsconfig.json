@@ -111,7 +111,7 @@
 		/* Completeness */
 		// "skipDefaultLibCheck": true,                      /* Skip type checking .d.ts files that are included with TypeScript. */
 		"skipLibCheck": true /* Skip type checking all .d.ts files. */,
-		"pretty": true,
+		"pretty": true
 	},
 	"ts-node": {
 		"files": true
@@ -120,10 +120,11 @@
 		"../dist/**/*",
 		"../test/**/*",
 		"../config/**/*",
-		"../src/data/prisma/dist/**",
-		"../src/data/graphql/**/*",
-		"../src/data/prisma/generated/**",
-		"../node_modules"
+		"../src/core/prisma/dist/**",
+		"../src/core/graphql/**/*",
+		"../src/core/prisma/generated/**",
+		"../node_modules",
+		"../bundle/**/*"
 	],
 	"include": ["../**/*", "../package.json", "../logs", "../types/**/*"],
 	"compileOnSave": false

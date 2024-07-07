@@ -5,9 +5,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const ctrl_awsRule_1 = require("../../controllers/webhook/ctrl-awsRule");
 const express_1 = __importDefault(require("express"));
-const services_1 = require("../../data/services");
+const services_1 = require("../../core/services");
 const action_1 = require("../../controllers/api/action");
-const errorHandler_1 = require("../../middleware/errors/errorHandler");
+const errorHandler_1 = require("../../core/utils/errors/errorHandler");
 const router = express_1.default.Router();
 router.post("/shadow/:deviceId/reported", async (req, res, next) => {
     try {

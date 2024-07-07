@@ -1,12 +1,12 @@
-import { Action, Device } from "../../../data/prisma/generated/mongoClient";
+import { Action, Device } from "../../../core/prisma/generated/mongoClient";
 import { ActionSpec } from ".";
-import { ComponentRelation, ConnectionPolicyRelation, ItemRelation } from "../../../data/services";
+import { ComponentRelation, ConnectionPolicyRelation, ItemRelation } from "../../../core/services";
 export declare const handleMQTTAction: (device: Device & {
     Components?: ComponentRelation[];
     ConnectionPolicy?: ConnectionPolicyRelation | null;
     Item: ItemRelation;
 }, actionSpec: ActionSpec, action: Action) => Promise<{
-    transaction: import("../../../data/services").srvcTransactionCreateType | undefined;
+    transaction: import("../../../core/services").srvcTransactionCreateType | undefined;
     confMessage: string;
     actionSpec: ActionSpec;
     modTransaction?: undefined;
@@ -24,7 +24,7 @@ export declare const handleMQTTAction: (device: Device & {
         Sessions: undefined;
         id?: string | undefined;
         topic?: string | null | undefined;
-        payload?: import("../../../data/prisma/generated/mongoClient").Prisma.JsonValue | undefined;
+        payload?: import("../../../core/prisma/generated/mongoClient").Prisma.JsonValue | undefined;
         isConfirmation?: boolean | undefined;
         messagingPolicyId?: string | null | undefined;
         actionId?: string | null | undefined;
@@ -32,10 +32,10 @@ export declare const handleMQTTAction: (device: Device & {
         deviceId?: string | undefined;
         expiryDate?: Date | null | undefined;
         sessionIds?: string[] | undefined;
-        metadata?: import("../../../data/prisma/generated/mongoClient").Prisma.JsonValue | undefined;
+        metadata?: import("../../../core/prisma/generated/mongoClient").Prisma.JsonValue | undefined;
         createdAt?: Date | undefined;
         updatedAt?: Date | undefined;
-        DeviceSessions?: import("../../../data/services").DeviceSessionRelation[] | undefined;
+        DeviceSessions?: import("../../../core/services").DeviceSessionRelation[] | undefined;
     };
     publishResponse: any;
     actionSpec: ActionSpec;

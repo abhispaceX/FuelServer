@@ -11,6 +11,6 @@ logs/memory.log
 logs/error.log
 .vscode
 .vscode/launch.json
-
+bundle
 .env.local*
 .env.keys

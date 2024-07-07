@@ -1,6 +1,6 @@
-import { Action, CommunicationPolicy, Device } from "../../../data/prisma/generated/mongoClient";
+import { Action, CommunicationPolicy, Device } from "../../../core/prisma/generated/mongoClient";
 import { ActionSpec } from ".";
-import { ComponentRelation, ConnectionPolicyRelation, ItemRelation, MessagingPolicyRelation } from "../../../data/services";
+import { ComponentRelation, ConnectionPolicyRelation, ItemRelation, MessagingPolicyRelation } from "../../../core/services";
 export declare const handleWEBSOCKETAction: (device: Device & {
     Item: ItemRelation;
     Components?: ComponentRelation[];
@@ -9,12 +9,12 @@ export declare const handleWEBSOCKETAction: (device: Device & {
         Messages: MessagingPolicyRelation[];
     };
 }, actionSpec: ActionSpec, action: Action) => Promise<{
-    transaction: import("../../../data/services").srvcTransactionCreateType | undefined;
+    transaction: import("../../../core/services").srvcTransactionCreateType | undefined;
     confMessage: string;
     actionSpec: ActionSpec;
     publishResponse?: undefined;
 } | {
-    transaction: import("../../../data/services").srvcTransactionCreateType | undefined;
+    transaction: import("../../../core/services").srvcTransactionCreateType | undefined;
     publishResponse: any;
     actionSpec: ActionSpec;
     confMessage?: undefined;

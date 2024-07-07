@@ -1,12 +1,12 @@
 import { body } from "express-validator";
 
-import { postgres } from "../../data/prisma";
-import { ServerError } from "../errors/errorHandler";
+import { postgres } from "../../core/prisma";
+import { ServerError } from "../../core/utils/errors/errorHandler";
 
 export const validateAdminSignup = () => {
 	return [
 		body('clusterName').exists().notEmpty().withMessage('Invalid Cluster Name').isString().trim().toLowerCase().custom(async val => {
-			let org = await postgres.cluster.findUnique({
+			let org = await postgres.cluster.findFirst({
 				where: {
 					name: val,
 				},
@@ -26,7 +26,7 @@ export const validateAdminSignup = () => {
 export const validateSignin = () => {
 	return [
 		body("clusterName").exists().notEmpty().trim().isString().withMessage("Invalid Cluster Name").custom(async val => {
-			let org = await postgres.cluster.findUnique({
+			let org = await postgres.cluster.findFirst({
 				where: {
 					name: val,
 				},

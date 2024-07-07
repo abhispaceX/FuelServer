@@ -4,8 +4,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = __importDefault(require("express"));
-const services_1 = require("../../../data/services");
-const mw_cache_1 = require("../../../data/caching/mw-cache");
+const services_1 = require("../../../core/services");
+const mw_cache_1 = require("../../../core/caching/mw-cache");
 const router = express_1.default.Router();
 router.post("/action/create", async (req, res, next) => {
     try {

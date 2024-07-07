@@ -1,5 +1,5 @@
-import { $Enums, Item, ItemConfigParameter } from "../../data/prisma/generated/mongoClient";
-import { CommunicationPolicyRelation, MongoPrismaTransaction, srvcItemReadByIdType } from "../../data/services";
+import { $Enums, Item, ItemConfigParameter } from "../../core/prisma/generated/mongoClient";
+import { CommunicationPolicyRelation, MongoPrismaTransaction, srvcItemReadByIdType } from "../../core/services";
 export declare function handleItemCreate(data: {
     name: string;
     communicationPolicyId: string;
@@ -21,10 +21,10 @@ export declare function handleItemCreate(data: {
     }[];
     gatewayId?: string;
     isGateway?: boolean;
-}, organizationId: string, gatewayTransaction?: MongoPrismaTransaction): Promise<{
-    item: import("../../data/services").srvcItemCreateType;
+}, clusterId: string, gatewayTransaction?: MongoPrismaTransaction): Promise<{
+    item: import("../../core/services").srvcItemCreateType;
     itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
-    communicationPolicy: import("../../data/services").srvcCommunicationPolicyReadFirstorThrowType;
+    communicationPolicy: import("../../core/services").srvcCommunicationPolicyReadFirstorThrowType;
     itemParamConfigurations: any;
 }>;
 export declare function handleItemCreateMany(data: {
@@ -48,10 +48,10 @@ export declare function handleItemCreateMany(data: {
     }[];
     gatewayId?: string;
     isGateway?: boolean;
-}[], organizationId: string): Promise<PromiseSettledResult<{
-    item: import("../../data/services").srvcItemCreateType;
+}[], clusterId: string): Promise<PromiseSettledResult<{
+    item: import("../../core/services").srvcItemCreateType;
     itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
-    itemConfiguration: import("../../data/services").srvcItemConfigurationCreateType;
+    itemConfiguration: import("../../core/services").srvcItemConfigurationCreateType;
     itemParamConfigurations: any;
 }>[]>;
 export declare function handleItemConfigCreate(params: {
@@ -68,7 +68,7 @@ export declare function handleItemConfigCreate(params: {
     };
     transaction?: any;
 }): Promise<{
-    itemConfiguration: import("../../data/services").srvcItemConfigurationCreateType;
+    itemConfiguration: import("../../core/services").srvcItemConfigurationCreateType;
     itemParamConfigurations: any;
 }>;
 export declare function handleItemUpdate(params: {
@@ -96,7 +96,7 @@ export declare function handleItemUpdate(params: {
         isGateway?: boolean;
     };
 }): Promise<{
-    updatedItem: import("../../data/services").srvcItemUpdateType;
+    updatedItem: import("../../core/services").srvcItemUpdateType;
     thingGroup: any;
     components: any;
     newItemConfig: any;
@@ -127,7 +127,7 @@ export declare function handleItemUpdateMany(params: {
     }[];
 }): Promise<{
     items: PromiseSettledResult<{
-        updatedItem: import("../../data/services").srvcItemUpdateType;
+        updatedItem: import("../../core/services").srvcItemUpdateType;
         newThingGroup: any;
         components: any;
         itemConfiguration: {

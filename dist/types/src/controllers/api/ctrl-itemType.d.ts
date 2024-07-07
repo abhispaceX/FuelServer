@@ -1,6 +1,6 @@
-import { ItemType } from "../../data/prisma/generated/mongoClient";
-import { CommunicationPolicyRelation } from "../../data/services";
-import { MongoPrismaTransaction } from "../../data/services/index";
+import { ItemType } from "../../core/prisma/generated/mongoClient";
+import { CommunicationPolicyRelation } from "../../core/services";
+import { MongoPrismaTransaction } from "../../core/services/index";
 type handleItemTypeData = {
     name: string;
     vendorId: string;
@@ -28,44 +28,44 @@ type handleItemTypeUpdateData = {
  * @throws {Error} If an error occurs during the item type creation process.
  *
  */
-export declare function handleItemTypeCreate(data: handleItemTypeData, organizationId: string): Promise<{
-    itemType: import("../../data/services").srvcItemTypeCreateType;
+export declare function handleItemTypeCreate(data: handleItemTypeData, clusterId: string): Promise<{
+    itemType: import("../../core/services").srvcItemTypeCreateType;
     vendor: {
         id: string;
-        organizationId: string;
+        clusterId: string;
         name: string;
         ItemIds: string[];
         ItemTypeIds: string[];
         CommunicationPolicyIds: string[];
         ParameterIds: string[];
-        industry: import("../../data/prisma/generated/postgresClient").$Enums.Industry;
+        industry: import("../../core/prisma/generated/postgresClient").$Enums.Industry;
         isPrimary: boolean;
         createdAt: Date;
         updatedAt: Date;
     } & {
-        Organization: import("../../data/services").OrganizationRelation;
+        Cluster: import("../../core/services").ClusterRelation;
     } & {
-        VendorAuthToken: import("../../data/services").VendorAuthTokenRelation | null;
+        VendorAuthToken: import("../../core/services").VendorAuthTokenRelation | null;
     };
 }>;
-export declare function handleItemTypeCreateMany(data: handleItemTypeData[], organizationId: string): Promise<PromiseSettledResult<{
-    itemType: import("../../data/services").srvcItemTypeCreateType;
+export declare function handleItemTypeCreateMany(data: handleItemTypeData[], clusterId: string): Promise<PromiseSettledResult<{
+    itemType: import("../../core/services").srvcItemTypeCreateType;
     vendor: {
         id: string;
-        organizationId: string;
+        clusterId: string;
         name: string;
         ItemIds: string[];
         ItemTypeIds: string[];
         CommunicationPolicyIds: string[];
         ParameterIds: string[];
-        industry: import("../../data/prisma/generated/postgresClient").$Enums.Industry;
+        industry: import("../../core/prisma/generated/postgresClient").$Enums.Industry;
         isPrimary: boolean;
         createdAt: Date;
         updatedAt: Date;
     } & {
-        Organization: import("../../data/services").OrganizationRelation;
+        Cluster: import("../../core/services").ClusterRelation;
     } & {
-        VendorAuthToken: import("../../data/services").VendorAuthTokenRelation | null;
+        VendorAuthToken: import("../../core/services").VendorAuthTokenRelation | null;
     };
     thingType: import("aws-sdk/clients/iot").CreateThingTypeResponse;
 }>[]>;
@@ -96,7 +96,7 @@ export declare function handleItemTypeUpdate(params: {
             }[];
         };
     };
-}, organizationId: string): Promise<import("../../data/services").srvcItemTypeUpdateType>;
+}, clusterId: string): Promise<import("../../core/services").srvcItemTypeUpdateType>;
 /**
  * Adds base parameters to the provided array of parameter IDs within a transaction.
  *
@@ -112,7 +112,7 @@ export declare function handleItemTypeUpdate(params: {
 export declare function addBaseParameters(params: {
     parameterIds: string[] | undefined;
     vendorId: string;
-    organizationId: string;
+    clusterId: string;
     transaction: MongoPrismaTransaction;
 }): Promise<any>;
 export {};

@@ -1,9 +1,9 @@
-import { $Enums, Device } from "../../../data/prisma/generated/mongoClient";
+import { $Enums, Device } from "../../../core/prisma/generated/mongoClient";
 import express, { NextFunction, Request, Response } from "express";
 
-import { mongo } from "../../../data/prisma";
-import { serverLogger } from "../../../middleware/logger/serverLogger";
-import { ServerError, handleError } from "../../../middleware/errors/errorHandler";
+import { mongo } from "../../../core/prisma";
+import { serverLogger } from "../../../core/utils/logger/serverLogger";
+import { ServerError, handleError } from "../../../core/utils/errors/errorHandler";
 
 const router = express.Router();
 router.post("/WebsocketGenerator", async (req: Request, res: Response, next: NextFunction) => {

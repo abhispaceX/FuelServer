@@ -1,6 +1,6 @@
 /// <reference types="cookie-parser" />
 import { Application, Request } from "express";
-import { srvcDeviceReadByIdType } from "../../data/services";
+import { srvcDeviceReadByIdType } from "../../core/services";
 /**
  * It initiates websocket server based on the port specified in the environment. Else, it is defaulted to port 3080.
  *

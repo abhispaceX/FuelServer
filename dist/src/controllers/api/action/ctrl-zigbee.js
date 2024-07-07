@@ -2,9 +2,9 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.handleZIGBEEAction = void 0;
 const _1 = require(".");
-const serverLogger_1 = require("../../../middleware/logger/serverLogger");
-const deviceLogger_1 = require("../../../middleware/logger/deviceLogger");
-const errorHandler_1 = require("../../../middleware/errors/errorHandler");
+const serverLogger_1 = require("../../../core/utils/logger/serverLogger");
+const deviceLogger_1 = require("../../../core/utils/logger/deviceLogger");
+const errorHandler_1 = require("../../../core/utils/errors/errorHandler");
 const handleZIGBEEAction = async (device, actionSpec, action) => {
     try {
         const isPayloadValid = await (0, _1.isValidMessage)(device, {

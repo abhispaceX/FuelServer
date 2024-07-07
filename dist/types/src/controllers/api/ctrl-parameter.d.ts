@@ -1,4 +1,4 @@
-import { $Enums, Parameter } from "../../data/prisma/generated/mongoClient";
+import { $Enums, Parameter } from "../../core/prisma/generated/mongoClient";
 type handleParameterData = {
     name: string;
     type: $Enums.VariableType;
@@ -19,16 +19,16 @@ type handleParameterData = {
  * @throws {Error} If an error occurs during the parameter creation process.
  *
  */
-export declare function handleParameterCreate(data: handleParameterData, organizationId: string): Promise<{
+export declare function handleParameterCreate(data: handleParameterData, clusterId: string): Promise<{
     parameter: {
         id: string;
         name: string;
-        value: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
+        value: import("../../core/prisma/generated/mongoClient").Prisma.JsonValue;
         type: $Enums.VariableType;
         pinCount: number | null;
         pinType: $Enums.PinType | null;
         vendorId: string;
-        organizationId: string;
+        clusterId: string;
         itemTypeIds: string[];
         messagingPolicyIds: string[];
         createdAt: Date;
@@ -36,20 +36,20 @@ export declare function handleParameterCreate(data: handleParameterData, organiz
     };
     vendor: {
         id: string;
-        organizationId: string;
+        clusterId: string;
         name: string;
         ItemIds: string[];
         ItemTypeIds: string[];
         CommunicationPolicyIds: string[];
         ParameterIds: string[];
-        industry: import("../../data/prisma/generated/postgresClient").$Enums.Industry;
+        industry: import("../../core/prisma/generated/postgresClient").$Enums.Industry;
         isPrimary: boolean;
         createdAt: Date;
         updatedAt: Date;
     } & {
-        Organization: import("../../data/services").OrganizationRelation;
+        Cluster: import("../../core/services").ClusterRelation;
     } & {
-        VendorAuthToken: import("../../data/services").VendorAuthTokenRelation | null;
+        VendorAuthToken: import("../../core/services").VendorAuthTokenRelation | null;
     };
 }>;
 /**
@@ -68,15 +68,15 @@ export declare function handleParameterCreate(data: handleParameterData, organiz
 export declare function handleParameterUpdate(params: {
     parameter: Parameter;
     data: handleParameterData;
-}, organizationId: string): Promise<{
+}, clusterId: string): Promise<{
     id: string;
     name: string;
-    value: import("../../data/prisma/generated/mongoClient").Prisma.JsonValue;
+    value: import("../../core/prisma/generated/mongoClient").Prisma.JsonValue;
     type: $Enums.VariableType;
     pinCount: number | null;
     pinType: $Enums.PinType | null;
     vendorId: string;
-    organizationId: string;
+    clusterId: string;
     itemTypeIds: string[];
     messagingPolicyIds: string[];
     createdAt: Date;

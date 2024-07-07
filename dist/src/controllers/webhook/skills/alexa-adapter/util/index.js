@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.asyncVerifyRequestAndDispatch = void 0;
 const ask_sdk_core_1 = require("ask-sdk-core");
-const serverLogger_1 = require("../../../../../middleware/logger/serverLogger");
+const serverLogger_1 = require("../../../../../core/utils/logger/serverLogger");
 /**
  * Verify request and dispatch
  *

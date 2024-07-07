@@ -5,9 +5,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = __importDefault(require("express"));
 const ctrl_vendorAuth_1 = require("../../controllers/event/ctrl-vendorAuth");
-const services_1 = require("../../data/services");
+const services_1 = require("../../core/services");
 const ctrl_connection_1 = require("../../controllers/event/ctrl-connection");
-const errorHandler_1 = require("../../middleware/errors/errorHandler");
+const errorHandler_1 = require("../../core/utils/errors/errorHandler");
 const router = express_1.default.Router();
 router.get("/oauth2/fetch/token/:vendorId", async (req, res, next) => {
     try {

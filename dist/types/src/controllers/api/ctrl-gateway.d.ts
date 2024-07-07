@@ -1,6 +1,6 @@
-import { $Enums } from "../../data/prisma/generated/mongoClient";
-import { srvcOrganizationReadByIdType } from "../../data/services";
-import { srvcGatewayReadByIdType, srvcGatewayReadFirstorThrowType } from "../../data/services/srvc-gateway";
+import { $Enums } from "../../core/prisma/generated/mongoClient";
+import { srvcClusterReadByIdType } from "../../core/services";
+import { srvcGatewayReadByIdType, srvcGatewayReadFirstorThrowType } from "../../core/services/srvc-gateway";
 export declare function handleGatewayCreate(data: {
     gatewayName: string;
     itemName: string;
@@ -12,15 +12,15 @@ export declare function handleGatewayCreate(data: {
         key: string;
         value: string;
     }[];
-}, organizationId: string): Promise<{
-    gateway: import("../../data/services").srvcGatewayCreateType;
+}, clusterId: string): Promise<{
+    gateway: import("../../core/services").srvcGatewayCreateType;
     item: {
-        item: import("../../data/services").srvcItemCreateType;
+        item: import("../../core/services").srvcItemCreateType;
         itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
-        communicationPolicy: import("../../data/services").srvcCommunicationPolicyReadFirstorThrowType;
+        communicationPolicy: import("../../core/services").srvcCommunicationPolicyReadFirstorThrowType;
         itemParamConfigurations: any;
     };
-    communicationPolicy: import("../../data/services").srvcCommunicationPolicyReadFirstorThrowType;
+    communicationPolicy: import("../../core/services").srvcCommunicationPolicyReadFirstorThrowType;
 }>;
 export declare function handleGatewayCreateMany(data: {
     gatewayName: string;
@@ -33,15 +33,15 @@ export declare function handleGatewayCreateMany(data: {
         key: string;
         value: string;
     }[];
-}[], organizationId: string): Promise<PromiseSettledResult<{
-    gateway: import("../../data/services").srvcGatewayCreateType;
+}[], clusterId: string): Promise<PromiseSettledResult<{
+    gateway: import("../../core/services").srvcGatewayCreateType;
     item: {
-        item: import("../../data/services").srvcItemCreateType;
+        item: import("../../core/services").srvcItemCreateType;
         itemThingGroup: import("aws-sdk/clients/iot").CreateThingGroupResponse;
-        communicationPolicy: import("../../data/services").srvcCommunicationPolicyReadFirstorThrowType;
+        communicationPolicy: import("../../core/services").srvcCommunicationPolicyReadFirstorThrowType;
         itemParamConfigurations: any;
     };
-    communicationPolicy: import("../../data/services").srvcCommunicationPolicyReadFirstorThrowType;
+    communicationPolicy: import("../../core/services").srvcCommunicationPolicyReadFirstorThrowType;
 }>[]>;
 export declare function handleGatewayUpdate(params: {
     gateway: srvcGatewayReadByIdType;
@@ -58,7 +58,7 @@ export declare function handleGatewayUpdate(params: {
         }[];
     };
 }): Promise<{
-    updatedGateway: import("../../data/services").srvcGatewayUpdateType;
+    updatedGateway: import("../../core/services").srvcGatewayUpdateType;
 }>;
 export declare function handleGatewayUpdateMany(params: {
     data: {
@@ -76,12 +76,12 @@ export declare function handleGatewayUpdateMany(params: {
     }[];
 }): Promise<{
     gateways: PromiseSettledResult<{
-        updatedGateway: import("../../data/services").srvcGatewayUpdateType;
+        updatedGateway: import("../../core/services").srvcGatewayUpdateType;
     }>[];
     documentStore: any[];
 }>;
-export declare function handleGatewayDelete(gateway: srvcGatewayReadFirstorThrowType, organization: srvcOrganizationReadByIdType & {
+export declare function handleGatewayDelete(gateway: srvcGatewayReadFirstorThrowType, cluster: srvcClusterReadByIdType & {
     VendorIds: string[];
     AccountIds: string[];
     ProjectIds: string[];
-}): Promise<import("../../data/services").srvcGatewayDeleteType>;
+}): Promise<import("../../core/services").srvcGatewayDeleteType>;

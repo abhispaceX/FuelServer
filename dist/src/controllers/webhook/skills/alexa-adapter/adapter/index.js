@@ -4,7 +4,7 @@ exports.ExpressAdapter = void 0;
 const ask_sdk_core_1 = require("ask-sdk-core");
 const verifier_1 = require("../verifier");
 const util_1 = require("../util");
-const serverLogger_1 = require("../../../../../middleware/logger/serverLogger");
+const serverLogger_1 = require("../../../../../core/utils/logger/serverLogger");
 class ExpressAdapter {
     skill;
     verifiers;

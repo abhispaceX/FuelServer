@@ -28,12 +28,12 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.handleHTTPAction = void 0;
 const _1 = require(".");
-const services_1 = require("../../../data/services");
+const services_1 = require("../../../core/services");
 const wavefuel_utils_1 = require("wavefuel-utils");
 const axios_1 = __importDefault(require("axios"));
 const ctrl_vendorAuth_1 = require("../../event/ctrl-vendorAuth");
-const serverLogger_1 = require("../../../middleware/logger/serverLogger");
-const errorHandler_1 = require("../../../middleware/errors/errorHandler");
+const serverLogger_1 = require("../../../core/utils/logger/serverLogger");
+const errorHandler_1 = require("../../../core/utils/errors/errorHandler");
 const crypto_1 = __importDefault(require("crypto"));
 const qs = __importStar(require("qs"));
 /**

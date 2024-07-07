@@ -3,9 +3,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.publishToThingsInGroup = exports.publishMessage = exports.getRetainedMessage = exports.getThingShadow = exports.updateThingShadow = void 0;
 const client_iot_data_plane_1 = require("@aws-sdk/client-iot-data-plane");
 const ctrl_iot_thing_1 = require("./ctrl-iot-thing");
-const prisma_1 = require("../../data/prisma");
-const serverLogger_1 = require("../../middleware/logger/serverLogger");
-const errorHandler_1 = require("../../middleware/errors/errorHandler");
+const prisma_1 = require("../../core/prisma");
+const serverLogger_1 = require("../../core/utils/logger/serverLogger");
+const errorHandler_1 = require("../../core/utils/errors/errorHandler");
 /**
  * Updates the shadow for a specified AWS IoT thing.
  *

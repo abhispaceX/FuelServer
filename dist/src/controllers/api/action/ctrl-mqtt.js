@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.handleMQTTAction = void 0;
 const _1 = require(".");
 const ctrl_iot_shadow_1 = require("../../mqtt/ctrl-iot-shadow");
-const errorHandler_1 = require("../../../middleware/errors/errorHandler");
+const errorHandler_1 = require("../../../core/utils/errors/errorHandler");
 const handleMQTTAction = async (device, actionSpec, action) => {
     try {
         const isPayloadValid = await (0, _1.isValidMessage)(device, {

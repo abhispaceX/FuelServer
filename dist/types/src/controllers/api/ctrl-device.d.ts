@@ -1,5 +1,5 @@
-import { $Enums } from "../../data/prisma/generated/mongoClient";
-import { srvcComponentReadByIdType, srvcDeviceCreateType, srvcDeviceReadByIdType } from "../../data/services";
+import { $Enums } from "../../core/prisma/generated/mongoClient";
+import { srvcComponentReadByIdType, srvcDeviceCreateType, srvcDeviceReadByIdType } from "../../core/services";
 type handleDeviceCreate = {
     deviceName: string;
     projectId: string;
@@ -13,7 +13,7 @@ type handleDeviceCreate = {
     coordinates?: number[];
 };
 export declare function sha256(data: string): string;
-export declare function handleDeviceCreate(data: handleDeviceCreate, organizationId: string): Promise<{
+export declare function handleDeviceCreate(data: handleDeviceCreate, clusterId: string): Promise<{
     device: srvcDeviceCreateType;
     components: {
         Device: undefined;
@@ -46,15 +46,15 @@ export declare function handleDeviceCreate(data: handleDeviceCreate, organizatio
         deviceId: string;
         createdAt: Date;
         updatedAt: Date;
-        Certificate: import("../../data/services").CertificateRelation | null;
-        CommunicationPolicy: import("../../data/services").CommunicationPolicyRelation;
+        Certificate: import("../../core/services").CertificateRelation | null;
+        CommunicationPolicy: import("../../core/services").CommunicationPolicyRelation;
     };
 }>;
 export declare function handleDeviceCreateMany(params: {
     data: handleDeviceCreate[];
-}, organizationId: string): Promise<PromiseSettledResult<{
+}, clusterId: string): Promise<PromiseSettledResult<{
     device: srvcDeviceCreateType;
-    components: import("../../data/services").srvcComponentCreateManyType;
+    components: import("../../core/services").srvcComponentCreateManyType;
     connectionPolicy: {
         Device: undefined;
         id: string;
@@ -71,12 +71,12 @@ export declare function handleDeviceCreateMany(params: {
         deviceId: string;
         createdAt: Date;
         updatedAt: Date;
-        Certificate: import("../../data/services").CertificateRelation | null;
-        CommunicationPolicy: import("../../data/services").CommunicationPolicyRelation;
+        Certificate: import("../../core/services").CertificateRelation | null;
+        CommunicationPolicy: import("../../core/services").CommunicationPolicyRelation;
     };
 }>[]>;
-export declare function provisionDevice(device: srvcDeviceReadByIdType): Promise<import("../../data/services").srvcDeviceUpdateType>;
-export declare function deProvisionDevice(device: srvcDeviceReadByIdType): Promise<import("../../data/services").srvcDeviceUpdateType>;
+export declare function provisionDevice(device: srvcDeviceReadByIdType): Promise<import("../../core/services").srvcDeviceUpdateType>;
+export declare function deProvisionDevice(device: srvcDeviceReadByIdType): Promise<import("../../core/services").srvcDeviceUpdateType>;
 export declare function handleDeviceUpdate(params: {
     device: srvcDeviceReadByIdType;
     data: {
@@ -92,9 +92,9 @@ export declare function handleDeviceUpdate(params: {
         foreignId: string;
         gatewayForeignId: string;
     };
-}): Promise<import("../../data/services").srvcDeviceUpdateType>;
+}): Promise<import("../../core/services").srvcDeviceUpdateType>;
 export declare function handleComponentUpdate(component: srvcComponentReadByIdType, data: {
     associationType?: $Enums.AssociationType;
     foreignId?: string;
-}): Promise<import("../../data/services").srvcComponentUpdateType>;
+}): Promise<import("../../core/services").srvcComponentUpdateType>;
 export {};

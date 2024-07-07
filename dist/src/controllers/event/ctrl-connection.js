@@ -4,15 +4,15 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.registerDevice = exports.deActivateDeviceConnections = exports.initiateDeviceConnections = exports.initiateWebsocketServer = void 0;
-const serverLogger_1 = require("../../middleware/logger/serverLogger");
+const serverLogger_1 = require("../../core/utils/logger/serverLogger");
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const websockets_1 = require("../websockets");
-const services_1 = require("../../data/services");
-const prisma_1 = require("../../data/prisma");
+const services_1 = require("../../core/services");
+const prisma_1 = require("../../core/prisma");
 const route_validations_1 = require("../../middleware/route-validations");
-const deviceLogger_1 = require("../../middleware/logger/deviceLogger");
+const deviceLogger_1 = require("../../core/utils/logger/deviceLogger");
 const action_1 = require("../api/action");
-const errorHandler_1 = require("../../middleware/errors/errorHandler");
+const errorHandler_1 = require("../../core/utils/errors/errorHandler");
 /**
  * It initiates websocket server based on the port specified in the environment. Else, it is defaulted to port 3080.
  *

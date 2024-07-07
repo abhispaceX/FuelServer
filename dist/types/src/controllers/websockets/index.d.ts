@@ -1,7 +1,7 @@
 /// <reference types="node" />
 export {};
-import { Device } from "../../data/prisma/generated/mongoClient";
-import { ConnectionPolicyRelation } from "../../data/services";
+import { Device } from "../../core/prisma/generated/mongoClient";
+import { ConnectionPolicyRelation } from "../../core/services";
 import { IncomingMessage } from "http";
 import WebSocket from "ws";
 export declare function pushWebsocketClient(websocketClient: any): void;

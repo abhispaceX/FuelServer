@@ -31,8 +31,8 @@ const ask_sdk_core_1 = require("ask-sdk-core");
 const helper_1 = require("./helper");
 const semver_1 = require("semver");
 const node_forge_1 = require("node-forge");
-const serverLogger_1 = require("../../../../../middleware/logger/serverLogger");
-const errorHandler_1 = require("../../../../../middleware/errors/errorHandler");
+const serverLogger_1 = require("../../../../../core/utils/logger/serverLogger");
+const errorHandler_1 = require("../../../../../core/utils/errors/errorHandler");
 /**
  * Provide constant value
  * For more info, check `link <https://developer.amazon.com/docs/custom-skills/host-a-custom-skill-as-a-web-service.html#checking-the-signature-of-the-request>

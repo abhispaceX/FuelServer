@@ -1,4 +1,4 @@
-import { Parameter } from "../../data/prisma/generated/mongoClient";
+import { Parameter } from "../../core/prisma/generated/mongoClient";
 export declare function parameterType(paramType: string): string;
 export declare function conditionTemplate(parameterName: string, parameterActualName: string, paramType: string, componentType: string, componentName: string | number[], index: number): string;
 export declare function writeTemplate(parameter: Parameter): string | undefined;

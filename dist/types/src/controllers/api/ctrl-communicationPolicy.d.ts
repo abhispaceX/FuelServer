@@ -1,6 +1,6 @@
-import { $Enums, CommunicationPolicy, DeviceSessionConfig, MessagingPolicy } from "../../data/prisma/generated/mongoClient";
-import { MessagingPolicyRelation } from "../../data/services";
-import { MongoPrismaTransaction } from "../../data/services/index";
+import { $Enums, CommunicationPolicy, DeviceSessionConfig, MessagingPolicy } from "../../core/prisma/generated/mongoClient";
+import { MessagingPolicyRelation } from "../../core/services";
+import { MongoPrismaTransaction } from "../../core/services/index";
 type handleCommunicationPolicyData = {
     name: string;
     protocol: $Enums.ProtocolType;
@@ -78,25 +78,25 @@ type handleSessionConfigData = {
  * @throws {Error} If there is an error during the communication policy creation.
  *
  */
-export declare function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData, organizationId: string): Promise<{
-    communicationPolicy: import("../../data/services").srvcCommunicationPolicyReadByIdType;
+export declare function handleCommunicationPolicyCreate(data: handleCommunicationPolicyData, clusterId: string): Promise<{
+    communicationPolicy: import("../../core/services").srvcCommunicationPolicyReadByIdType;
     baseMessagingPolicies: any;
     itemType: {
         id: string;
         name: string;
         synonyms: string[];
         vendorId: string;
-        organizationId: string;
+        clusterId: string;
         description: string | null;
         parameterIds: string[];
         createdAt: Date;
         updatedAt: Date;
     } & {
-        Parameters: import("../../data/services").ParameterRelation[];
+        Parameters: import("../../core/services").ParameterRelation[];
     } & {
-        CommunicationPolicies: import("../../data/services").CommunicationPolicyRelation[];
+        CommunicationPolicies: import("../../core/services").CommunicationPolicyRelation[];
     } & {
-        Items: import("../../data/services").ItemRelation[];
+        Items: import("../../core/services").ItemRelation[];
     };
 }>;
 /**
@@ -111,7 +111,7 @@ export declare function handleCommunicationPolicyCreate(data: handleCommunicatio
  * @throws {Error} If there is an error during the communication policy creation.
  *
  */
-export declare function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[], organizationId: string): Promise<any[]>;
+export declare function handleCommunicationPolicyCreateMany(data: handleCommunicationPolicyData[], clusterId: string): Promise<any[]>;
 /**
  * Handles the update of a communication policy with the provided data.
  *
@@ -127,7 +127,7 @@ export declare function handleCommunicationPolicyCreateMany(data: handleCommunic
  */
 export declare function handleCommunicationPolicyUpdate(communicationPolicy: CommunicationPolicy & {
     Messages?: MessagingPolicyRelation[];
-}, data: handleCommunicationPolicyData): Promise<import("../../data/services").srvcCommunicationPolicyUpdateType>;
+}, data: handleCommunicationPolicyData): Promise<import("../../core/services").srvcCommunicationPolicyUpdateType>;
 /**
  * Handles the creation of a messaging policy for a communication policy with the provided data.
  *
@@ -147,7 +147,7 @@ export declare function handleMessagingPolicyCreate(communicationPolicy: Communi
     stopMessagingPolicy?: string;
     updateMessagingPolicies?: string[];
     syncTimeout?: number;
-}, transaction?: MongoPrismaTransaction): Promise<import("../../data/services").srvcMessagingPolicyCreateType>;
+}, transaction?: MongoPrismaTransaction): Promise<import("../../core/services").srvcMessagingPolicyCreateType>;
 /**
  * Handles the creation of a messaging policy for a communication policy with the provided data.
  *
@@ -191,11 +191,11 @@ export declare function handleMessagingPolicyCreateMany(communicationPolicy: Com
     createdAt: Date;
     updatedAt: Date;
 } & {
-    CommunicationPolicy: import("../../data/services").CommunicationPolicyRelation;
+    CommunicationPolicy: import("../../core/services").CommunicationPolicyRelation;
 } & {
-    Parameters: import("../../data/services").ParameterRelation[];
+    Parameters: import("../../core/services").ParameterRelation[];
 } & {
-    ActionTemplates: import("../../data/services").ActionTemplateRelation[];
+    ActionTemplates: import("../../core/services").ActionTemplateRelation[];
 }>[]>;
 /**
  * Handles the update of a messaging policy for a communication policy with the provided data.
@@ -217,9 +217,9 @@ export declare function handleMessagingPolicyUpdate(messagingPolicy: MessagingPo
     stopMessagingPolicy?: string;
     updateMessagingPolicies?: string[];
     syncTimeout?: number;
-}): Promise<import("../../data/services").srvcMessagingPolicyUpdateType>;
-export declare function handleMessagingPolicyDelete(messagingPolicy: MessagingPolicy): Promise<import("../../data/services").srvcMessagingPolicyDeleteType>;
-export declare function handleSessionConfigCreate(data: handleSessionConfigData): Promise<import("../../data/services").srvcDeviceSessionConfigCreateType>;
+}): Promise<import("../../core/services").srvcMessagingPolicyUpdateType>;
+export declare function handleMessagingPolicyDelete(messagingPolicy: MessagingPolicy): Promise<import("../../core/services").srvcMessagingPolicyDeleteType>;
+export declare function handleSessionConfigCreate(data: handleSessionConfigData): Promise<import("../../core/services").srvcDeviceSessionConfigCreateType>;
 export declare function handleSessionConfigDelete(sessionConfig: DeviceSessionConfig): Promise<{
     id: string;
     updates: string[];

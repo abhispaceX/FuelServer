@@ -9,4 +9,5 @@ yarn-debug.log*
 yarn-er ror.log*
 /logs
 /dist
+/compiled
 /node_modules

@@ -1,10 +1,10 @@
 {
-    "extends": "./tsconfig.json",
-    "compilerOptions": {
-        "module": "ESNext",
-        "moduleResolution": "Node",
-        "outDir": "../dist/mjs",
-        "target": "ESNext",
-        "declarationDir": "../dist/mjs/types",
-    }
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"module": "ESNext",
+		"moduleResolution": "Node",
+		"outDir": "../compiled/mjs",
+		"target": "ESNext",
+		"declarationDir": "../compiled/mjs/types"
+	}
 }

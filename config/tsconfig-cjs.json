@@ -1,10 +1,10 @@
 {
-    "extends": "./tsconfig.json",
-    "compilerOptions": {
-        "module": "CommonJS",
-        "moduleResolution": "Node",
-        "outDir": "../dist",
-        "target": "ESNext",
-        "declarationDir": "../dist/types",
-    }
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"module": "CommonJS",
+		"moduleResolution": "Node",
+		"outDir": "../compiled",
+		"target": "ESNext",
+		"declarationDir": "../compiled/types"
+	}
 }

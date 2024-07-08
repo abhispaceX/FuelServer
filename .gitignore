@@ -1,16 +1,12 @@
-/node_modules
+.vscode
+.vscode/launch.json
+.env.local*
+.env.keys
 .DS_Store
+.clinic
 npm-debug.log*
 yarn-debug.log*
 yarn-er ror.log*
-.clinic
-logs
 /logs
-logs/combined.log
-logs/memory.log
-logs/error.log
-.vscode
-.vscode/launch.json
-bundle
-.env.local*
-.env.keys
+/dist
+/node_modules

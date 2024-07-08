@@ -1,10 +1,10 @@
-cat >dist/cjs/package.json <<!EOF
+cat >compiled/cjs/package.json <<!EOF
 {
     "type": "commonjs"
 }
 !EOF
 
-cat >dist/mjs/package.json <<!EOF
+cat >compiled/mjs/package.json <<!EOF
 {
     "type": "module"
 }

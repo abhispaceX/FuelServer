@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path')
 function resolvePackageFiles() {
     // Array of file paths you want to modify
-    const cjsfilePath = path.resolve(__dirname, '../dist/package.json');
+    const cjsfilePath = path.resolve(__dirname, '../compiled/package.json');
     // New content that you want to replace in the files
     const commonJS = '"type": "commonjs"';
     const module = '"type": "module"';

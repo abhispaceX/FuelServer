@@ -30,7 +30,6 @@ import { ServerError, handleError } from "../../../core/utils/errors/errorHandle
 
 import crypto from "crypto";
 import * as qs from "qs";
-import { String } from "aws-sdk/clients/cloudhsm";
 
 /**
  * Asynchronously handles an HTTP action for a given device based on specified action specifications.
@@ -220,7 +219,7 @@ export const handleHTTPAction = async (
 						clientId: string,
 						timestamp: string,
 						method: string,
-						payload: Record<string, any> | any[] | String,
+						payload: Record<string, any> | any[] | string,
 						path: string,
 						clientSecret: string,
 						accessToken?: string,

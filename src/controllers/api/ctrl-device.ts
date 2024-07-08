@@ -55,6 +55,8 @@ import * as crypto from "crypto";
 import { fillPayloadTemplateValues } from "./action";
 import { uploadCertificatesToS3 } from "../mqtt/ctrl-iot-firmware";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
+import { AwsCredentialIdentity } from "@aws-sdk/types";
+
 
 type handleDeviceCreate = {
 	deviceName: string;
@@ -68,6 +70,20 @@ type handleDeviceCreate = {
 	locationId?: string;
 	coordinates?: number[];
 };
+
+let credentials: AwsCredentialIdentity | undefined;
+
+if (process.env.NODE_ENV === 'production') {
+	credentials = {
+		accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
+		secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
+	};
+}
+
+const iotClient = new IoTClient({
+	region: process.env.AWS_DEFAULT_REGION,
+	credentials: credentials
+});
 
 export function sha256(data: string): string {
 	const hash = crypto.createHash("sha256");
@@ -785,7 +801,6 @@ export async function deProvisionDevice(device: srvcDeviceReadByIdType) {
 			}
 		}
 		if (device.ConnectionPolicy.connectionType === "MQTT") {
-			const iotClient = new IoTClient({ region: "ap-south-1" });
 			await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: device.id, thingGroupName: device.itemId }));
 			await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: device.id, thingGroupName: device.projectId }));
 			await deleteIoTRule(`https_shadow_update_${device.id}`);
@@ -912,7 +927,6 @@ export async function handleDeviceUpdate(params: {
 			throw new ServerError("Cordinates are not properly structure, Send it in the format [ lon, lat ].", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		}
 		if (project) {
-			const iotClient = new IoTClient({ region: "ap-south-1" });
 			await iotClient.send(new RemoveThingFromThingGroupCommand({ thingName: params.device.id, thingGroupName: params.device.projectId }));
 			await addThingToThingGroup(params.device.id, `${params.device.projectId}`);
 			let vendor = await srvcVendorReadById(params.device.Item.vendorId);

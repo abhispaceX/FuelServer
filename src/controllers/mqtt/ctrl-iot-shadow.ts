@@ -10,7 +10,7 @@ import { listThingsInThingGroup } from "./ctrl-iot-thing";
 import { mongo } from "../../core/prisma";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
-
+import { AwsCredentialIdentity } from "@aws-sdk/types";
 interface UpdateThingShadowPayload {
 	state: {
 		desired?: {
@@ -21,6 +21,20 @@ interface UpdateThingShadowPayload {
 		};
 	};
 }
+
+let credentials: AwsCredentialIdentity | undefined;
+
+if (process.env.NODE_ENV === 'production') {
+	credentials = {
+		accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
+		secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
+	};
+}
+
+const iotDataPlaneClient = new IoTDataPlaneClient({
+	region: process.env.AWS_DEFAULT_REGION,
+	credentials: credentials
+});
 
 /**
  * Updates the shadow for a specified AWS IoT thing.
@@ -35,7 +49,6 @@ interface UpdateThingShadowPayload {
  *   Example: `Error updating shadow for thing '${thingName}'`
  */
 export const updateThingShadow = async (thingName: string, payload: UpdateThingShadowPayload): Promise<any> => {
-	const iotDataPlaneClient = new IoTDataPlaneClient({ region: "ap-south-1" }); // replace 'your-region' with your AWS region
 
 	const nullPayload: any = {
 		state: {
@@ -87,7 +100,6 @@ export const updateThingShadow = async (thingName: string, payload: UpdateThingS
  *   Example: `Error fetching shadow for thing '${thingName}'`
  */
 export const getThingShadow = async (thingName: string): Promise<any> => {
-	const iotDataPlaneClient = new IoTDataPlaneClient({ region: "ap-south-1" }); // replace 'your-region' with your AWS region
 
 	const command = new GetThingShadowCommand({
 		thingName: thingName,
@@ -122,7 +134,6 @@ export const getThingShadow = async (thingName: string): Promise<any> => {
  *   Example: `Error fetching retained message for topic '${topic}'`
  */
 export const getRetainedMessage = async (topic: string): Promise<Object | null> => {
-	const iotDataPlaneClient = new IoTDataPlaneClient({ region: "ap-south-1" });
 
 	const command = new GetRetainedMessageCommand({ topic });
 
@@ -188,7 +199,6 @@ export const publishMessage = async (
 	} = {}
 ): Promise<any> => {
 	try {
-		const iotDataPlaneClient = new IoTDataPlaneClient({ region: "ap-south-1" }); // Replace 'your-region' with your AWS region
 		const command = new PublishCommand({
 			topic,
 			payload: Buffer.from(JSON.stringify(payload)),

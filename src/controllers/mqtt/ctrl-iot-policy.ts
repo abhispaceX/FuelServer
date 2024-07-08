@@ -10,6 +10,21 @@ import {
 
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
+import { AwsCredentialIdentity } from "@aws-sdk/types";
+
+let credentials: AwsCredentialIdentity | undefined;
+
+if (process.env.NODE_ENV === 'production') {
+	credentials = {
+		accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
+		secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
+	};
+}
+
+const iotClient = new IoTClient({
+	region: process.env.AWS_DEFAULT_REGION,
+	credentials: credentials
+});
 
 /**
  * Asynchronously creates an IoT policy with the provided parameters.
@@ -26,8 +41,6 @@ import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
  */
 export async function createPolicy(params: { policyName: string; policyDocument: string }): Promise<CreatePolicyResponse> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({ region: "ap-south-1" }); // Provide options as necessary
-
 	try {
 		// Call the CreatePolicy API
 		const { policyArn } = await iotClient.send(new CreatePolicyCommand(params));
@@ -54,7 +67,6 @@ export async function createPolicy(params: { policyName: string; policyDocument:
  */
 export async function deletePolicy(policyName: string): Promise<void> {
 	// Initialize the IoT Client
-	const iotClient = new IoTClient({ region: "ap-south-1" }); // Provide options as necessary
 
 	// Define parameters
 	const params = {
@@ -83,8 +95,6 @@ export async function deletePolicy(policyName: string): Promise<void> {
  *   Example: `Error: An error occurred while updating the policy.`
  */
 export async function updatePolicy(params: { policyName: string; newPolicyDocument: string }): Promise<Object> {
-	// Initialize the IoT Client
-	const iotClient = new IoTClient({ region: "ap-south-1" }); // Provide options as necessary
 	// Define parameters for creating a new policy version
 	const createParams = {
 		...params,
@@ -125,8 +135,6 @@ export async function updatePolicy(params: { policyName: string; newPolicyDocume
  *   Example: `Error: An error occurred while attaching the policy.`
  */
 export const attachPolicyToDevice = async (policyName: string, target: string): Promise<void> => {
-	const iotClient = new IoTClient({ region: "ap-south-1" }); // Replace with your desired region
-
 	const attachPolicyParams = {
 		policyName,
 		target,

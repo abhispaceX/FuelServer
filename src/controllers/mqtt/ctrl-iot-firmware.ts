@@ -33,16 +33,32 @@ import {
 import { mongo } from "../../core/prisma";
 
 import Handlebars from "handlebars";
-import { S3 } from "aws-sdk";
-import { Stream } from "stream";
+import { Upload } from "@aws-sdk/lib-storage";
+import { S3 } from "@aws-sdk/client-s3";
+import { Readable, Stream } from "stream";
 import { fillPayloadTemplateValues } from "../api/action";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { srvcDeviceReadFirst } from "../../core/services";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
+import { AwsCredentialIdentity } from "@aws-sdk/types";
 
 var archiver = require("archiver");
 
 const caCertificate = process.env.CACERT;
+
+let credentials: AwsCredentialIdentity | undefined;
+
+if (process.env.NODE_ENV === 'production') {
+	credentials = {
+		accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
+		secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
+	};
+}
+
+const s3 = new S3({
+	region: process.env.AWS_DEFAULT_REGION,
+	credentials: credentials
+});
 
 // Register a custom helper to output raw content
 Handlebars.registerHelper("raw", function (value: string) {
@@ -371,22 +387,22 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 							if (readComponentState === ``) {
 								readComponentState = `
 	StaticJsonDocument<1024> componentPinDoc;   // Document for storing pin configurations
-    deserializeJson(componentPinDoc, componentPinString);`;
+	deserializeJson(componentPinDoc, componentPinString);`;
 							}
 							readComponentState += `
 		pinJsonArray = componentPinDoc[components[${itemConfigParameter.componentNumber - 1}]]["${itemConfigParameter.Parameter.name}"].as<JsonArray>();
-        if (!pinJsonArray.isNull() && pinJsonArray.size() > 0) {
-            const int arraySize = pinJsonArray.size();
-            int pins[arraySize];
-    
-            for (int i = 0; i < arraySize; ++i) {
-                pins[i] = pinJsonArray[i].as<int>();
-            }
-    
-            // Populate the stateDoc with the read state
-            stateDoc[components[${itemConfigParameter.componentNumber - 1}]]["${itemConfigParameter.Parameter.name}"] = ${itemConfigParameter.Parameter.name
+	if (!pinJsonArray.isNull() && pinJsonArray.size() > 0) {
+	const int arraySize = pinJsonArray.size();
+	int pins[arraySize];
+	
+	for (int i = 0; i < arraySize; ++i) {
+	pins[i] = pinJsonArray[i].as<int>();
+	}
+	
+	// Populate the stateDoc with the read state
+	stateDoc[components[${itemConfigParameter.componentNumber - 1}]]["${itemConfigParameter.Parameter.name}"] = ${itemConfigParameter.Parameter.name
 								}Read(pins);
-        }`;
+	}`;
 						} else if (itemConfigParameter.type === "DEVICE") {
 							devicePin[itemConfigParameter.Parameter.name] = itemConfigParameter.pins;
 							if (readDeviceState === ``) {
@@ -488,9 +504,6 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 export const downloadRecentFirmwareCode = async (deviceId: string, res: any) => {
 	try {
 		// Ensure that s3Bucket and s3Folder are provided in the request
-		// Configure AWS SDK
-		const s3 = new S3({ region: "ap-south-1" });
-
 		// Create a stream for the zip file
 		const archive = archiver("zip");
 		const zipStream = new Stream.PassThrough();
@@ -500,7 +513,7 @@ export const downloadRecentFirmwareCode = async (deviceId: string, res: any) => 
 		archive.pipe(zipStream).pipe(res);
 		const bucket = "acs-iotdata";
 		// List objects in the S3 folder
-		const s3Objects = await s3.listObjectsV2({ Bucket: bucket, Prefix: deviceId }).promise();
+		const s3Objects = await s3.listObjectsV2({ Bucket: bucket, Prefix: deviceId });
 		if (!s3Objects.Contents || s3Objects.Contents.length === 0) {
 			throw new ServerError("No folders found with the specified prefix.");
 		}
@@ -515,7 +528,8 @@ export const downloadRecentFirmwareCode = async (deviceId: string, res: any) => 
 		// Download and add each file to the zip stream
 		recentFiles.map(async (recentFile: any) => {
 			if (recentFile && recentFile.Key) {
-				const fileStream = s3.getObject({ Bucket: bucket, Key: recentFile.Key }).createReadStream();
+				const getRecentFileObject = await s3.getObject({ Bucket: bucket, Key: recentFile.Key });
+				const fileStream = getRecentFileObject.Body as Readable;
 				archive.append(fileStream, { name: recentFile.Key });
 			}
 		});
@@ -528,19 +542,18 @@ export const downloadRecentFirmwareCode = async (deviceId: string, res: any) => 
 export const downloadRecentBinFirmware = async (deviceId: string, res: any) => {
 	try {
 		// Ensure that s3Bucket and s3Folder are provided in the request
-		// Configure AWS SDK
-		const s3 = new S3({ region: "ap-south-1" });
 		const bucket = "fus-device-firmware";
 		// List objects in the S3 folder
-		const s3Objects = await s3.listObjectsV2({ Bucket: bucket, Prefix: deviceId }).promise();
+		const s3Objects = await s3.listObjectsV2({ Bucket: bucket, Prefix: deviceId });
 		if (!s3Objects.Contents || s3Objects.Contents.length === 0) {
 			throw new ServerError("No folders found with the specified prefix.");
 		}
 		let key = s3Objects.Contents[s3Objects.Contents.length - 1].Key;
 		if (!key) throw new ServerError("Firmware key not available.");
 		// Find the most recent folder
-		const fileStream = s3.getObject({ Bucket: bucket, Key: key }).createReadStream();
-		const fileMetaData = await s3.headObject({ Bucket: bucket, Key: key }).promise();
+		const getFileObject = await s3.getObject({ Bucket: bucket, Key: key });
+		const fileStream = getFileObject.Body as Readable;
+		const fileMetaData = await s3.headObject({ Bucket: bucket, Key: key });
 		// Set content type for the response
 		res.setHeader("Content-Type", "application/octet-stream");
 		// Set content disposition to attachment to force download
@@ -567,7 +580,6 @@ export const downloadRecentBinFirmware = async (deviceId: string, res: any) => {
 
 export async function uploadFirmwareToS3(firmwares: { fileName: string; code: any }[], deviceId: string): Promise<any> {
 	try {
-		const s3 = new S3({ region: "ap-south-1" });
 		let now = Date.now();
 		return Promise.all(
 			firmwares.map(async (firmware) => {
@@ -592,7 +604,10 @@ export async function uploadFirmwareToS3(firmwares: { fileName: string; code: an
 					Body: firmwareBuffer,
 					ContentType: "application/octet-stream", // Adjust the content type based on your firmware code
 				};
-				const uploadResult = await s3.upload(params).promise();
+				const uploadResult = await new Upload({
+					client: s3,
+					params,
+				}).done();
 				const s3ObjectUrl = `https://${bucketName}.s3.amazonaws.com/${firmwareKey}`;
 				return { fileName: firmware.fileName, url: s3ObjectUrl };
 			})
@@ -604,7 +619,6 @@ export async function uploadFirmwareToS3(firmwares: { fileName: string; code: an
 
 export async function uploadBinFirmwareToS3(filePath: string, deviceId: string): Promise<any> {
 	try {
-		const s3 = new S3({ region: "ap-south-1" });
 		const bucketName = "fus-device-firmware";
 		let now = Date.now();
 		let filePathVariables: string[] = filePath.split("/");
@@ -623,7 +637,10 @@ export async function uploadBinFirmwareToS3(filePath: string, deviceId: string):
 			Body: firmwareBuffer,
 			ContentType: "application/octet-stream", // Adjust the content type based on your firmware code
 		};
-		const uploadResult = await s3.upload(params).promise();
+		const uploadResult = await new Upload({
+			client: s3,
+			params,
+		}).done();
 		const s3ObjectUrl = `https://${bucketName}.s3.amazonaws.com/${firmwareKey}`;
 		return { fileName: fileName, url: s3ObjectUrl };
 	} catch (err) {
@@ -633,7 +650,6 @@ export async function uploadBinFirmwareToS3(filePath: string, deviceId: string):
 
 export async function uploadCertificatesToS3(firmwares: { fileName: string; code: any }[], deviceId: string, type: string): Promise<any> {
 	try {
-		const s3 = new S3({ region: "ap-south-1" });
 		let now = Date.now();
 		return Promise.all(
 			firmwares.map(async (firmware) => {
@@ -648,7 +664,10 @@ export async function uploadCertificatesToS3(firmwares: { fileName: string; code
 						Body: firmwareBuffer,
 						ContentType: "application/octet-stream", // Adjust the content type based on your firmware code
 					};
-					const uploadResult = await s3.upload(params).promise();
+					const uploadResult = await new Upload({
+						client: s3,
+						params,
+					}).done();
 					const s3ObjectUrl = `https://${bucketName}.s3.amazonaws.com/${firmwareKey}`;
 					return { fileName: firmware.fileName, url: s3ObjectUrl };
 				} else {

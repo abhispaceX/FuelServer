@@ -28,7 +28,6 @@ import {
 	validateItemTypesUpdateMany,
 } from "../../middleware/route-validations/rvs-itemType";
 
-import { Iot } from "aws-sdk";
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { mongo } from "../../core/prisma";
@@ -36,6 +35,7 @@ import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ItemType } from "../../core/prisma/generated/mongoClient";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { CreateThingTypeResponse } from "@aws-sdk/client-iot";
 
 const router = express.Router();
 
@@ -240,7 +240,7 @@ router.post(
 				| PromiseFulfilledResult<{
 					itemType: ItemType;
 					vendor: srvcVendorReadByIdType;
-					thingType: Iot.CreateThingTypeResponse;
+					thingType: CreateThingTypeResponse;
 				}>[]
 				| undefined;
 			if (!response)

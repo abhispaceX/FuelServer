@@ -9,6 +9,21 @@ import { mongo } from "../../core/prisma";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { updateRuleDestination } from "../mqtt/ctrl-iot-rule";
 import { ServerError, handleError } from "../../core/utils/errors/errorHandler";
+import { AwsCredentialIdentity } from "@aws-sdk/types";
+
+let credentials: AwsCredentialIdentity | undefined;
+
+if (process.env.NODE_ENV === 'production') {
+	credentials = {
+		accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
+		secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
+	};
+}
+
+const iotClient = new IoTClient({
+	region: process.env.AWS_DEFAULT_REGION,
+	credentials: credentials
+});
 
 function validateShadow(shadow: any) {
 	let flag = true;
@@ -138,7 +153,6 @@ export const handleShadowUpdate = async (body: { state: any }, thingId: string):
  */
 export async function confirmHTTPRule(data: { arn: string; confirmationToken: string }) {
 	try {
-		const iotClient = new IoTClient({ region: "ap-south-1" });
 		const input = {
 			confirmationToken: data.confirmationToken,
 		};

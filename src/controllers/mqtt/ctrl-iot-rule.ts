@@ -13,6 +13,21 @@ import {
 
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
+import { AwsCredentialIdentity } from "@aws-sdk/types";
+
+let credentials: AwsCredentialIdentity | undefined;
+
+if (process.env.NODE_ENV === 'production') {
+	credentials = {
+		accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
+		secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
+	};
+}
+
+const iotClient = new IoTClient({
+	region: process.env.AWS_DEFAULT_REGION,
+	credentials: credentials
+});
 
 /**
  * Creates a new AWS IoT rule with specified actions based on the provided parameters that triggers an HTTP endpoint.
@@ -42,7 +57,6 @@ export const createIoTRuleWithHttpAction = async (params: {
 	targetTopic?: string;
 	roleArn: string;
 }): Promise<void> => {
-	const iotClient = new IoTClient({ region: "ap-south-1" }); // Replace with your desired region
 	let action: Action[];
 	if (params.ruleType !== "url") {
 		action = [
@@ -105,7 +119,6 @@ export const createIoTRuleWithHttpAction = async (params: {
  *   Example: `Error: An error occurred while creating the IoT rule: ${error}`
  */
 export const shadowUpdateIoTRule = async (ruleName: string, thingName: string, httpEndpoint: string): Promise<void> => {
-	const iotClient = new IoTClient({ region: "ap-south-1" }); // Replace with your region
 
 	const topicRulePayload: CreateTopicRuleCommandInput["topicRulePayload"] = {
 		sql: `SELECT * FROM '$aws/things/${thingName}/shadow/update/accepted'`,
@@ -143,7 +156,6 @@ export const shadowUpdateIoTRule = async (ruleName: string, thingName: string, h
  *   Example: `Error updating IoT rule '${ruleName}'`
  */
 export const updateIoTRule = async (ruleName: string, newSql: string, newActions: Action[]): Promise<void> => {
-	const iotClient = new IoTClient({ region: "ap-south-1" }); // replace 'your-region' with your AWS region
 
 	const params = {
 		ruleName,
@@ -177,7 +189,6 @@ export const updateIoTRule = async (ruleName: string, newSql: string, newActions
  *   Example: `Error fetching IoT rule '${ruleName}'`
  */
 export const getIoTRule = async (ruleName: string): Promise<TopicRule | null> => {
-	const iotClient = new IoTClient({ region: "ap-south-1" }); // replace 'your-region' with your AWS region
 	const command = new GetTopicRuleCommand({ ruleName });
 
 	try {
@@ -207,7 +218,6 @@ export const getIoTRule = async (ruleName: string): Promise<TopicRule | null> =>
  *   Example: `Error deleting IoT rule '${ruleName}'`
  */
 export const deleteIoTRule = async (ruleName: string): Promise<void> => {
-	const iotClient = new IoTClient({ region: "ap-south-1" }); // replace 'your-region' with your AWS region
 	const command = new DeleteTopicRuleCommand({ ruleName });
 
 	try {
@@ -219,7 +229,6 @@ export const deleteIoTRule = async (ruleName: string): Promise<void> => {
 };
 
 export const createRuleDestination = async (confirmationUrl: string) => {
-	const iotClient = new IoTClient({ region: "ap-south-1" });
 	const input = {
 		destinationConfiguration: {
 			httpUrlConfiguration: {
@@ -249,7 +258,6 @@ export const createRuleDestination = async (confirmationUrl: string) => {
  *   Example: `Error updating IoT rule to ${status}`
  */
 export const updateRuleDestination = async (arn: string, status: "ENABLED" | "IN_PROGRESS" | "DISABLED" | "ERROR" | "DELETING") => {
-	const iotClient = new IoTClient({ region: "ap-south-1" });
 	const input = {
 		arn: arn, // required
 		status: status, // required

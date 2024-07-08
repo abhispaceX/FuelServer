@@ -24,13 +24,13 @@ import {
 	validateItemsUpdateMany,
 } from "../../middleware/route-validations/rvs-item";
 
-import { Iot } from "aws-sdk";
 import authMiddleware from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { srvcGatewayUpdate } from "../../core/services/srvc-gateway";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { CreateThingGroupResponse } from "@aws-sdk/client-iot";
 
 /**
  * This file contains routes related to Item API router
@@ -297,7 +297,7 @@ router.post(
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 					item: srvcItemCreateType;
-					itemThingGroup: Iot.CreateThingGroupResponse;
+					itemThingGroup: CreateThingGroupResponse;
 				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);

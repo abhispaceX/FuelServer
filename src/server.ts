@@ -7,7 +7,6 @@ import { drainRedisPool, redisPool } from "./core/caching/redisConnectionHandler
 import express, { Application } from "express";
 import { handleMonitors } from "./core/monitors";
 import { initiatePrismaConnectors, mongo, postgres } from "./core/prisma";
-import AWS from "aws-sdk";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -44,17 +43,6 @@ export function startServer(): Application | any {
 				default: true,
 			},
 		});
-
-		/**
-		 *  Configure AWS SDK using environment variables if production mode.
-		 * */
-		if (process.env.NODE_ENV === "production") {
-			AWS.config.update({
-				accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-				secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-				region: process.env.AWS_DEFAULT_REGION,
-			});
-		}
 
 		// Initialize express application
 		const server = express();
@@ -142,13 +130,13 @@ export function startServer(): Application | any {
 		 * Global Error Handlers
 		 */
 		process.on('unhandledRejection', (reason: any, promise: Promise<any>) => {
-			serverLogger.fatal('Unhandled Rejection at:', { operation: 'UNHANDLED_REJECTION', promise, reason });
+			serverLogger.fatal(`Unhandled Rejection at: ${reason}`, { operation: 'UNHANDLED_REJECTION', promise, reason });
 			// Optionally exit the process if the rejection is fatal
 			process.exit(1);
 		});
 
 		process.on('uncaughtException', (error: Error) => {
-			serverLogger.fatal('Uncaught Exception:', { operation: 'UNHANDLED_EXCEPTIONS', error });
+			serverLogger.fatal(`Uncaught Exception: ${error.message}`, { operation: 'UNHANDLED_EXCEPTIONS', error });
 			// Optionally exit the process if the exception is fatal
 			process.exit(1);
 		});

@@ -1,0 +1,22 @@
+import { AccessContext, Account, ApplicationAccessContext, Cluster, Project, Role } from "../../core/prisma/generated/postgresClient";
+import { NextFunction, Request, Response } from "express";
+import { srvcDeviceReadManyByIdType } from "../../core/services";
+/**
+ * Express middleware for authenticating and authorizing accounts based on JWT token.
+ * The JWT token should include the role and an access context object.
+ * The access context object contains a list of approved routes, methods, and parameters.
+ *
+ * @param req - Express Request Object
+ * @param res - Express Response Object
+ * @param next - Next middleware function in the chain
+ */
+declare const authMiddleware: (req: Request, res: Response, next: NextFunction) => Promise<void>;
+export declare const isActionAllowedByAccount: (devices: srvcDeviceReadManyByIdType, accessContext: ApplicationAccessContext & {
+    FUS: AccessContext;
+    Account: Account & {
+        Clusters: Cluster[];
+        Role: Role;
+        Projects: Project[];
+    };
+}) => Promise<boolean>;
+export default authMiddleware;

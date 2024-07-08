@@ -10,11 +10,12 @@ import pkg from './package.json';
 
 export default {
     context: 'null', // Set the value of `this` at the top level of modules to `null`
-    input: 'dist/index.js',
+    input: 'compiled/index.js',
     output: {
-        file: 'bundle/fus.js',
+        file: 'dist/index.js',
         format: 'cjs',
-        sourcemap: true
+        sourcemap: true,
+        exports: 'named'
     },
     external: [
         ...builtinModules,
@@ -38,18 +39,19 @@ export default {
         }),
         copy({
             targets: [
-                { src: 'package.json', dest: 'bundle' },
-                { src: 'package-lock.json', dest: 'bundle' },
-                { src: 'README.md', dest: 'bundle' },
-                { src: '.env.development', dest: 'bundle' },
-                { src: '.env.keys', dest: 'bundle' },
-                { src: 'LICENSE', dest: 'bundle' }
+                { src: 'package.json', dest: 'dist' },
+                { src: 'package-lock.json', dest: 'dist' },
+                { src: 'README.md', dest: 'dist' },
+                { src: '.env.production', dest: 'dist' },
+                { src: '.env.keys', dest: 'dist' },
+                { src: 'LICENSE', dest: 'dist' }
             ]
         }),
         terser({
             format: {
-                comments: false // Remove all comments
+                comments: false,
             },
+            keep_fnames: false,
         }),
 
     ]

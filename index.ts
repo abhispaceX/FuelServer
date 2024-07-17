@@ -21,7 +21,6 @@ require('elastic-apm-node').start({
 });
 
 //Initialize Server Specific Packages
-import { validateIntegrity } from './src/core/integrity/index';
 import cluster from "cluster";
 import { v4 as uuidv4 } from "uuid";
 import { startServer } from "./src/server";
@@ -36,6 +35,7 @@ import { ErrorCodes, ServerError } from "./src/core/utils/errors/errorHandler";
 import { handleLogArchival } from "./src/core/cron/logArchiver";
 import { handleLicenseValidation } from "./src/core/cron/validateLicense";
 import os from 'os';
+import { bootLoader } from "./src/core/boot";
 
 //Constants for Cluster
 const port = process.env.PORT || 3001;
@@ -44,17 +44,22 @@ const numCPUs = os.cpus().length;
 try {
 	//Spool Cluster Logic
 	if (cluster.isPrimary && process.env.NODE_ENV === "production") {
-		serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, { operation: 'CONNECT' });
 		cluster.schedulingPolicy = cluster.SCHED_RR;
 		// Fork workers
-		validateIntegrity().then(() => {
+		bootLoader(true).then(async () => {
 			if (process.env.ORGANIZATION) {
+				serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, { operation: 'CONNECT' });
 				for (let i = 0; i < numCPUs; i++) {
 					cluster.fork();
 				}
 			}
+			else {
+				serverLogger.fatal('Something went wrong during initialization of the application, could not Authenticate Organization.')
+				process.exit(1)
+			}
 		}).catch(() => {
-			serverLogger.fatal('Integrity compromised, you will be hearing from Wavefuel Legal Team soon.')
+			serverLogger.fatal('Integrity compromised, process failed, contact Wavefuel Solutions for further help.')
+			process.exit(1)
 		});
 
 		// Listen for messages from workers
@@ -183,12 +188,12 @@ try {
 		// When a worker exits, fork a new one
 		cluster.on("exit", (worker, code, signal) => {
 			serverLogger.debug(`Worker PID:${worker.process.pid} died. Instantiating another Worker.`, { operation: 'CLUSTER', context: { worker: { id: worker.id, pid: worker.process.pid }, code, signal } });
-			validateIntegrity().then(() => {
+			bootLoader(false).then(() => {
 				if (process.env.ORGANIZATION) {
 					cluster.fork();
 				}
 			}).catch(() => {
-				serverLogger.fatal('Integrity compromised, you will be hearing from Wavefuel Legal Team soon.')
+				serverLogger.fatal('Integrity compromised, process failed, contact Wavefuel Solutions for further help.')
 			});
 		});
 
@@ -196,11 +201,26 @@ try {
 			serverLogger.fatal(`Cluster Error: ${error}`);
 		});
 	} else {
-		serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
-		// Start server and perform other tasks
-		startServer();
-		if (process.env.NODE_ENV === 'development') initiateDeviceConnections();
-
+		if (process.env.NODE_ENV === 'production') {
+			bootLoader(false).then(() => {
+				serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
+				// Start server and perform other tasks
+				startServer();
+				initiateDeviceConnections();
+			}).catch((err) => {
+				serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`)
+			});
+		}
+		else {
+			bootLoader(true).then(() => {
+				serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
+				// Start server and perform other tasks
+				startServer();
+				initiateDeviceConnections();
+			}).catch((err) => {
+				serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`)
+			});
+		}
 		process.on("message", async (message: any) => {
 			if (message.type === "request") {
 				let response: any = {

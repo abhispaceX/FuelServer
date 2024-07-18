@@ -21,7 +21,7 @@ import { serverLogger } from "./core/utils/logger/serverLogger";
 import setRoutes from "./routes/index";
 import toobusy from "toobusy-js";
 import { ErrorCodes, ServerError, handleError } from "./core/utils/errors/errorHandler";
-import { errorHandlerMiddleware } from "./core/utils/errors/errorMiddleware";
+import { errorHandlerMiddleware } from "./core/middleware/mw-errorHandler";
 
 /**
  * Start the server
@@ -84,7 +84,7 @@ export function startServer(): Application | any {
 			}
 		});
 
-		server.use("/docs", express.static(path.join(__dirname, "./docs")));
+		server.use("/docs", express.static(path.join(process.cwd(), "./src/docs")));
 
 		/**
 		 * Initiate Routers

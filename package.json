@@ -74,7 +74,7 @@
     "toobusy-js": "^0.5.1",
     "util": "^0.12.4",
     "uuid": "^10.0.0",
-    "wavefuel-utils": "^1.1.9",
+    "wavefuel-utils": "^1.1.11",
     "ws": "^8.8.0"
   },
   "devDependencies": {

@@ -57,7 +57,6 @@ import { uploadCertificatesToS3 } from "../mqtt/ctrl-iot-firmware";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 import { AwsCredentialIdentity } from "@aws-sdk/types";
 
-
 type handleDeviceCreate = {
 	deviceName: string;
 	projectId: string;
@@ -73,16 +72,16 @@ type handleDeviceCreate = {
 
 let credentials: AwsCredentialIdentity | undefined;
 
-if (process.env.NODE_ENV === 'production') {
+if (process.env.NODE_ENV === "production") {
 	credentials = {
-		accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-		secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
+		accessKeyId: process.env.AWS_ACCESS_KEY_ID || "",
+		secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || "",
 	};
 }
 
 const iotClient = new IoTClient({
 	region: process.env.AWS_DEFAULT_REGION,
-	credentials: credentials
+	credentials: credentials,
 });
 
 export function sha256(data: string): string {
@@ -190,6 +189,8 @@ export async function handleDeviceCreate(data: handleDeviceCreate, clusterId: st
 					});
 				}
 				let components = await srvcComponentCreateMany({ data: componentCreateData }, transaction);
+				if (!components)
+					throw new ServerError("No components Created, Check your component configuration", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				let awsCertificate = await createCertificate(true);
 				let connectionString = `/${item.CommunicationPolicy.protocol.toLowerCase()}/device/${device.id}`;
 				let connectionType = () => {
@@ -728,8 +729,9 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 						if (communicationPolicy?.id) {
 							let arn = await createIoTRuleWithHttpAction({
 								ruleType: "url",
-								ruleName: `https_publish_${device.id}_${communicationPolicy.id
-									}_Topic${communicationPolicy.payloadCentricTopics.indexOf(payloadCentricTopic)}`,
+								ruleName: `https_publish_${device.id}_${
+									communicationPolicy.id
+								}_Topic${communicationPolicy.payloadCentricTopics.indexOf(payloadCentricTopic)}`,
 								sql: `SELECT * FROM '${modifiedTopic}'`,
 								url: process.env.FUELSERVERURL + `/hooks/aws/rule/payloadCentric/publish/${device.id}/${communicationPolicy.id}`,
 								confirmationUrl: process.env.FUELSERVERURL + `/hooks/aws/rule/payloadCentric/publish/${device.id}`,
@@ -1008,6 +1010,46 @@ export async function handleComponentUpdate(
 			data: data,
 		});
 		return updatedComponent;
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function createDuplicateDevices(
+	data: {
+		deviceName: string;
+		projectId: string;
+		itemId: string;
+		serialNumber: string;
+		serialNumberSuffix: number;
+		count: number;
+		segmentId?: string;
+		gatewayForeignId?: string;
+		foreignId?: string;
+		metadata?: Record<string, any>;
+		locationId?: string;
+		coordinates?: number[];
+	},
+	clusterId: string
+) {
+	try {
+		let devicesData: handleDeviceCreate[] = [];
+		for (let suffix = data.serialNumberSuffix; suffix < data.serialNumberSuffix + data.count; suffix++) {
+			devicesData.push({
+				deviceName: data.deviceName,
+				projectId: data.projectId,
+				segmentId: data.segmentId,
+				itemId: data.itemId,
+				foreignId: data.foreignId,
+				gatewayForeignId: data.gatewayForeignId,
+				serialNumber: data.serialNumber + "_" + suffix,
+				metadata: data.metadata,
+				locationId: data.locationId,
+				coordinates: data.coordinates,
+			});
+		}
+		const devices = await handleDeviceCreateMany({ data: devicesData }, clusterId);
+		return devices;
 	} catch (err) {
 		throw err;
 	}

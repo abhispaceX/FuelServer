@@ -3,7 +3,7 @@
  */
 
 import express from "express";
-import { srvcClusterReadById, srvcClusterReadByIdType, } from "../../core/services";
+import { srvcClusterReadById, srvcClusterReadByIdType } from "../../core/services";
 
 import actionRouter from "./rtr-action";
 import communicationPolicyRouter from "./rtr-communicationPolicy";
@@ -14,6 +14,11 @@ import itemRouter from "./rtr-item";
 import itemTypeRouter from "./rtr-itemType";
 import parameterRouter from "./rtr-parameter";
 import actionTemplateRouter from "./rtr-actionTemplate";
+import actionSequenceRouter from "./rtr-actionSequence";
+import spaceRouter from "./rtr-space";
+import sceneRouter from "./rtr-scene";
+import triggerRouter from "./rtr-trigger";
+import databaseRouter from "./rtr-database";
 import protectedRouter from "./protected";
 import { ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
@@ -29,6 +34,11 @@ router.use("/:clusterId/communicationPolicy", communicationPolicyRouter);
 router.use("/:clusterId/device", deviceRouter);
 router.use("/:clusterId/gateway", gatewayRouter);
 router.use("/:clusterId/actionTemplate", actionTemplateRouter);
+router.use("/:clusterId/actionSequence", actionSequenceRouter);
+router.use("/:clusterId/space", spaceRouter);
+router.use("/:clusterId/scene", sceneRouter);
+router.use("/:clusterId/trigger", triggerRouter);
+router.use("/database", databaseRouter);
 
 router.param("clusterId", async (req, res, next) => {
 	try {
@@ -42,7 +52,7 @@ router.param("clusterId", async (req, res, next) => {
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 

@@ -18,7 +18,6 @@ import actionSequenceRouter from "./rtr-actionSequence";
 import spaceRouter from "./rtr-space";
 import sceneRouter from "./rtr-scene";
 import triggerRouter from "./rtr-trigger";
-import databaseRouter from "./rtr-database";
 import protectedRouter from "./protected";
 import { ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
@@ -38,7 +37,6 @@ router.use("/:clusterId/actionSequence", actionSequenceRouter);
 router.use("/:clusterId/space", spaceRouter);
 router.use("/:clusterId/scene", sceneRouter);
 router.use("/:clusterId/trigger", triggerRouter);
-router.use("/database", databaseRouter);
 
 router.param("clusterId", async (req, res, next) => {
 	try {

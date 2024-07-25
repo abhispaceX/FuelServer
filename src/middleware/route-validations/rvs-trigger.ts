@@ -221,3 +221,28 @@ export const validateTriggersDeleteMany = () => {
 			.withMessage("Trigger Id should be a valid PostgresId"),
 	];
 };
+
+export const validateTriggerCreateDuplicates = () => {
+	return [
+		body("name").isString().notEmpty().withMessage("Trigger Name must be a non-empty string").trim(),
+		body("order").isInt().notEmpty().withMessage("Order must be a non-empty integer"),
+		body("DeviceId")
+			.isString()
+			.notEmpty()
+			.withMessage("Device Id must be a non-empty string")
+			.trim()
+			.isMongoId()
+			.withMessage("Device Id needs to be a Database ID Key")
+			.custom(isDeviceValid)
+			.withMessage("Invalid Device Id, This Device Does not exist within Cluster"),
+		body("utterences").isArray().withMessage("Utterences must be a non-empty Array."),
+		body("utterences.*").isString().notEmpty().trim().withMessage("The values in Utterences must be a string."),
+		body("actionSequenceId")
+			.isString()
+			.notEmpty()
+			.withMessage("Action Sequence Id Id must be a non-empty string")
+			.custom(isPostgresId)
+			.withMessage("Action Sequence Id should be a valid PostgresId"),
+		body("payload").optional().isObject().notEmpty().withMessage("Payload value needs to be a Object"),
+	];
+};

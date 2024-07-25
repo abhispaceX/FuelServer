@@ -12,6 +12,7 @@ import {
 } from "../../core/services";
 import {
 	validateTriggerCreate,
+	validateTriggerCreateDuplicates,
 	validateTriggerDelete,
 	validateTriggerRead,
 	validateTriggerUpdate,
@@ -27,7 +28,13 @@ import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { CreateThingGroupResponse } from "@aws-sdk/client-iot";
-import { handleTriggerCreate, handleTriggerCreateMany, handleTriggerUpdate, handleTriggerUpdateMany } from "../../controllers/api/ctrl-trigger";
+import {
+	handleTriggerCreate,
+	handleTriggerCreateDuplicates,
+	handleTriggerCreateMany,
+	handleTriggerUpdate,
+	handleTriggerUpdateMany,
+} from "../../controllers/api/ctrl-trigger";
 
 /**
  * This file contains routes related to Trigger API router
@@ -408,6 +415,33 @@ router.delete(
 				operation: "DELETEMANY",
 			});
 			res.status(200).json({ data: triggers, message: "Triggers Deleted Successfully" });
+		} catch (err) {
+			next(err);
+		}
+	}
+);
+
+router.post(
+	"/create/duplicates",
+	[authMiddleware, sanitizeAndValidate(validateTriggerCreateDuplicates())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (req?.body?.utterences && req?.body?.utterences?.length > 20) {
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
+			}
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			const resp = await handleTriggerCreateDuplicates(req.body.data);
+			const response = resp.filter((res) => res.status === "fulfilled") as
+				| PromiseFulfilledResult<{
+						trigger: srvcTriggerCreateType;
+						triggerThingGroup: CreateThingGroupResponse;
+				  }>[]
+				| undefined;
+			if (!response) throw new ServerError("No TriggerTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			res.status(200).json({ data: resp, message: "Triggers Created Successfully" });
 		} catch (err) {
 			next(err);
 		}

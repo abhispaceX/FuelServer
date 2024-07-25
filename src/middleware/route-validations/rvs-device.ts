@@ -352,7 +352,7 @@ export const validateComponentUpdate = () => {
 	];
 };
 
-export const validateDeviceCreateManyDuplicate = () => {
+export const validateDeviceCreateDuplicates = () => {
 	return [
 		body("deviceName").isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
 		body("itemId")

@@ -1015,7 +1015,7 @@ export async function handleComponentUpdate(
 	}
 }
 
-export async function handleDeviceCreateManyDuplicate(
+export async function handleDeviceCreateDuplicates(
 	data: {
 		deviceName: string;
 		projectId: string;

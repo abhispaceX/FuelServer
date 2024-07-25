@@ -2,8 +2,8 @@ import {
 	deProvisionDevice,
 	handleComponentUpdate,
 	handleDeviceCreate,
+	handleDeviceCreateDuplicates,
 	handleDeviceCreateMany,
-	handleDeviceCreateManyDuplicate,
 	handleDeviceUpdate,
 	provisionDevice,
 } from "../../controllers/api/ctrl-device";
@@ -20,12 +20,11 @@ import {
 	srvcDeviceUpdateCluster,
 	srvcDeviceUpdateProject,
 	srvcRevisionCreate,
-	srvcRevisionCreateMany,
 } from "../../core/services";
 import {
 	validateComponentUpdate,
 	validateDeviceCreate,
-	validateDeviceCreateManyDuplicate,
+	validateDeviceCreateDuplicates,
 	validateDeviceDeProvision,
 	validateDeviceDelete,
 	validateDeviceProvision,
@@ -555,8 +554,8 @@ router.patch(
 );
 
 router.post(
-	"/create/many/duplicate",
-	[authMiddleware, sanitizeAndValidate(validateDeviceCreateManyDuplicate())],
+	"/create/duplicates",
+	[authMiddleware, sanitizeAndValidate(validateDeviceCreateDuplicates())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.count > 20) {
@@ -566,7 +565,7 @@ router.post(
 				);
 			}
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			let resp = await handleDeviceCreateManyDuplicate(req.body, req.cluster.id);
+			let resp = await handleDeviceCreateDuplicates(req.body, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						device: srvcDeviceCreateType;

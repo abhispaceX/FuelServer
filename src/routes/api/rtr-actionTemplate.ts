@@ -171,7 +171,7 @@ router.post(
 				},
 			});
 			let triggerActionTemplate = await handleActionTemplateTrigger(req.body, actionTemplate, req.device, req.auth);
-			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Triggered Successfully" });
+			res.status(200).json({ data: triggerActionTemplate, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
 			next(err);
 		}
@@ -193,8 +193,8 @@ router.post(
 			let resp = await handleActionTemplateCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					actionTemplate: srvcActionTemplateCreateType;
-				}>[]
+						actionTemplate: srvcActionTemplateCreateType;
+				  }>[]
 				| undefined;
 			if (!response) throw (new ServerError("No ActionTemplates were created, something went wrong."), ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "ActionTemplates Created Successfully" });

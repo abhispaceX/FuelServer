@@ -2,6 +2,7 @@ import { postgres } from "../../core/prisma";
 import {
 	srvcActionSequenceReadById,
 	srvcActionTemplateReadById,
+	srvcActionTemplateReadFirst,
 	srvcDeviceReadById,
 	srvcSpaceReadById,
 	srvcTriggerCreate,
@@ -12,7 +13,7 @@ import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { Trigger } from "../../core/prisma/generated/postgresClient";
 
-type handleCreateTriggerData = {
+type handleTriggerCreateData = {
 	name: string;
 	order: number;
 	DeviceId: string;
@@ -21,7 +22,7 @@ type handleCreateTriggerData = {
 	payload?: Record<string, any>;
 };
 
-type handleUpdateTriggerData = {
+type handleTriggerUpdateData = {
 	name?: string;
 	order?: number;
 	DeviceId?: string;
@@ -42,7 +43,7 @@ type handleUpdateTriggerData = {
  * @throws {Error} If an error occurs during the trigger creation process.
  *
  */
-export async function handleTriggerCreate(data: handleCreateTriggerData) {
+export async function handleTriggerCreate(data: handleTriggerCreateData) {
 	try {
 		data = {
 			name: data.name,
@@ -102,12 +103,12 @@ export async function handleTriggerCreate(data: handleCreateTriggerData) {
 	}
 }
 
-export async function handleTriggerCreateMany(data: handleCreateTriggerData[]) {
+export async function handleTriggerCreateMany(data: handleTriggerCreateData[]) {
 	try {
 		let triggers = await postgres.$transaction(
 			async (transaction) => {
 				let resp = await Promise.allSettled(
-					data.map(async (e: handleCreateTriggerData) => {
+					data.map(async (e: handleTriggerCreateData) => {
 						e = {
 							name: e.name,
 							order: e.order,
@@ -190,7 +191,7 @@ export async function handleTriggerCreateMany(data: handleCreateTriggerData[]) {
  * @throws {Error} If an error occurs during the trigger update process.
  *
  */
-export async function handleTriggerUpdate(params: { trigger: Trigger; data: handleUpdateTriggerData }) {
+export async function handleTriggerUpdate(params: { trigger: Trigger; data: handleTriggerUpdateData }) {
 	try {
 		params.data = {
 			name: params.data.name,
@@ -353,6 +354,93 @@ export async function handleTriggerUpdateMany(params: {
 			return trigger;
 		});
 		return { triggers, documentStore };
+	} catch (err) {
+		throw err;
+	}
+}
+
+export async function handleTriggerCreateDuplicates(data: {
+	name: string;
+	order: number;
+	DeviceId: string;
+	utterences: string[];
+	actionSequenceId: string;
+	payload?: Record<string, any>;
+}) {
+	try {
+		const device = await srvcDeviceReadById(data.DeviceId);
+		if (!device) throw new ServerError("Invalid DeviceId, review if Device Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+		if (data.utterences.length === 0) throw new ServerError("No Utterences provided", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+		let triggers = await postgres.$transaction(
+			async (transaction) => {
+				let resp = await Promise.allSettled(
+					data.utterences.map(async (utterence: string) => {
+						let actionTemplate = await srvcActionTemplateReadFirst({
+							where: {
+								itemId: device.Item.id,
+								utterences: {
+									has: utterence,
+								},
+							},
+							include: {
+								MessagingPolicy: true,
+								ActionTemplateParameters: true,
+							},
+						});
+						if (!actionTemplate)
+							throw new ServerError("Invalid ActionTemplateId, review if ActionTemplate Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+						let actionSequence = await srvcActionSequenceReadById(data.actionSequenceId);
+						if (!actionSequence)
+							throw new ServerError("Invalid ActionSequenceId, review if ActionSequence Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+						let space = await srvcSpaceReadById(actionSequence.spaceId);
+						if (!space)
+							throw new ServerError(
+								"Invalid ActionSequence's Space, review if ActionSequence's Space Exists",
+								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+							);
+						if (!space.DeviceIds.includes(device.id))
+							throw new ServerError(
+								"Invalid Device Id, Device must exist in ActionSequence's Space",
+								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+							);
+						const modData = {
+							name: data.name + "_" + utterence,
+							order: data.order,
+							DeviceId: data.DeviceId,
+							ActionTemplateId: actionTemplate.id,
+							actionSequenceId: data.actionSequenceId,
+							payload: data.payload,
+						};
+						const trigger = await srvcTriggerCreate({ data: modData }, transaction);
+						serverLogger.info("Trigger Successfully Generated: " + trigger.id, {
+							documentId: trigger.id,
+							documentName: trigger.name,
+							documentType: "TRIGGER",
+							operation: "CREATE",
+							ref: {
+								name: trigger.name,
+								order: trigger.order,
+								DeviceId: trigger.DeviceId,
+								ActionTemplateId: trigger.ActionTemplateId,
+								actionSequenceId: trigger.actionSequenceId,
+							},
+						});
+						return { trigger };
+					})
+				);
+				return resp.map((trigger) => {
+					if (trigger.status === "rejected" && trigger.reason) {
+						trigger.reason = { message: trigger.reason.message, stack: trigger.reason.stack };
+					}
+					return trigger;
+				});
+			},
+			{
+				maxWait: 3000,
+				timeout: 10000,
+			}
+		);
+		return triggers;
 	} catch (err) {
 		throw err;
 	}

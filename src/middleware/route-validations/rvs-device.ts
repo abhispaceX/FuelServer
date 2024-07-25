@@ -341,7 +341,59 @@ export const validateComponentUpdate = () => {
 			.withMessage("Component Id must be a string, and cannot be empty")
 			.isMongoId()
 			.withMessage("Component Id needs to be a Database ID Key"),
-		body("associationType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.AssociationType)).withMessage("associationType must be a non-empty string"),
+		body("associationType")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.isIn(Object.keys($Enums.AssociationType))
+			.withMessage("associationType must be a non-empty string"),
 		body("foreignId").optional().isString().trim().notEmpty().withMessage("ForeignId must be a non-empty string"),
-	]
-}
+	];
+};
+
+export const validateDeviceCreateManyDuplicate = () => {
+	return [
+		body("deviceName").isString().trim().notEmpty().withMessage("DeviceName must be a non-empty string"),
+		body("itemId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("ItemId must be a non-empty string")
+			.isMongoId()
+			.withMessage("Invalid ItemId sent!")
+			.custom(isItemValid)
+			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
+		body("projectId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("ProjectId must be a non-empty string")
+			.custom(isPostgresId)
+			.withMessage("Invalid projectId sent!")
+			.custom(isProjectValid)
+			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
+		body("segmentId")
+			.optional()
+			.isString()
+			.trim()
+			.withMessage("ProjectId must be a non-empty string")
+			.custom(isPostgresId)
+			.withMessage("Invalid projectId sent!"),
+		body("serialNumber").isString().trim().notEmpty().withMessage("SerialNumber must be a non-empty string"),
+		body("initialNumber").isInt().trim().notEmpty().withMessage("Initial Number must be a non-empty Integer"),
+		body("count").isInt().trim().notEmpty().withMessage("Count must be a non-empty Integer"),
+		body("foreignId").optional().isString().trim().notEmpty().withMessage("ForeignId must be a non-empty string"),
+		body("gatewayForeignId").optional().isString().trim().notEmpty().withMessage("GatewayForeignId must be a string"),
+		body("metadata").optional().isObject().notEmpty().withMessage("Metadata  Value needs to be a Object"),
+		body("locationId")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("LocationId Value needs to be a String")
+			.custom(isPostgresId)
+			.withMessage("Invalid Location sent!"),
+		body("coordinates").optional().isArray().withMessage("Coordinates must be an Array"),
+	];
+};

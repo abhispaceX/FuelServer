@@ -3,6 +3,7 @@ import {
 	handleComponentUpdate,
 	handleDeviceCreate,
 	handleDeviceCreateMany,
+	handleDeviceCreateManyDuplicate,
 	handleDeviceUpdate,
 	provisionDevice,
 } from "../../controllers/api/ctrl-device";
@@ -24,6 +25,7 @@ import {
 import {
 	validateComponentUpdate,
 	validateDeviceCreate,
+	validateDeviceCreateManyDuplicate,
 	validateDeviceDeProvision,
 	validateDeviceDelete,
 	validateDeviceProvision,
@@ -338,8 +340,8 @@ router.post(
 			let resp = await handleDeviceCreateMany({ data: req.body.data }, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					device: srvcDeviceCreateType;
-				}>[]
+						device: srvcDeviceCreateType;
+				  }>[]
 				| undefined;
 			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];
@@ -552,6 +554,41 @@ router.patch(
 	}
 );
 
+router.post(
+	"/create/many/duplicate",
+	[authMiddleware, sanitizeAndValidate(validateDeviceCreateManyDuplicate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (req.body.count > 20) {
+				throw new ServerError(
+					"Max Limit Breach: No More than 20 Documents can be created at one time.",
+					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+				);
+			}
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let resp = await handleDeviceCreateManyDuplicate(req.body, req.cluster.id);
+			const response = resp.filter((res) => res.status === "fulfilled") as
+				| PromiseFulfilledResult<{
+						device: srvcDeviceCreateType;
+				  }>[]
+				| undefined;
+			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];
+			if (req.cluster && projectIds.length !== 0) {
+				await srvcDeviceUpdateCluster(req.cluster);
+				await Promise.all(
+					projectIds.map(async (e) => {
+						return await srvcDeviceUpdateProject(e);
+					})
+				);
+			}
+			res.status(200).json({ data: resp, message: "Devices Created Successfully" });
+		} catch (err) {
+			next(err);
+		}
+	}
+);
+
 /**
  * This is a middleware to retrieve a Device by ID and attach it to the request object.
  *
@@ -582,7 +619,8 @@ router.param("deviceId", async (req, res, next) => {
 router.param("componentId", async (req, res, next) => {
 	try {
 		let component: srvcComponentReadByIdType = await srvcComponentReadById(req.params.componentId);
-		if (!component) throw new ServerError("Could not find the specified Component. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+		if (!component)
+			throw new ServerError("Could not find the specified Component. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.component = component;
 			next();

@@ -1015,13 +1015,13 @@ export async function handleComponentUpdate(
 	}
 }
 
-export async function createDuplicateDevices(
+export async function handleDeviceCreateManyDuplicate(
 	data: {
 		deviceName: string;
 		projectId: string;
 		itemId: string;
 		serialNumber: string;
-		serialNumberSuffix: number;
+		initialNumber: number;
 		count: number;
 		segmentId?: string;
 		gatewayForeignId?: string;
@@ -1034,7 +1034,7 @@ export async function createDuplicateDevices(
 ) {
 	try {
 		let devicesData: handleDeviceCreate[] = [];
-		for (let suffix = data.serialNumberSuffix; suffix < data.serialNumberSuffix + data.count; suffix++) {
+		for (let suffix = data.initialNumber; suffix < data.initialNumber + data.count; suffix++) {
 			devicesData.push({
 				deviceName: data.deviceName,
 				projectId: data.projectId,

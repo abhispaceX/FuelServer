@@ -15,7 +15,7 @@ export const validateSpaceCreate = () => {
 			.withMessage("Project Id should be a valid PostgresId")
 			.custom(isProjectValid)
 			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
-		body("DeviceIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
+		body("DeviceIds").optional().isArray().withMessage("Device Ids must be a non-empty Array"),
 		body("DeviceIds.*")
 			.optional()
 			.isMongoId()
@@ -28,7 +28,7 @@ export const validateSpaceCreate = () => {
 		body("spaceTypeId").optional().isString().withMessage("Invalid Space Type Id").trim(),
 		body("addressId").optional().isString().withMessage("Invalid Address Id").trim(),
 		body("alexaDeviceId").optional().isString().withMessage("Invalid DeviceId Id").trim(),
-		body("numberOfFloors").optional().isInt().withMessage("Number of Floors must be Integer").trim(),
+		body("numberOfFloors").optional().isInt().withMessage("Number of Floors must be Integer"),
 	];
 };
 
@@ -57,11 +57,10 @@ export const validateSpaceUpdate = () => {
 			.withMessage("Project Id should be a valid PostgresId")
 			.custom(isProjectValid)
 			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
-		body("DeviceIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array/Object"),
 		body("spaceTypeId").optional().isString().withMessage("Invalid Space Type Id").trim(),
 		body("addressId").optional().isString().withMessage("Invalid Address Id").trim(),
 		body("alexaDeviceId").optional().isString().withMessage("Invalid DeviceId Id").trim(),
-		body("numberOfFloors").optional().isInt().withMessage("Number of Floors must be Integer").trim(),
+		body("numberOfFloors").optional().isInt().withMessage("Number of Floors must be Integer"),
 	];
 };
 
@@ -90,7 +89,7 @@ export const validateSpacesCreateMany = () => {
 			.withMessage("Project Id should be a valid PostgresId")
 			.custom(isProjectValid)
 			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
-		body("data.*.DeviceIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
+		body("data.*.DeviceIds").optional().isArray().withMessage("Device Ids must be a non-empty Array"),
 		body("data.*.DeviceIds.*")
 			.optional()
 			.isMongoId()
@@ -103,7 +102,7 @@ export const validateSpacesCreateMany = () => {
 		body("data.*.spaceTypeId").optional().isString().withMessage("Invalid Space Type Id").trim(),
 		body("data.*.addressId").optional().isString().withMessage("Invalid Address Id").trim(),
 		body("data.*.alexaDeviceId").optional().isString().withMessage("Invalid DeviceId Id").trim(),
-		body("data.*.numberOfFloors").optional().isInt().withMessage("Number of Floors must be Integer").trim(),
+		body("data.*.numberOfFloors").optional().isInt().withMessage("Number of Floors must be Integer"),
 	];
 };
 
@@ -163,11 +162,10 @@ export const validateSpacesUpdateMany = () => {
 			.withMessage("Project Id should be a valid PostgresId")
 			.custom(isProjectValid)
 			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
-		body("data.*.DeviceIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array/Object"),
 		body("data.*.spaceTypeId").optional().isString().withMessage("Invalid Space Type Id").trim(),
 		body("data.*.addressId").optional().isString().withMessage("Invalid Address Id").trim(),
 		body("data.*.alexaDeviceId").optional().isString().withMessage("Invalid DeviceId Id").trim(),
-		body("data.*.numberOfFloors").optional().isInt().withMessage("Number of Floors must be Integer").trim(),
+		body("data.*.numberOfFloors").optional().isInt().withMessage("Number of Floors must be Integer"),
 	];
 };
 

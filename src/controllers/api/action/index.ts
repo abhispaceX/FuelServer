@@ -200,12 +200,12 @@ export async function handleActionRouting(
 						deviceIds: deviceIds,
 					},
 				});
-				const publishResponses = devices.map(async (device) => {
+				const publishResponses = devices?.map(async (device) => {
 					try {
 						if (device) {
 							const actionSpecs: ActionSpec[] | undefined = actionContext.filter((e) => e.deviceIds.includes(device.id));
 							if (actionSpecs.length > 0) {
-								const protocolHandler = actionSpecs.map(async (e, i) => {
+								const protocolHandler = actionSpecs?.map(async (e, i) => {
 									try {
 										let publishResponse: any;
 										if (e && e.protocol === "mqtt") {
@@ -265,7 +265,7 @@ export async function handleActionRouting(
 										handleError({ err: error, shouldThrow: true });
 									}
 								});
-								return (await Promise.allSettled(protocolHandler)).map((protocolHandler) => {
+								return (await Promise.allSettled(protocolHandler))?.map((protocolHandler) => {
 									if (protocolHandler.status === "rejected" && protocolHandler.reason) {
 										protocolHandler.reason = { message: protocolHandler.reason.message, stack: protocolHandler.reason.stack };
 									}
@@ -278,7 +278,7 @@ export async function handleActionRouting(
 						handleError({ err, shouldThrow: true });
 					}
 				});
-				return (await Promise.allSettled(publishResponses)).map((publishResponse) => {
+				return (await Promise.allSettled(publishResponses))?.map((publishResponse) => {
 					if (publishResponse.status === "rejected" && publishResponse.reason) {
 						publishResponse.reason = { message: publishResponse.reason.message, stack: publishResponse.reason.stack };
 					}
@@ -299,12 +299,12 @@ export async function handleMultipleActionRouting(
 	}
 ) {
 	const resp = await Promise.allSettled(
-		actions.map(async (e: any) => {
+		actions?.map(async (e: any) => {
 			const action = await handleActionRouting(e, auth);
 			return action;
 		})
 	);
-	return resp.map((action) => {
+	return resp?.map((action) => {
 		if (action.status === "rejected" && action.reason) {
 			action.reason = { message: action.reason.message, stack: action.reason.stack };
 		}
@@ -374,7 +374,8 @@ export async function isValidMessage(
 						)
 					) {
 						throw new ServerError(
-							`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${parameter.type
+							`Invalid Parameter Value sent! Parameter Name:${parameter.name}. Expected parameter rules:\nParameter Type: ${
+								parameter.type
 							}.\nParameter Value: ${JSON.stringify(parameter.value)}.`,
 							ErrorCodes.BAD_REQUEST
 						);
@@ -476,7 +477,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 		}
 		let devices: srvcDeviceReadManyByIdType = [],
 			connectionPolicies: ConnectionPolicyRelation[] = [];
-		const actionContext = data.action.map((e, i) => {
+		const actionContext = data.action?.map((e, i) => {
 			const id = i;
 			const payload = e.payload;
 			if (!e.options) e.options = {};
@@ -507,7 +508,7 @@ export async function retrieveActionContextData(data: CreateActionRequest) {
 		});
 		serverLogger.info("Retrieved Action Context Data", { operation: "ACTION_CONTEXT" });
 		const retrieveDeviceIds = await Promise.all(
-			actionContext.map(async (e, i) => {
+			actionContext?.map(async (e, i) => {
 				if (e.topicType === "device") {
 					actionContext[i].deviceIds = [e.topicId];
 					return e.topicId;
@@ -573,7 +574,7 @@ export const createTransaction = async (
 				messagingPolicyId: messagingPolicyId,
 				actionId: actionId,
 				Components: {
-					connect: componentIds.map((e) => {
+					connect: componentIds?.map((e) => {
 						return {
 							id: e,
 						};
@@ -651,7 +652,7 @@ export const processSubscribeData = async (
 		components: device.Components,
 		component: {},
 		modifiedComponents: [],
-		topics: communicationPolicy?.Messages.map((e) => e.topic),
+		topics: communicationPolicy?.Messages?.map((e) => e.topic),
 		state: device.deviceState,
 		sessionId: actionSpec.payload.sessionId || {
 			ISOtimestamp: new Date().toISOString(),
@@ -701,7 +702,7 @@ export const processSubscribeData = async (
 			},
 			concat: (concatKey?: string, ...args: any[]) => {
 				return args
-					.map((arg) => {
+					?.map((arg) => {
 						if (typeof arg === "number") {
 							return arg.toString();
 						} else if (typeof arg === "string") {
@@ -764,7 +765,7 @@ export const processSubscribeData = async (
 				fillPayloadTemplateValues(actionSpec.topic, data).result,
 				data.payload,
 				modMessagingPolicy.id,
-				searchedComponents.map((e) => e.id),
+				searchedComponents?.map((e) => e.id),
 				device.id,
 				actionSpec.options?.qos || 1,
 				session,
@@ -936,9 +937,9 @@ export async function processPublishData(
 			payload: Record<string, any> = {};
 		let modMessagingPolicy:
 			| (MessagingPolicy & {
-				CommunicationPolicy: CommunicationPolicyRelation;
-				Parameters: ParameterRelation[];
-			})
+					CommunicationPolicy: CommunicationPolicyRelation;
+					Parameters: ParameterRelation[];
+			  })
 			| null
 			| undefined;
 		let action: any;
@@ -1000,12 +1001,12 @@ export async function processPublishData(
 		}
 		let messageStructure =
 			communicationPolicy.messageStructure &&
-				(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && messagingPolicy?.isTopicUnique))
+			(communicationPolicy.centric === "TOPIC" || (communicationPolicy.centric === "HYBRID" && messagingPolicy?.isTopicUnique))
 				? communicationPolicy.messageStructure
 				: "";
 		messageStructure =
 			communicationPolicy.payloadCentricMessageStructure &&
-				(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !messagingPolicy?.isTopicUnique))
+			(communicationPolicy.centric === "PAYLOAD" || (communicationPolicy.centric === "HYBRID" && !messagingPolicy?.isTopicUnique))
 				? communicationPolicy.payloadCentricMessageStructure
 				: messageStructure;
 		let communicationPolicyTemplate = messageStructure.replace(paramRegex, (match) => `"${match}"`).replace(deviceRegex, (match) => `"${match}"`);
@@ -1164,7 +1165,7 @@ export async function processPublishData(
 						: topic,
 				component: {},
 				modifiedComponents: [],
-				topics: communicationPolicy?.Messages.map((e) => e.topic),
+				topics: communicationPolicy?.Messages?.map((e) => e.topic),
 				state: device.deviceState,
 				sessionId: {
 					ISOtimestamp: new Date().toISOString(),
@@ -1204,7 +1205,7 @@ export async function processPublishData(
 					},
 					concat: (concatKey?: string, ...args: any[]) => {
 						return args
-							.map((arg) => {
+							?.map((arg) => {
 								if (typeof arg === "number") {
 									return arg.toString();
 								} else if (typeof arg === "string") {
@@ -1283,7 +1284,7 @@ export async function processPublishData(
 				});
 				action = await srvcActionCreate({
 					data: {
-						componentIds: components.filter((e) => e).map((e) => e!.id),
+						componentIds: components.filter((e) => e)?.map((e) => e!.id),
 						deviceIds: [device.id],
 						isValid: false,
 						isAutomated: true,
@@ -1305,7 +1306,7 @@ export async function processPublishData(
 					payloadTopic,
 					message,
 					modMessagingPolicy.id,
-					components.filter((e) => e).map((e) => e!.id),
+					components.filter((e) => e)?.map((e) => e!.id),
 					device.id,
 					modMessagingPolicy.QOS || 1,
 					session,
@@ -1325,9 +1326,9 @@ export async function processPublishData(
 			});
 			getDeviceLogger(device)?.message(`Enriched Payload: ${JSON.stringify(message)}`, {
 				operation: "PUBLISH",
-				ref: { enrich: true, isValid: true, payload: message },
+				ref: { enrich: true, isValid: true },
 				context: {
-					payload: message,
+					// payload: message,
 					raw: msg,
 					actionId: action.id,
 					topic: payloadTopic,
@@ -1384,7 +1385,7 @@ export async function processPublishData(
 								isConfirmation: confTransaction?.isConfirmation,
 							},
 							context: {
-								state: deviceState,
+								// state: JSON.stringify(deviceState),
 								actionId: action.id,
 								topic: payloadTopic,
 								commandType: action?.commandType,
@@ -1412,7 +1413,7 @@ export async function processPublishData(
 				payloadTopic,
 				message,
 				modMessagingPolicy?.id,
-				components.filter((e) => e).map((e) => e!.id),
+				components.filter((e) => e)?.map((e) => e!.id),
 				device.id,
 				modMessagingPolicy?.QOS || 1,
 				session,
@@ -1453,7 +1454,7 @@ async function handleStartSession(
 	if (!action) {
 		action = await srvcActionCreate({
 			data: {
-				componentIds: components ? components.map((e) => e!.id) : undefined,
+				componentIds: components ? components?.map((e) => e!.id) : undefined,
 				deviceIds: [device.id],
 				isValid: false,
 				isAutomated: true,
@@ -1861,7 +1862,7 @@ function parseStringifiedFunction(str: string) {
 		}
 
 		// Trim each parameter and convert to appropriate datatype
-		const parsedParameters = parameters.map((param) => {
+		const parsedParameters = parameters?.map((param) => {
 			param = param.trim();
 			// Check if parameter is a number
 			if (!isNaN(param)) {
@@ -1999,7 +2000,8 @@ export const fillPayloadTemplateValues = (
 					return "null";
 				}
 				throw new ServerError(
-					`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."
+					`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"} sent as ${match}. Check if the ${match} is valid in ${
+						match[0] === "$" ? "Payload sent" : "data accessible."
 					}`,
 					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 				);
@@ -2022,7 +2024,8 @@ export const fillPayloadTemplateValues = (
 							return "null";
 						}
 						throw new ServerError(
-							`Didn't find any value for ${match[0] === "$" ? "Parameter" : "Data"
+							`Didn't find any value for ${
+								match[0] === "$" ? "Parameter" : "Data"
 							} sent as ${match}. Check if the ${match} is valid in ${match[0] === "$" ? "Payload sent" : "data accessible."}`,
 							ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 						);
@@ -2273,7 +2276,7 @@ async function processPublishConfirmation(
 				fillPayloadTemplateValues(messagingPolicy.topic, data).result,
 				payloadMessage ? JSON.parse(payloadMessage) : {},
 				messagingPolicy.id,
-				components.filter((e) => e).map((e) => e!.id),
+				components.filter((e) => e)?.map((e) => e!.id),
 				device.id,
 				messagingPolicy.QOS || 1,
 				session,
@@ -2304,7 +2307,7 @@ async function processPublishConfirmation(
 				fillPayloadTemplateValues(messagingPolicy.topic, data).result,
 				payloadMessage ? JSON.parse(payloadMessage) : {},
 				messagingPolicy.id,
-				components.filter((e) => e).map((e) => e!.id),
+				components.filter((e) => e)?.map((e) => e!.id),
 				device.id,
 				messagingPolicy.QOS || 1,
 				session,

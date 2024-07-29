@@ -1,5 +1,6 @@
 import { postgres } from "../../core/prisma";
 import {
+	srvcActionSequenceCache,
 	srvcActionSequenceCreate,
 	srvcActionSequenceReadById,
 	srvcActionSequenceReadByIdType,
@@ -135,7 +136,6 @@ export async function handleActionSequenceCreate(data: handleCreateActionSequenc
 				timeout: 10000,
 			}
 		);
-
 		serverLogger.info("ActionSequence Successfully Generated: " + actionSequence.id, {
 			documentId: actionSequence.id,
 			documentName: actionSequence.name,
@@ -150,7 +150,16 @@ export async function handleActionSequenceCreate(data: handleCreateActionSequenc
 				automationLogId: actionSequence.automationLogId,
 			},
 		});
-
+		srvcActionSequenceCache(
+			{
+				actionSequence: actionSequence,
+				Scene: actionSequence.Scene,
+				Cycle: actionSequence.Cycle,
+				Condition: actionSequence.Condition,
+				Triggers: actionSequence.Triggers,
+			},
+			"CREATE"
+		);
 		return { actionSequence };
 	} catch (err) {
 		//
@@ -242,19 +251,36 @@ export async function handleActionSequenceCreateMany(data: handleCreateActionSeq
 								automationLogId: actionSequence.automationLogId,
 							},
 						});
-						return { actionSequence };
+						return {
+							actionSequence: actionSequence,
+							Scene: scene,
+							Cycle: actionSequence.Cycle,
+							Condition: actionSequence.Condition,
+							Triggers: actionSequence.Triggers,
+						};
 					})
 				);
-				return resp.map((actionSequence) => {
-					if (actionSequence.status === "rejected" && actionSequence.reason) {
-						actionSequence.reason = { message: actionSequence.reason.message, stack: actionSequence.reason.stack };
-					}
-					return actionSequence;
-				});
+				return resp;
 			},
 			{ maxWait: 3000, timeout: 10000 }
 		);
-
+		actionSequences.map((actionSequence) => {
+			if (actionSequence.status === "fulfilled") {
+				srvcActionSequenceCache(
+					{
+						actionSequence: actionSequence.value.actionSequence,
+						Scene: actionSequence.value.Scene,
+						Cycle: actionSequence.value.Cycle,
+						Condition: actionSequence.value.Condition,
+						Triggers: actionSequence.value.Triggers,
+					},
+					"CREATE_MANY"
+				);
+			} else if (actionSequence.status === "rejected" && actionSequence.reason) {
+				actionSequence.reason = { message: actionSequence.reason.message, stack: actionSequence.reason.stack };
+			}
+			return actionSequence;
+		});
 		return actionSequences;
 	} catch (err) {
 		throw err;
@@ -359,6 +385,16 @@ export async function handleActionSequenceUpdate(params: { actionSequence: srvcA
 
 			return updatedActionSequence;
 		});
+		srvcActionSequenceCache(
+			{
+				actionSequence: updatedActionSequence,
+				Scene: updatedActionSequence.Scene,
+				Cycle: updatedActionSequence.Cycle,
+				Condition: updatedActionSequence.Condition,
+				Triggers: updatedActionSequence.Triggers,
+			},
+			"UPDATE"
+		);
 		return updatedActionSequence;
 	} catch (err) {
 		//
@@ -516,7 +552,13 @@ export async function handleActionSequenceUpdateMany(params: {
 									automationLogId: updatedActionSequence.automationLogId,
 								},
 							});
-							return { updatedActionSequence };
+							return {
+								updatedActionSequence: updatedActionSequence,
+								Scene: scene,
+								Cycle: updatedActionSequence.Cycle,
+								Condition: updatedActionSequence.Condition,
+								Triggers: actionSequence.Triggers,
+							};
 						}
 					)
 				);
@@ -525,7 +567,18 @@ export async function handleActionSequenceUpdateMany(params: {
 			{ maxWait: 3000, timeout: 10000 }
 		);
 		actionSequences.map((actionSequence) => {
-			if (actionSequence.status === "rejected" && actionSequence.reason) {
+			if (actionSequence.status === "fulfilled") {
+				srvcActionSequenceCache(
+					{
+						actionSequence: actionSequence.value.updatedActionSequence,
+						Scene: actionSequence.value.Scene,
+						Cycle: actionSequence.value.Cycle,
+						Condition: actionSequence.value.Condition,
+						Triggers: actionSequence.value.Triggers,
+					},
+					"UPDATE_MANY"
+				);
+			} else if (actionSequence.status === "rejected" && actionSequence.reason) {
 				actionSequence.reason = { message: actionSequence.reason.message, stack: actionSequence.reason.stack };
 			}
 			return actionSequence;

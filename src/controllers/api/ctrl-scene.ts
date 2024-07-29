@@ -9,6 +9,7 @@ import {
 	srvcActionSequenceReadById,
 	srvcActionTemplateReadById,
 	srvcDeviceReadById,
+	srvcSceneCache,
 } from "../../core/services";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
@@ -45,23 +46,11 @@ export async function handleSceneCreate(data: handleCreateSceneData) {
 			status: data.status,
 			spaceId: data.spaceId,
 		};
-		const scene = await postgres.$transaction(
-			async (transaction) => {
-				let space = await srvcSpaceReadById(data.spaceId);
-				if (!space) throw new ServerError("Invalid Space, review if Space Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-				const scene = await srvcSceneCreate(
-					{
-						data: data,
-					},
-					transaction
-				);
-				return scene;
-			},
-			{
-				maxWait: 3000,
-				timeout: 10000,
-			}
-		);
+		const space = await srvcSpaceReadById(data.spaceId);
+		if (!space) throw new ServerError("Invalid Space, review if Space Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+		const scene = await srvcSceneCreate({
+			data: data,
+		});
 
 		serverLogger.info("Scene Successfully Generated: " + scene.id, {
 			documentId: scene.id,
@@ -113,16 +102,25 @@ export async function handleSceneCreateMany(data: handleCreateSceneData[]) {
 						return { scene };
 					})
 				);
-				return resp.map((scene) => {
-					if (scene.status === "rejected" && scene.reason) {
-						scene.reason = { message: scene.reason.message, stack: scene.reason.stack };
-					}
-					return scene;
-				});
+				return resp;
 			},
 			{ maxWait: 3000, timeout: 10000 }
 		);
-
+		scenes.map((scene) => {
+			if (scene.status === "fulfilled") {
+				srvcSceneCache(
+					{
+						Scene: scene.value.scene,
+						Space: scene.value.scene.Space,
+						ActionSequence: scene.value.scene.ActionSequences,
+					},
+					"CREATE_MANY"
+				);
+			} else if (scene.status === "rejected" && scene.reason) {
+				scene.reason = { message: scene.reason.message, stack: scene.reason.stack };
+			}
+			return scene;
+		});
 		return scenes;
 	} catch (err) {
 		throw err;
@@ -246,6 +244,21 @@ export async function handleSceneUpdateMany(params: {
 		);
 		scenes.map((scene) => {
 			if (scene.status === "rejected" && scene.reason) {
+				scene.reason = { message: scene.reason.message, stack: scene.reason.stack };
+			}
+			return scene;
+		});
+		scenes.map((scene) => {
+			if (scene.status === "fulfilled") {
+				srvcSceneCache(
+					{
+						Scene: scene.value.updatedScene,
+						Space: scene.value.updatedScene.Space,
+						ActionSequence: scene.value.updatedScene.ActionSequences,
+					},
+					"UPDATE_MANY"
+				);
+			} else if (scene.status === "rejected" && scene.reason) {
 				scene.reason = { message: scene.reason.message, stack: scene.reason.stack };
 			}
 			return scene;

@@ -275,7 +275,6 @@ router.post(
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						trigger: srvcTriggerCreateType;
-						triggerThingGroup: CreateThingGroupResponse;
 				  }>[]
 				| undefined;
 			if (!response) throw new ServerError("No TriggerTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -433,14 +432,14 @@ router.post(
 				);
 			}
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			const resp = await handleTriggerCreateDuplicates(req.body.data);
+			const resp = await handleTriggerCreateDuplicates(req.body);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						trigger: srvcTriggerCreateType;
-						triggerThingGroup: CreateThingGroupResponse;
 				  }>[]
 				| undefined;
-			if (!response) throw new ServerError("No TriggerTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!response || response.length === 0)
+				throw new ServerError("No Triggers were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Triggers Created Successfully" });
 		} catch (err) {
 			next(err);

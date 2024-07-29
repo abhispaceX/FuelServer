@@ -5,6 +5,7 @@ import {
 	srvcActionTemplateReadFirst,
 	srvcDeviceReadById,
 	srvcSpaceReadById,
+	srvcTriggerCache,
 	srvcTriggerCreate,
 	srvcTriggerReadById,
 	srvcTriggerUpdate,
@@ -95,6 +96,13 @@ export async function handleTriggerCreate(data: handleTriggerCreateData) {
 				actionSequenceId: trigger.actionSequenceId,
 			},
 		});
+		srvcTriggerCache(
+			{
+				ActionSequence: trigger.ActionSequence,
+				Trigger: trigger,
+			},
+			"CREATE"
+		);
 
 		return { trigger };
 	} catch (err) {
@@ -159,19 +167,27 @@ export async function handleTriggerCreateMany(data: handleTriggerCreateData[]) {
 								actionSequenceId: trigger.actionSequenceId,
 							},
 						});
-						return { trigger };
+						return { trigger, actionSequence };
 					})
 				);
-				return resp.map((trigger) => {
-					if (trigger.status === "rejected" && trigger.reason) {
-						trigger.reason = { message: trigger.reason.message, stack: trigger.reason.stack };
-					}
-					return trigger;
-				});
+				return resp;
 			},
 			{ maxWait: 3000, timeout: 10000 }
 		);
-
+		triggers.map((trigger) => {
+			if (trigger.status === "fulfilled") {
+				srvcTriggerCache(
+					{
+						ActionSequence: trigger.value.actionSequence,
+						Trigger: trigger.value.trigger,
+					},
+					"CREATE_MANY"
+				);
+			} else if (trigger.status === "rejected" && trigger.reason) {
+				trigger.reason = { message: trigger.reason.message, stack: trigger.reason.stack };
+			}
+			return trigger;
+		});
 		return triggers;
 	} catch (err) {
 		throw err;
@@ -235,7 +251,13 @@ export async function handleTriggerUpdate(params: { trigger: Trigger; data: hand
 				actionSequenceId: updatedTrigger.actionSequenceId,
 			},
 		});
-
+		srvcTriggerCache(
+			{
+				ActionSequence: updatedTrigger.ActionSequence,
+				Trigger: updatedTrigger,
+			},
+			"UPDATE"
+		);
 		return updatedTrigger;
 	} catch (err) {
 		//
@@ -348,7 +370,15 @@ export async function handleTriggerUpdateMany(params: {
 			{ maxWait: 3000, timeout: 10000 }
 		);
 		triggers.map((trigger) => {
-			if (trigger.status === "rejected" && trigger.reason) {
+			if (trigger.status === "fulfilled") {
+				srvcTriggerCache(
+					{
+						ActionSequence: trigger.value.updatedTrigger.ActionSequence,
+						Trigger: trigger.value.updatedTrigger,
+					},
+					"UPDATE_MANY"
+				);
+			} else if (trigger.status === "rejected" && trigger.reason) {
 				trigger.reason = { message: trigger.reason.message, stack: trigger.reason.stack };
 			}
 			return trigger;
@@ -428,18 +458,27 @@ export async function handleTriggerCreateDuplicates(data: {
 						return { trigger };
 					})
 				);
-				return resp.map((trigger) => {
-					if (trigger.status === "rejected" && trigger.reason) {
-						trigger.reason = { message: trigger.reason.message, stack: trigger.reason.stack };
-					}
-					return trigger;
-				});
+				return resp;
 			},
 			{
 				maxWait: 3000,
 				timeout: 10000,
 			}
 		);
+		triggers.map((trigger) => {
+			if (trigger.status === "fulfilled") {
+				srvcTriggerCache(
+					{
+						ActionSequence: trigger.value.trigger.ActionSequence,
+						Trigger: trigger.value.trigger,
+					},
+					"CREATE_MANY"
+				);
+			} else if (trigger.status === "rejected" && trigger.reason) {
+				trigger.reason = { message: trigger.reason.message, stack: trigger.reason.stack };
+			}
+			return trigger;
+		});
 		return triggers;
 	} catch (err) {
 		throw err;

@@ -3,7 +3,7 @@
  */
 
 import express from "express";
-import { srvcClusterReadById, srvcClusterReadByIdType } from "../../core/services";
+import { srvcAccountReadMany, srvcClusterReadById, srvcClusterReadByIdType } from "../../core/services";
 
 import actionRouter from "./rtr-action";
 import communicationPolicyRouter from "./rtr-communicationPolicy";
@@ -41,12 +41,21 @@ router.use("/:clusterId/trigger", triggerRouter);
 router.param("clusterId", async (req, res, next) => {
 	try {
 		let cluster: srvcClusterReadByIdType = await srvcClusterReadById(req.params.clusterId);
+		let accounts = await srvcAccountReadMany({
+			where: {
+				Clusters: {
+					some: {
+						id: cluster?.id,
+					},
+				},
+			},
+		});
 		if (!cluster) throw new ServerError("Could not find Cluster. Check your url parameters.");
 		else {
 			let vendors: string[] = cluster.Vendors.map((e) => e.id);
-			let accounts: string[] = cluster.Accounts.map((e) => e.id);
+			let accountIds: string[] = accounts.map((e) => e.id);
 			let projects: string[] = cluster.Projects.map((e) => e.id);
-			req.cluster = { ...cluster, VendorIds: vendors, AccountIds: accounts, ProjectIds: projects };
+			req.cluster = { ...cluster, VendorIds: vendors, AccountIds: accountIds, ProjectIds: projects };
 			next();
 		}
 	} catch (err) {

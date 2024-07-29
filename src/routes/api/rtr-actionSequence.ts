@@ -278,7 +278,6 @@ router.post(
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						actionSequence: srvcActionSequenceCreateType;
-						actionSequenceThingGroup: CreateThingGroupResponse;
 				  }>[]
 				| undefined;
 			if (!response) throw new ServerError("No ActionSequenceTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);

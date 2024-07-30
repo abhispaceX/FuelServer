@@ -272,7 +272,7 @@ export async function handleSpaceUpdate(params: { space: Space; data: handleSpac
 			deviceIds = params.data.DeviceIds;
 		}
 		if (deviceIds && deviceIds.length > 0) {
-			let res = await Promise.allSettled(
+			const res = await Promise.allSettled(
 				deviceIds.map(async (deviceId) => {
 					const device = await srvcDeviceReadById(deviceId);
 					if (!device) {
@@ -287,7 +287,11 @@ export async function handleSpaceUpdate(params: { space: Space; data: handleSpac
 					}
 				})
 			);
-			console.log(res);
+			res.map((e) => {
+				if (e.status === "rejected") {
+					throw new ServerError(e.reason, ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+				}
+			});
 		}
 		const modData = {
 			name: params.data.name,
@@ -414,7 +418,7 @@ export async function handleSpaceUpdateMany(params: {
 								deviceIds = _spaces.DeviceIds;
 							}
 							if (deviceIds && deviceIds.length > 0) {
-								await Promise.allSettled(
+								const res = await Promise.allSettled(
 									deviceIds.map(async (deviceId) => {
 										const device = await srvcDeviceReadById(deviceId);
 										if (!device) {
@@ -429,6 +433,11 @@ export async function handleSpaceUpdateMany(params: {
 										}
 									})
 								);
+								res.map((e) => {
+									if (e.status === "rejected") {
+										throw new ServerError(e.reason, ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+									}
+								});
 							}
 							const modData = {
 								name: _spaces.name,

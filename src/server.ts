@@ -22,6 +22,11 @@ import setRoutes from "./routes/index";
 import toobusy from "toobusy-js";
 import { ErrorCodes, ServerError, handleError } from "./core/utils/errors/errorHandler";
 import { errorHandlerMiddleware } from "./core/middleware/mw-errorHandler";
+import { Queue, Worker } from "bullmq";
+import { handleActionSequenceTrigger } from "./controllers/api/ctrl-actionSequence";
+import { createBullBoard } from "@bull-board/api";
+const { BullAdapter } = require("@bull-board/api/bullAdapter");
+import { ExpressAdapter } from "@bull-board/express";
 
 /**
  * Start the server
@@ -75,10 +80,13 @@ export function startServer(): Application | any {
 
 		server.use(function (req, res, next) {
 			try {
-				if (toobusy()) throw new ServerError("Network Overload, please wait a few minutes since the server is experiencing a high volume of requests.", ErrorCodes.SERVICE_UNAVAILABLE);
+				if (toobusy())
+					throw new ServerError(
+						"Network Overload, please wait a few minutes since the server is experiencing a high volume of requests.",
+						ErrorCodes.SERVICE_UNAVAILABLE
+					);
 				else next();
-			}
-			catch (error) {
+			} catch (error) {
 				handleError({ err: error, metadata: { ip: req.ip, url: req.url }, isFatal: true });
 				next(error); // Pass the error to the error-handling middleware
 			}
@@ -96,7 +104,7 @@ export function startServer(): Application | any {
 		 * Error Handler
 		 * ? -- Must be initialized after Routers for Next Function
 		 */
-		server.use(errorHandlerMiddleware)
+		server.use(errorHandlerMiddleware);
 
 		/**
 		 * Database Initialization
@@ -109,11 +117,11 @@ export function startServer(): Application | any {
 					initiateWebsocketServer(server);
 					serverLogger.trace("Database Connectors Instantiated and Connected");
 				} else {
-					throw new ServerError("Database Connectors Unable to Instantiate", ErrorCodes.PRISMA_NOT_CONFIGURED,);
+					throw new ServerError("Database Connectors Unable to Instantiate", ErrorCodes.PRISMA_NOT_CONFIGURED);
 				}
 			})
 			.catch((err) => {
-				handleError({ err, isFatal: true })
+				handleError({ err, isFatal: true });
 			});
 
 		/**
@@ -126,17 +134,17 @@ export function startServer(): Application | any {
 		 */
 		server.listen(port, () => serverLogger.trace(`Worker Process started on Port: ${port} || PID: ${process.pid}`));
 
-		/** 
+		/**
 		 * Global Error Handlers
 		 */
-		process.on('unhandledRejection', (reason: any, promise: Promise<any>) => {
-			serverLogger.fatal(`Unhandled Rejection at: ${reason}`, { operation: 'UNHANDLED_REJECTION', promise, reason });
+		process.on("unhandledRejection", (reason: any, promise: Promise<any>) => {
+			serverLogger.fatal(`Unhandled Rejection at: ${reason}`, { operation: "UNHANDLED_REJECTION", promise, reason });
 			// Optionally exit the process if the rejection is fatal
 			process.exit(1);
 		});
 
-		process.on('uncaughtException', (error: Error) => {
-			serverLogger.fatal(`Uncaught Exception: ${error.message}`, { operation: 'UNHANDLED_EXCEPTIONS', error });
+		process.on("uncaughtException", (error: Error) => {
+			serverLogger.fatal(`Uncaught Exception: ${error.message}`, { operation: "UNHANDLED_EXCEPTIONS", error });
 			// Optionally exit the process if the exception is fatal
 			process.exit(1);
 		});
@@ -179,10 +187,42 @@ export function startServer(): Application | any {
 
 		process.setMaxListeners(100);
 		global.server = server;
+
+		const scheduleQueue = new Queue("ScheduleQueue", {
+			connection: {
+				host: "13.201.158.186",
+				port: 6379,
+			},
+		});
+
+		new Worker(
+			"ScheduleQueue",
+			async (job) => {
+				handleActionSequenceTrigger(job.data.actionSequence);
+			},
+			{
+				connection: {
+					host: "13.201.158.186",
+					port: 6379,
+				},
+			}
+		);
+
+		// Set up bull-board
+		const serverAdapter = new ExpressAdapter();
+		serverAdapter.setBasePath("/admin/queues");
+
+		createBullBoard({
+			queues: [new BullAdapter(scheduleQueue)],
+			serverAdapter: serverAdapter,
+		});
+
+		// Use the bull-board router
+		server.use("/admin/queues", serverAdapter.getRouter());
+
 		return server;
-	}
-	catch (err) {
-		handleError({ err, isFatal: true })
+	} catch (err) {
+		handleError({ err, isFatal: true });
 		process.exit();
 	}
 }

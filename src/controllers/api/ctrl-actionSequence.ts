@@ -4,7 +4,9 @@ import {
 	srvcActionSequenceCreate,
 	srvcActionSequenceReadById,
 	srvcActionSequenceReadByIdType,
+	srvcActionSequenceReadManyByIdType,
 	srvcActionSequenceUpdate,
+	srvcActionTemplateReadById,
 	srvcAutomationLogReadById,
 	srvcConditionCreate,
 	srvcConditionCreateType,
@@ -12,6 +14,7 @@ import {
 	srvcCycleCreate,
 	srvcCycleCreateType,
 	srvcCycleUpdate,
+	srvcDeviceReadById,
 	srvcParameterReadById,
 	srvcSceneReadById,
 	srvcSpaceReadById,
@@ -19,6 +22,13 @@ import {
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { $Enums } from "../../core/prisma/generated/postgresClient";
+import cronParser from "cron-parser";
+import { addJob, updateJob } from "./ctrl-bullmq";
+import { handleActionTemplateTrigger } from "./ctrl-actionTemplate";
+
+type week = "SUNDAY" | "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY";
+type month = "JANUARY" | "FEBRUARY" | "MARCH" | "APRIL" | "MAY" | "JUNE" | "JULY" | "AUGUST" | "SEPTEMBER" | "OCTOBER" | "NOVEMBER" | "DECEMBER";
+type meridian = "AM" | "PM";
 
 type handleCreateActionSequenceData = {
 	name: string;
@@ -27,7 +37,14 @@ type handleCreateActionSequenceData = {
 	spaceId: string;
 	automationLogId?: string;
 	cycle?: {
-		Occurance: $Enums.CycleOccurance;
+		occurenceType: $Enums.OccurenceType;
+		cronExpression: string;
+		seconds?: number[];
+		minutes?: number[];
+		hours?: number[];
+		dates?: number[];
+		months?: number[];
+		weeks?: number[];
 	};
 	condition?: {
 		ParameterId: string;
@@ -44,7 +61,14 @@ type handleUpdateActionSequenceData = {
 	spaceId?: string;
 	automationLogId?: string;
 	cycle?: {
-		Occurance?: $Enums.CycleOccurance;
+		occurenceType: $Enums.OccurenceType;
+		cronExpression: string;
+		seconds?: number[];
+		minutes?: number[];
+		hours?: number[];
+		dates?: number[];
+		months?: number[];
+		weeks?: number[];
 	};
 	condition?: {
 		ParameterId?: string;
@@ -100,11 +124,18 @@ export async function handleActionSequenceCreate(data: handleCreateActionSequenc
 				if (!space) throw new ServerError("Invalid Space Id, review if Space Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				if (scene.spaceId !== space.id) throw new ServerError("Invalid Space Id. This space doesn't belong to the Scene provided");
 				if (data.cycle) {
+					let cronExpr = data.cycle.cronExpression ? data.cycle.cronExpression : generateCronExpression(data.cycle);
+
+					// Attempt to parse the cron expression
+					cronParser.parseExpression(cronExpr);
+
 					const cycleData = {
 						data: {
-							Occurance: data.cycle.Occurance,
+							occurenceType: data.cycle.occurenceType,
+							cronExpr: cronExpr,
 						},
 					};
+
 					let cycle = await srvcCycleCreate(cycleData, transaction);
 					modData.cycleId = cycle.id;
 				}
@@ -129,6 +160,9 @@ export async function handleActionSequenceCreate(data: handleCreateActionSequenc
 				}
 
 				const actionSequence = await srvcActionSequenceCreate({ data: modData }, transaction);
+				if (actionSequence.cycleId && actionSequence.Cycle) {
+					await addJob(actionSequence);
+				}
 				return actionSequence;
 			},
 			{
@@ -203,11 +237,18 @@ export async function handleActionSequenceCreateMany(data: handleCreateActionSeq
 						if (!space) throw new ServerError("Invalid Space Id, review if Space Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						if (scene.spaceId !== space.id) throw new ServerError("Invalid Space Id. This space doesn't belong to the Scene provided");
 						if (e.cycle) {
+							let cronExpr = e.cycle.cronExpression ? e.cycle.cronExpression : generateCronExpression(e.cycle);
+
+							// Attempt to parse the cron expression
+							cronParser.parseExpression(cronExpr);
+
 							const cycleData = {
 								data: {
-									Occurance: e.cycle.Occurance,
+									occurenceType: e.cycle.occurenceType,
+									cronExpr: cronExpr,
 								},
 							};
+
 							let cycle = await srvcCycleCreate(cycleData, transaction);
 							modData.cycleId = cycle.id;
 						}
@@ -236,6 +277,9 @@ export async function handleActionSequenceCreateMany(data: handleCreateActionSeq
 						}
 
 						const actionSequence = await srvcActionSequenceCreate({ data: modData }, transaction);
+						if (actionSequence.cycleId && actionSequence.Cycle) {
+							await addJob(actionSequence);
+						}
 						serverLogger.info("ActionSequence Successfully Generated: " + actionSequence.id, {
 							documentId: actionSequence.id,
 							documentName: actionSequence.name,
@@ -333,7 +377,16 @@ export async function handleActionSequenceUpdate(params: { actionSequence: srvcA
 			if (scene.spaceId !== space.id) throw new ServerError("Invalid Space Id. This space doesn't belong to the Scene provided");
 			let cycle: srvcCycleCreateType;
 			if (params.data.cycle) {
-				const cycleData = { Occurance: params.data.cycle.Occurance };
+				let cronExpr = params.data.cycle.cronExpression ? params.data.cycle.cronExpression : generateCronExpression(params.data.cycle);
+
+				// Attempt to parse the cron expression
+				cronParser.parseExpression(cronExpr);
+
+				const cycleData = {
+					occurenceType: params.data.cycle.occurenceType,
+					cronExpr: cronExpr,
+				};
+
 				if (params.actionSequence.cycleId) {
 					cycle = await srvcCycleUpdate({ where: { id: params.actionSequence.cycleId }, data: cycleData }, transaction);
 				} else {
@@ -367,6 +420,10 @@ export async function handleActionSequenceUpdate(params: { actionSequence: srvcA
 			}
 
 			const updatedActionSequence = await srvcActionSequenceUpdate({ where: { id: params.actionSequence?.id }, data: modData });
+
+			if (updatedActionSequence.cycleId && updatedActionSequence.Cycle) {
+				await updateJob(updatedActionSequence);
+			}
 
 			serverLogger.info("ActionSequence Successfully Updated: " + updatedActionSequence.id, {
 				documentId: updatedActionSequence.id,
@@ -411,7 +468,14 @@ export async function handleActionSequenceUpdateMany(params: {
 		spaceId?: string;
 		automationLogId?: string;
 		cycle?: {
-			Occurance?: $Enums.CycleOccurance;
+			occurenceType: $Enums.OccurenceType;
+			cronExpression: string;
+			seconds?: number[];
+			minutes?: number[];
+			hours?: number[];
+			dates?: number[];
+			months?: number[];
+			weeks?: number[];
 		};
 		condition?: {
 			ParameterId?: string;
@@ -435,7 +499,14 @@ export async function handleActionSequenceUpdateMany(params: {
 							spaceId?: string;
 							automationLogId?: string;
 							cycle?: {
-								Occurance?: $Enums.CycleOccurance;
+								occurenceType: $Enums.OccurenceType;
+								cronExpression: string;
+								seconds?: number[];
+								minutes?: number[];
+								hours?: number[];
+								dates?: number[];
+								months?: number[];
+								weeks?: number[];
 							};
 							condition?: {
 								ParameterId?: string;
@@ -480,7 +551,18 @@ export async function handleActionSequenceUpdateMany(params: {
 								throw new ServerError("Invalid Space Id. This space doesn't belong to the Scene provided");
 							let cycle: srvcCycleCreateType;
 							if (_actionSequences.cycle) {
-								const cycleData = { Occurance: _actionSequences.cycle.Occurance };
+								let cronExpr = _actionSequences.cycle.cronExpression
+									? _actionSequences.cycle.cronExpression
+									: generateCronExpression(_actionSequences.cycle);
+
+								// Attempt to parse the cron expression
+								cronParser.parseExpression(cronExpr);
+
+								const cycleData = {
+									occurenceType: _actionSequences.cycle.occurenceType,
+									cronExpr: cronExpr,
+								};
+
 								if (actionSequence.cycleId) {
 									cycle = await srvcCycleUpdate({ where: { id: actionSequence.cycleId }, data: cycleData }, transaction);
 								} else {
@@ -530,6 +612,11 @@ export async function handleActionSequenceUpdateMany(params: {
 								},
 								transaction
 							);
+
+							if (updatedActionSequence.cycleId && updatedActionSequence.Cycle) {
+								await updateJob(updatedActionSequence);
+							}
+
 							documentStore.push({
 								documentId: updatedActionSequence.id,
 								newDocument: updatedActionSequence,
@@ -587,4 +674,109 @@ export async function handleActionSequenceUpdateMany(params: {
 	} catch (err) {
 		throw err;
 	}
+}
+
+export async function handleActionSequenceTrigger(actionSequence: srvcActionSequenceReadByIdType) {
+	try {
+		let actions: any = [];
+		if (!actionSequence) throw new ServerError("ActionSequence not provided.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+		const actionSequenceRead = await srvcActionSequenceReadById(actionSequence.id);
+		if (!actionSequenceRead)
+			throw new ServerError(
+				"Invalid Action Sequence, review if Actiontion Sequence contains in Scene is correct",
+				ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+			);
+		await Promise.allSettled(
+			actionSequenceRead?.Triggers.map(async (trigger) => {
+				const actionTemplate = await srvcActionTemplateReadById(trigger.ActionTemplateId);
+				const device = await srvcDeviceReadById(trigger.DeviceId);
+				const action = await handleActionTemplateTrigger(
+					trigger.payload ? (trigger.payload as Record<string, any>) : {},
+					actionTemplate,
+					device
+				);
+				actions.push(action);
+			})
+		);
+		return actions;
+	} catch (err) {
+		throw err;
+	}
+}
+
+function generateCronExpression(data: {
+	seconds?: number[];
+	minutes?: number[];
+	hours?: number[];
+	dates?: number[];
+	months?: number[];
+	weeks?: number[];
+}) {
+	let cronExpr = "";
+	if (data.seconds && data.seconds.length > 0) {
+		for (let i = 0; i < data.seconds.length; i++) {
+			if (data.seconds[i] >= 0 && data.seconds[i] <= 59) {
+				cronExpr += data.seconds[i];
+				if (i != data.seconds.length - 1) cronExpr += ",";
+			} else throw new ServerError("Seconds must be in range between 0 - 59.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+		}
+		cronExpr += " ";
+	} else {
+		cronExpr += "0 ";
+	}
+	if (data.minutes && data.minutes.length > 0) {
+		for (let i = 0; i < data.minutes.length; i++) {
+			if (data.minutes[i] >= 0 && data.minutes[i] <= 59) {
+				cronExpr += data.minutes[i];
+				if (i != data.minutes.length - 1) cronExpr += ",";
+			} else throw new ServerError("Minutes must be in range between 0 - 59.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+		}
+		cronExpr += " ";
+	} else {
+		cronExpr += "* ";
+	}
+	if (data.hours && data.hours.length > 0) {
+		for (let i = 0; i < data.hours.length; i++) {
+			if (data.hours[i] >= 0 && data.hours[i] <= 23) {
+				cronExpr += data.hours[i];
+				if (i != data.hours.length - 1) cronExpr += ",";
+			} else throw new ServerError("Hours must be in range between 0 - 23.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+		}
+		cronExpr += " ";
+	} else {
+		cronExpr += "* ";
+	}
+	if (data.dates && data.dates.length > 0) {
+		for (let i = 0; i < data.dates.length; i++) {
+			if (data.dates[i] >= 1 && data.dates[i] <= 31) {
+				cronExpr += data.dates[i];
+				if (i != data.dates.length - 1) cronExpr += ",";
+			} else throw new ServerError("Dates must be in range between 1 - 31.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+		}
+		cronExpr += " ";
+	} else {
+		cronExpr += "* ";
+	}
+	if (data.months && data.months.length > 0) {
+		for (let i = 0; i < data.months.length; i++) {
+			if (data.months[i] >= 1 && data.months[i] <= 12) {
+				cronExpr += data.months[i];
+				if (i != data.months.length - 1) cronExpr += ",";
+			} else throw new ServerError("Months must be in range between 1 - 31.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+		}
+		cronExpr += " ";
+	} else {
+		cronExpr += "* ";
+	}
+	if (data.weeks && data.weeks.length > 0) {
+		for (let i = 0; i < data.weeks.length; i++) {
+			if (data.weeks[i] >= 0 && data.weeks[i] <= 6) {
+				cronExpr += data.weeks[i];
+				if (i != data.weeks.length - 1) cronExpr += ",";
+			} else throw new ServerError("Weeks must be in range between 0 - 6.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+		}
+	} else {
+		cronExpr += "*";
+	}
+	return cronExpr;
 }

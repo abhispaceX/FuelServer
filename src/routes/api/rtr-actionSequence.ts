@@ -33,6 +33,7 @@ import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { CreateThingGroupResponse } from "@aws-sdk/client-iot";
+import { deleteJob, deleteManyJobs } from "../../controllers/api/ctrl-bullmq";
 
 /**
  * This file contains routes related to ActionSequence API router
@@ -226,6 +227,7 @@ router.delete(
 					automationLogId: actionSequence?.automationLogId,
 				},
 			});
+			await deleteJob(actionSequence);
 			res.status(200).json({ data: actionSequence, message: "ActionSequence Type Deleted Successfully" });
 		} catch (err) {
 			next(err);
@@ -411,6 +413,7 @@ router.delete(
 			if (actionSequences && actionSequences.length > 0) {
 				await srvcActionSequenceDeleteMany({ where: { id: { in: req.body.data.ids } } });
 			}
+			await deleteManyJobs(actionSequences);
 			serverLogger.info("ActionSequences Successfully Deleted", {
 				documentIds: req.body.data.ids,
 				documentType: "ACTIONSEQUENCE",

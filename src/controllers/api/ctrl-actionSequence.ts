@@ -38,7 +38,7 @@ type handleCreateActionSequenceData = {
 	automationLogId?: string;
 	cycle?: {
 		occurenceType: $Enums.OccurenceType;
-		cronExpression: string;
+		cronExpression?: string;
 		seconds?: number[];
 		minutes?: number[];
 		hours?: number[];
@@ -701,79 +701,40 @@ export async function handleActionSequenceTrigger(actionSequenceId: string) {
 	}
 }
 
-function generateCronExpression(data: {
+interface CronData {
 	seconds?: number[];
 	minutes?: number[];
 	hours?: number[];
 	dates?: number[];
 	months?: number[];
 	weeks?: number[];
-}) {
-	let cronExpr = "";
-	if (data.seconds && data.seconds.length > 0) {
-		for (let i = 0; i < data.seconds.length; i++) {
-			if (data.seconds[i] >= 0 && data.seconds[i] <= 59) {
-				cronExpr += data.seconds[i];
-				if (i != data.seconds.length - 1) cronExpr += ",";
-			} else throw new ServerError("Seconds must be in range between 0 - 59.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+}
+
+function generateCronExpression(data: CronData): string {
+	const cronParts: string[] = [];
+	const fields: (keyof CronData)[] = ['seconds', 'minutes', 'hours', 'dates', 'months', 'weeks'];
+	const ranges: [number, number][] = [[0, 59], [0, 59], [0, 23], [1, 31], [1, 12], [0, 6]];
+	const defaults: string[] = ['0', '*', '*', '*', '*', '*'];
+
+	fields.forEach((field, index) => {
+		const values = data[field];
+		if (values && values.length > 0) {
+			validateRange(values, ranges[index], field);
+			cronParts.push(values.join(','));
+		} else {
+			cronParts.push(defaults[index]);
 		}
-		cronExpr += " ";
-	} else {
-		cronExpr += "0 ";
+	});
+
+	return cronParts.join(' ');
+}
+
+function validateRange(values: number[], [min, max]: [number, number], field: string): void {
+	const invalid = values.find(value => value < min || value > max);
+	if (invalid !== undefined) {
+		throw new ServerError(
+			`${field.charAt(0).toUpperCase() + field.slice(1)} must be in range between ${min} - ${max}.`,
+			ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
+		);
 	}
-	if (data.minutes && data.minutes.length > 0) {
-		for (let i = 0; i < data.minutes.length; i++) {
-			if (data.minutes[i] >= 0 && data.minutes[i] <= 59) {
-				cronExpr += data.minutes[i];
-				if (i != data.minutes.length - 1) cronExpr += ",";
-			} else throw new ServerError("Minutes must be in range between 0 - 59.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-		}
-		cronExpr += " ";
-	} else {
-		cronExpr += "* ";
-	}
-	if (data.hours && data.hours.length > 0) {
-		for (let i = 0; i < data.hours.length; i++) {
-			if (data.hours[i] >= 0 && data.hours[i] <= 23) {
-				cronExpr += data.hours[i];
-				if (i != data.hours.length - 1) cronExpr += ",";
-			} else throw new ServerError("Hours must be in range between 0 - 23.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-		}
-		cronExpr += " ";
-	} else {
-		cronExpr += "* ";
-	}
-	if (data.dates && data.dates.length > 0) {
-		for (let i = 0; i < data.dates.length; i++) {
-			if (data.dates[i] >= 1 && data.dates[i] <= 31) {
-				cronExpr += data.dates[i];
-				if (i != data.dates.length - 1) cronExpr += ",";
-			} else throw new ServerError("Dates must be in range between 1 - 31.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-		}
-		cronExpr += " ";
-	} else {
-		cronExpr += "* ";
-	}
-	if (data.months && data.months.length > 0) {
-		for (let i = 0; i < data.months.length; i++) {
-			if (data.months[i] >= 1 && data.months[i] <= 12) {
-				cronExpr += data.months[i];
-				if (i != data.months.length - 1) cronExpr += ",";
-			} else throw new ServerError("Months must be in range between 1 - 31.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-		}
-		cronExpr += " ";
-	} else {
-		cronExpr += "* ";
-	}
-	if (data.weeks && data.weeks.length > 0) {
-		for (let i = 0; i < data.weeks.length; i++) {
-			if (data.weeks[i] >= 0 && data.weeks[i] <= 6) {
-				cronExpr += data.weeks[i];
-				if (i != data.weeks.length - 1) cronExpr += ",";
-			} else throw new ServerError("Weeks must be in range between 0 - 6.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-		}
-	} else {
-		cronExpr += "*";
-	}
-	return cronExpr;
 }

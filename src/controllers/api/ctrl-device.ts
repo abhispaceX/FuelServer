@@ -277,6 +277,7 @@ export async function handleDeviceCreate(data: handleDeviceCreate, clusterId: st
 					},
 				];
 				await uploadCertificatesToS3(certificates, device.id, "file");
+				if (!components) throw new ServerError('No Components Attached to Device, Invalid Device Creation.', ErrorCodes.FAILED_TO_CREATE_DOCUMENT)
 				let createdComponents = components.map((component) => {
 					return { ...component, Device: undefined };
 				});
@@ -729,9 +730,8 @@ export async function provisionDevice(device: srvcDeviceReadByIdType) {
 						if (communicationPolicy?.id) {
 							let arn = await createIoTRuleWithHttpAction({
 								ruleType: "url",
-								ruleName: `https_publish_${device.id}_${
-									communicationPolicy.id
-								}_Topic${communicationPolicy.payloadCentricTopics.indexOf(payloadCentricTopic)}`,
+								ruleName: `https_publish_${device.id}_${communicationPolicy.id
+									}_Topic${communicationPolicy.payloadCentricTopics.indexOf(payloadCentricTopic)}`,
 								sql: `SELECT * FROM '${modifiedTopic}'`,
 								url: process.env.FUELSERVERURL + `/hooks/aws/rule/payloadCentric/publish/${device.id}/${communicationPolicy.id}`,
 								confirmationUrl: process.env.FUELSERVERURL + `/hooks/aws/rule/payloadCentric/publish/${device.id}`,

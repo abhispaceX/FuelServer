@@ -13,18 +13,6 @@ export async function addJob(actionSequence: srvcActionSequenceReadByIdType) {
 	if (!actionSequence) throw new ServerError("Invalid ActionSequence Id, review if ActionSequence Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 	if (!actionSequence.cycleId || !actionSequence.Cycle)
 		throw new ServerError("Invalid Cycle Id, review if Cycle Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-	await myQueue.add(
-		actionSequence.id,
-		{ actionSequenceId: actionSequence.id },
-		{
-			attempts: 5,
-			repeat: {
-				pattern: actionSequence.Cycle.cronExpr,
-				key: actionSequence.Cycle.id,
-			},
-			jobId: actionSequence.id,
-		}
-	);
 	return await myQueue.add(
 		actionSequence.id,
 		{ actionSequenceId: actionSequence.id },

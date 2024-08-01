@@ -22,11 +22,7 @@ import setRoutes from "./routes/index";
 import toobusy from "toobusy-js";
 import { ErrorCodes, ServerError, handleError } from "./core/utils/errors/errorHandler";
 import { errorHandlerMiddleware } from "./core/middleware/mw-errorHandler";
-import { Queue, Worker } from "bullmq";
-import { handleActionSequenceTrigger } from "./controllers/api/ctrl-actionSequence";
-import { createBullBoard } from "@bull-board/api";
-const { BullAdapter } = require("@bull-board/api/bullAdapter");
-import { ExpressAdapter } from "@bull-board/express";
+import { serverAdapter } from "..";
 
 /**
  * Start the server
@@ -188,38 +184,8 @@ export function startServer(): Application | any {
 		process.setMaxListeners(100);
 		global.server = server;
 
-		const scheduleQueue = new Queue("ScheduleQueue", {
-			connection: {
-				host: process.env.REDIS_HOST,
-				port: process.env.REDIS_PORT ? +process.env.REDIS_PORT : undefined,
-			},
-		});
-
-		new Worker(
-			"ScheduleQueue",
-			async (job) => {
-				handleActionSequenceTrigger(job.data.actionSequenceId);
-			},
-			{
-				connection: {
-					host: process.env.REDIS_HOST,
-					port: process.env.REDIS_PORT ? +process.env.REDIS_PORT : undefined,
-				},
-				concurrency: 50,
-			}
-		);
-
-		// Set up bull-board
-		const serverAdapter = new ExpressAdapter();
-		serverAdapter.setBasePath("/admin/queues");
-
-		createBullBoard({
-			queues: [new BullAdapter(scheduleQueue)],
-			serverAdapter: serverAdapter,
-		});
-
 		// Use the bull-board router
-		server.use("/admin/queues", serverAdapter.getRouter());
+		server.use("/bullmq", serverAdapter.getRouter());
 
 		return server;
 	} catch (err) {

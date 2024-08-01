@@ -1,23 +1,23 @@
 //Initialize Context Env Variables
 import dotenv from "dotenv";
-dotenv.config()
+dotenv.config();
 
 //Initialize APM Service
-require('elastic-apm-node').start({
+require("elastic-apm-node").start({
 	serverUrl: process.env.HALO_APM_URL,
 	secretToken: process.env.HALO_APM_SECRET,
 	serviceName: `${process.env.APPLICATION_CODE}-${process.env.ORGANIZATION_NAME}-${process.env.SERVER_NAME}`,
-	environment: process.env.NODE_ENV || 'development',
+	environment: process.env.NODE_ENV || "development",
 	active: true,
-	logLevel: 'off',
+	logLevel: "off",
 	transactionSampleRate: 0.33,
 	captureHeaders: true,
-	captureBody: 'errors',
-	disableInstrumentations: ['http2'],
+	captureBody: "errors",
+	disableInstrumentations: ["http2"],
 	captureExceptions: true,
-	ignoreUrls: ['/health', '/static'],
-	ignoreUserAgents: ['curl', 'pingdom'],
-	serverTimeout: '30s'
+	ignoreUrls: ["/health", "/static"],
+	ignoreUserAgents: ["curl", "pingdom"],
+	serverTimeout: "30s",
 });
 
 //Initialize Server Specific Packages
@@ -30,12 +30,18 @@ import { sendWEBSOCKETMessage } from "./src/controllers/websockets";
 import { uploadFilesRecursivelyToS3 } from "./src/core/utils/logger/archiveLogger";
 
 //Initialize Global Express Types
-import "./types/global"
+import "./types/global";
 import { ErrorCodes, ServerError } from "./src/core/utils/errors/errorHandler";
 import { handleLogArchival } from "./src/core/cron/logArchiver";
 import { handleLicenseValidation } from "./src/core/cron/validateLicense";
-import os from 'os';
+import os from "os";
 import { bootLoader } from "./src/core/boot";
+
+import { Queue, Worker } from "bullmq";
+import { createBullBoard } from "@bull-board/api";
+const { BullAdapter } = require("@bull-board/api/bullAdapter");
+import { ExpressAdapter } from "@bull-board/express";
+import { handleActionSequenceTrigger } from "./src/controllers/api/ctrl-actionSequence";
 
 //Constants for Cluster
 const port = process.env.PORT || 3001;
@@ -46,21 +52,24 @@ try {
 	if (cluster.isPrimary && process.env.NODE_ENV === "production") {
 		cluster.schedulingPolicy = cluster.SCHED_RR;
 		// Fork workers
-		bootLoader(true).then(async () => {
-			if (process.env.ORGANIZATION) {
-				serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, { operation: 'CONNECT' });
-				for (let i = 0; i < numCPUs; i++) {
-					cluster.fork();
+		bootLoader(true)
+			.then(async () => {
+				if (process.env.ORGANIZATION) {
+					serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
+						operation: "CONNECT",
+					});
+					for (let i = 0; i < numCPUs; i++) {
+						cluster.fork();
+					}
+				} else {
+					serverLogger.fatal("Something went wrong during initialization of the application, could not Authenticate Organization.");
+					process.exit(1);
 				}
-			}
-			else {
-				serverLogger.fatal('Something went wrong during initialization of the application, could not Authenticate Organization.')
-				process.exit(1)
-			}
-		}).catch(() => {
-			serverLogger.fatal('Integrity compromised, process failed, contact Wavefuel Solutions for further help.')
-			process.exit(1)
-		});
+			})
+			.catch(() => {
+				serverLogger.fatal("Integrity compromised, process failed, contact Wavefuel Solutions for further help.");
+				process.exit(1);
+			});
 
 		// Listen for messages from workers
 		cluster.on("message", async (worker, message) => {
@@ -187,39 +196,47 @@ try {
 
 		// When a worker exits, fork a new one
 		cluster.on("exit", (worker, code, signal) => {
-			serverLogger.debug(`Worker PID:${worker.process.pid} died. Instantiating another Worker.`, { operation: 'CLUSTER', context: { worker: { id: worker.id, pid: worker.process.pid }, code, signal } });
-			bootLoader(false).then(() => {
-				if (process.env.ORGANIZATION) {
-					cluster.fork();
-				}
-			}).catch(() => {
-				serverLogger.fatal('Integrity compromised, process failed, contact Wavefuel Solutions for further help.')
+			serverLogger.debug(`Worker PID:${worker.process.pid} died. Instantiating another Worker.`, {
+				operation: "CLUSTER",
+				context: { worker: { id: worker.id, pid: worker.process.pid }, code, signal },
 			});
+			bootLoader(false)
+				.then(() => {
+					if (process.env.ORGANIZATION) {
+						cluster.fork();
+					}
+				})
+				.catch(() => {
+					serverLogger.fatal("Integrity compromised, process failed, contact Wavefuel Solutions for further help.");
+				});
 		});
 
-		cluster.on('error', (error) => {
+		cluster.on("error", (error) => {
 			serverLogger.fatal(`Cluster Error: ${error}`);
 		});
 	} else {
-		if (process.env.NODE_ENV === 'production') {
-			bootLoader(false).then(() => {
-				serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
-				// Start server and perform other tasks
-				startServer();
-				initiateDeviceConnections();
-			}).catch((err) => {
-				serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`)
-			});
-		}
-		else {
-			bootLoader(true).then(() => {
-				serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
-				// Start server and perform other tasks
-				startServer();
-				initiateDeviceConnections();
-			}).catch((err) => {
-				serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`)
-			});
+		if (process.env.NODE_ENV === "production") {
+			bootLoader(false)
+				.then(() => {
+					serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
+					// Start server and perform other tasks
+					startServer();
+					initiateDeviceConnections();
+				})
+				.catch((err) => {
+					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);
+				});
+		} else {
+			bootLoader(true)
+				.then(() => {
+					serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
+					// Start server and perform other tasks
+					startServer();
+					initiateDeviceConnections();
+				})
+				.catch((err) => {
+					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);
+				});
 		}
 		process.on("message", async (message: any) => {
 			if (message.type === "request") {
@@ -248,9 +265,8 @@ try {
 			}
 		});
 	}
-}
-catch (err) {
-	serverLogger.fatal('Process Exited, due to an unknown error.');
+} catch (err) {
+	serverLogger.fatal("Process Exited, due to an unknown error.");
 }
 
 export function generateMessageId(workerId: any) {
@@ -291,7 +307,10 @@ export async function sendAndAwaitForResponseFromAllProcesses(message: any) {
 				payload: message,
 				id: msgId.value,
 			});
-			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to all Workers in Cluster.`, { operation: 'CLUSTER', context: { pid: process.pid } });
+			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to all Workers in Cluster.`, {
+				operation: "CLUSTER",
+				context: { pid: process.pid },
+			});
 		});
 		return await responsePromises;
 	} else {
@@ -331,7 +350,7 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 				payload: message,
 				id: msgId.value,
 			});
-			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to Workers: ${receiverPID}.`, { operation: 'CLUSTER' });
+			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to Workers: ${receiverPID}.`, { operation: "CLUSTER" });
 		});
 
 		return await responsePromises;
@@ -339,3 +358,40 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 		throw new ServerError("Invalid worker, message tried to be sent through the master process.", ErrorCodes.INTERNAL_SERVER_ERROR);
 	}
 }
+
+export const scheduleQueue = new Queue("ScheduleQueue", {
+	connection: {
+		host: process.env.REDIS_HOST,
+		port: process.env.REDIS_PORT ? +process.env.REDIS_PORT : undefined,
+	},
+});
+
+new Worker(
+	"ScheduleQueue",
+	async (job) => {
+		handleActionSequenceTrigger(job.data.actionSequenceId);
+	},
+	{
+		connection: {
+			host: process.env.REDIS_HOST,
+			port: process.env.REDIS_PORT ? +process.env.REDIS_PORT : undefined,
+		},
+		concurrency: 50,
+		removeOnComplete: { count: 1000 },
+		removeOnFail: { count: 5000 },
+	}
+);
+
+// Set up bull-board
+export const serverAdapter = new ExpressAdapter();
+serverAdapter.setBasePath("/bullmq");
+
+createBullBoard({
+	queues: [new BullAdapter(scheduleQueue)],
+	serverAdapter: serverAdapter,
+	options: {
+		uiConfig: {
+			boardTitle: "HALO",
+		},
+	},
+});

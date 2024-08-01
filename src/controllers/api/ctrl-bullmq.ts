@@ -1,19 +1,12 @@
-import { Queue } from "bullmq";
-import { srvcActionSequenceReadByIdType, srvcCycleReadByIdType, srvcSceneReadByIdType } from "../../core/services";
+import { srvcActionSequenceReadByIdType } from "../../core/services";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
-
-const myQueue = new Queue("ScheduleQueue", {
-	connection: {
-		host: process.env.REDIS_HOST,
-		port: process.env.REDIS_PORT ? +process.env.REDIS_PORT : undefined,
-	},
-});
+import { scheduleQueue } from "../../..";
 
 export async function addJob(actionSequence: srvcActionSequenceReadByIdType) {
 	if (!actionSequence) throw new ServerError("Invalid ActionSequence Id, review if ActionSequence Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 	if (!actionSequence.cycleId || !actionSequence.Cycle)
 		throw new ServerError("Invalid Cycle Id, review if Cycle Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-	return await myQueue.add(
+	return await scheduleQueue.add(
 		actionSequence.id,
 		{ actionSequenceId: actionSequence.id },
 		{
@@ -22,6 +15,8 @@ export async function addJob(actionSequence: srvcActionSequenceReadByIdType) {
 				key: actionSequence.Cycle.id,
 			},
 			jobId: actionSequence.id,
+			removeOnComplete: { count: 1000 },
+			removeOnFail: { count: 5000 },
 		}
 	);
 }
@@ -30,7 +25,7 @@ export async function deleteJob(actionSequence: srvcActionSequenceReadByIdType) 
 	if (!actionSequence) throw new ServerError("Invalid ActionSequence Id, review if ActionSequence Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 	if (!actionSequence.cycleId || !actionSequence.Cycle)
 		throw new ServerError("Invalid Cycle Id, review if Cycle Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-	return await myQueue.removeRepeatableByKey(actionSequence.Cycle.id);
+	return await scheduleQueue.removeRepeatableByKey(actionSequence.Cycle.id);
 }
 
 export async function updateJob(actionSequence: srvcActionSequenceReadByIdType) {

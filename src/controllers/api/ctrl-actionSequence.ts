@@ -419,7 +419,7 @@ export async function handleActionSequenceUpdate(params: { actionSequence: srvcA
 					throw new ServerError("Invalid Automation Log, review if Automation Log Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			}
 
-			const updatedActionSequence = await srvcActionSequenceUpdate({ where: { id: params.actionSequence?.id }, data: modData });
+			const updatedActionSequence = await srvcActionSequenceUpdate({ where: { id: params.actionSequence?.id }, data: modData }, transaction);
 
 			if (updatedActionSequence.cycleId && updatedActionSequence.Cycle) {
 				await updateJob(updatedActionSequence);
@@ -676,16 +676,13 @@ export async function handleActionSequenceUpdateMany(params: {
 	}
 }
 
-export async function handleActionSequenceTrigger(actionSequence: srvcActionSequenceReadByIdType) {
+export async function handleActionSequenceTrigger(actionSequenceId: string) {
 	try {
 		let actions: any = [];
-		if (!actionSequence) throw new ServerError("ActionSequence not provided.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-		const actionSequenceRead = await srvcActionSequenceReadById(actionSequence.id);
+		if (!actionSequenceId) throw new ServerError("ActionSequence Id not provided.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+		const actionSequenceRead = await srvcActionSequenceReadById(actionSequenceId);
 		if (!actionSequenceRead)
-			throw new ServerError(
-				"Invalid Action Sequence, review if Actiontion Sequence contains in Scene is correct",
-				ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-			);
+			throw new ServerError("Invalid Action Sequence, review if Actiontion Sequence Id is correct", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		await Promise.allSettled(
 			actionSequenceRead?.Triggers.map(async (trigger) => {
 				const actionTemplate = await srvcActionTemplateReadById(trigger.ActionTemplateId);

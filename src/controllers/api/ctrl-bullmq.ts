@@ -4,8 +4,8 @@ import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 
 const myQueue = new Queue("ScheduleQueue", {
 	connection: {
-		host: "13.201.158.186",
-		port: 6379,
+		host: process.env.REDIS_HOST,
+		port: process.env.REDIS_PORT ? +process.env.REDIS_PORT : undefined,
 	},
 });
 
@@ -13,9 +13,21 @@ export async function addJob(actionSequence: srvcActionSequenceReadByIdType) {
 	if (!actionSequence) throw new ServerError("Invalid ActionSequence Id, review if ActionSequence Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 	if (!actionSequence.cycleId || !actionSequence.Cycle)
 		throw new ServerError("Invalid Cycle Id, review if Cycle Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+	await myQueue.add(
+		actionSequence.id,
+		{ actionSequenceId: actionSequence.id },
+		{
+			attempts: 5,
+			repeat: {
+				pattern: actionSequence.Cycle.cronExpr,
+				key: actionSequence.Cycle.id,
+			},
+			jobId: actionSequence.id,
+		}
+	);
 	return await myQueue.add(
 		actionSequence.id,
-		{ actionSequence: actionSequence },
+		{ actionSequenceId: actionSequence.id },
 		{
 			repeat: {
 				pattern: actionSequence.Cycle.cronExpr,
@@ -30,14 +42,7 @@ export async function deleteJob(actionSequence: srvcActionSequenceReadByIdType) 
 	if (!actionSequence) throw new ServerError("Invalid ActionSequence Id, review if ActionSequence Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 	if (!actionSequence.cycleId || !actionSequence.Cycle)
 		throw new ServerError("Invalid Cycle Id, review if Cycle Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-	if (actionSequence.Cycle.occurenceType === "REPEAT") {
-		let job = await myQueue.getJob(actionSequence.id);
-		if (!job) return null; //! try without adding condition
-		return await myQueue.removeRepeatableByKey(actionSequence.Cycle.id);
-	} else {
-		let job = await myQueue.getJob(actionSequence.id);
-		return await job?.remove();
-	}
+	return await myQueue.removeRepeatableByKey(actionSequence.Cycle.id);
 }
 
 export async function updateJob(actionSequence: srvcActionSequenceReadByIdType) {

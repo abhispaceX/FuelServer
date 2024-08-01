@@ -190,21 +190,22 @@ export function startServer(): Application | any {
 
 		const scheduleQueue = new Queue("ScheduleQueue", {
 			connection: {
-				host: "13.201.158.186",
-				port: 6379,
+				host: process.env.REDIS_HOST,
+				port: process.env.REDIS_PORT ? +process.env.REDIS_PORT : undefined,
 			},
 		});
 
 		new Worker(
 			"ScheduleQueue",
 			async (job) => {
-				handleActionSequenceTrigger(job.data.actionSequence);
+				handleActionSequenceTrigger(job.data.actionSequenceId);
 			},
 			{
 				connection: {
-					host: "13.201.158.186",
-					port: 6379,
+					host: process.env.REDIS_HOST,
+					port: process.env.REDIS_PORT ? +process.env.REDIS_PORT : undefined,
 				},
+				concurrency: 50,
 			}
 		);
 

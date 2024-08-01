@@ -26,10 +26,6 @@ import cronParser from "cron-parser";
 import { addJob, updateJob } from "./ctrl-bullmq";
 import { handleActionTemplateTrigger } from "./ctrl-actionTemplate";
 
-type week = "SUNDAY" | "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY";
-type month = "JANUARY" | "FEBRUARY" | "MARCH" | "APRIL" | "MAY" | "JUNE" | "JULY" | "AUGUST" | "SEPTEMBER" | "OCTOBER" | "NOVEMBER" | "DECEMBER";
-type meridian = "AM" | "PM";
-
 type handleCreateActionSequenceData = {
 	name: string;
 	order: number;
@@ -62,7 +58,7 @@ type handleUpdateActionSequenceData = {
 	automationLogId?: string;
 	cycle?: {
 		occurenceType: $Enums.OccurenceType;
-		cronExpression: string;
+		cronExpression?: string;
 		seconds?: number[];
 		minutes?: number[];
 		hours?: number[];

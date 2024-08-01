@@ -1,6 +1,7 @@
 import { body, param } from "express-validator";
 import { isPostgresId, objectFieldCheck } from ".";
 import { postgres } from "../../core/prisma";
+import { $Enums } from "../../core/prisma/generated/postgresClient";
 
 export const validateActionSequenceCreate = () => {
 	return [
@@ -25,18 +26,36 @@ export const validateActionSequenceCreate = () => {
 			.withMessage("AutomationLog Id must be a non-empty string")
 			.custom(isPostgresId)
 			.withMessage("AutomationLog Id should be a valid PostgresId"),
-		body("cycle").optional().isObject().withMessage("Cycle must be a non-empty string"),
-		body("cycle.*.Occurance").optional().isString().withMessage("Occurance must be a non-empty string"),
-		body("condition").optional().isObject().withMessage("Cycle must be a non-empty string"),
-		body("condition.*.ParameterId")
+		body("cycle").optional().isObject().withMessage("Cycle must be an Object"),
+		body("cycle.occurenceType")
+			.isString()
+			.notEmpty()
+			.trim()
+			.isIn(Object.keys($Enums.OccurenceType))
+			.withMessage("occurenceType must be a non-empty string"),
+		body("cycle.cronExpression").optional().isString().notEmpty().withMessage("cronExpression must be a non-empty string"),
+		body("cycle.seconds").optional().isArray().withMessage("seconds must be an Integer Array"),
+		body("cycle.seconds.*").optional().isNumeric().withMessage("second must be an Integer"),
+		body("cycle.minutes").optional().isArray().withMessage("minutes must be an Integer Array"),
+		body("cycle.minutes.*").optional().isNumeric().withMessage("minute must be an Integer"),
+		body("cycle.hours").optional().isArray().withMessage("hours must be an Integer Array"),
+		body("cycle.hours.*").optional().isNumeric().withMessage("hour must be an Integer"),
+		body("cycle.dates").optional().isArray().withMessage("dates must be an Integer Array"),
+		body("cycle.dates.*").optional().isNumeric().withMessage("date must be an Integer"),
+		body("cycle.months").optional().isArray().withMessage("months must be an Integer Array"),
+		body("cycle.months.*").optional().isNumeric().withMessage("month must be an Integer"),
+		body("cycle.weeks").optional().isArray().withMessage("weeks must be an Integer Array"),
+		body("cycle.weeks.*").optional().isNumeric().withMessage("week must be an Integer"),
+		body("condition").optional().isObject().withMessage("condition must be an Object"),
+		body("condition.ParameterId")
 			.isString()
 			.notEmpty()
 			.withMessage("ParameterId must be a non-empty string")
 			.isMongoId()
 			.withMessage("Parameter Id should be a valid Mongo"),
-		body("condition.*.rangeMin").optional().isInt().withMessage("rangeMin must be a non-empty integer"),
-		body("condition.*.rangeMax").optional().isInt().withMessage("rangeMax must be a non-empty integer"),
-		body("condition.*.isMet").optional().isBoolean().withMessage("ParameterId must be a non-empty boolean"),
+		body("condition.rangeMin").optional().isInt().withMessage("rangeMin must be a non-empty integer"),
+		body("condition.rangeMax").optional().isInt().withMessage("rangeMax must be a non-empty integer"),
+		body("condition.isMet").optional().isBoolean().withMessage("ParameterId must be a non-empty boolean"),
 	];
 };
 
@@ -82,19 +101,38 @@ export const validateActionSequenceUpdate = () => {
 			.withMessage("AutomationLog Id must be a non-empty string")
 			.custom(isPostgresId)
 			.withMessage("AutomationLog Id should be a valid PostgresId"),
-		body("cycle").optional().isObject().withMessage("Cycle must be a non-empty string"),
-		body("cycle.*.Occurance").optional().isString().withMessage("Occurance must be a non-empty string"),
+		body("cycle").optional().isObject().withMessage("Cycle must be an Object"),
+		body("cycle.occurenceType")
+			.optional()
+			.isString()
+			.notEmpty()
+			.trim()
+			.isIn(Object.keys($Enums.OccurenceType))
+			.withMessage("occurenceType must be a non-empty string"),
+		body("cycle.cronExpression").optional().isString().notEmpty().withMessage("cronExpression must be a non-empty string"),
+		body("cycle.seconds").optional().isArray().withMessage("seconds must be an Integer Array"),
+		body("cycle.seconds.*").optional().isNumeric().withMessage("second must be an Integer"),
+		body("cycle.minutes").optional().isArray().withMessage("minutes must be an Integer Array"),
+		body("cycle.minutes.*").optional().isNumeric().withMessage("minute must be an Integer"),
+		body("cycle.hours").optional().isArray().withMessage("hours must be an Integer Array"),
+		body("cycle.hours.*").optional().isNumeric().withMessage("hour must be an Integer"),
+		body("cycle.dates").optional().isArray().withMessage("dates must be an Integer Array"),
+		body("cycle.dates.*").optional().isNumeric().withMessage("date must be an Integer"),
+		body("cycle.months").optional().isArray().withMessage("months must be an Integer Array"),
+		body("cycle.months.*").optional().isNumeric().withMessage("month must be an Integer"),
+		body("cycle.weeks").optional().isArray().withMessage("weeks must be an Integer Array"),
+		body("cycle.weeks.*").optional().isNumeric().withMessage("week must be an Integer"),
 		body("condition").optional().isObject().withMessage("Cycle must be a non-empty string"),
-		body("condition.*.ParameterId")
+		body("condition.ParameterId")
 			.optional()
 			.isString()
 			.notEmpty()
 			.withMessage("ParameterId must be a non-empty string")
 			.isMongoId()
 			.withMessage("Parameter Id should be a valid Mongo"),
-		body("condition.*.rangeMin").optional().isInt().withMessage("rangeMin must be a non-empty integer"),
-		body("condition.*.rangeMax").optional().isInt().withMessage("rangeMax must be a non-empty integer"),
-		body("condition.*.isMet").optional().isBoolean().withMessage("ParameterId must be a non-empty boolean"),
+		body("condition.rangeMin").optional().isInt().withMessage("rangeMin must be a non-empty integer"),
+		body("condition.rangeMax").optional().isInt().withMessage("rangeMax must be a non-empty integer"),
+		body("condition.isMet").optional().isBoolean().withMessage("ParameterId must be a non-empty boolean"),
 	];
 };
 
@@ -133,18 +171,36 @@ export const validateActionSequencesCreateMany = () => {
 			.withMessage("AutomationLog Id must be a non-empty string")
 			.custom(isPostgresId)
 			.withMessage("AutomationLog Id should be a valid PostgresId"),
-		body("data.*.cycle").optional().isObject().withMessage("Cycle must be a non-empty string"),
-		body("data.*.cycle.*.Occurance").optional().isString().withMessage("Occurance must be a non-empty string"),
+		body("data.*.cycle").optional().isObject().withMessage("Cycle must be an Object"),
+		body("data.*.cycle.occurenceType")
+			.isString()
+			.notEmpty()
+			.trim()
+			.isIn(Object.keys($Enums.OccurenceType))
+			.withMessage("occurenceType must be a non-empty string"),
+		body("data.*.cycle.cronExpression").optional().isString().notEmpty().withMessage("cronExpression must be a non-empty string"),
+		body("data.*.cycle.seconds").optional().isArray().withMessage("seconds must be an Integer Array"),
+		body("data.*.cycle.seconds.*").optional().isNumeric().withMessage("second must be an Integer"),
+		body("data.*.cycle.minutes").optional().isArray().withMessage("minutes must be an Integer Array"),
+		body("data.*.cycle.minutes.*").optional().isNumeric().withMessage("minute must be an Integer"),
+		body("data.*.cycle.hours").optional().isArray().withMessage("hours must be an Integer Array"),
+		body("data.*.cycle.hours.*").optional().isNumeric().withMessage("hour must be an Integer"),
+		body("data.*.cycle.dates").optional().isArray().withMessage("dates must be an Integer Array"),
+		body("data.*.cycle.dates.*").optional().isNumeric().withMessage("date must be an Integer"),
+		body("data.*.cycle.months").optional().isArray().withMessage("months must be an Integer Array"),
+		body("data.*.cycle.months.*").optional().isNumeric().withMessage("month must be an Integer"),
+		body("data.*.cycle.weeks").optional().isArray().withMessage("weeks must be an Integer Array"),
+		body("data.*.cycle.weeks.*").optional().isNumeric().withMessage("week must be an Integer"),
 		body("data.*.condition").optional().isObject().withMessage("Cycle must be a non-empty string"),
-		body("data.*.condition.*.ParameterId")
+		body("data.*.condition.ParameterId")
 			.isString()
 			.notEmpty()
 			.withMessage("ParameterId must be a non-empty string")
 			.isMongoId()
 			.withMessage("Parameter Id should be a valid Mongo"),
-		body("data.*.condition.*.rangeMin").optional().isInt().withMessage("rangeMin must be a non-empty integer"),
-		body("data.*.condition.*.rangeMax").optional().isInt().withMessage("rangeMax must be a non-empty integer"),
-		body("data.*.condition.*.isMet").optional().isBoolean().withMessage("ParameterId must be a non-empty boolean"),
+		body("data.*.condition.rangeMin").optional().isInt().withMessage("rangeMin must be a non-empty integer"),
+		body("data.*.condition.rangeMax").optional().isInt().withMessage("rangeMax must be a non-empty integer"),
+		body("data.*.condition.isMet").optional().isBoolean().withMessage("ParameterId must be a non-empty boolean"),
 	];
 };
 
@@ -221,19 +277,38 @@ export const validateActionSequencesUpdateMany = () => {
 			.withMessage("AutomationLog Id must be a non-empty string")
 			.custom(isPostgresId)
 			.withMessage("AutomationLog Id should be a valid PostgresId"),
-		body("data.*.cycle").optional().isObject().withMessage("Cycle must be a non-empty string"),
-		body("data.*.cycle.*.Occurance").optional().isString().withMessage("Occurance must be a non-empty string"),
+		body("data.*.cycle").optional().isObject().withMessage("Cycle must be an Object"),
+		body("data.*.cycle.occurenceType")
+			.optional()
+			.isString()
+			.notEmpty()
+			.trim()
+			.isIn(Object.keys($Enums.OccurenceType))
+			.withMessage("occurenceType must be a non-empty string"),
+		body("data.*.cycle.cronExpression").optional().isString().notEmpty().withMessage("cronExpression must be a non-empty string"),
+		body("data.*.cycle.seconds").optional().isArray().withMessage("seconds must be an Integer Array"),
+		body("data.*.cycle.seconds.*").optional().isNumeric().withMessage("second must be an Integer"),
+		body("data.*.cycle.minutes").optional().isArray().withMessage("minutes must be an Integer Array"),
+		body("data.*.cycle.minutes.*").optional().isNumeric().withMessage("minute must be an Integer"),
+		body("data.*.cycle.hours").optional().isArray().withMessage("hours must be an Integer Array"),
+		body("data.*.cycle.hours.*").optional().isNumeric().withMessage("hour must be an Integer"),
+		body("data.*.cycle.dates").optional().isArray().withMessage("dates must be an Integer Array"),
+		body("data.*.cycle.dates.*").optional().isNumeric().withMessage("date must be an Integer"),
+		body("data.*.cycle.months").optional().isArray().withMessage("months must be an Integer Array"),
+		body("data.*.cycle.months.*").optional().isNumeric().withMessage("month must be an Integer"),
+		body("data.*.cycle.weeks").optional().isArray().withMessage("weeks must be an Integer Array"),
+		body("data.*.cycle.weeks.*").optional().isNumeric().withMessage("week must be an Integer"),
 		body("data.*.condition").optional().isObject().withMessage("Cycle must be a non-empty string"),
-		body("data.*.condition.*.ParameterId")
+		body("data.*.condition.ParameterId")
 			.optional()
 			.isString()
 			.notEmpty()
 			.withMessage("ParameterId must be a non-empty string")
 			.isMongoId()
 			.withMessage("Parameter Id should be a valid Mongo"),
-		body("data.*.condition.*.rangeMin").optional().isInt().withMessage("rangeMin must be a non-empty integer"),
-		body("data.*.condition.*.rangeMax").optional().isInt().withMessage("rangeMax must be a non-empty integer"),
-		body("data.*.condition.*.isMet").optional().isBoolean().withMessage("ParameterId must be a non-empty boolean"),
+		body("data.*.condition.rangeMin").optional().isInt().withMessage("rangeMin must be a non-empty integer"),
+		body("data.*.condition.rangeMax").optional().isInt().withMessage("rangeMax must be a non-empty integer"),
+		body("data.*.condition.isMet").optional().isBoolean().withMessage("ParameterId must be a non-empty boolean"),
 	];
 };
 

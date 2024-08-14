@@ -28,6 +28,7 @@ export const validateActionSequenceCreate = () => {
 			.withMessage("AutomationLog Id should be a valid PostgresId"),
 		body("cycle").optional().isObject().withMessage("Cycle must be an Object"),
 		body("cycle.occurenceType")
+			.optional()
 			.isString()
 			.notEmpty()
 			.trim()
@@ -48,6 +49,7 @@ export const validateActionSequenceCreate = () => {
 		body("cycle.weeks.*").optional().isNumeric().withMessage("week must be an Integer"),
 		body("condition").optional().isObject().withMessage("condition must be an Object"),
 		body("condition.ParameterId")
+			.optional()
 			.isString()
 			.notEmpty()
 			.withMessage("ParameterId must be a non-empty string")
@@ -173,6 +175,7 @@ export const validateActionSequencesCreateMany = () => {
 			.withMessage("AutomationLog Id should be a valid PostgresId"),
 		body("data.*.cycle").optional().isObject().withMessage("Cycle must be an Object"),
 		body("data.*.cycle.occurenceType")
+			.optional()
 			.isString()
 			.notEmpty()
 			.trim()
@@ -193,6 +196,7 @@ export const validateActionSequencesCreateMany = () => {
 		body("data.*.cycle.weeks.*").optional().isNumeric().withMessage("week must be an Integer"),
 		body("data.*.condition").optional().isObject().withMessage("Cycle must be a non-empty string"),
 		body("data.*.condition.ParameterId")
+			.optional()
 			.isString()
 			.notEmpty()
 			.withMessage("ParameterId must be a non-empty string")

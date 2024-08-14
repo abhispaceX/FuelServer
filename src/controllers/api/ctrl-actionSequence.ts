@@ -23,7 +23,7 @@ import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { $Enums } from "../../core/prisma/generated/postgresClient";
 import cronParser from "cron-parser";
-import { addJob, updateJob } from "./ctrl-bullmq";
+import { addJob, deleteJob, updateJob } from "./ctrl-bullmq";
 import { handleActionTemplateTrigger } from "./ctrl-actionTemplate";
 
 type handleCreateActionSequenceData = {
@@ -31,6 +31,7 @@ type handleCreateActionSequenceData = {
 	order: number;
 	sceneId: string;
 	spaceId: string;
+	status: boolean;
 	automationLogId?: string;
 	cycle?: {
 		occurenceType: $Enums.OccurenceType;
@@ -55,6 +56,7 @@ type handleUpdateActionSequenceData = {
 	order?: number;
 	sceneId?: string;
 	spaceId?: string;
+	status?: boolean;
 	automationLogId?: string;
 	cycle?: {
 		occurenceType: $Enums.OccurenceType;
@@ -93,6 +95,7 @@ export async function handleActionSequenceCreate(data: handleCreateActionSequenc
 			order: data.order,
 			sceneId: data.sceneId,
 			spaceId: data.spaceId,
+			status: data.status,
 			automationLogId: data.automationLogId,
 			cycle: data.cycle,
 			condition: data.condition,
@@ -104,6 +107,7 @@ export async function handleActionSequenceCreate(data: handleCreateActionSequenc
 					order: number;
 					sceneId: string;
 					spaceId: string;
+					status: boolean;
 					automationLogId?: string;
 					cycleId?: string;
 					conditionId?: string;
@@ -112,6 +116,7 @@ export async function handleActionSequenceCreate(data: handleCreateActionSequenc
 					order: data.order,
 					sceneId: data.sceneId,
 					spaceId: data.spaceId,
+					status: data.status,
 					automationLogId: data.automationLogId,
 				};
 				let scene = await srvcSceneReadById(data.sceneId);
@@ -156,7 +161,7 @@ export async function handleActionSequenceCreate(data: handleCreateActionSequenc
 				}
 
 				const actionSequence = await srvcActionSequenceCreate({ data: modData }, transaction);
-				if (actionSequence.cycleId && actionSequence.Cycle) {
+				if (actionSequence.cycleId && actionSequence.Cycle && actionSequence.status && scene.status) {
 					await addJob(actionSequence);
 				}
 				return actionSequence;
@@ -175,6 +180,7 @@ export async function handleActionSequenceCreate(data: handleCreateActionSequenc
 				order: actionSequence.order,
 				sceneId: actionSequence.sceneId,
 				spaceId: actionSequence.spaceId,
+				status: actionSequence.status,
 				cycleId: actionSequence.cycleId,
 				conditionId: actionSequence.conditionId,
 				automationLogId: actionSequence.automationLogId,
@@ -208,6 +214,7 @@ export async function handleActionSequenceCreateMany(data: handleCreateActionSeq
 							order: e.order,
 							sceneId: e.sceneId,
 							spaceId: e.spaceId,
+							status: e.status,
 							automationLogId: e.automationLogId,
 							cycle: e.cycle,
 							condition: e.condition,
@@ -217,6 +224,7 @@ export async function handleActionSequenceCreateMany(data: handleCreateActionSeq
 							order: number;
 							sceneId: string;
 							spaceId: string;
+							status: boolean;
 							automationLogId?: string;
 							cycleId?: string;
 							conditionId?: string;
@@ -225,6 +233,7 @@ export async function handleActionSequenceCreateMany(data: handleCreateActionSeq
 							order: e.order,
 							sceneId: e.sceneId,
 							spaceId: e.spaceId,
+							status: e.status,
 							automationLogId: e.automationLogId,
 						};
 						let scene = await srvcSceneReadById(e.sceneId);
@@ -273,7 +282,7 @@ export async function handleActionSequenceCreateMany(data: handleCreateActionSeq
 						}
 
 						const actionSequence = await srvcActionSequenceCreate({ data: modData }, transaction);
-						if (actionSequence.cycleId && actionSequence.Cycle) {
+						if (actionSequence.cycleId && actionSequence.Cycle && actionSequence.status && scene.status) {
 							await addJob(actionSequence);
 						}
 						serverLogger.info("ActionSequence Successfully Generated: " + actionSequence.id, {
@@ -348,6 +357,7 @@ export async function handleActionSequenceUpdate(params: { actionSequence: srvcA
 				order: params.data.order,
 				sceneId: params.data.sceneId,
 				spaceId: params.data.spaceId,
+				status: params.data.status,
 				automationLogId: params.data.automationLogId,
 				cycle: params.data.cycle,
 				condition: params.data.condition,
@@ -358,6 +368,7 @@ export async function handleActionSequenceUpdate(params: { actionSequence: srvcA
 				order: params.data.order,
 				sceneId: params.data.sceneId,
 				spaceId: params.data.spaceId,
+				status: params.data.status,
 				automationLogId: params.data.automationLogId,
 			};
 
@@ -418,7 +429,7 @@ export async function handleActionSequenceUpdate(params: { actionSequence: srvcA
 			const updatedActionSequence = await srvcActionSequenceUpdate({ where: { id: params.actionSequence?.id }, data: modData }, transaction);
 
 			if (updatedActionSequence.cycleId && updatedActionSequence.Cycle) {
-				await updateJob(updatedActionSequence);
+				updatedActionSequence.status && scene.status ? await updateJob(updatedActionSequence) : await deleteJob(updatedActionSequence);
 			}
 
 			serverLogger.info("ActionSequence Successfully Updated: " + updatedActionSequence.id, {
@@ -462,6 +473,7 @@ export async function handleActionSequenceUpdateMany(params: {
 		order?: number;
 		sceneId?: string;
 		spaceId?: string;
+		status?: boolean;
 		automationLogId?: string;
 		cycle?: {
 			occurenceType: $Enums.OccurenceType;
@@ -493,6 +505,7 @@ export async function handleActionSequenceUpdateMany(params: {
 							order?: number;
 							sceneId?: string;
 							spaceId?: string;
+							status?: boolean;
 							automationLogId?: string;
 							cycle?: {
 								occurenceType: $Enums.OccurenceType;
@@ -523,6 +536,7 @@ export async function handleActionSequenceUpdateMany(params: {
 								order: _actionSequences.order,
 								sceneId: _actionSequences.sceneId,
 								spaceId: _actionSequences.spaceId,
+								status: _actionSequences.status,
 								automationLogId: _actionSequences.automationLogId,
 								cycle: _actionSequences.cycle,
 								condition: _actionSequences.condition,
@@ -533,6 +547,7 @@ export async function handleActionSequenceUpdateMany(params: {
 								order: _actionSequences.order,
 								sceneId: _actionSequences.sceneId,
 								spaceId: _actionSequences.spaceId,
+								status: _actionSequences.status,
 								automationLogId: _actionSequences.automationLogId,
 							};
 
@@ -610,7 +625,9 @@ export async function handleActionSequenceUpdateMany(params: {
 							);
 
 							if (updatedActionSequence.cycleId && updatedActionSequence.Cycle) {
-								await updateJob(updatedActionSequence);
+								updatedActionSequence.status && scene.status
+									? await updateJob(updatedActionSequence)
+									: await deleteJob(updatedActionSequence);
 							}
 
 							documentStore.push({
@@ -708,25 +725,32 @@ interface CronData {
 
 function generateCronExpression(data: CronData): string {
 	const cronParts: string[] = [];
-	const fields: (keyof CronData)[] = ['seconds', 'minutes', 'hours', 'dates', 'months', 'weeks'];
-	const ranges: [number, number][] = [[0, 59], [0, 59], [0, 23], [1, 31], [1, 12], [0, 6]];
-	const defaults: string[] = ['0', '*', '*', '*', '*', '*'];
+	const fields: (keyof CronData)[] = ["seconds", "minutes", "hours", "dates", "months", "weeks"];
+	const ranges: [number, number][] = [
+		[0, 59],
+		[0, 59],
+		[0, 23],
+		[1, 31],
+		[1, 12],
+		[0, 6],
+	];
+	const defaults: string[] = ["0", "*", "*", "*", "*", "*"];
 
 	fields.forEach((field, index) => {
 		const values = data[field];
 		if (values && values.length > 0) {
 			validateRange(values, ranges[index], field);
-			cronParts.push(values.join(','));
+			cronParts.push(values.join(","));
 		} else {
 			cronParts.push(defaults[index]);
 		}
 	});
 
-	return cronParts.join(' ');
+	return cronParts.join(" ");
 }
 
 function validateRange(values: number[], [min, max]: [number, number], field: string): void {
-	const invalid = values.find(value => value < min || value > max);
+	const invalid = values.find((value) => value < min || value > max);
 	if (invalid !== undefined) {
 		throw new ServerError(
 			`${field.charAt(0).toUpperCase() + field.slice(1)} must be in range between ${min} - ${max}.`,

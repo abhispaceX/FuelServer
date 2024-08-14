@@ -14,6 +14,7 @@ import {
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { handleActionTemplateTrigger } from "./ctrl-actionTemplate";
+import { addJob, deleteJob } from "./ctrl-bullmq";
 
 type handleCreateSceneData = {
 	name: string;
@@ -158,6 +159,33 @@ export async function handleSceneUpdate(params: { scene: srvcSceneReadByIdType; 
 			where: { id: params.scene?.id },
 			data: params.data,
 		});
+		if (
+			params.scene?.status &&
+			params.data.status &&
+			params.scene?.status !== params.data.status &&
+			updatedScene.ActionSequences &&
+			updatedScene.ActionSequences.length > 0
+		) {
+			if (updatedScene.status) {
+				await Promise.allSettled(
+					updatedScene.ActionSequences.map(async (ActionSequence) => {
+						const actionSequence = await srvcActionSequenceReadById(ActionSequence.id);
+						if (actionSequence?.cycleId && actionSequence.status) {
+							await addJob(actionSequence);
+						}
+					})
+				);
+			} else {
+				await Promise.allSettled(
+					updatedScene.ActionSequences.map(async (ActionSequence) => {
+						const actionSequence = await srvcActionSequenceReadById(ActionSequence.id);
+						if (actionSequence?.cycleId) {
+							await deleteJob(actionSequence);
+						}
+					})
+				);
+			}
+		}
 
 		serverLogger.info("Scene Successfully Updated: " + updatedScene.id, {
 			documentId: updatedScene.id,
@@ -218,6 +246,35 @@ export async function handleSceneUpdateMany(params: {
 							},
 							transaction
 						);
+
+						if (
+							scene?.status &&
+							_scenes.status &&
+							scene?.status !== _scenes.status &&
+							updatedScene.ActionSequences &&
+							updatedScene.ActionSequences.length > 0
+						) {
+							if (updatedScene.status) {
+								await Promise.allSettled(
+									updatedScene.ActionSequences.map(async (ActionSequence) => {
+										const actionSequence = await srvcActionSequenceReadById(ActionSequence.id);
+										if (actionSequence?.cycleId && actionSequence.status) {
+											await addJob(actionSequence);
+										}
+									})
+								);
+							} else {
+								await Promise.allSettled(
+									updatedScene.ActionSequences.map(async (ActionSequence) => {
+										const actionSequence = await srvcActionSequenceReadById(ActionSequence.id);
+										if (actionSequence?.cycleId) {
+											await deleteJob(actionSequence);
+										}
+									})
+								);
+							}
+						}
+
 						documentStore.push({
 							documentId: updatedScene.id,
 							newDocument: updatedScene,

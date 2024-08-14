@@ -79,16 +79,18 @@ export async function handleSpaceCreate(data: handleSpaceCreateData) {
 					if (!alexaDevice) throw new ServerError("Invalid AlexaDeviceId, review if Device Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 				}
 				if (data.DeviceIds && data.DeviceIds.length > 0) {
-					data.DeviceIds.map(async (deviceId) => {
-						const device = await srvcDeviceReadById(deviceId);
-						if (!device) throw new ServerError("Invalid DeviceId, review if Device Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-						const isValidDeviceSpace = await srvcSpaceReadFirst({ where: { DeviceIds: { has: deviceId } } });
-						if (isValidDeviceSpace)
-							throw new ServerError(
-								"Device already exists in Another Space, remove Device from another Space before adding it to this Space.",
-								ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-							);
-					});
+					await Promise.allSettled(
+						data.DeviceIds.map(async (deviceId) => {
+							const device = await srvcDeviceReadById(deviceId);
+							if (!device) throw new ServerError("Invalid DeviceId, review if Device Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+							const isValidDeviceSpace = await srvcSpaceReadFirst({ where: { DeviceIds: { has: deviceId } } });
+							if (isValidDeviceSpace)
+								throw new ServerError(
+									"Device already exists in Another Space, remove Device from another Space before adding it to this Space.",
+									ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+								);
+						})
+					);
 				}
 				const space = await srvcSpaceCreate({ data: data }, transaction);
 				return space;
@@ -152,16 +154,19 @@ export async function handleSpaceCreateMany(data: handleSpaceCreateData[]) {
 								throw new ServerError("Invalid AlexaDeviceId, review if Device Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 						}
 						if (e.DeviceIds && e.DeviceIds.length > 0) {
-							e.DeviceIds.map(async (deviceId) => {
-								const device = await srvcDeviceReadById(deviceId);
-								if (!device) throw new ServerError("Invalid DeviceId, review if Device Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-								const isValidDeviceSpace = await srvcSpaceReadFirst({ where: { DeviceIds: { has: deviceId } } });
-								if (isValidDeviceSpace)
-									throw new ServerError(
-										"Device already exists in Another Space, remove Device from another Space before adding it to this Space.",
-										ErrorCodes.FAILED_TO_CREATE_DOCUMENT
-									);
-							});
+							await Promise.allSettled(
+								e.DeviceIds.map(async (deviceId) => {
+									const device = await srvcDeviceReadById(deviceId);
+									if (!device)
+										throw new ServerError("Invalid DeviceId, review if Device Exists", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+									const isValidDeviceSpace = await srvcSpaceReadFirst({ where: { DeviceIds: { has: deviceId } } });
+									if (isValidDeviceSpace)
+										throw new ServerError(
+											"Device already exists in Another Space, remove Device from another Space before adding it to this Space.",
+											ErrorCodes.FAILED_TO_CREATE_DOCUMENT
+										);
+								})
+							);
 						}
 						const space = await srvcSpaceCreate(
 							{

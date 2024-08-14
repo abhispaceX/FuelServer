@@ -53,7 +53,7 @@ export const validateTriggerUpdate = () => {
 			.custom(isPostgresId)
 			.withMessage("Trigger Id should be a valid PostgresId"),
 		body("name").optional().isString().notEmpty().withMessage("Trigger Name must be a non-empty string").trim(),
-		body("order").optional().isInt().notEmpty().withMessage("Order must be a non-empty integer").trim(),
+		body("order").optional().isInt().notEmpty().withMessage("Order must be a non-empty integer"),
 		body("DeviceId")
 			.optional()
 			.isString()
@@ -99,7 +99,7 @@ export const validateTriggersCreateMany = () => {
 	return [
 		body("data").isArray().notEmpty().withMessage("Trigger Array must not be Empty"),
 		body("data.*.name").isString().notEmpty().withMessage("Trigger Name must be a non-empty string").trim(),
-		body("data.*.order").isInt().notEmpty().withMessage("Order must be a non-empty integer").trim(),
+		body("data.*.order").isInt().notEmpty().withMessage("Order must be a non-empty integer"),
 		body("data.*.DeviceId")
 			.isString()
 			.notEmpty()
@@ -179,7 +179,7 @@ export const validateTriggersUpdateMany = () => {
 			.custom(isPostgresId)
 			.withMessage("Trigger Id should be a valid PostgresId"),
 		body("data.*.name").optional().isString().notEmpty().withMessage("Trigger Name must be a non-empty string").trim(),
-		body("data.*.order").optional().isInt().notEmpty().withMessage("Order must be a non-empty integer").trim(),
+		body("data.*.order").optional().isInt().notEmpty().withMessage("Order must be a non-empty integer"),
 		body("data.*.DeviceId")
 			.optional()
 			.isString()

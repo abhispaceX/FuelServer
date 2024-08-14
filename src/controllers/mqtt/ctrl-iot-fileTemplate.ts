@@ -111,6 +111,9 @@ void setup() {
 // Loop function
 void loop() {
     client.loop();  // Continuously check for incoming MQTT messages
+    
+    {{{ BLE_LOOP }}}
+
     delay(1000);    // Delay to avoid excessive processing
 }`;
 }
@@ -125,50 +128,59 @@ export function utilsMqttFileTemplate() {
 #include <HTTPClient.h>
 #include <ESP32httpUpdate.h>
 #include <Update.h>
+#include <Preferences.h>
+#include <esp_system.h>
 #include "WiFi.h"
 #include "HardwareSerial.h"
 #include "config.h"
-#include <BLEDevice.h>
-#include <BLEServer.h>
-#include <BLEUtils.h>
-#include <BLE2902.h>
 
 WiFiClientSecure net;
 PubSubClient client(net);
+std::vector<std::string> subscribeTopics;
+Preferences preferences;
 
+{{{ BLE_DECLARATION }}}
 
-void connectWifi() {
-    delay(10);
-    WiFi.mode(WIFI_STA);
-    // Connect to Wi-Fi
-    WiFi.begin(ssid, password);
-    Serial.println("Connecting to Wi-Fi");
-    int wifiConnectAttempts = 0;
-    while (WiFi.status() != WL_CONNECTED && wifiConnectAttempts < 20) {
-        delay(500);
-        Serial.print(".");
-        wifiConnectAttempts++;
-    }
-    if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("Failed to connect to Wi-Fi. Check credentials and try again.");
-    return;
-    }
+bool setupWiFi() {
+  preferences.begin("wifi", true);
+  String ssid = preferences.getString("ssid", defaultSsid);
+  String password = preferences.getString("password", defaultPassword);
+  preferences.end();
+
+  Serial.print("SSID: ");
+  Serial.println(ssid);
+  Serial.print("PASSWORD: ");
+  Serial.println(password);
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+
+  Serial.println("Connecting to Wi-Fi");
+
+  int attempts = 0;
+  while (WiFi.status() != WL_CONNECTED && attempts < 20) {
+    delay(500);
+    Serial.print(".");
+    attempts++;
+  }
+
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println();
+    Serial.println("Failed to connect to Wi-Fi.");
+    {{{ BLE_WIFI }}}
+    return false;
+  } else {
     Serial.println("Connected to Wi-Fi");
+    return true;
+  }
 }
 
-void disconnectMqtt() {
-    // Loop until we're reconnected
-    Serial.println("Disconnecting from AWS IOT");
-    int awsDisconnectAttempts = 0;
-    while (client.connected() && awsDisconnectAttempts < 20) {
-        Serial.print(".");
-        delay(100);
-        client.disconnect();
-        awsDisconnectAttempts++;
-    }
-    if (client.connected()) {
-        Serial.println("Failed to disconnect from AWS IoT.");
-    }
+void storeWiFiCredentials(String ssid, String password) {
+  preferences.begin("wifi", false);
+  preferences.putString("ssid", ssid);
+  preferences.putString("password", password);
+  preferences.end();
+  Serial.println("WiFi credentials stored");
 }
 
 void connectMqtt() {
@@ -222,7 +234,7 @@ void initialize() {
         pinMode(pins[i], OUTPUT);
     }
 
-    connectWifi();
+    setupWiFi();
 
     initializeMqtt();
 
@@ -272,8 +284,8 @@ export function configMqttFileTemplate() {
 #define thingId  "{{THING_ID}}"
 #define SHA256_HASH_SIZE 32
 
-String ssid = "{{{WIFI_SSID}}}";
-String password = "{{{WIFI_PASSWORD}}}";
+String defaultSsid = "{{{WIFI_SSID}}}";
+String defaultPassword = "{{{WIFI_PASSWORD}}}";
 const char* mqtt_server = "{{AWS_ENDPOINT}}";
 const int componentLength = {{COMPONENT_COUNT}};
 const char* components[componentLength] = {{ OPEN_CURLY_BRACE }}{{#each COMPONENT_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
@@ -282,7 +294,6 @@ const int pinLength = {{PIN_COUNT}};
 const int pins[pinLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}{{this}}{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
 const String devicePinString = "{{{DEVICE_PIN_STRING}}}";
 const String componentPinString = "{{{COMPONENT_PIN_STRING}}}";
-std::vector<std::string> subscribeTopics;
 const char* ota_hostname = thingId; // Set a unique name for your device
 const String shadowTopic = "$aws/things/" + String(thingId) + "/shadow/update";
 
@@ -454,6 +465,9 @@ void loop() {
     if (!client.available()) {
         Serial.println("WebSocket Disconnected");
     }
+    
+    {{{ BLE_LOOP }}}
+
     delay(1000);    // Delay to avoid excessive processing
 }`;
 }
@@ -469,25 +483,59 @@ export function utilsWebSocketFileTemplate() {
     #include <HTTPClient.h>
     #include <ESP32httpUpdate.h>
     #include <Update.h>
+    #include <Preferences.h>
+    #include <esp_system.h>
     #include "WiFi.h"
     #include "HardwareSerial.h"
     #include "config.h"
     #include <ArduinoWebsockets.h>
-    #include <BLEDevice.h>
-    #include <BLEServer.h>
-    #include <BLEUtils.h>
-    #include <BLE2902.h>
     
     websockets::WebsocketsClient client;
+    std::vector<std::string> subscribeTopics;
+    Preferences preferences;
+
+    {{{ BLE_DECLARATION }}}
     
-    void connectWifi() {
-        Serial.print("Connecting to WiFi");
-        WiFi.begin(ssid, password);
-        while (WiFi.status() != WL_CONNECTED) {
-            delay(1000);
-            Serial.print(".");
-        }
-        Serial.println("Connected to WiFi");
+    bool setupWiFi() {
+    preferences.begin("wifi", true);
+    String ssid = preferences.getString("ssid", defaultSsid);
+    String password = preferences.getString("password", defaultPassword);
+    preferences.end();
+
+    Serial.print("SSID: ");
+    Serial.println(ssid);
+    Serial.print("PASSWORD: ");
+    Serial.println(password);
+
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(ssid, password);
+
+    Serial.println("Connecting to Wi-Fi");
+
+    int attempts = 0;
+    while (WiFi.status() != WL_CONNECTED && attempts < 20) {
+        delay(500);
+        Serial.print(".");
+        attempts++;
+    }
+
+    if (WiFi.status() != WL_CONNECTED) {
+        Serial.println();
+        Serial.println("Failed to connect to Wi-Fi.");
+        {{{ BLE_WIFI }}}
+        return false;
+    } else {
+        Serial.println("Connected to Wi-Fi");
+        return true;
+    }
+    }
+
+    void storeWiFiCredentials(String ssid, String password) {
+    preferences.begin("wifi", false);
+    preferences.putString("ssid", ssid);
+    preferences.putString("password", password);
+    preferences.end();
+    Serial.println("WiFi credentials stored");
     }
     
     void connectToWebSocket() {
@@ -502,7 +550,7 @@ export function utilsWebSocketFileTemplate() {
     
     void initialize() {
         Serial.begin(115200);
-        connectWifi();
+        setupWiFi();
         connectToWebSocket();
     }
     
@@ -557,8 +605,8 @@ export function configWebSocketFileTemplate() {
 #define thingId  "{{THING_ID}}"
 #define SHA256_HASH_SIZE 32
 
-String ssid = "{{WIFI_SSID}}";
-String password = "{{WIFI_PASSWORD}}";
+String defaultSsid = "{{WIFI_SSID}}";
+String defaultPassword = "{{WIFI_PASSWORD}}";
 const char* mqtt_server = "{{AWS_ENDPOINT}}";
 const int componentLength = {{COMPONENT_COUNT}};
 const char* components[componentLength] = {{ OPEN_CURLY_BRACE }}{{#each COMPONENT_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
@@ -567,7 +615,6 @@ const int pinLength = {{PIN_COUNT}};
 const int pins[pinLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}{{this}}{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
 const String devicePinString = "{{{DEVICE_PIN_STRING}}}";
 const String componentPinString = "{{{COMPONENT_PIN_STRING}}}";
-std::vector<std::string> subscribeTopics;
 const char* ota_hostname = thingId; // Set a unique name for your device
 char* secureKey;
 // Define WebSocket server details
@@ -707,6 +754,9 @@ void loop() {
     }
     http.end();
     }
+
+    {{{ BLE_LOOP }}}
+    
     delay(1000);  // Delay to avoid excessive processing
 }`;
 }
@@ -723,33 +773,59 @@ export function utilsHttpFileTemplate() {
 #include <HTTPClient.h>
 #include <ESP32httpUpdate.h>
 #include <Update.h>
+#include <Preferences.h>
+#include <esp_system.h>
 #include "WiFi.h"
 #include "HardwareSerial.h"
 #include "config.h"
 #include <ArduinoWebsockets.h>
-#include <BLEDevice.h>
-#include <BLEServer.h>
-#include <BLEUtils.h>
-#include <BLE2902.h>
 
 WiFiClientSecure net;
+std::vector<std::string> subscribeTopics;
+Preferences preferences;
 
-void connectWifi() {
-    WiFi.mode(WIFI_STA);
-    // Connect to Wi-Fi
-    WiFi.begin(ssid, password);
-    Serial.println("Connecting to Wi-Fi");
-    int wifiConnectAttempts = 0;
-    while (WiFi.status() != WL_CONNECTED && wifiConnectAttempts < 20) {
-        delay(500);
-        Serial.print(".");
-        wifiConnectAttempts++;
-    }
-    if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("Failed to connect to Wi-Fi. Check credentials and try again.");
-    return;
-    }
+{{{ BLE_DECLARATION }}}
+
+bool setupWiFi() {
+  preferences.begin("wifi", true);
+  String ssid = preferences.getString("ssid", defaultSsid);
+  String password = preferences.getString("password", defaultPassword);
+  preferences.end();
+
+  Serial.print("SSID: ");
+  Serial.println(ssid);
+  Serial.print("PASSWORD: ");
+  Serial.println(password);
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+
+  Serial.println("Connecting to Wi-Fi");
+
+  int attempts = 0;
+  while (WiFi.status() != WL_CONNECTED && attempts < 20) {
+    delay(500);
+    Serial.print(".");
+    attempts++;
+  }
+
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println();
+    Serial.println("Failed to connect to Wi-Fi.");
+    {{{ BLE_WIFI }}}
+    return false;
+  } else {
     Serial.println("Connected to Wi-Fi");
+    return true;
+  }
+}
+
+void storeWiFiCredentials(String ssid, String password) {
+  preferences.begin("wifi", false);
+  preferences.putString("ssid", ssid);
+  preferences.putString("password", password);
+  preferences.end();
+  Serial.println("WiFi credentials stored");
 }
 
 {{{ BLUETOOTH_FUNCTIONS }}}
@@ -764,7 +840,7 @@ void initialize() {
 
     
     delay(10);
-    connectWifi();
+    setupWiFi();
 }
 
 void updateShadow(JsonObject& state, String updateTopic) {
@@ -806,8 +882,8 @@ export function configHttpFileTemplate() {
 #define thingId  "{{THING_ID}}"
 #define SHA256_HASH_SIZE 32
 
-String ssid = "{{WIFI_SSID}}";
-String password = "{{WIFI_PASSWORD}}";
+String defaultSsid = "{{WIFI_SSID}}";
+String defaultPassword = "{{WIFI_PASSWORD}}";
 const char* mqtt_server = "{{AWS_ENDPOINT}}";
 const int componentLength = {{COMPONENT_COUNT}};
 const char* components[componentLength] = {{ OPEN_CURLY_BRACE }}{{#each COMPONENT_ARRAY}}"{{this}}"{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
@@ -816,7 +892,6 @@ const int pinLength = {{PIN_COUNT}};
 const int pins[pinLength] = {{ OPEN_CURLY_BRACE }}{{#each PIN_ARRAY}}{{this}}{{#unless @last}},{{/unless}}{{/each}}{{ CLOSE_CURLY_BRACE }};
 const String devicePinString = "{{{DEVICE_PIN_STRING}}}";
 const String componentPinString = "{{{COMPONENT_PIN_STRING}}}";
-std::vector<std::string> subscribeTopics;
 const char* ota_hostname = thingId; // Set a unique name for your device
 char* secureKey;
 char* serverUrl = "{{SERVER_URL}}";
@@ -836,7 +911,7 @@ const char* clientPublicKey = {{raw RKEY}}{{raw THING_PUBLIC_KEY}}{{raw KEY}};`;
 }
 
 export function mainZigbeeGatewayFileTemplate() {
-    return `
+	return `
 #include <WiFi.h>
 #include <XBee.h>
 
@@ -905,5 +980,5 @@ if (xbee.getResponse().isAvailable()) {
     }
     }
 }
-}`
+}`;
 }

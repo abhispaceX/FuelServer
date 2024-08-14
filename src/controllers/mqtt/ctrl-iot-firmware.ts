@@ -1,6 +1,9 @@
 import * as fs from "fs"; // Use promises interface
 
 import {
+	bleDeclaration,
+	bleLoop,
+	bleWifi,
 	bluetoothConditionTemplate,
 	bluetoothTemplate,
 	bluetoothUtilsFunctionsTemplate,
@@ -48,16 +51,16 @@ const caCertificate = process.env.CACERT;
 
 let credentials: AwsCredentialIdentity | undefined;
 
-if (process.env.NODE_ENV === 'production') {
+if (process.env.NODE_ENV === "production") {
 	credentials = {
-		accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-		secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
+		accessKeyId: process.env.AWS_ACCESS_KEY_ID || "",
+		secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || "",
 	};
 }
 
 const s3 = new S3({
 	region: process.env.AWS_DEFAULT_REGION,
-	credentials: credentials
+	credentials: credentials,
 });
 
 // Register a custom helper to output raw content
@@ -72,7 +75,6 @@ type handleGenerateArduinoFirmware = {
 	serverPort?: string;
 	serverUrl?: string;
 };
-
 
 const bracketMatchingAlgorithm = (str: string) => {
 	let stringList: string[] = [];
@@ -305,9 +307,8 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 						topicName = topicName === "" ? "device" : topicName;
 						if (device?.id) {
 							if (messagingPolicy.topic.includes("@{operation.removeQuotes(@{deviceId})}")) {
-								topics[topicName] = messagingPolicy.topic.replace("@{operation.removeQuotes(@{deviceId})}", device.id)
-							}
-							else {
+								topics[topicName] = messagingPolicy.topic.replace("@{operation.removeQuotes(@{deviceId})}", device.id);
+							} else {
 								topics[topicName] = messagingPolicy.topic.replace("@{deviceId}", device.id);
 							}
 						}
@@ -315,24 +316,20 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 					if (messagingPolicy.policyType === "SYNC") {
 						syncFunction = syncTemplate();
 						syncCondition = syncConditionTemplate();
-					}
-					else if (messagingPolicy.policyType === "OTA") {
+					} else if (messagingPolicy.policyType === "OTA") {
 						otaRequestFunction = otaRequestFunctionTemplate();
 						otaInitializeFunction = otaInitializeFunctionTemplate();
 						otaRequestCondition = otaRequestConditionTemplate();
 						otaInitializeCondition = otaInitializeConditionTemplate();
 						otaUtilsFunctions = otaUtilsFunctionsTemplate();
-					}
-					else if (messagingPolicy.policyType === "BOOT") {
+					} else if (messagingPolicy.policyType === "BOOT") {
 						bootFunction = bootTemplate();
 						bootFunctionCall = `publishBoot();`;
-					}
-					else if (messagingPolicy.policyType === "BLUETOOTH") {
+					} else if (messagingPolicy.policyType === "BLUETOOTH") {
 						bluetoothFunction = bluetoothTemplate();
 						bluetoothCondition = bluetoothConditionTemplate();
 						bluetoothUtilsFunctions = bluetoothUtilsFunctionsTemplate();
-					}
-					else if (topicName !== "publish") {
+					} else if (topicName !== "publish") {
 						let condition = "";
 						verifyTopics += messagingPolicy.commandType !== "PUBLISH" ? topicConditionTemplate(topicName) : ``;
 						//process payload and send object of input types(deviceId, componentId, componentNumber, pin) in below format. {compId: @{components[1].componentId},}
@@ -400,8 +397,9 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 	}
 	
 	// Populate the stateDoc with the read state
-	stateDoc[components[${itemConfigParameter.componentNumber - 1}]]["${itemConfigParameter.Parameter.name}"] = ${itemConfigParameter.Parameter.name
-								}Read(pins);
+	stateDoc[components[${itemConfigParameter.componentNumber - 1}]]["${itemConfigParameter.Parameter.name}"] = ${
+								itemConfigParameter.Parameter.name
+							}Read(pins);
 	}`;
 						} else if (itemConfigParameter.type === "DEVICE") {
 							devicePin[itemConfigParameter.Parameter.name] = itemConfigParameter.pins;
@@ -469,6 +467,7 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 					BOOT_FUNCTION_CALL: bootFunctionCall,
 					BLUETOOTH_FUNCTION: bluetoothFunction,
 					BLUETOOTH_CONDITION: bluetoothCondition,
+					BLE_LOOP: bleLoop(),
 					TOPIC_FUNCTIONS: topicFunctions,
 					WRITE_FUNCTIONS: writeFunctions,
 					READ_FUNCTIONS: readFunctions,
@@ -484,6 +483,8 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 				generateUtilsCode = utilsCompiledTemplate({
 					OTA_FUNCTIONS: otaUtilsFunctions,
 					BLUETOOTH_FUNCTIONS: bluetoothUtilsFunctions,
+					BLE_DECLARATION: bleDeclaration(),
+					BLE_WIFI: bleWifi(),
 				});
 				const configFileName = "./firmwareCode/config.h";
 				const mainFileName = "./firmwareCode/main.ino";
@@ -497,7 +498,12 @@ export const generateArduinoFirmware = async (data: handleGenerateArduinoFirmwar
 			}
 		}
 	} catch (err) {
-		throw new ServerError(`Failed to Generate Firmware.`, ErrorCodes.FAILED_TO_GENERATE_FIRMWARE, { deviceId: deviceId, message: `Failed to Generate Firmware.` }, err)
+		throw new ServerError(
+			`Failed to Generate Firmware.`,
+			ErrorCodes.FAILED_TO_GENERATE_FIRMWARE,
+			{ deviceId: deviceId, message: `Failed to Generate Firmware.` },
+			err
+		);
 	}
 };
 
@@ -526,16 +532,23 @@ export const downloadRecentFirmwareCode = async (deviceId: string, res: any) => 
 			}
 		});
 		// Download and add each file to the zip stream
-		recentFiles.map(async (recentFile: any) => {
-			if (recentFile && recentFile.Key) {
-				const getRecentFileObject = await s3.getObject({ Bucket: bucket, Key: recentFile.Key });
-				const fileStream = getRecentFileObject.Body as Readable;
-				archive.append(fileStream, { name: recentFile.Key });
-			}
-		});
+		await Promise.allSettled(
+			recentFiles.map(async (recentFile: any) => {
+				if (recentFile && recentFile.Key) {
+					const getRecentFileObject = await s3.getObject({ Bucket: bucket, Key: recentFile.Key });
+					const fileStream = getRecentFileObject.Body as Readable;
+					archive.append(fileStream, { name: recentFile.Key });
+				}
+			})
+		);
 		archive.finalize();
 	} catch (err) {
-		throw new ServerError(`Failed to Download Firmware`, ErrorCodes.FAILED_TO_DOWNLOAD_FILE_FROM_AWS, { deviceId: deviceId, message: `Failed to Download Firmware.` }, err)
+		throw new ServerError(
+			`Failed to Download Firmware`,
+			ErrorCodes.FAILED_TO_DOWNLOAD_FILE_FROM_AWS,
+			{ deviceId: deviceId, message: `Failed to Download Firmware.` },
+			err
+		);
 	}
 };
 
@@ -574,7 +587,12 @@ export const downloadRecentBinFirmware = async (deviceId: string, res: any) => {
 			serverLogger.info(`Firmware Bin Download Success: ${key}`);
 		});
 	} catch (err) {
-		throw new ServerError(`Failed to Download Bin Firmware`, ErrorCodes.FAILED_TO_DOWNLOAD_FILE_FROM_AWS, { message: `Failed to Download Bin Firmware: ${err}`, deviceId: deviceId }, err)
+		throw new ServerError(
+			`Failed to Download Bin Firmware`,
+			ErrorCodes.FAILED_TO_DOWNLOAD_FILE_FROM_AWS,
+			{ message: `Failed to Download Bin Firmware: ${err}`, deviceId: deviceId },
+			err
+		);
 	}
 };
 
@@ -613,7 +631,12 @@ export async function uploadFirmwareToS3(firmwares: { fileName: string; code: an
 			})
 		);
 	} catch (err) {
-		throw new ServerError(`Failed to Upload Firmware`, ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS, { deviceId: deviceId, message: `Failed to Upload Firmware` }, err)
+		throw new ServerError(
+			`Failed to Upload Firmware`,
+			ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS,
+			{ deviceId: deviceId, message: `Failed to Upload Firmware` },
+			err
+		);
 	}
 }
 
@@ -644,7 +667,12 @@ export async function uploadBinFirmwareToS3(filePath: string, deviceId: string):
 		const s3ObjectUrl = `https://${bucketName}.s3.amazonaws.com/${firmwareKey}`;
 		return { fileName: fileName, url: s3ObjectUrl };
 	} catch (err) {
-		throw new ServerError(`Failed to Upload Firmware`, ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS, { message: `Failed to Upload Bin Firmware` }, err)
+		throw new ServerError(
+			`Failed to Upload Firmware`,
+			ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS,
+			{ message: `Failed to Upload Bin Firmware` },
+			err
+		);
 	}
 }
 
@@ -676,7 +704,12 @@ export async function uploadCertificatesToS3(firmwares: { fileName: string; code
 			})
 		);
 	} catch (err) {
-		throw new ServerError(`Failed to Upload Certificate`, ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS, { deviceId, message: `Failed to Upload Certificate` }, err);
+		throw new ServerError(
+			`Failed to Upload Certificate`,
+			ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS,
+			{ deviceId, message: `Failed to Upload Certificate` },
+			err
+		);
 	}
 }
 
@@ -702,6 +735,11 @@ export const getFirmwareAuthToken = async (deviceId: string) => {
 			throw new ServerError("Invalid Access Token, Device does not have an Access Token Available.");
 		return device?.ConnectionPolicy?.Certificate?.accessToken;
 	} catch (err) {
-		throw new ServerError(`Could not Retrieve Firmware Auth Token`, ErrorCodes.DOCUMENT_NOT_FOUND, { deviceId, message: `Could not Retrieve Firmware Auth Token` }, err)
+		throw new ServerError(
+			`Could not Retrieve Firmware Auth Token`,
+			ErrorCodes.DOCUMENT_NOT_FOUND,
+			{ deviceId, message: `Could not Retrieve Firmware Auth Token` },
+			err
+		);
 	}
 };

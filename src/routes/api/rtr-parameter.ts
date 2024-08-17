@@ -3,7 +3,7 @@
  */
 
 import express, { NextFunction, Request, Response } from "express";
-import { handleParameterCreate, handleParameterUpdate } from "../../controllers/api/ctrl-parameter";
+import { handleParameterCreate, handleParameterUpdate } from "../../core/controllers/api/ctrl-parameter";
 import {
 	srvcParameterDelete,
 	srvcParameterDeleteMany,

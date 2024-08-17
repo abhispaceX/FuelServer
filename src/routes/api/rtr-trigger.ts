@@ -34,7 +34,7 @@ import {
 	handleTriggerCreateMany,
 	handleTriggerUpdate,
 	handleTriggerUpdateMany,
-} from "../../controllers/api/ctrl-trigger";
+} from "../../core/controllers/api/ctrl-trigger";
 
 /**
  * This file contains routes related to Trigger API router
@@ -274,8 +274,8 @@ router.post(
 			const resp = await handleTriggerCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						trigger: srvcTriggerCreateType;
-				  }>[]
+					trigger: srvcTriggerCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No TriggerTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Triggers Created Successfully" });
@@ -435,8 +435,8 @@ router.post(
 			const resp = await handleTriggerCreateDuplicates(req.body);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						trigger: srvcTriggerCreateType;
-				  }>[]
+					trigger: srvcTriggerCreateType;
+				}>[]
 				| undefined;
 			if (!response || response.length === 0)
 				throw new ServerError("No Triggers were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);

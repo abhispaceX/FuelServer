@@ -1,5 +1,5 @@
 import express, { NextFunction, Request, Response } from "express";
-import { handleItemCreate, handleItemCreateMany, handleItemUpdate, handleItemUpdateMany } from "../../controllers/api/ctrl-item";
+import { handleItemCreate, handleItemCreateMany, handleItemUpdate, handleItemUpdateMany } from "../../core/controllers/api/ctrl-item";
 import {
 	srvcItemCreateType,
 	srvcItemDelete,

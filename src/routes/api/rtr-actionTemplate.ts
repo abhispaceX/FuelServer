@@ -9,7 +9,7 @@ import {
 	handleActionTemplateTrigger,
 	handleActionTemplateUpdate,
 	handleActionTemplateUpdateMany,
-} from "../../controllers/api/ctrl-actionTemplate";
+} from "../../core/controllers/api/ctrl-actionTemplate";
 import { srvcDeviceReadById, srvcRevisionCreate, srvcRevisionCreateMany } from "../../core/services";
 import {
 	validateActionTemplateCreate,
@@ -193,8 +193,8 @@ router.post(
 			let resp = await handleActionTemplateCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						actionTemplate: srvcActionTemplateCreateType;
-				  }>[]
+					actionTemplate: srvcActionTemplateCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw (new ServerError("No ActionTemplates were created, something went wrong."), ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "ActionTemplates Created Successfully" });

@@ -34,7 +34,7 @@ import {
 	handleSceneTrigger,
 	handleSceneUpdate,
 	handleSceneUpdateMany,
-} from "../../controllers/api/ctrl-scene";
+} from "../../core/controllers/api/ctrl-scene";
 
 /**
  * This file contains routes related to Scene API router
@@ -265,9 +265,9 @@ router.post(
 			const resp = await handleSceneCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						scene: srvcSceneCreateType;
-						sceneThingGroup: CreateThingGroupResponse;
-				  }>[]
+					scene: srvcSceneCreateType;
+					sceneThingGroup: CreateThingGroupResponse;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No SceneTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Scenes Created Successfully" });

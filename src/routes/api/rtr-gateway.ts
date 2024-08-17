@@ -5,7 +5,7 @@ import {
 	handleGatewayDelete,
 	handleGatewayUpdate,
 	handleGatewayUpdateMany,
-} from "../../controllers/api/ctrl-gateway";
+} from "../../core/controllers/api/ctrl-gateway";
 import {
 	srvcItemUpdateCluster,
 	srvcItemUpdateVendor,

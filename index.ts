@@ -25,8 +25,8 @@ import cluster from "cluster";
 import { v4 as uuidv4 } from "uuid";
 import { startServer } from "./src/server";
 import { serverLogger } from "./src/core/utils/logger/serverLogger";
-import { initiateDeviceConnections } from "./src/controllers/event/ctrl-connection";
-import { sendWEBSOCKETMessage } from "./src/controllers/websockets";
+import { initiateDeviceConnections } from "./src/core/controllers/event/ctrl-connection";
+import { sendWEBSOCKETMessage } from "./src/core/controllers/websockets";
 import { uploadFilesRecursivelyToS3 } from "./src/core/utils/logger/archiveLogger";
 
 //Initialize Global Express Types
@@ -36,12 +36,7 @@ import { handleLogArchival } from "./src/core/cron/logArchiver";
 import { handleLicenseValidation } from "./src/core/cron/validateLicense";
 import os from "os";
 import { bootLoader } from "./src/core/boot";
-
-import { Queue, Worker } from "bullmq";
-import { createBullBoard } from "@bull-board/api";
-const { BullAdapter } = require("@bull-board/api/bullAdapter");
-import { ExpressAdapter } from "@bull-board/express";
-import { handleActionSequenceTrigger } from "./src/controllers/api/ctrl-actionSequence";
+import { initializeRoutineQueues } from "./src/core/controllers/event/ctrl-queue";
 
 //Constants for Cluster
 const port = process.env.PORT || 3001;
@@ -190,7 +185,6 @@ try {
 			if (onlineWorkerCount === numCPUs) {
 				handleLicenseValidation();
 				handleLogArchival();
-				initiateDeviceConnections();
 			}
 		});
 
@@ -221,7 +215,6 @@ try {
 					serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
 					// Start server and perform other tasks
 					startServer();
-					initiateDeviceConnections();
 				})
 				.catch((err) => {
 					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);
@@ -232,7 +225,6 @@ try {
 					serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
 					// Start server and perform other tasks
 					startServer();
-					initiateDeviceConnections();
 				})
 				.catch((err) => {
 					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);
@@ -267,6 +259,9 @@ try {
 	}
 } catch (err) {
 	serverLogger.fatal("Process Exited, due to an unknown error.");
+} finally {
+	initializeRoutineQueues();
+	initiateDeviceConnections();
 }
 
 export function generateMessageId(workerId: any) {
@@ -358,40 +353,3 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 		throw new ServerError("Invalid worker, message tried to be sent through the master process.", ErrorCodes.INTERNAL_SERVER_ERROR);
 	}
 }
-
-export const scheduleQueue = new Queue("ScheduleQueue", {
-	connection: {
-		host: process.env.REDIS_HOST,
-		port: process.env.REDIS_PORT ? +process.env.REDIS_PORT : undefined,
-	},
-});
-
-new Worker(
-	"ScheduleQueue",
-	async (job) => {
-		handleActionSequenceTrigger(job.data.actionSequenceId);
-	},
-	{
-		connection: {
-			host: process.env.REDIS_HOST,
-			port: process.env.REDIS_PORT ? +process.env.REDIS_PORT : undefined,
-		},
-		concurrency: 50,
-		removeOnComplete: { count: 1000 },
-		removeOnFail: { count: 5000 },
-	}
-);
-
-// Set up bull-board
-export const serverAdapter = new ExpressAdapter();
-serverAdapter.setBasePath("/bullmq");
-
-createBullBoard({
-	queues: [new BullAdapter(scheduleQueue)],
-	serverAdapter: serverAdapter,
-	options: {
-		uiConfig: {
-			boardTitle: "HALO",
-		},
-	},
-});

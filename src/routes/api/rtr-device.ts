@@ -6,7 +6,7 @@ import {
 	handleDeviceCreateMany,
 	handleDeviceUpdate,
 	provisionDevice,
-} from "../../controllers/api/ctrl-device";
+} from "../../core/controllers/api/ctrl-device";
 import express, { NextFunction, Request, Response } from "express";
 import {
 	srvcComponentReadById,
@@ -339,8 +339,8 @@ router.post(
 			let resp = await handleDeviceCreateMany({ data: req.body.data }, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						device: srvcDeviceCreateType;
-				  }>[]
+					device: srvcDeviceCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];
@@ -568,8 +568,8 @@ router.post(
 			let resp = await handleDeviceCreateDuplicates(req.body, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						device: srvcDeviceCreateType;
-				  }>[]
+					device: srvcDeviceCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];

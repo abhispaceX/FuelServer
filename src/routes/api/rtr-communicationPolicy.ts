@@ -13,7 +13,7 @@ import {
 	handleMessagingPolicyUpdate,
 	handleSessionConfigCreate,
 	handleSessionConfigDelete,
-} from "../../controllers/api/ctrl-communicationPolicy";
+} from "../../core/controllers/api/ctrl-communicationPolicy";
 import {
 	srvcCommunicationPolicyCreateType,
 	srvcCommunicationPolicyDelete,

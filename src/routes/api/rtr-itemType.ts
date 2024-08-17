@@ -3,7 +3,7 @@
  */
 
 import express, { NextFunction, Request, Response } from "express";
-import { handleItemTypeCreate, handleItemTypeCreateMany, handleItemTypeUpdate } from "../../controllers/api/ctrl-itemType";
+import { handleItemTypeCreate, handleItemTypeCreateMany, handleItemTypeUpdate } from "../../core/controllers/api/ctrl-itemType";
 import {
 	srvcItemTypeDelete,
 	srvcItemTypeDeleteMany,

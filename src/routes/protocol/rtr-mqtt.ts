@@ -1,7 +1,7 @@
-import * as policyController from "../../controllers/mqtt/ctrl-iot-policy";
-import * as ruleController from "../../controllers/mqtt/ctrl-iot-rule";
-import * as shadowController from "../../controllers/mqtt/ctrl-iot-shadow";
-import * as thingController from "../../controllers/mqtt/ctrl-iot-thing";
+import * as policyController from "../../core/controllers/mqtt/ctrl-iot-policy";
+import * as ruleController from "../../core/controllers/mqtt/ctrl-iot-rule";
+import * as shadowController from "../../core/controllers/mqtt/ctrl-iot-shadow";
+import * as thingController from "../../core/controllers/mqtt/ctrl-iot-thing";
 
 import express, { NextFunction, Request, Response } from "express";
 

@@ -12,7 +12,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import { extendResponseJSON } from "./core/middleware/mw-response";
 import helmet from "helmet";
-import { initiateWebsocketServer } from "./controllers/event/ctrl-connection";
+import { initiateWebsocketServer } from "./core/controllers/event/ctrl-connection";
 import logRequestsAndResponse from "./core/utils/logger/requestResponseLogger";
 import path from "path";
 import rateLimit from "express-rate-limit";
@@ -22,7 +22,7 @@ import setRoutes from "./routes/index";
 import toobusy from "toobusy-js";
 import { ErrorCodes, ServerError, handleError } from "./core/utils/errors/errorHandler";
 import { errorHandlerMiddleware } from "./core/middleware/mw-errorHandler";
-import { serverAdapter } from "..";
+import { serverAdapter } from "./core/controllers/event/ctrl-queue";
 
 /**
  * Start the server
@@ -63,7 +63,7 @@ export function startServer(): Application | any {
 		server.use(compression());
 		server.use(limiter);
 		server.use(cors());
-
+		server.use("/routines/manager", serverAdapter.getRouter());
 		/**
 		 * CORS Configuration
 		 */
@@ -183,9 +183,6 @@ export function startServer(): Application | any {
 
 		process.setMaxListeners(100);
 		global.server = server;
-
-		// Use the bull-board router
-		server.use("/bullmq", serverAdapter.getRouter());
 
 		return server;
 	} catch (err) {

@@ -27,7 +27,7 @@ import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { CreateThingGroupResponse } from "@aws-sdk/client-iot";
-import { handleSpaceCreate, handleSpaceCreateMany, handleSpaceUpdate, handleSpaceUpdateMany } from "../../controllers/api/ctrl-space";
+import { handleSpaceCreate, handleSpaceCreateMany, handleSpaceUpdate, handleSpaceUpdateMany } from "../../core/controllers/api/ctrl-space";
 
 /**
  * This file contains routes related to Space API router
@@ -258,9 +258,9 @@ router.post(
 			const resp = await handleSpaceCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						space: srvcSpaceCreateType;
-						spaceThingGroup: CreateThingGroupResponse;
-				  }>[]
+					space: srvcSpaceCreateType;
+					spaceThingGroup: CreateThingGroupResponse;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No SpaceTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Spaces Created Successfully" });

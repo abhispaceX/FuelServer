@@ -1,5 +1,5 @@
 import express from "express";
-import { googleIntentHandler } from "../../controllers/webhook/intents/ctrl-google-intent";
+import { googleIntentHandler } from "../../core/controllers/webhook/intents/ctrl-google-intent";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 
 const router = express.Router();

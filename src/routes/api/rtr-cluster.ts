@@ -27,7 +27,7 @@ import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { CreateThingGroupResponse } from "@aws-sdk/client-iot";
-import { handleClusterCreate, handleClusterCreateMany, handleClusterUpdate, handleClusterUpdateMany } from "../../controllers/api/ctrl-cluster";
+import { handleClusterCreate, handleClusterCreateMany, handleClusterUpdate, handleClusterUpdateMany } from "../../core/controllers/api/ctrl-cluster";
 // import {
 // 	handleClusterCreate,
 // 	handleClusterCreateDuplicates,
@@ -274,9 +274,9 @@ router.post(
 			const resp = await handleClusterCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						cluster: srvcClusterCreateType;
-						clusterThingGroup: CreateThingGroupResponse;
-				  }>[]
+					cluster: srvcClusterCreateType;
+					clusterThingGroup: CreateThingGroupResponse;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No ClusterTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Clusters Created Successfully" });

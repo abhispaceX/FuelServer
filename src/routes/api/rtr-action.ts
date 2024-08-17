@@ -3,7 +3,7 @@
  */
 
 import express, { NextFunction, Request, Response } from "express";
-import { handleActionRouting, handleMultipleActionRouting } from "../../controllers/api/action";
+import { handleActionRouting, handleMultipleActionRouting } from "../../core/controllers/api/action";
 import { srvcActionDelete, srvcActionDeleteMany, srvcActionReadById, srvcActionReadMany, srvcActionUpdate } from "../../core/services";
 import {
 	validateActionCreate,

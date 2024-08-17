@@ -1,7 +1,7 @@
 import { Meta, ValidationChain, validationResult } from "express-validator";
 import { NextFunction, Request, Response } from "express";
 
-import { extractNestedStrings } from "../../controllers/api/action";
+import { extractNestedStrings } from "../../core/controllers/api/action";
 
 export const objectFieldCheck = (object: any, validFields: any) => {
 	let keys = Object.keys(object);

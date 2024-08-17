@@ -1,10 +1,10 @@
 import QueryString, { ParsedQs } from "qs";
 import express, { NextFunction, Request, Response } from "express";
 
-import { handleVendorOAuth } from "../../controllers/event/ctrl-vendorAuth";
+import { handleVendorOAuth } from "../../core/controllers/event/ctrl-vendorAuth";
 import { srvcDeviceReadById, srvcMessagingPolicyReadFirst, srvcVendorReadById } from "../../core/services";
-import { CreateActionRequest, fillPayloadTemplateValues, handleActionRouting } from "../../controllers/api/action";
-import { registerDevice } from "../../controllers/event/ctrl-connection";
+import { CreateActionRequest, fillPayloadTemplateValues, handleActionRouting } from "../../core/controllers/api/action";
+import { registerDevice } from "../../core/controllers/event/ctrl-connection";
 import { ServerError } from "../../core/utils/errors/errorHandler";
 
 const router = express.Router();

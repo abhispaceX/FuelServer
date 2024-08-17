@@ -2,7 +2,7 @@
  * This file contains routes related to Firmware API router
  */
 
-import * as controller from "../../controllers/mqtt/ctrl-iot-firmware";
+import * as controller from "../../core/controllers/mqtt/ctrl-iot-firmware";
 
 import express, { NextFunction, Request, Response } from "express";
 import { validateDownloadRecent, validateGenerate, validateUpload } from "../../middleware/route-validations/rvs-firmware";

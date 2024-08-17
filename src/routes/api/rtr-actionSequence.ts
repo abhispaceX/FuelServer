@@ -4,7 +4,7 @@ import {
 	handleActionSequenceCreateMany,
 	handleActionSequenceUpdate,
 	handleActionSequenceUpdateMany,
-} from "../../controllers/api/ctrl-actionSequence";
+} from "../../core/controllers/api/ctrl-actionSequence";
 import {
 	srvcActionSequenceCreateType,
 	srvcActionSequenceDelete,
@@ -33,7 +33,7 @@ import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { CreateThingGroupResponse } from "@aws-sdk/client-iot";
-import { deleteJob, deleteManyJobs } from "../../controllers/api/ctrl-bullmq";
+import { deleteJob, deleteManyJobs } from "../../core/controllers/event/ctrl-queue";
 
 /**
  * This file contains routes related to ActionSequence API router
@@ -279,8 +279,8 @@ router.post(
 			const resp = await handleActionSequenceCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						actionSequence: srvcActionSequenceCreateType;
-				  }>[]
+					actionSequence: srvcActionSequenceCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No ActionSequenceTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "ActionSequences Created Successfully" });

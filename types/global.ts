@@ -10,6 +10,7 @@ import {
 	srvcComponentReadByIdType,
 	srvcDeviceReadByIdType,
 	srvcGatewayReadByIdType,
+	srvcGoogleConfigReadByIdType,
 	srvcItemReadByIdType,
 	srvcItemTypeReadByIdType,
 	srvcMessagingPolicyReadByIdType,
@@ -53,6 +54,7 @@ declare global {
 			actionSequence?: srvcActionSequenceReadByIdType;
 			scene?: srvcSceneReadByIdType;
 			space?: srvcSpaceReadByIdType;
+			googleConfig?: srvcGoogleConfigReadByIdType;
 		}
 	}
 }

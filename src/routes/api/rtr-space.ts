@@ -105,7 +105,6 @@ router.get(
 				ref: {
 					projectId: req?.space?.projectId,
 					DeviceIds: req?.space?.DeviceIds,
-					numberOfFloors: req?.space?.numberOfFloors,
 				},
 			});
 			res.status(200).json({ data: req.space, message: "Space Type Policy Retrieved Successfully" });
@@ -204,7 +203,6 @@ router.delete(
 				ref: {
 					projectId: space?.projectId,
 					DeviceIds: space?.DeviceIds,
-					numberOfFloors: space?.numberOfFloors,
 				},
 			});
 			res.status(200).json({ data: space, message: "Space Type Deleted Successfully" });

@@ -117,9 +117,6 @@ router.get(
 					order: req?.actionSequence?.order,
 					sceneId: req?.actionSequence?.sceneId,
 					spaceId: req?.actionSequence?.spaceId,
-					cycleId: req?.actionSequence?.cycleId,
-					conditionId: req?.actionSequence?.conditionId,
-					automationLogId: req?.actionSequence?.automationLogId,
 				},
 			});
 			res.status(200).json({ data: req.actionSequence, message: "ActionSequence Type Policy Retrieved Successfully" });
@@ -222,9 +219,6 @@ router.delete(
 					order: actionSequence?.order,
 					sceneId: actionSequence?.sceneId,
 					spaceId: actionSequence?.spaceId,
-					cycleId: actionSequence?.cycleId,
-					conditionId: actionSequence?.conditionId,
-					automationLogId: actionSequence?.automationLogId,
 				},
 			});
 			await deleteJob(actionSequence);

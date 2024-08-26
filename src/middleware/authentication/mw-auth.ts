@@ -1,5 +1,5 @@
 import { AccessContext, Account, ApplicationAccessContext, Cluster, Project, Role } from "../../core/prisma/generated/postgresClient";
-import { AccessPolicy, Component, ConnectionPolicy, Device, InteractionLog, Item } from "../../core/prisma/generated/mongoClient";
+import { AccessPolicy, Component, ConnectionPolicy, Device, Item } from "../../core/prisma/generated/mongoClient";
 import express, { NextFunction, Request, Response } from "express";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { mongo, postgres } from "../../core/prisma";

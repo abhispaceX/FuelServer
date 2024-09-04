@@ -72,7 +72,7 @@ const router = express.Router({ mergeParams: true });
 router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateSpaceCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-		const { space } = await handleSpaceCreate(req.body);
+		const { space } = await handleSpaceCreate(req.body, req?.cluster?.id);
 		res.status(200).json({ data: { space }, message: "Space Created Successfully" });
 	} catch (err) {
 		next(err);
@@ -149,8 +149,9 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateSpaceUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			if (!req.space) throw new ServerError("Invalid Space Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			const updatedSpace = await handleSpaceUpdate({ space: req.space, data: req.body });
+			const updatedSpace = await handleSpaceUpdate({ space: req.space, data: req.body }, req?.cluster?.id);
 			await srvcRevisionCreate({
 				data: {
 					documentId: updatedSpace.id,
@@ -253,12 +254,12 @@ router.post(
 				);
 			}
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			const resp = await handleSpaceCreateMany(req.body.data);
+			const resp = await handleSpaceCreateMany(req.body.data, req?.cluster?.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					space: srvcSpaceCreateType;
-					spaceThingGroup: CreateThingGroupResponse;
-				}>[]
+						space: srvcSpaceCreateType;
+						spaceThingGroup: CreateThingGroupResponse;
+				  }>[]
 				| undefined;
 			if (!response) throw new ServerError("No SpaceTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Spaces Created Successfully" });
@@ -359,7 +360,8 @@ router.patch(
 					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
 				);
 			}
-			const updatedSpaces = await handleSpaceUpdateMany({ data: req.body.data });
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			const updatedSpaces = await handleSpaceUpdateMany({ data: req.body.data }, req?.cluster?.id);
 			if (updatedSpaces.documentStore && updatedSpaces.documentStore.length > 0)
 				await srvcRevisionCreateMany({ data: updatedSpaces.documentStore });
 			res.status(200).json({ data: updatedSpaces.spaces, message: "Spaces Updated Successfully" });

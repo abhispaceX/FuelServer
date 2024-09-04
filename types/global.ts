@@ -17,6 +17,7 @@ import {
 	srvcParameterReadByIdType,
 	srvcProjectReadByIdType,
 	srvcSceneReadByIdType,
+	srvcSegmentReadByIdType,
 	srvcSpaceReadByIdType,
 	srvcTriggerReadByIdType,
 	srvcVendorReadByIdType,
@@ -54,6 +55,7 @@ declare global {
 			actionSequence?: srvcActionSequenceReadByIdType;
 			scene?: srvcSceneReadByIdType;
 			space?: srvcSpaceReadByIdType;
+			segment?: srvcSegmentReadByIdType;
 			googleConfig?: srvcGoogleConfigReadByIdType;
 		}
 	}

@@ -151,8 +151,9 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateProjectUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			if (!req.project) throw new ServerError("Invalid Project Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			const updatedProject = await handleProjectUpdate({ project: req.project, data: req.body });
+			const updatedProject = await handleProjectUpdate({ project: req.project, data: req.body }, req?.cluster?.id);
 			res.status(200).json({ data: updatedProject, message: "Project Type Updated Successfully" });
 		} catch (err) {
 			next(err);
@@ -352,7 +353,8 @@ router.patch(
 					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
 				);
 			}
-			const updatedProjects = await handleProjectUpdateMany({ data: req.body.data });
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			const updatedProjects = await handleProjectUpdateMany({ data: req.body.data }, req?.cluster?.id);
 			if (updatedProjects.documentStore && updatedProjects.documentStore.length > 0)
 				res.status(200).json({ data: updatedProjects.projects, message: "Projects Updated Successfully" });
 		} catch (err) {

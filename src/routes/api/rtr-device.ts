@@ -19,6 +19,8 @@ import {
 	srvcDeviceReadMany,
 	srvcDeviceUpdateCluster,
 	srvcDeviceUpdateProject,
+	srvcProjectReadById,
+	srvcProjectReadByIdType,
 	srvcRevisionCreate,
 } from "../../core/services";
 import {
@@ -27,6 +29,7 @@ import {
 	validateDeviceCreateDuplicates,
 	validateDeviceDeProvision,
 	validateDeviceDelete,
+	validateDeviceProjectUpdate,
 	validateDeviceProvision,
 	validateDeviceRead,
 	validateDeviceUpdate,
@@ -339,8 +342,8 @@ router.post(
 			let resp = await handleDeviceCreateMany({ data: req.body.data }, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					device: srvcDeviceCreateType;
-				}>[]
+						device: srvcDeviceCreateType;
+				  }>[]
 				| undefined;
 			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];
@@ -568,8 +571,8 @@ router.post(
 			let resp = await handleDeviceCreateDuplicates(req.body, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					device: srvcDeviceCreateType;
-				}>[]
+						device: srvcDeviceCreateType;
+				  }>[]
 				| undefined;
 			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];
@@ -582,6 +585,56 @@ router.post(
 				);
 			}
 			res.status(200).json({ data: resp, message: "Devices Created Successfully" });
+		} catch (err) {
+			next(err);
+		}
+	}
+);
+
+router.patch(
+	"/update/one/:deviceId/project/:projectId",
+	[authMiddleware, sanitizeAndValidate(validateDeviceProjectUpdate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.project) throw new ServerError("Invalid Project Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			let updatedDevice = await handleDeviceUpdate({ device: req.device!, data: { projectId: req.project.id } });
+			await srvcRevisionCreate({
+				data: {
+					documentId: updatedDevice.id,
+					newDocument: updatedDevice,
+					oldDocument: req.device,
+					requestedUpdate: req.body,
+					documentName: "DEVICE",
+					accountId: req.account?.id,
+				},
+			});
+			res.status(200).json({ data: updatedDevice, message: "Device Updated Successfully" });
+		} catch (err) {
+			next(err);
+		}
+	}
+);
+
+router.patch(
+	"/update/one/:deviceId/deviceStatus",
+	[authMiddleware, sanitizeAndValidate(validateDeviceUpdate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.body.deviceStatus) throw new ServerError("Provide Device Status.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			let updatedDevice = await handleDeviceUpdate({ device: req.device!, data: { deviceStatus: req.body.deviceStatus } });
+			await srvcRevisionCreate({
+				data: {
+					documentId: updatedDevice.id,
+					newDocument: updatedDevice,
+					oldDocument: req.device,
+					requestedUpdate: req.body,
+					documentName: "DEVICE",
+					accountId: req.account?.id,
+				},
+			});
+			res.status(200).json({ data: updatedDevice, message: "Device Updated Successfully" });
 		} catch (err) {
 			next(err);
 		}
@@ -622,6 +675,19 @@ router.param("componentId", async (req, res, next) => {
 			throw new ServerError("Could not find the specified Component. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 		else {
 			req.component = component;
+			next();
+		}
+	} catch (err) {
+		next(err);
+	}
+});
+
+router.param("projectId", async (req, res, next) => {
+	try {
+		let project: srvcProjectReadByIdType = await srvcProjectReadById(req.params.projectId);
+		if (!project) throw new ServerError("Could not find the specified Project. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+		else {
+			req.project = project;
 			next();
 		}
 	} catch (err) {

@@ -397,3 +397,26 @@ export const validateDeviceCreateDuplicates = () => {
 		body("coordinates").optional().isArray().withMessage("Coordinates must be an Array"),
 	];
 };
+
+export const validateDeviceProjectUpdate = () => {
+	return [
+		param("deviceId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("Item Id must be a string, and cannot be empty")
+			.isMongoId()
+			.withMessage("Item Id needs to be a Database ID Key")
+			.custom(isDeviceValid)
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
+		param("projectId")
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("ProjectId must be a non-empty string")
+			.custom(isPostgresId)
+			.withMessage("Invalid projectId sent!")
+			.custom(isProjectValid)
+			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
+	];
+};

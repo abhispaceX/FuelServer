@@ -16,9 +16,11 @@ import {
 	srvcMessagingPolicyReadByIdType,
 	srvcParameterReadByIdType,
 	srvcProjectReadByIdType,
+	srvcProjectTypeReadByIdType,
 	srvcSceneReadByIdType,
 	srvcSegmentReadByIdType,
 	srvcSpaceReadByIdType,
+	srvcSpaceTypeReadByIdType,
 	srvcTriggerReadByIdType,
 	srvcVendorReadByIdType,
 } from "../src/core/services";
@@ -42,6 +44,7 @@ declare global {
 			gateway?: srvcGatewayReadByIdType;
 			parameter?: srvcParameterReadByIdType;
 			project?: srvcProjectReadByIdType;
+			projectType?: srvcProjectTypeReadByIdType;
 			auth?: ApplicationAccessContext & {
 				FUS: AccessContext;
 				Account: Account & { Clusters: Cluster[]; Role: Role; Projects: Project[] };
@@ -55,6 +58,7 @@ declare global {
 			actionSequence?: srvcActionSequenceReadByIdType;
 			scene?: srvcSceneReadByIdType;
 			space?: srvcSpaceReadByIdType;
+			spaceType?: srvcSpaceTypeReadByIdType;
 			segment?: srvcSegmentReadByIdType;
 			googleConfig?: srvcGoogleConfigReadByIdType;
 		}

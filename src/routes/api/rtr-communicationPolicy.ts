@@ -22,7 +22,6 @@ import {
 	srvcCommunicationPolicyReadMany,
 	srvcCommunicationPolicyReadManyById,
 	srvcCommunicationPolicyUpdateCluster,
-	srvcCommunicationPolicyUpdateVendor,
 	srvcDeviceSessionConfigReadById,
 	srvcMessagingPolicyReadById,
 	srvcMessagingPolicyReadManyById,
@@ -97,7 +96,6 @@ router.post(
 			let { communicationPolicy, baseMessagingPolicies, itemType } = await handleCommunicationPolicyCreate(req.body, req.cluster.id);
 			if (req.cluster && communicationPolicy && itemType) {
 				await srvcCommunicationPolicyUpdateCluster(req.cluster);
-				await srvcCommunicationPolicyUpdateVendor(communicationPolicy.vendorId);
 			}
 			res.status(200).json({ data: { communicationPolicy }, message: "Communication Policy Created Successfully" });
 		} catch (err) {
@@ -131,7 +129,6 @@ router.get(
 				operation: "READ",
 				ref: {
 					clusterId: req?.communicationPolicy?.clusterId,
-					vendorId: req?.communicationPolicy?.vendorId,
 					itemTypeId: req?.communicationPolicy?.itemTypeId,
 					protocol: req?.communicationPolicy?.protocol,
 					centric: req?.communicationPolicy?.centric,
@@ -230,7 +227,6 @@ router.delete(
 			});
 			if (req.communicationPolicy.itemTypeId && communicationPolicy && req.cluster) {
 				await srvcCommunicationPolicyUpdateCluster(req.cluster);
-				await srvcCommunicationPolicyUpdateVendor(req.communicationPolicy.vendorId);
 			}
 			serverLogger.info("CommunicationPolicy Successfully Deleted", {
 				documentId: communicationPolicy?.id,
@@ -239,7 +235,6 @@ router.delete(
 				operation: "DELETE",
 				ref: {
 					clusterId: communicationPolicy?.clusterId,
-					vendorId: communicationPolicy?.vendorId,
 					itemTypeId: communicationPolicy?.itemTypeId,
 					protocol: communicationPolicy?.protocol,
 					centric: communicationPolicy?.centric,
@@ -339,7 +334,6 @@ router.get(
 				operation: "READ",
 				ref: {
 					clusterId: req?.communicationPolicy?.clusterId,
-					vendorId: req?.communicationPolicy?.vendorId,
 					itemTypeId: req?.communicationPolicy?.itemTypeId,
 					protocol: req?.communicationPolicy?.protocol,
 					topic: messagingPolicy.topic,
@@ -605,21 +599,13 @@ router.post(
 			let resp = await handleCommunicationPolicyCreateMany(req.body.data, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					communicationPolicy: srvcCommunicationPolicyCreateType;
-				}>[]
+						communicationPolicy: srvcCommunicationPolicyCreateType;
+				  }>[]
 				| undefined;
 			if (!response)
 				throw new ServerError("No CommunicationPolicies were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			let vendorIds = [...new Set(response.map((e) => e.value.communicationPolicy?.vendorId).filter((e) => e !== null || e !== undefined))];
-			if (req.cluster && vendorIds.length !== 0) {
+			if (req.cluster) {
 				await srvcCommunicationPolicyUpdateCluster(req.cluster);
-				await Promise.all(
-					vendorIds.map(async (e) => {
-						if (e) {
-							return await srvcCommunicationPolicyUpdateVendor(e);
-						}
-					})
-				);
 			}
 			res.status(200).json({
 				data: resp,
@@ -778,14 +764,8 @@ router.delete(
 					} else return e;
 				});
 				let deletedCommPolicies = await srvcCommunicationPolicyDeleteMany({ where: { id: { in: req.body.data.ids } } });
-				let vendorIds = [...new Set(deletedCommPolicies.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined))];
-				if (req.cluster && vendorIds.length !== 0 && deletedCommPolicies.length !== 0) {
+				if (req.cluster && deletedCommPolicies.length !== 0) {
 					await srvcCommunicationPolicyUpdateCluster(req.cluster);
-					await Promise.all(
-						vendorIds.map(async (e) => {
-							return await srvcCommunicationPolicyUpdateVendor(e);
-						})
-					);
 				}
 				serverLogger.info("CommunicationPolicies Successfully Deleted", {
 					documentIds: req.body.data.ids,

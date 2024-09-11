@@ -1,4 +1,4 @@
-import { AccessContext, Account, ApplicationAccessContext, Cluster, Project, Role } from "../src/core/prisma/generated/postgresClient";
+import { AccessContext, Account, AccountAccessContext, Cluster, Project, Role } from "../src/core/prisma/generated/postgresClient";
 import {
 	srvcAccountReadByIdType,
 	srvcActionReadByIdType,
@@ -45,7 +45,7 @@ declare global {
 			parameter?: srvcParameterReadByIdType;
 			project?: srvcProjectReadByIdType;
 			projectType?: srvcProjectTypeReadByIdType;
-			auth?: ApplicationAccessContext & {
+			auth?: AccountAccessContext & {
 				FUS: AccessContext;
 				Account: Account & { Clusters: Cluster[]; Role: Role; Projects: Project[] };
 			};

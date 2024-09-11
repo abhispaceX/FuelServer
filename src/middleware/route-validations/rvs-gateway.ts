@@ -1,8 +1,8 @@
 import { body, param } from "express-validator";
-import { isCommunicationPolicyValid, isItemValid, objectFieldCheck } from ".";
+import { isCommunicationPolicyValid, isItemValid, isVendorValid, objectFieldCheck } from ".";
 
-import { $Enums } from "../../core/prisma/generated/mongoClient";
-import { mongo } from "../../core/prisma";
+import { $Enums } from "@/core/prisma/generated/mongoClient";
+import { mongo } from "@/core/prisma";
 
 export const validateGatewayCreate = () => {
 	return [
@@ -26,6 +26,13 @@ export const validateGatewayCreate = () => {
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
+		body("vendorId")
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("connectionProtocol").isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("metadata").optional().isObject(),
@@ -60,6 +67,14 @@ export const validateGatewayUpdate = () => {
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
+		body("vendorId")
+			.optional()
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("connectionProtocol").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("description").optional().optional().isString().trim().withMessage("Invalid Item Description"),
 		body("metadata").optional().isObject(),
@@ -122,6 +137,13 @@ export const validateGatewaysCreateMany = () => {
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
+		body("data.*.vendorId")
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("data.*.connectionProtocol").isString().trim().notEmpty().isIn(Object.keys($Enums.ProtocolType)).withMessage("Invalid Protocol"),
 		body("data.*.description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("data.*.metadata").optional().isObject(),
@@ -190,6 +212,14 @@ export const validateGatewaysUpdateMany = () => {
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
+		body("data.*.vendorId")
+			.optional()
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("data.*.connectionProtocol")
 			.optional()
 			.isString()

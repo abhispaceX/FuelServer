@@ -3,7 +3,7 @@
  */
 
 import express, { NextFunction, Request, Response } from "express";
-import { handleItemTypeCreate, handleItemTypeCreateMany, handleItemTypeUpdate } from "../../core/controllers/api/ctrl-itemType";
+import { handleItemTypeCreate, handleItemTypeCreateMany, handleItemTypeUpdate } from "@/core/controllers/api/ctrl-itemType";
 import {
 	srvcItemTypeDelete,
 	srvcItemTypeDeleteMany,
@@ -13,10 +13,8 @@ import {
 	srvcItemTypeUpdateVendor,
 	srvcRevisionCreate,
 	srvcRevisionCreateMany,
-	srvcVendorReadById,
-	srvcVendorReadByIdType,
-	srvcVendorReadManyById,
-} from "../../core/services";
+	srvcVendorReadManyByIdType,
+} from "@/core/services";
 import {
 	validateItemTypeCreate,
 	validateItemTypeDelete,
@@ -26,18 +24,18 @@ import {
 	validateItemTypesDeleteMany,
 	validateItemTypesReadMany,
 	validateItemTypesUpdateMany,
-} from "../../middleware/route-validations/rvs-itemType";
+} from "@/middleware/route-validations/rvs-itemType";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
-import { cacheRoute } from "../../core/caching/mw-cache";
-import { mongo } from "../../core/prisma";
-import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { ItemType } from "../../core/prisma/generated/mongoClient";
-import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
-import { serverLogger } from "../../core/utils/logger/serverLogger";
+import authMiddleware from "@/middleware/authentication/mw-auth";
+import { cacheRoute } from "@/core/caching/mw-cache";
+import { mongo } from "@/core/prisma";
+import { sanitizeAndValidate } from "@/middleware/route-validations";
+import { ItemType } from "@/core/prisma/generated/mongoClient";
+import { ErrorCodes, ServerError, handleError } from "@/core/utils/errors/errorHandler";
+import { serverLogger } from "@/core/utils/logger/serverLogger";
 import { CreateThingTypeResponse } from "@aws-sdk/client-iot";
 
-const router = express.Router();
+const router = express.Router({ mergeParams: true });
 
 /**
  * @typedef {Object} ItemTypeAndThingTypeResult
@@ -67,12 +65,17 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.cluster)
-				throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleItemTypeCreate(req.body, req.cluster.id);
-			if (req.cluster && resp.vendor) {
+			if (req.cluster) {
 				await srvcItemTypeUpdateCluster(req.cluster);
-				await srvcItemTypeUpdateVendor(resp.vendor);
+				if (resp.vendors && resp.vendors.length > 0) {
+					await Promise.allSettled(
+						resp.vendors.map((vendor) => {
+							srvcItemTypeUpdateVendor(vendor.id);
+						})
+					);
+				}
 			}
 			res.status(200).json({ data: resp.itemType, message: "Item Type Created Successfully" });
 		} catch (err) {
@@ -103,7 +106,7 @@ router.get(
 				documentName: req?.itemType?.name,
 				documentType: "ITEM_TYPE",
 				operation: "READ",
-				ref: { clusterId: req?.itemType?.clusterId, vendorId: req?.itemType?.vendorId },
+				ref: { clusterId: req?.itemType?.clusterId, vendorIds: req?.itemType?.vendorIds },
 			});
 			res.status(200).json({ data: req.itemType, message: "Item Type Policy Retrieved Successfully" });
 		} catch (err) {
@@ -133,8 +136,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemTypeUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.cluster)
-				throw new ServerError("Could not find Cluster. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			if (!req.itemType) throw new ServerError("Invalid Item Type Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let updatedItemType = await handleItemTypeUpdate(
 				{
@@ -184,18 +186,23 @@ router.delete(
 					ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 				);
 			}
-			let vendor = await srvcVendorReadById(req.itemType.vendorId);
 			let itemType = await srvcItemTypeDelete({ where: { id: req.itemType?.id } });
-			if (vendor && itemType && req.cluster) {
+			if (itemType && req.cluster) {
 				await srvcItemTypeUpdateCluster(req.cluster);
-				await srvcItemTypeUpdateVendor(vendor);
+				if (req.itemType.vendorIds && req.itemType.vendorIds.length > 0) {
+					await Promise.allSettled(
+						req.itemType.vendorIds.map((vendorId) => {
+							srvcItemTypeUpdateVendor(vendorId);
+						})
+					);
+				}
 			}
 			serverLogger.info("ItemType Successfully Deleted: " + itemType?.id, {
 				documentId: itemType?.id,
 				documentName: itemType?.name,
 				documentType: "ITEM_TYPE",
 				operation: "DELETE",
-				ref: { clusterId: itemType?.clusterId, vendorId: itemType?.vendorId },
+				ref: { clusterId: itemType?.clusterId, vendorIds: itemType?.vendorIds },
 			});
 			res.status(200).json({ data: itemType, message: "Item Type Deleted Successfully" });
 		} catch (err) {
@@ -233,15 +240,14 @@ router.post(
 					ErrorCodes.FAILED_TO_CREATE_DOCUMENT
 				);
 			}
-			if (!req.cluster)
-				throw new ServerError("Could not find Cluster. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleItemTypeCreateMany(req.body.data, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					itemType: ItemType;
-					vendor: srvcVendorReadByIdType;
-					thingType: CreateThingTypeResponse;
-				}>[]
+						itemType: ItemType;
+						vendors: srvcVendorReadManyByIdType;
+						thingType: CreateThingTypeResponse;
+				  }>[]
 				| undefined;
 			if (!response)
 				throw {
@@ -249,14 +255,22 @@ router.post(
 					err: new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT),
 					data: resp,
 				};
-			let vendors = [...new Set(response.map((e) => e.value.vendor).filter((e) => e !== null || e !== undefined))];
-			if (req.cluster && vendors.length !== 0) {
+			let vendorIds: string[] = [];
+			response.map((e) =>
+				e.value.vendors.map((vendor) => {
+					if (vendor?.id) vendorIds.push(vendor.id);
+				})
+			);
+			vendorIds = [...new Set(vendorIds)];
+			if (req.cluster) {
 				await srvcItemTypeUpdateCluster(req.cluster);
-				await Promise.all(
-					vendors.map(async (e) => {
-						return await srvcItemTypeUpdateVendor(e);
-					})
-				);
+				if (vendorIds && vendorIds.length > 0) {
+					await Promise.all(
+						vendorIds.map(async (e) => {
+							return await srvcItemTypeUpdateVendor(e);
+						})
+					);
+				}
 			}
 			res.status(200).json({ data: resp, message: "ItemTypes Create Request Sent Successfully" });
 		} catch (err) {
@@ -338,8 +352,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateItemTypesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.cluster)
-				throw new ServerError("Could not find Cluster. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let documentStore: any[] = [];
 			let itemTypes = (
 				await Promise.allSettled(
@@ -419,15 +432,22 @@ router.delete(
 					} else return e;
 				});
 				let deletedItemTypes = await srvcItemTypeDeleteMany({ where: { id: { in: req.body.data.ids } } });
-				let vendorIds = [...new Set(deletedItemTypes.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined))];
-				let vendors = await srvcVendorReadManyById(vendorIds);
-				if (req.cluster && vendors.length !== 0 && deletedItemTypes.length !== 0) {
+				let _vendorIds: string[] = [];
+				deletedItemTypes.map((e) =>
+					e.vendorIds.map((vendor) => {
+						_vendorIds.push(vendor);
+					})
+				);
+				let vendorIds = [...new Set(_vendorIds)];
+				if (req.cluster && deletedItemTypes.length !== 0) {
 					await srvcItemTypeUpdateCluster(req.cluster);
-					await Promise.all(
-						vendors.map(async (e) => {
-							return await srvcItemTypeUpdateVendor(e);
-						})
-					);
+					if (vendorIds && vendorIds.length > 0) {
+						await Promise.all(
+							vendorIds.map(async (e) => {
+								if (e) return await srvcItemTypeUpdateVendor(e);
+							})
+						);
+					}
 				}
 				serverLogger.info("ItemTypes Successfully Deleted", {
 					documentIds: req.body.data.ids,
@@ -441,6 +461,89 @@ router.delete(
 		}
 	}
 );
+
+router.get("/list", [authMiddleware], async (req: Request, res: Response, next: NextFunction) => {
+	const page = parseInt(req.query.page as string) || undefined;
+	const limit = parseInt(req.query.limit as string) || undefined;
+	const skip = page && limit && (page - 1) * limit;
+	const search = req.query.search || undefined;
+	const searchKeys = req.query.search || undefined;
+	const rawQuery = req.body.query || undefined;
+	const allowedKeys = ["id", "name", "type"]; // Add or remove fields as needed
+	try {
+		let whereClause = {};
+
+		if (rawQuery) {
+			whereClause = rawQuery;
+		} else if (typeof search === "string" && search.trim() !== "") {
+			if (typeof search === "string" && search.trim() !== "") {
+				const searchFields = typeof searchKeys === "string" ? searchKeys.split(",").filter((field) => allowedKeys.includes(field)) : ["name"]; // Default fields if not specified
+
+				if (searchFields.length === 0) {
+					return res.status(400).json({ message: "No valid search fields provided" });
+				}
+
+				whereClause = {
+					clusterId: req.cluster?.id,
+					OR: searchFields.map((field) => ({
+						[field]: { contains: search, mode: "insensitive" },
+					})),
+				};
+			}
+		} else {
+			whereClause = { clusterId: req.cluster?.id };
+		}
+		serverLogger.info(`Reading ItemType List for ${req.account?.email}`);
+		const [itemTypes, totalItemTypes] = await Promise.all([
+			srvcItemTypeReadMany({
+				where: whereClause,
+				take: limit,
+				skip: skip,
+				orderBy: { id: "asc" },
+				select: {
+					id: true,
+					name: true,
+					synonyms: true,
+					description: true,
+					createdAt: true,
+					updatedAt: true,
+					_count: {
+						select: {
+							Items: true,
+							CommunicationPolicies: true,
+							Parameters: true,
+						},
+					},
+				},
+			}),
+			mongo.itemType.count({ where: whereClause }),
+		]);
+		if (res.locals.cacheModule) {
+			res.locals.cacheModule.addToCache(
+				res.locals.cacheKey,
+				Date.now(),
+				JSON.stringify({
+					itemTypes,
+					currentPage: page,
+					totalPages: page && limit ? Math.ceil(totalItemTypes / limit) : undefined,
+					totalCount: totalItemTypes,
+				}),
+				120
+			);
+		}
+		res.status(200).json({
+			data: {
+				itemTypes,
+				currentPage: page,
+				totalPages: page && limit ? Math.ceil(totalItemTypes / limit) : undefined,
+				totalCount: totalItemTypes,
+			},
+			message: "ItemType Read Successfully",
+		});
+	} catch (err) {
+		next(err);
+	}
+});
 
 /**
  * This is a middleware to retrieve a ItemType by ID and attach it to the request object.

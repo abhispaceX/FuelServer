@@ -3,7 +3,7 @@
  */
 
 import express, { NextFunction, Request, Response } from "express";
-import { handleParameterCreate, handleParameterUpdate } from "../../core/controllers/api/ctrl-parameter";
+import { handleParameterCreate, handleParameterUpdate } from "@/core/controllers/api/ctrl-parameter";
 import {
 	srvcParameterDelete,
 	srvcParameterDeleteMany,
@@ -15,8 +15,9 @@ import {
 	srvcRevisionCreateMany,
 	srvcVendorReadById,
 	srvcVendorReadByIdType,
+	srvcVendorReadMany,
 	srvcVendorReadManyById,
-} from "../../core/services";
+} from "@/core/services";
 import {
 	validateParameterCreate,
 	validateParameterDelete,
@@ -26,15 +27,15 @@ import {
 	validateParametersDeleteMany,
 	validateParametersReadMany,
 	validateParametersUpdateMany,
-} from "../../middleware/route-validations/rvs-parameter";
+} from "@/middleware/route-validations/rvs-parameter";
 
-import { Parameter } from "../../core/prisma/generated/mongoClient";
-import authMiddleware from "../../middleware/authentication/mw-auth";
-import { cacheRoute } from "../../core/caching/mw-cache";
-import { mongo } from "../../core/prisma";
-import { sanitizeAndValidate } from "../../middleware/route-validations";
-import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
-import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { Parameter } from "@/core/prisma/generated/mongoClient";
+import authMiddleware from "@/middleware/authentication/mw-auth";
+import { cacheRoute } from "@/core/caching/mw-cache";
+import { mongo } from "@/core/prisma";
+import { sanitizeAndValidate } from "@/middleware/route-validations";
+import { ErrorCodes, ServerError, handleError } from "@/core/utils/errors/errorHandler";
+import { serverLogger } from "@/core/utils/logger/serverLogger";
 
 const router = express.Router({ mergeParams: true });
 
@@ -67,12 +68,17 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParameterCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.cluster)
-				throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleParameterCreate(req.body, req.cluster.id);
-			if (req.cluster && resp.vendor && resp.parameter) {
+			if (req.cluster && resp.parameter) {
 				await srvcParameterUpdateCluster(req.cluster);
-				await srvcParameterUpdateVendor(resp.vendor);
+				if (resp.vendors && resp.vendors.length>0) {
+					await Promise.allSettled(
+						resp.vendors.map((vendor) => {
+							srvcParameterUpdateVendor(vendor.id);
+						})
+					);
+				}
 			}
 			res.status(200).json({ data: resp.parameter, message: "Parameter Created Successfully" });
 		} catch (err) {
@@ -106,7 +112,7 @@ router.get(
 				operation: "READ",
 				ref: {
 					clusterId: req?.parameter?.clusterId,
-					vendorId: req?.parameter?.vendorId,
+					vendorIds: req?.parameter?.vendorIds,
 					type: req?.parameter?.type,
 					value: JSON.stringify(req?.parameter?.value),
 				},
@@ -142,8 +148,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateParameterUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.cluster)
-				throw new ServerError("Could not find Cluster. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			if (!req.parameter) throw new ServerError("Invalid Parameter Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let updatedParameter = await handleParameterUpdate(
 				{
@@ -189,7 +194,7 @@ router.delete(
 		try {
 			let _parameter = await mongo.parameter.findFirstOrThrow({
 				where: { id: req.parameter!.id },
-				select: { id: true, vendorId: true, ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
+				select: { id: true, vendorIds: true, ItemConfigParameters: true, ItemTypes: true, MessagingPolicies: true },
 			});
 			if (_parameter.ItemConfigParameters.length > 0 || _parameter.ItemTypes.length > 0 || _parameter.MessagingPolicies.length > 0) {
 				throw new ServerError(
@@ -197,11 +202,16 @@ router.delete(
 					ErrorCodes.FAILED_TO_DELETE_DOCUMENT
 				);
 			}
-			let vendor = await srvcVendorReadById(_parameter.vendorId);
 			let parameter = await srvcParameterDelete({ where: { id: req.parameter?.id } });
-			if (vendor && parameter && req.cluster) {
+			if (parameter && req.cluster) {
 				await srvcParameterUpdateCluster(req.cluster);
-				await srvcParameterUpdateVendor(vendor);
+				if (_parameter.vendorIds && _parameter.vendorIds.length > 0) {
+					await Promise.allSettled(
+						_parameter.vendorIds.map((vendorId) => {
+							srvcParameterUpdateVendor(vendorId);
+						})
+					);
+				}
 			}
 
 			serverLogger.info("Parameter Successfully Deleted: " + parameter?.id, {
@@ -211,7 +221,7 @@ router.delete(
 				operation: "DELETE",
 				ref: {
 					clusterId: parameter?.clusterId,
-					vendorId: parameter?.vendorId,
+					vendorIds: parameter?.vendorIds,
 					type: parameter?.type,
 					value: JSON.stringify(parameter?.value),
 				},
@@ -248,8 +258,7 @@ router.post(
 	[authMiddleware, sanitizeAndValidate(validateParametersCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.cluster)
-				throw new ServerError("Could not find Cluster. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let parameters: any = [];
 			let resp = (
 				await Promise.allSettled(
@@ -281,13 +290,15 @@ router.post(
 				let _parameters = response.map((e) => e.value.parameter).filter((e) => e !== null || e !== undefined);
 
 				let vendors = [...new Set(_vendors)];
-				if (req.cluster && vendors.length !== 0 && _parameters.length !== 0) {
+				if (req.cluster && _parameters.length !== 0) {
 					await srvcParameterUpdateCluster(req.cluster);
-					await Promise.all(
-						vendors.map(async (e) => {
-							return await srvcParameterUpdateVendor(e);
-						})
-					);
+					if (vendors && vendors.length > 0) {
+						await Promise.all(
+							vendors.map(async (e) => {
+								if (e?.id) return await srvcParameterUpdateVendor(e?.id);
+							})
+						);
+					}
 				}
 			}
 			res.status(200).json({ data: parameters, message: message });
@@ -372,8 +383,7 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateParametersUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (!req.cluster)
-				throw new ServerError("Could not find Cluster. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			let documentStore: any[] = [];
 			let parameters = (
 				await Promise.allSettled(
@@ -446,16 +456,22 @@ router.delete(
 					}
 				});
 				let parameters = await srvcParameterDeleteMany({ where: { id: { in: req.body.data.ids } } });
-				let _vendorIds = parameters.map((e) => e.vendorId).filter((e) => e !== null || e !== undefined);
+				let _vendorIds: string[] = [];
+				parameters.map((e) =>
+					e.vendorIds.map((vendor) => {
+						_vendorIds.push(vendor);
+					})
+				);
 				let vendorIds = [...new Set(_vendorIds)];
-				let vendors = await srvcVendorReadManyById(vendorIds);
-				if (req.cluster && vendors.length !== 0 && parameters.length !== 0) {
+				if (req.cluster && parameters.length !== 0) {
 					await srvcParameterUpdateCluster(req.cluster);
-					await Promise.all(
-						vendors.map(async (e) => {
-							return await srvcParameterUpdateVendor(e);
-						})
-					);
+					if (vendorIds && vendorIds.length > 0) {
+						await Promise.all(
+							vendorIds.map(async (vendorId) => {
+								if (vendorId) return await srvcParameterUpdateVendor(vendorId);
+							})
+						);
+					}
 				}
 				serverLogger.info("Parameters Successfully Deleted.", {
 					documentType: "PARAMETER",
@@ -469,6 +485,91 @@ router.delete(
 		}
 	}
 );
+
+router.get("/list", [authMiddleware], async (req: Request, res: Response, next: NextFunction) => {
+	const page = parseInt(req.query.page as string) || undefined;
+	const limit = parseInt(req.query.limit as string) || undefined;
+	const skip = page && limit && (page - 1) * limit;
+	const search = req.query.search || undefined;
+	const searchKeys = req.query.search || undefined;
+	const rawQuery = req.body.query || undefined;
+	const allowedKeys = ["id", "name", "type"]; // Add or remove fields as needed
+	try {
+		let whereClause = {};
+
+		if (rawQuery) {
+			whereClause = rawQuery;
+		} else if (typeof search === "string" && search.trim() !== "") {
+			if (typeof search === "string" && search.trim() !== "") {
+				const searchFields = typeof searchKeys === "string" ? searchKeys.split(",").filter((field) => allowedKeys.includes(field)) : ["name"]; // Default fields if not specified
+
+				if (searchFields.length === 0) {
+					return res.status(400).json({ message: "No valid search fields provided" });
+				}
+
+				whereClause = {
+					clusterId: req.cluster?.id,
+					OR: searchFields.map((field) => ({
+						[field]: { contains: search, mode: "insensitive" },
+					})),
+				};
+			}
+		} else {
+			whereClause = { clusterId: req.cluster?.id };
+		}
+		serverLogger.info(`Reading Parameter List for ${req.account?.email}`);
+		const [parameters, totalParameters] = await Promise.all([
+			srvcParameterReadMany({
+				where: whereClause,
+				take: limit,
+				skip: skip,
+				orderBy: { id: "asc" },
+				select: {
+					id: true,
+					name: true,
+					type: true,
+					value: true,
+					pinCount: true,
+					pinType: true,
+					createdAt: true,
+					updatedAt: true,
+					_count: {
+						select: {
+							ItemTypes: true,
+							MessagingPolicies: true,
+						},
+					},
+				},
+			}),
+			mongo.parameter.count({ where: whereClause }),
+		]);
+
+		if (res.locals.cacheModule) {
+			res.locals.cacheModule.addToCache(
+				res.locals.cacheKey,
+				Date.now(),
+				JSON.stringify({
+					parameters,
+					currentPage: page,
+					totalPages: page && limit ? Math.ceil(totalParameters / limit) : undefined,
+					totalCount: totalParameters,
+				}),
+				120
+			);
+		}
+		res.status(200).json({
+			data: {
+				parameters,
+				currentPage: page,
+				totalPages: page && limit ? Math.ceil(totalParameters / limit) : undefined,
+				totalCount: totalParameters,
+			},
+			message: "Parameter Read Successfully",
+		});
+	} catch (err) {
+		next(err);
+	}
+});
 
 router.param("parameterId", async (req, res, next) => {
 	try {

@@ -1,8 +1,8 @@
 import { body, param } from "express-validator";
-import { isCommunicationPolicyValid, isItemValid, isParameterValid, isS3Url, objectFieldCheck } from ".";
+import { isCommunicationPolicyValid, isItemValid, isParameterValid, isS3Url, isVendorValid, objectFieldCheck } from ".";
 
-import { $Enums } from "../../core/prisma/generated/mongoClient";
-import { mongo } from "../../core/prisma";
+import { $Enums } from "@/core/prisma/generated/mongoClient";
+import { mongo } from "@/core/prisma";
 
 export const validateItemCreate = () => {
 	return [
@@ -16,6 +16,13 @@ export const validateItemCreate = () => {
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
+		body("vendorId")
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("itemCode").optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("image")
@@ -92,6 +99,14 @@ export const validateItemUpdate = () => {
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
+		body("vendorId")
+			.optional()
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("description").optional().optional().isString().trim().withMessage("Invalid Item Description"),
 		body("itemCode").optional().optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("image")
@@ -187,6 +202,13 @@ export const validateItemsCreateMany = () => {
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
+		body("data.*.vendorId")
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("data.*.description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("data.*.itemCode").optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("data.*.image")
@@ -296,6 +318,14 @@ export const validateItemsUpdateMany = () => {
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
+		body("data.*.vendorId")
+			.optional()
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("data.*.description").optional().isString().trim().withMessage("Invalid Item Description"),
 		body("data.*.itemCode").optional().isString().trim().notEmpty().withMessage("Item Code Name must be a non-empty string"),
 		body("data.*.image")

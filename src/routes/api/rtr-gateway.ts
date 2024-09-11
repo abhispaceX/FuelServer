@@ -137,7 +137,6 @@ router.get(
 				operation: "READ",
 				ref: {
 					clusterId: req?.gateway?.CommunicationPolicy.clusterId,
-					vendorId: req?.gateway?.CommunicationPolicy.vendorId,
 					primaryItemId: req?.gateway?.primaryItemId,
 					communicationPolicyId: req?.gateway?.communicationPolicyId,
 					connectionProtocol: req?.gateway?.connectionProtocol,

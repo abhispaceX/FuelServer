@@ -1,20 +1,20 @@
 import { body, param } from "express-validator";
 import { isItemTypeValid, isParameterValid, isPostgresId, isVendorValid, objectFieldCheck, parameterIdsTypeCheck } from ".";
 
-import { mongo } from "../../core/prisma";
+import { mongo } from "@/core/prisma";
 
 export const validateItemTypeCreate = () => {
 	return [
 		body("name").isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
-		body("vendorId")
+		body("vendorIds").optional().isArray().withMessage("Vendor Ids must be a non-empty Array"),
+		body("vendorIds.*")
+			.optional()
 			.isString()
 			.notEmpty()
 			.withMessage("Vendor Id must be a non-empty string")
 			.trim()
-			.custom(isPostgresId)
-			.withMessage("Vendor Id should be a valid PostgresId")
 			.custom(isVendorValid)
-			.withMessage("Unauthorized Request: Invalid Vendor Id, This Vendor Does not exist within Cluster"),
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("description").optional().isString().withMessage("Invalid Item Type Description").trim(),
 		body("parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
 		body("parameterIds.*")
@@ -47,7 +47,19 @@ export const validateItemTypeUpdate = () => {
 	return [
 		body("name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("description").optional().isString().withMessage("Invalid Item Type Description").trim(),
-		body("parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
+		body("vendorIds").optional().isArray().withMessage("Vendor Ids must be a non-empty Array"),
+		body("vendorIds.*")
+			.optional()
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
+		body("parameterIds")
+			.optional()
+			.custom(parameterIdsTypeCheck)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 	];
 };
 
@@ -69,15 +81,15 @@ export const validateItemTypesCreateMany = () => {
 	return [
 		body("data").isArray().notEmpty().withMessage("Item Type Array must not be Empty"),
 		body("data.*.name").isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
-		body("data.*.vendorId")
+		body("data.*.vendorIds").optional().isArray().withMessage("Vendor Ids must be a non-empty Array"),
+		body("data.*.vendorIds.*")
+			.optional()
 			.isString()
 			.notEmpty()
 			.withMessage("Vendor Id must be a non-empty string")
 			.trim()
-			.custom(isPostgresId)
-			.withMessage("Vendor Id should be a valid PostgresId")
 			.custom(isVendorValid)
-			.withMessage("Unauthorized Request: Invalid Vendor Id, This Vendor Does not exist within Cluster"),
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
 		body("data.*.description").optional().isString().withMessage("Invalid Item Type Description").trim(),
 		body("data.*.parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
 		body("data.*.parameterIds.*")
@@ -146,7 +158,19 @@ export const validateItemTypesUpdateMany = () => {
 			.withMessage("Unauthorized Request: Invalid ItemType Id, This ItemType Does not exist within Cluster"),
 		body("data.*.name").optional().isString().notEmpty().withMessage("Item Type Name must be a non-empty string").trim(),
 		body("data.*.description").optional().isString().withMessage("Invalid Item Type Description").trim(),
-		body("data.*.parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
+		body("data.*.vendorIds").optional().isArray().withMessage("Vendor Ids must be a non-empty Array"),
+		body("data.*.vendorIds.*")
+			.optional()
+			.isString()
+			.notEmpty()
+			.withMessage("Vendor Id must be a non-empty string")
+			.trim()
+			.custom(isVendorValid)
+			.withMessage("Invalid Vendor Id, This Vendor Does not exist within Cluster"),
+		body("data.*.parameterIds")
+			.optional()
+			.custom(parameterIdsTypeCheck)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 	];
 };
 

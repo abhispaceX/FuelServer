@@ -25,13 +25,7 @@ export const validateDeviceCreate = () => {
 			.withMessage("Invalid projectId sent!")
 			.custom(isProjectValid)
 			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
-		body("segmentId")
-			.optional()
-			.isString()
-			.trim()
-			.withMessage("ProjectId must be a non-empty string")
-			.custom(isPostgresId)
-			.withMessage("Invalid projectId sent!"),
+		body("connectionType").isString().trim().notEmpty().isIn(Object.keys($Enums.ConnectionType)).withMessage("Invalid Connection Type"),
 		body("serialNumber").isString().trim().notEmpty().withMessage("SerialNumber must be a non-empty string"),
 		body("foreignId").optional().isString().trim().notEmpty().withMessage("ForeignId must be a non-empty string"),
 		body("gatewayForeignId").optional().isString().trim().notEmpty().withMessage("GatewayForeignId must be a string"),
@@ -86,13 +80,14 @@ export const validateDeviceUpdate = () => {
 			.withMessage("Invalid projectId sent!")
 			.custom(isProjectValid)
 			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
-		body("segmentId")
+
+		body("connectionType")
 			.optional()
 			.isString()
 			.trim()
-			.withMessage("ProjectId must be a non-empty string")
-			.custom(isPostgresId)
-			.withMessage("Invalid projectId sent!"),
+			.notEmpty()
+			.isIn(Object.keys($Enums.ConnectionType))
+			.withMessage("Invalid Connection Type"),
 		body("metadata").optional().isObject().notEmpty().withMessage("Metadata  Value needs to be a Object"),
 		body("locationId")
 			.optional()
@@ -156,13 +151,8 @@ export const validateDevicesCreateMany = () => {
 			.withMessage("Invalid projectId sent!")
 			.custom(isProjectValid)
 			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
-		body("data.*.segmentId")
-			.optional()
-			.isString()
-			.trim()
-			.withMessage("ProjectId must be a non-empty string")
-			.custom(isPostgresId)
-			.withMessage("Invalid projectId sent!"),
+
+		body("data.*.connectionType").isString().trim().notEmpty().isIn(Object.keys($Enums.ConnectionType)).withMessage("Invalid Connection Type"),
 		body("data.*.serialNumber").isString().trim().notEmpty().withMessage("SerialNumber must be a non-empty string"),
 		body("data.*.foreignId").optional().isString().trim().notEmpty().withMessage("ForeignId must be a non-empty string"),
 		body("data.*.gatewayForeignId").optional().isString().trim().notEmpty().withMessage("GatewayForeignId must be a string"),
@@ -245,13 +235,14 @@ export const validateDevicesUpdateMany = () => {
 			.withMessage("Invalid projectId sent!")
 			.custom(isProjectValid)
 			.withMessage("Unauthorized Request: Invalid Project Id, This Project Does not exist within Cluster"),
-		body("data.*.segmentId")
+
+		body("data.*.connectionType")
 			.optional()
 			.isString()
 			.trim()
-			.withMessage("ProjectId must be a non-empty string")
-			.custom(isPostgresId)
-			.withMessage("Invalid projectId sent!"),
+			.notEmpty()
+			.isIn(Object.keys($Enums.ConnectionType))
+			.withMessage("Invalid Connection Type"),
 		body("data.*.metadata").optional().isObject().notEmpty().withMessage("Metadata  Value needs to be a Object"),
 		body("data.*.locationId")
 			.optional()

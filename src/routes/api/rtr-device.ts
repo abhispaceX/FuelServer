@@ -160,7 +160,8 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			let updatedDevice = await handleDeviceUpdate({ device: req.device!, data: req.body });
+			if (!req.cluster) throw new ServerError("Invalid Cluster Id, Could not find Cluster.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			let updatedDevice = await handleDeviceUpdate({ device: req.device!, data: req.body }, req.cluster?.id);
 			await srvcRevisionCreate({
 				data: {
 					documentId: updatedDevice.id,
@@ -444,12 +445,15 @@ router.patch(
 					req.body.data.map(async (e: any) => {
 						try {
 							let device = await srvcDeviceReadById(e.id);
+
+							if (!req.cluster)
+								throw new ServerError("Invalid Cluster Id, Could not find Cluster.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 							if (!device)
 								throw new ServerError(
 									"Could not find the specified Device. Check your url parameters.",
 									ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
 								);
-							let updatedDevice = await handleDeviceUpdate({ device, data: e });
+							let updatedDevice = await handleDeviceUpdate({ device, data: e }, req.cluster?.id);
 							documentStore.push({
 								documentId: updatedDevice.id,
 								newDocument: updatedDevice,
@@ -596,9 +600,10 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateDeviceProjectUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.cluster) throw new ServerError("Invalid Cluster Id, Could not find Cluster.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			if (!req.project) throw new ServerError("Invalid Project Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			let updatedDevice = await handleDeviceUpdate({ device: req.device!, data: { projectId: req.project.id } });
+			if (!req.project) throw new ServerError("Invalid Project Id, Could not find Project.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			let updatedDevice = await handleDeviceUpdate({ device: req.device!, data: { projectId: req.project.id } }, req.cluster?.id);
 			await srvcRevisionCreate({
 				data: {
 					documentId: updatedDevice.id,
@@ -621,9 +626,10 @@ router.patch(
 	[authMiddleware, sanitizeAndValidate(validateDeviceUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.cluster) throw new ServerError("Invalid Cluster Id, Could not find Cluster.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			if (!req.body.deviceStatus) throw new ServerError("Provide Device Status.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			let updatedDevice = await handleDeviceUpdate({ device: req.device!, data: { deviceStatus: req.body.deviceStatus } });
+			let updatedDevice = await handleDeviceUpdate({ device: req.device!, data: { deviceStatus: req.body.deviceStatus } }, req.cluster?.id);
 			await srvcRevisionCreate({
 				data: {
 					documentId: updatedDevice.id,

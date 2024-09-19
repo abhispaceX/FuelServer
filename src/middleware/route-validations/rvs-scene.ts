@@ -14,6 +14,7 @@ export const validateSceneCreate = () => {
 			.trim()
 			.custom(isPostgresId)
 			.withMessage("Space Id should be a valid PostgresId"),
+		body("metadata").optional().isObject().withMessage("Metadata must be an object"),
 	];
 };
 
@@ -46,6 +47,7 @@ export const validateSceneUpdate = () => {
 			.trim()
 			.custom(isPostgresId)
 			.withMessage("Space Id should be a valid PostgresId"),
+		body("metadata").optional().isObject().withMessage("Metadata must be an object"),
 	];
 };
 
@@ -72,6 +74,7 @@ export const validateScenesCreateMany = () => {
 			.trim()
 			.custom(isPostgresId)
 			.withMessage("Space Id should be a valid PostgresId"),
+		body("data.*.metadata").optional().isObject().withMessage("Metadata must be an object"),
 	];
 };
 
@@ -135,6 +138,7 @@ export const validateScenesUpdateMany = () => {
 			.trim()
 			.custom(isPostgresId)
 			.withMessage("Space Id should be a valid PostgresId"),
+		body("data.*.metadata").optional().isObject().withMessage("Metadata must be an object"),
 	];
 };
 

@@ -113,6 +113,7 @@ router.get(
 					name: req?.scene?.name,
 					status: req?.scene?.status,
 					spaceId: req?.scene?.spaceId,
+					metadata: req?.scene?.metadata,
 				},
 			});
 			res.status(200).json({ data: req.scene, message: "Scene Type Policy Retrieved Successfully" });
@@ -212,6 +213,7 @@ router.delete(
 					name: scene?.name,
 					status: scene?.status,
 					spaceId: scene?.spaceId,
+					metadata: scene?.metadata,
 				},
 			});
 			res.status(200).json({ data: scene, message: "Scene Type Deleted Successfully" });
@@ -265,9 +267,9 @@ router.post(
 			const resp = await handleSceneCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					scene: srvcSceneCreateType;
-					sceneThingGroup: CreateThingGroupResponse;
-				}>[]
+						scene: srvcSceneCreateType;
+						sceneThingGroup: CreateThingGroupResponse;
+				  }>[]
 				| undefined;
 			if (!response) throw new ServerError("No SceneTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Scenes Created Successfully" });

@@ -1,18 +1,26 @@
-import { AccessContext, Account, AccountAccessContext, Cluster, Project, Role } from "../src/core/prisma/generated/postgresClient";
+import { AccessContext, Account, AccountAccessContext, Cluster, OauthClient, Organization, Project, Role } from "../src/core/prisma/generated/postgresClient";
 import {
+	srvcAccessContextReadByIdType,
+	srvcAccountAccessContextReadByIdType,
 	srvcAccountReadByIdType,
+	srvcAccountReadFirstType,
 	srvcActionReadByIdType,
 	srvcActionSequenceReadByIdType,
 	srvcActionTemplateParameterReadByIdType,
 	srvcActionTemplateReadByIdType,
+	srvcApplicationReadByIdType,
+	srvcApplicationUserReadByIdType,
 	srvcClusterReadByIdType,
 	srvcCommunicationPolicyReadByIdType,
 	srvcComponentReadByIdType,
 	srvcDeviceReadByIdType,
+	srvcFileReadByIdType,
+	srvcFolderReadByIdType,
 	srvcGatewayReadByIdType,
 	srvcGoogleConfigReadByIdType,
 	srvcItemReadByIdType,
 	srvcItemTypeReadByIdType,
+	srvcMarkdownReadByIdType,
 	srvcMessagingPolicyReadByIdType,
 	srvcParameterReadByIdType,
 	srvcProjectReadByIdType,
@@ -23,6 +31,7 @@ import {
 	srvcSpaceTypeReadByIdType,
 	srvcTriggerReadByIdType,
 	srvcVendorReadByIdType,
+	srvcWorkspaceReadByIdType,
 } from "../src/core/services";
 
 declare global {
@@ -33,9 +42,13 @@ declare global {
 	namespace Express {
 		interface Request {
 			isCached?: boolean;
-			account?: srvcAccountReadByIdType;
+			organization?: Organization;
+			oauthClient?: OauthClient;
+			account?: srvcAccountReadFirstType; // Changed from srvcAccountReadByIdType
 			vendor?: srvcVendorReadByIdType;
 			cluster?: srvcClusterReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[] };
+			application?: srvcApplicationReadByIdType | Partial<srvcApplicationReadByIdType>;
+			applicationUser?: srvcApplicationUserReadByIdType | Partial<srvcApplicationUserReadByIdType>;
 			device?: srvcDeviceReadByIdType;
 			item?: srvcItemReadByIdType;
 			actionTemplate?: srvcActionTemplateReadByIdType;
@@ -45,10 +58,6 @@ declare global {
 			parameter?: srvcParameterReadByIdType;
 			project?: srvcProjectReadByIdType;
 			projectType?: srvcProjectTypeReadByIdType;
-			auth?: AccountAccessContext & {
-				FUS: AccessContext;
-				Account: Account & { Clusters: Cluster[]; Role: Role; Projects: Project[] };
-			};
 			action?: srvcActionReadByIdType;
 			communicationPolicy?: srvcCommunicationPolicyReadByIdType;
 			messagingPolicy?: srvcMessagingPolicyReadByIdType;
@@ -60,9 +69,26 @@ declare global {
 			space?: srvcSpaceReadByIdType;
 			spaceType?: srvcSpaceTypeReadByIdType;
 			segment?: srvcSegmentReadByIdType;
+			accessContext?: AccessContext;
+			markdown?: srvcMarkdownReadByIdType;
+			workspace?: srvcWorkspaceReadByIdType;
+			folder?: srvcFolderReadByIdType;
+			file?: srvcFileReadByIdType;
+			clientInfo?: {
+				browser: string;
+				version: string;
+				os: string;
+				platform: string;
+				isMobile: boolean;
+				ipAddress: string;
+				language?: string;
+				timezone?: string;
+				referrer?: string;
+				doNotTrack: boolean;
+			};
 			googleConfig?: srvcGoogleConfigReadByIdType;
 		}
 	}
 }
 
-export {};
+export { };

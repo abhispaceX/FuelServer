@@ -30,7 +30,7 @@ import {
 } from "@/middleware/route-validations/rvs-parameter";
 
 import { Parameter } from "@/core/prisma/generated/mongoClient";
-import authMiddleware from "@/middleware/authentication/mw-auth";
+import handleAuthRouting from "@/middleware/authentication/mw-auth";
 import { cacheRoute } from "@/core/caching/mw-cache";
 import { mongo } from "@/core/prisma";
 import { sanitizeAndValidate } from "@/middleware/route-validations";
@@ -65,14 +65,14 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateParameterCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateParameterCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let resp = await handleParameterCreate(req.body, req.cluster.id);
 			if (req.cluster && resp.parameter) {
 				await srvcParameterUpdateCluster(req.cluster);
-				if (resp.vendors && resp.vendors.length>0) {
+				if (resp.vendors && resp.vendors.length > 0) {
 					await Promise.allSettled(
 						resp.vendors.map((vendor) => {
 							srvcParameterUpdateVendor(vendor.id);
@@ -102,7 +102,7 @@ router.post(
 
 router.get(
 	"/read/one/:parameterId",
-	[authMiddleware, sanitizeAndValidate(validateParameterRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateParameterRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Parameter Successfully Read: " + req?.parameter?.id, {
@@ -145,7 +145,7 @@ router.get(
 
 router.patch(
 	"/update/one/:parameterId",
-	[authMiddleware, sanitizeAndValidate(validateParameterUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateParameterUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -189,7 +189,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:parameterId",
-	[authMiddleware, sanitizeAndValidate(validateParameterDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateParameterDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let _parameter = await mongo.parameter.findFirstOrThrow({
@@ -255,7 +255,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateParametersCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateParametersCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create Many operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -327,7 +327,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateParametersReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateParametersReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
@@ -380,7 +380,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateParametersUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateParametersUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -436,7 +436,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateParametersDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateParametersDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -486,7 +486,7 @@ router.delete(
 	}
 );
 
-router.get("/list", [authMiddleware], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/list", [handleAuthRouting], async (req: Request, res: Response, next: NextFunction) => {
 	const page = parseInt(req.query.page as string) || undefined;
 	const limit = parseInt(req.query.limit as string) || undefined;
 	const skip = page && limit && (page - 1) * limit;

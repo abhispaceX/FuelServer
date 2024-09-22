@@ -21,7 +21,7 @@ import {
 	validateClustersUpdateMany,
 } from "../../middleware/route-validations/rvs-cluster";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
@@ -78,7 +78,7 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateClusterCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateClusterCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const { cluster } = await handleClusterCreate(req.body);
@@ -104,7 +104,7 @@ router.post(
 
 router.get(
 	"/read/one/:clusterId",
-	[authMiddleware, sanitizeAndValidate(validateClusterRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateClusterRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Cluster Successfully Retrieved: " + req?.cluster?.id, {
@@ -119,7 +119,7 @@ router.get(
 					isClusterSetup: req?.cluster?.isClusterSetup,
 					clusterType: req?.cluster?.clusterType,
 					setupState: req?.cluster?.setupState,
-					paymentPlan: req?.cluster?.paymentPlan,
+					paymentPlan: req?.cluster?.subscriptionPlan,
 				},
 			});
 			res.status(200).json({ data: req.cluster, message: "Cluster Type Policy Retrieved Successfully" });
@@ -161,9 +161,10 @@ router.get(
 
 router.patch(
 	"/update/one/:clusterId",
-	[authMiddleware, sanitizeAndValidate(validateClusterUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateClusterUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			if (!req.cluster) throw new ServerError("Cluster not found", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
 			const updatedCluster = await handleClusterUpdate({ cluster: req.cluster, data: req.body });
 			await srvcRevisionCreate({
 				data: {
@@ -205,7 +206,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:clusterId",
-	[authMiddleware, sanitizeAndValidate(validateClusterDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateClusterDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const cluster = await srvcClusterDelete({ where: { id: req.cluster?.id } });
@@ -221,7 +222,7 @@ router.delete(
 					isClusterSetup: req?.cluster?.isClusterSetup,
 					clusterType: req?.cluster?.clusterType,
 					setupState: req?.cluster?.setupState,
-					paymentPlan: req?.cluster?.paymentPlan,
+					paymentPlan: req?.cluster?.subscriptionPlan,
 				},
 			});
 			res.status(200).json({ data: cluster, message: "Cluster Type Deleted Successfully" });
@@ -262,7 +263,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateClustersCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateClustersCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -305,7 +306,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateClustersReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateClustersReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const clusters = await srvcClusterReadMany({
@@ -368,7 +369,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateClustersUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateClustersUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -402,7 +403,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateClustersDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateClustersDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const clusters = await srvcClusterReadManyById(req.body.data.ids);
@@ -437,10 +438,13 @@ router.delete(
 
 router.param("clusterId", async (req, res, next) => {
 	try {
-		const cluster: srvcClusterReadByIdType = await srvcClusterReadById(req.params.clusterId);
-		if (!cluster) throw new ServerError("Could not find the specified Cluster. Check your url parameters.", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+		let cluster: srvcClusterReadByIdType = await srvcClusterReadById(req.params.clusterId);
+		if (!cluster) throw new ServerError("Could not find Cluster. Check your url parameters.");
 		else {
-			req.cluster = cluster;
+			let vendors: string[] = cluster.Vendors.map((e) => e.id);
+			let accountIds: string[] = cluster.Accounts.map((e) => e.id);
+			let projectIds: string[] = cluster.Projects.map((e) => e.id);
+			req.cluster = { ...cluster, VendorIds: vendors, AccountIds: accountIds, ProjectIds: projectIds };
 			next();
 		}
 	} catch (err) {

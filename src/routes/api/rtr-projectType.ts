@@ -19,7 +19,7 @@ import {
 	validateProjectTypesUpdateMany,
 } from "../../middleware/route-validations/rvs-projectType";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
@@ -74,7 +74,7 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateProjectTypeCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateProjectTypeCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -101,7 +101,7 @@ router.post(
 
 router.get(
 	"/read/one/:projectTypeId",
-	[authMiddleware, sanitizeAndValidate(validateProjectTypeRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateProjectTypeRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("ProjectType Successfully Retrieved: " + req?.projectType?.id, {
@@ -152,7 +152,7 @@ router.get(
 
 router.patch(
 	"/update/one/:projectTypeId",
-	[authMiddleware, sanitizeAndValidate(validateProjectTypeUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateProjectTypeUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -188,7 +188,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:projectTypeId",
-	[authMiddleware, sanitizeAndValidate(validateProjectTypeDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateProjectTypeDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.projectType) throw new ServerError("Could not find ProjectType. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -240,7 +240,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateProjectTypesCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateProjectTypesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -253,9 +253,9 @@ router.post(
 			const resp = await handleProjectTypeCreateMany(req.body.data, req?.cluster?.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						projectType: srvcProjectTypeCreateType;
-						projectTypeThingGroup: CreateThingGroupResponse;
-				  }>[]
+					projectType: srvcProjectTypeCreateType;
+					projectTypeThingGroup: CreateThingGroupResponse;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No ProjectTypeTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "ProjectTypes Created Successfully" });
@@ -284,7 +284,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateProjectTypesReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateProjectTypesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const projectTypes = await srvcProjectTypeReadMany({
@@ -347,7 +347,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateProjectTypesUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateProjectTypesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -381,7 +381,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateProjectTypesDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateProjectTypesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const projectTypes = await srvcProjectTypeReadManyById(req.body.data.ids);

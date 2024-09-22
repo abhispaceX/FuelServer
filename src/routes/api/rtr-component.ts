@@ -21,7 +21,7 @@ import {
 	validateComponentsUpdateMany,
 } from "../../middleware/route-validations/rvs-component";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
@@ -76,7 +76,7 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateComponentCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateComponentCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -103,7 +103,7 @@ router.post(
 
 router.get(
 	"/read/one/:componentId",
-	[authMiddleware, sanitizeAndValidate(validateComponentRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateComponentRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Component Successfully Retrieved: " + req?.component?.id, {
@@ -159,7 +159,7 @@ router.get(
 
 router.patch(
 	"/update/one/:componentId",
-	[authMiddleware, sanitizeAndValidate(validateComponentUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateComponentUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.component) throw new ServerError("Invalid Component Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -203,7 +203,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:componentId",
-	[authMiddleware, sanitizeAndValidate(validateComponentDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateComponentDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.component) throw new ServerError("Could not find Component. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -260,7 +260,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateComponentsCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateComponentsCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -273,9 +273,9 @@ router.post(
 			const resp = await handleComponentCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						component: srvcComponentCreateType;
-						componentThingGroup: CreateThingGroupResponse;
-				  }>[]
+					component: srvcComponentCreateType;
+					componentThingGroup: CreateThingGroupResponse;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No ComponentTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Components Created Successfully" });
@@ -304,7 +304,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateComponentsReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateComponentsReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const components = await srvcComponentReadMany({
@@ -367,7 +367,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateComponentsUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateComponentsUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -401,7 +401,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateComponentsDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateComponentsDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const components = await srvcComponentReadManyById(req.body.data.ids);

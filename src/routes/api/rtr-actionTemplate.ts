@@ -32,7 +32,7 @@ import {
 	validateDeviceTrigger,
 } from "../../middleware/route-validations/rvs-actionTemplate";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { srvcActionTemplateParameterReadManyById } from "../../core/services/srvc-actionTemplateParameter";
@@ -60,7 +60,7 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -74,7 +74,7 @@ router.post(
 
 router.get(
 	"/read/one/:actionTemplateId",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info(`ActionTemplate Successfully Retrieved: ${req?.actionTemplate?.id}`, {
@@ -97,7 +97,7 @@ router.get(
 
 router.patch(
 	"/update/one/:actionTemplateId",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.actionTemplate) throw new ServerError("Invalid ActionTemplate Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -121,7 +121,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:actionTemplateId",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -136,14 +136,14 @@ router.delete(
 
 router.post(
 	"/trigger/one/:deviceId/:actionTemplateId",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateTrigger())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateTrigger())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			if (!req.actionTemplate)
 				throw new ServerError("Could not find ActionTemplate. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
-			let actionTemplate = await handleActionTemplateTrigger(req.body, req.actionTemplate, req.device, req.auth);
+			let actionTemplate = await handleActionTemplateTrigger(req.body, req.actionTemplate, req.device, req.accessContext);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
 			next(err);
@@ -153,7 +153,7 @@ router.post(
 
 router.post(
 	"/trigger/one/:deviceId",
-	[authMiddleware, sanitizeAndValidate(validateDeviceTrigger())],
+	[handleAuthRouting, sanitizeAndValidate(validateDeviceTrigger())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
@@ -170,7 +170,7 @@ router.post(
 					ActionTemplateParameters: true,
 				},
 			});
-			let triggerActionTemplate = await handleActionTemplateTrigger(req.body, actionTemplate, req.device, req.auth);
+			let triggerActionTemplate = await handleActionTemplateTrigger(req.body, actionTemplate, req.device, req.accessContext);
 			res.status(200).json({ data: triggerActionTemplate, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
 			next(err);
@@ -180,7 +180,7 @@ router.post(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplatesCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplatesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -206,7 +206,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplatesReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplatesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let actionTemplates = await srvcActionTemplateReadMany({
@@ -239,7 +239,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplatesUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplatesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -258,7 +258,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplatesDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplatesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let actionTemplates = await srvcActionTemplateReadManyById(req.body.data.ids);
@@ -276,7 +276,7 @@ router.delete(
 
 router.post(
 	"/create/one/:actionTemplateId/actionTemplateParameter",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateParameterCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateParameterCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let actionTemplateParameter;
@@ -300,7 +300,7 @@ router.post(
 
 router.get(
 	"/read/one/:actionTemplateId/:actionTemplateParameterId",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateParameterRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateParameterRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info(`ActionTemplateParameter Successfully Retrieved: ${req?.actionTemplateParameter?.id}`, {
@@ -328,7 +328,7 @@ router.get(
 
 router.patch(
 	"/update/one/:actionTemplateId/:actionTemplateParameterId",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateParameterUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateParameterUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.actionTemplate && req.actionTemplateParameter) {
@@ -357,7 +357,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:actionTemplateId/:actionTemplateParameterId",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateParameterDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateParameterDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let actionTemplateParameter = await srvcActionTemplateParameterDelete({
@@ -386,7 +386,7 @@ router.delete(
 
 router.post(
 	"/create/many/:actionTemplateId/actionTemplateParameter",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateParametersCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateParametersCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -411,7 +411,7 @@ router.post(
 
 router.patch(
 	"/update/many/:actionTemplateId/actionTemplateParameter",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateParametersUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateParametersUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let documentStore: any[] = [];
@@ -458,7 +458,7 @@ router.patch(
 
 router.post(
 	"/read/many/:actionTemplateId/actionTemplateParameter",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateParametersReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateParametersReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.actionTemplate)
@@ -493,7 +493,7 @@ router.post(
 
 router.delete(
 	"/delete/many/:actionTemplateId/actionTemplateParameter",
-	[authMiddleware, sanitizeAndValidate(validateActionTemplateParametersDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionTemplateParametersDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let actionTemplateParameters = await srvcActionTemplateParameterReadManyById(req.body.data.ids);

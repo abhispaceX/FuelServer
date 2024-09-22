@@ -27,51 +27,33 @@ import { ServerError, handleError } from "../../core/utils/errors/errorHandler";
 
 const router = express.Router();
 
-router.use("/:clusterId/protected", protectedRouter);
-router.use("/:clusterId/firmware", firmwareRouter);
-router.use("/:clusterId/action", actionRouter);
-router.use("/:clusterId/parameter", parameterRouter);
-router.use("/:clusterId/itemType", itemTypeRouter);
-router.use("/:clusterId/item", itemRouter);
-router.use("/:clusterId/communicationPolicy", communicationPolicyRouter);
-router.use("/:clusterId/device", deviceRouter);
-router.use("/:clusterId/gateway", gatewayRouter);
-router.use("/:clusterId/actionTemplate", actionTemplateRouter);
-router.use("/:clusterId/actionSequence", actionSequenceRouter);
-router.use("/:clusterId/project", projectRouter);
-router.use("/:clusterId/projectType", projectTypeRouter);
-router.use("/:clusterId/space", spaceRouter);
-router.use("/:clusterId/spaceType", spaceTypeRouter);
-router.use("/:clusterId/segment", segmentRouter);
-router.use("/:clusterId/scene", sceneRouter);
-router.use("/:clusterId/trigger", triggerRouter);
+router.use("/cluster/protected/:clusterId", protectedRouter);
+router.use("/cluster/firmware/:clusterId", firmwareRouter);
+router.use("/cluster/action/:clusterId", actionRouter);
+router.use("/cluster/parameter/:clusterId", parameterRouter);
+router.use("/cluster/itemType/:clusterId", itemTypeRouter);
+router.use("/cluster/item/:clusterId", itemRouter);
+router.use("/cluster/communicationPolicy/:clusterId", communicationPolicyRouter);
+router.use("/cluster/device/:clusterId", deviceRouter);
+router.use("/cluster/gateway/:clusterId", gatewayRouter);
+router.use("/cluster/actionTemplate/:clusterId", actionTemplateRouter);
+router.use("/cluster/actionSequence/:clusterId", actionSequenceRouter);
+router.use("/cluster/project/:clusterId", projectRouter);
+router.use("/cluster/projectType/:clusterId", projectTypeRouter);
+router.use("/cluster/space/:clusterId", spaceRouter);
+router.use("/cluster/spaceType/:clusterId", spaceTypeRouter);
+router.use("/cluster/segment/:clusterId", segmentRouter);
+router.use("/cluster/scene/:clusterId", sceneRouter);
+router.use("/cluster/trigger/:clusterId", triggerRouter);
 
 router.param("clusterId", async (req, res, next) => {
 	try {
 		let cluster: srvcClusterReadByIdType = await srvcClusterReadById(req.params.clusterId);
-		let accounts = await srvcAccountReadMany({
-			where: {
-				Clusters: {
-					some: {
-						id: cluster?.id,
-					},
-				},
-			},
-			select: {
-				id: true,
-			},
-		});
-		let projects = await srvcProjectReadMany({
-			where: {
-				clusterId: cluster?.id,
-			},
-			select: { id: true },
-		});
 		if (!cluster) throw new ServerError("Could not find Cluster. Check your url parameters.");
 		else {
 			let vendors: string[] = cluster.Vendors.map((e) => e.id);
-			let accountIds: string[] = accounts.map((e) => e.id);
-			let projectIds: string[] = projects.map((e) => e.id);
+			let accountIds: string[] = cluster.Accounts.map((e) => e.id);
+			let projectIds: string[] = cluster.Projects.map((e) => e.id);
 			req.cluster = { ...cluster, VendorIds: vendors, AccountIds: accountIds, ProjectIds: projectIds };
 			next();
 		}

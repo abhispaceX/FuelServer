@@ -7,7 +7,7 @@ import * as controller from "../../core/controllers/mqtt/ctrl-iot-firmware";
 import express, { NextFunction, Request, Response } from "express";
 import { validateDownloadRecent, validateGenerate, validateUpload } from "../../middleware/route-validations/rvs-firmware";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { srvcDeviceReadById } from "../../core/services";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
@@ -29,7 +29,7 @@ const router = express.Router({ mergeParams: true });
  */
 router.post(
 	"/generate/one/:deviceId",
-	[authMiddleware, sanitizeAndValidate(validateGenerate())],
+	[handleAuthRouting, sanitizeAndValidate(validateGenerate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let filepath = await controller.generateArduinoFirmware(req.body, req.params.deviceId);
@@ -54,7 +54,7 @@ router.post(
 
 router.get(
 	"/download/recent/code/:deviceId",
-	[authMiddleware, sanitizeAndValidate(validateDownloadRecent())],
+	[handleAuthRouting, sanitizeAndValidate(validateDownloadRecent())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.device) {
@@ -69,7 +69,7 @@ router.get(
 
 router.get(
 	"/download/recent/bin/:deviceId",
-	[authMiddleware, sanitizeAndValidate(validateDownloadRecent())],
+	[handleAuthRouting, sanitizeAndValidate(validateDownloadRecent())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.device) {
@@ -82,7 +82,7 @@ router.get(
 	}
 );
 
-router.post("/upload/bin/:deviceId", [authMiddleware, sanitizeAndValidate(validateUpload())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/upload/bin/:deviceId", [handleAuthRouting, sanitizeAndValidate(validateUpload())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.device) {
 			throw new ServerError("Invalid Device Id", ErrorCodes.FAILED_TO_UPLOAD_FILE_TO_AWS);

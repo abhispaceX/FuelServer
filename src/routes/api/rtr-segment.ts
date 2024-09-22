@@ -21,7 +21,7 @@ import {
 	validateSegmentsUpdateMany,
 } from "../../middleware/route-validations/rvs-segment";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
@@ -71,7 +71,7 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateSegmentCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateSegmentCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -98,7 +98,7 @@ router.post(
 
 router.get(
 	"/read/one/:segmentId",
-	[authMiddleware, sanitizeAndValidate(validateSegmentRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateSegmentRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Segment Successfully Retrieved: " + req?.segment?.id, {
@@ -151,7 +151,7 @@ router.get(
 
 router.patch(
 	"/update/one/:segmentId",
-	[authMiddleware, sanitizeAndValidate(validateSegmentUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateSegmentUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.segment) throw new ServerError("Invalid Segment Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -195,7 +195,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:segmentId",
-	[authMiddleware, sanitizeAndValidate(validateSegmentDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateSegmentDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.segment) throw new ServerError("Could not find Segment. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -249,7 +249,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateSegmentsCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateSegmentsCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -262,9 +262,9 @@ router.post(
 			const resp = await handleSegmentCreateMany(req.body.data, req?.cluster?.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						segment: srvcSegmentCreateType;
-						segmentThingGroup: CreateThingGroupResponse;
-				  }>[]
+					segment: srvcSegmentCreateType;
+					segmentThingGroup: CreateThingGroupResponse;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No SegmentTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Segments Created Successfully" });
@@ -293,7 +293,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateSegmentsReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateSegmentsReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const segments = await srvcSegmentReadMany({
@@ -356,7 +356,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateSegmentsUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateSegmentsUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -390,7 +390,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateSegmentsDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateSegmentsDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const segments = await srvcSegmentReadManyById(req.body.data.ids);

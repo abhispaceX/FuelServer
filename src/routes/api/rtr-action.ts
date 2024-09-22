@@ -16,7 +16,7 @@ import {
 	validateActionsUpdateMany,
 } from "../../middleware/route-validations/rvs-action";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
@@ -55,17 +55,14 @@ const router = express.Router({ mergeParams: true });
  *
  * @throws {Error} If there is an error while handling the action routing.
  */
-router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [handleAuthRouting, sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-		if (req.account?.id && !req.body.accountId) {
-			req.body.accountId = req.account?.id;
+		if (!req.accessContext) {
+			//! Change this error message later!
+			throw new ServerError("No authentication was sent!", ErrorCodes.AUTHENTICATION_FAILED);
 		}
-		// if (!req.auth) {
-		// 	//! Change this error message later!
-		// 	throw new ServerError("No authentication was sent!", ErrorCodes.AUTHENTICATION_FAILED);
-		// }
-		let action: any = await handleActionRouting(req.body, req.auth);
+		let action: any = await handleActionRouting(req.body, req.accessContext);
 		res.status(200).json({ data: action[0].value, message: "Action Created Successfully" });
 	} catch (err) {
 		next(err);
@@ -86,7 +83,7 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateActionCr
  */
 router.get(
 	"/read/one/:actionId",
-	[authMiddleware, sanitizeAndValidate(validateActionRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info(`Action Successfully Retrieved: ${req?.action?.id}`, {
@@ -98,7 +95,8 @@ router.get(
 					isAutomated: req?.action?.isAutomated,
 					isUserGenerated: req?.action?.isUserGenerated,
 					actionType: req?.action?.actionType,
-					accountId: req?.action?.accountId,
+					callerId: req?.action?.callerId,
+					callerType: req?.action?.callerType,
 					deviceIds: req?.action?.deviceIds,
 				},
 				context: { devices: req?.action?.Devices },
@@ -130,7 +128,7 @@ router.get(
 
 router.patch(
 	"/update/one/:actionId",
-	[authMiddleware, sanitizeAndValidate(validateActionUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req?.action?.metadata && req?.body?.metadata?.action === "APPEND") {
@@ -157,7 +155,8 @@ router.patch(
 					isAutomated: action?.isAutomated,
 					isUserGenerated: action?.isUserGenerated,
 					actionType: action?.actionType,
-					accountId: action?.accountId,
+					callerId: action?.callerId,
+					callerType: action?.callerType,
 					deviceIds: action?.deviceIds,
 				},
 				context: { devices: action?.Devices },
@@ -188,7 +187,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:actionId",
-	[authMiddleware, sanitizeAndValidate(validateActionDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let action = await srvcActionDelete({ where: { id: req.action?.id } });
@@ -201,7 +200,8 @@ router.delete(
 					isAutomated: action?.isAutomated,
 					isUserGenerated: action?.isUserGenerated,
 					actionType: action?.actionType,
-					accountId: action?.accountId,
+					callerId: action?.callerId,
+					callerType: action?.callerType,
 					deviceIds: action?.deviceIds,
 				},
 				context: { devices: action?.Devices },
@@ -229,7 +229,6 @@ router.delete(
  * @property {number} [data[].action[].options.messageExpiry] - (Optional) The message expiry for each action. Must be a numeric value representing the number of seconds before expiry.
  * @property {boolean} data[].isUserGenerated - The isUserGenerated flag. Must be a boolean.
  * @property {boolean} data[].isAutomated - The isAutomated flag. Must be a boolean.
- * @property {string} [data[].accountId] - (Optional) The account ID. Must be a string.
  * @property {string} [data[].actionType] - (Optional) The action type. Must be one of the valid action types.
  * @property {object} [data[].metadata] - (Optional) The metadata for the action. Must be an object.
  *
@@ -240,7 +239,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateActionsCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionsCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -250,16 +249,11 @@ router.post(
 				);
 			}
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			for (let i in req.body.data) {
-				if (req.account?.id && !req.body.data[i].action.accountId) {
-					req.body.data[i].action.accountId = req.account?.id;
-				}
-			}
-			if (!req.auth) {
+			if (!req.accessContext && !req.account) {
 				//! Change this error message later!
 				throw new ServerError("No authentication was sent!", ErrorCodes.AUTHENTICATION_FAILED);
 			}
-			let actions = await handleMultipleActionRouting(req.body.data, req.auth);
+			let actions = await handleMultipleActionRouting(req.body.data, req.accessContext);
 			res.status(200).json({ data: actions, message: "Actions Created Successfully" });
 		} catch (err) {
 			next(err);
@@ -286,7 +280,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateActionsReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateActionsReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let actions = await srvcActionReadMany({
@@ -337,7 +331,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateActionsUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionsUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let actions = await Promise.allSettled(
@@ -368,7 +362,8 @@ router.patch(
 								isAutomated: updatedAction?.isAutomated,
 								isUserGenerated: updatedAction?.isUserGenerated,
 								actionType: updatedAction?.actionType,
-								accountId: updatedAction?.accountId,
+								callerId: updatedAction?.callerId,
+								callerType: updatedAction?.callerType,
 								deviceIds: updatedAction?.deviceIds,
 							},
 							context: { devices: action?.Devices },
@@ -400,7 +395,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateActionsDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionsDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let action = await srvcActionDeleteMany({ where: { id: { in: req.body.data.ids } } });

@@ -49,7 +49,7 @@ import {
 	validateSessionConfigRead,
 } from "../../middleware/route-validations/rvs-communicationPolicy";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
@@ -89,7 +89,7 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateCommunicationPolicyCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -119,7 +119,7 @@ router.post(
 
 router.get(
 	"/read/one/:communicationPolicyId",
-	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateCommunicationPolicyRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("CommunicationPolicy Successfully Retrieved", {
@@ -166,7 +166,7 @@ router.get(
 
 router.patch(
 	"/update/one/:communicationPolicyId",
-	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateCommunicationPolicyUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.communicationPolicy) {
@@ -213,7 +213,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:communicationPolicyId",
-	[authMiddleware, sanitizeAndValidate(validateCommunicationPolicyDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateCommunicationPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.communicationPolicy?.Items.length !== 0) {
@@ -283,7 +283,7 @@ router.delete(
 
 router.post(
 	"/create/one/:communicationPolicyId/messagingPolicy",
-	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateMessagingPolicyCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicy;
@@ -323,7 +323,7 @@ router.post(
 
 router.get(
 	"/read/one/:communicationPolicyId/:messagingPolicyId",
-	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateMessagingPolicyRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicy = { ...req.messagingPolicy, Parameters: undefined };
@@ -387,7 +387,7 @@ router.get(
 
 router.patch(
 	"/update/one/:communicationPolicyId/:messagingPolicyId",
-	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateMessagingPolicyUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.communicationPolicy && req.messagingPolicy) {
@@ -431,7 +431,7 @@ router.patch(
  */
 router.delete(
 	"/delete/one/:communicationPolicyId/:messagingPolicyId",
-	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateMessagingPolicyDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let deletedMessagingPolicy = await handleMessagingPolicyDelete(req.messagingPolicy!);
@@ -474,7 +474,7 @@ router.delete(
 
 router.post(
 	"/create/one/:communicationPolicyId/sessionConfig",
-	[authMiddleware, sanitizeAndValidate(validateSessionConfigCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateSessionConfigCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let sessionConfig;
@@ -513,7 +513,7 @@ router.post(
 
 router.get(
 	"/read/one/:communicationPolicyId/sessionConfig/:sessionConfigId",
-	[authMiddleware, sanitizeAndValidate(validateSessionConfigRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateSessionConfigRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Session Successfully Generated: " + req?.sessionConfig?.id, {
@@ -548,7 +548,7 @@ router.get(
  */
 router.delete(
 	"/delete/one/:communicationPolicyId/sessionConfig/:sessionConfigId",
-	[authMiddleware, sanitizeAndValidate(validateSessionConfigDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateSessionConfigDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let sessionConfig = await handleSessionConfigDelete(req.sessionConfig);
@@ -586,7 +586,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateCommunicationPoliciesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 10) {
@@ -599,8 +599,8 @@ router.post(
 			let resp = await handleCommunicationPolicyCreateMany(req.body.data, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						communicationPolicy: srvcCommunicationPolicyCreateType;
-				  }>[]
+					communicationPolicy: srvcCommunicationPolicyCreateType;
+				}>[]
 				| undefined;
 			if (!response)
 				throw new ServerError("No CommunicationPolicies were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -637,7 +637,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateCommunicationPoliciesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let communicationPolicies = await srvcCommunicationPolicyReadMany({
@@ -692,7 +692,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateCommunicationPoliciesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let documentStore: any[] = [];
@@ -750,7 +750,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateCommunicationPoliciesDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateCommunicationPoliciesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let communicationPolicies = await srvcCommunicationPolicyReadManyById(req.body.data.ids);
@@ -812,7 +812,7 @@ router.delete(
 
 router.post(
 	"/create/many/:communicationPolicyId/messagingPolicy",
-	[authMiddleware, sanitizeAndValidate(validateMessagingPolicyCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateMessagingPolicyCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -868,7 +868,7 @@ router.post(
 
 router.patch(
 	"/update/many/:communicationPolicyId/messagingPolicy",
-	[authMiddleware, sanitizeAndValidate(validateMessagingPoliciesUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateMessagingPoliciesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let documentStore: any[] = [];
@@ -930,7 +930,7 @@ router.patch(
 
 router.delete(
 	"/delete/many/:communicationPolicyId/messagingPolicy",
-	[authMiddleware, sanitizeAndValidate(validateMessagingPoliciesDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateMessagingPoliciesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let messagingPolicies = await srvcMessagingPolicyReadManyById(req.body.data.ids);

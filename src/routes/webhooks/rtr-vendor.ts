@@ -3,7 +3,6 @@ import express, { NextFunction, Request, Response } from "express";
 
 import { handleVendorOAuth } from "../../core/controllers/event/ctrl-vendorAuth";
 import { srvcDeviceReadById, srvcMessagingPolicyReadFirst, srvcVendorReadById } from "../../core/services";
-import { CreateActionRequest, fillPayloadTemplateValues, handleActionRouting } from "../../core/controllers/api/action";
 import { registerDevice } from "../../core/controllers/event/ctrl-connection";
 import { ServerError } from "../../core/utils/errors/errorHandler";
 

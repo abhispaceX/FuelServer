@@ -21,7 +21,7 @@ import {
 	validateGoogleConfigsUpdateMany,
 } from "../../middleware/route-validations/rvs-googleConfig";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
@@ -75,7 +75,7 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateGoogleConfigCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateGoogleConfigCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -102,7 +102,7 @@ router.post(
 
 router.get(
 	"/read/one/:googleConfigId",
-	[authMiddleware, sanitizeAndValidate(validateGoogleConfigRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateGoogleConfigRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("GoogleConfig Successfully Retrieved: " + req?.googleConfig?.id, {
@@ -157,7 +157,7 @@ router.get(
 
 router.patch(
 	"/update/one/:googleConfigId",
-	[authMiddleware, sanitizeAndValidate(validateGoogleConfigUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateGoogleConfigUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.googleConfig) throw new ServerError("Invalid GoogleConfig Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -202,7 +202,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:googleConfigId",
-	[authMiddleware, sanitizeAndValidate(validateGoogleConfigDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateGoogleConfigDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.googleConfig) throw new ServerError("Could not find GoogleConfig. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -258,7 +258,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateGoogleConfigsCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateGoogleConfigsCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -271,8 +271,8 @@ router.post(
 			const resp = await handleGoogleConfigCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						googleConfig: srvcGoogleConfigCreateType;
-				  }>[]
+					googleConfig: srvcGoogleConfigCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No GoogleConfigTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "GoogleConfigs Created Successfully" });
@@ -301,7 +301,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateGoogleConfigsReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateGoogleConfigsReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const googleConfigs = await srvcGoogleConfigReadMany({
@@ -364,7 +364,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateGoogleConfigsUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateGoogleConfigsUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -398,7 +398,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateGoogleConfigsDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateGoogleConfigsDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const googleConfigs = await srvcGoogleConfigReadManyById(req.body.data.ids);

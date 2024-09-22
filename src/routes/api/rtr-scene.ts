@@ -22,7 +22,7 @@ import {
 	validateScenesUpdateMany,
 } from "../../middleware/route-validations/rvs-scene";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
@@ -76,7 +76,7 @@ const router = express.Router({ mergeParams: true });
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateSceneCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [handleAuthRouting, sanitizeAndValidate(validateSceneCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		const { scene } = await handleSceneCreate(req.body);
@@ -101,7 +101,7 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateSceneCre
 
 router.get(
 	"/read/one/:sceneId",
-	[authMiddleware, sanitizeAndValidate(validateSceneRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateSceneRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Scene Successfully Retrieved: " + req?.scene?.id, {
@@ -155,11 +155,11 @@ router.get(
 
 router.patch(
 	"/update/one/:sceneId",
-	[authMiddleware, sanitizeAndValidate(validateSceneUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateSceneUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.scene) throw new ServerError("Invalid Scene Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			const updatedScene = await handleSceneUpdate({ scene: req.scene, data: req.body });
+			const updatedScene = await handleSceneUpdate({ scene: req.scene, data: req.body }, req.accessContext);
 			await srvcRevisionCreate({
 				data: {
 					documentId: updatedScene.id,
@@ -199,7 +199,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:sceneId",
-	[authMiddleware, sanitizeAndValidate(validateSceneDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateSceneDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.scene) throw new ServerError("Could not find Scene. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -254,7 +254,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateScenesCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateScenesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -267,9 +267,9 @@ router.post(
 			const resp = await handleSceneCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						scene: srvcSceneCreateType;
-						sceneThingGroup: CreateThingGroupResponse;
-				  }>[]
+					scene: srvcSceneCreateType;
+					sceneThingGroup: CreateThingGroupResponse;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No SceneTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Scenes Created Successfully" });
@@ -298,7 +298,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateScenesReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateScenesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const scenes = await srvcSceneReadMany({
@@ -361,7 +361,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateScenesUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateScenesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -370,7 +370,7 @@ router.patch(
 					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
 				);
 			}
-			const updatedScenes = await handleSceneUpdateMany({ data: req.body.data });
+			const updatedScenes = await handleSceneUpdateMany({ data: req.body.data }, req.accessContext);
 			if (updatedScenes.documentStore && updatedScenes.documentStore.length > 0)
 				await srvcRevisionCreateMany({ data: updatedScenes.documentStore });
 			res.status(200).json({ data: updatedScenes.scenes, message: "Scenes Updated Successfully" });
@@ -395,7 +395,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateScenesDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateScenesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const scenes = await srvcSceneReadManyById(req.body.data.ids);
@@ -416,12 +416,12 @@ router.delete(
 
 router.post(
 	"/trigger/one/:sceneId",
-	[authMiddleware, sanitizeAndValidate(validateSceneTrigger())],
+	[handleAuthRouting, sanitizeAndValidate(validateSceneTrigger())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			if (!req.scene) throw new ServerError("Could not find Scene. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
-			let scene = await handleSceneTrigger(req.scene, req.auth);
+			let scene = await handleSceneTrigger(req.scene, req.accessContext);
 			res.status(200).json({ data: scene, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
 			next(err);

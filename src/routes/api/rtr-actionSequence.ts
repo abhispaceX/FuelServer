@@ -27,7 +27,7 @@ import {
 	validateActionSequencesUpdateMany,
 } from "../../middleware/route-validations/rvs-actionSequence";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
@@ -77,11 +77,11 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateActionSequenceCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionSequenceCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			const { actionSequence } = await handleActionSequenceCreate(req.body);
+			const { actionSequence } = await handleActionSequenceCreate(req.body, req?.accessContext);
 			res.status(200).json({ data: { actionSequence }, message: "ActionSequence Created Successfully" });
 		} catch (err) {
 			next(err);
@@ -104,7 +104,7 @@ router.post(
 
 router.get(
 	"/read/one/:actionSequenceId",
-	[authMiddleware, sanitizeAndValidate(validateActionSequenceRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionSequenceRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("ActionSequence Successfully Retrieved: " + req?.actionSequence?.id, {
@@ -158,11 +158,11 @@ router.get(
 
 router.patch(
 	"/update/one/:actionSequenceId",
-	[authMiddleware, sanitizeAndValidate(validateActionSequenceUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionSequenceUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.actionSequence) throw new ServerError("Invalid ActionSequence Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			const updatedActionSequence = await handleActionSequenceUpdate({ actionSequence: req.actionSequence, data: req.body });
+			const updatedActionSequence = await handleActionSequenceUpdate({ actionSequence: req.actionSequence, data: req.body }, req.accessContext);
 			await srvcRevisionCreate({
 				data: {
 					documentId: updatedActionSequence.id,
@@ -180,13 +180,6 @@ router.patch(
 	}
 );
 
-/*
- * Protected Delete Route
- */
-
-/*
- * Protected Delete Route
- */
 
 /**
  * This is a router which is used to perform a delete operation on ActionSequence and return it in response.
@@ -203,7 +196,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:actionSequenceId",
-	[authMiddleware, sanitizeAndValidate(validateActionSequenceDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionSequenceDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.actionSequence)
@@ -260,7 +253,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateActionSequencesCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionSequencesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -270,7 +263,7 @@ router.post(
 				);
 			}
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			const resp = await handleActionSequenceCreateMany(req.body.data);
+			const resp = await handleActionSequenceCreateMany(req.body.data, req.accessContext);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 					actionSequence: srvcActionSequenceCreateType;
@@ -303,7 +296,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateActionSequencesReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateActionSequencesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const actionSequences = await srvcActionSequenceReadMany({
@@ -366,7 +359,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateActionSequencesUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionSequencesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -375,7 +368,7 @@ router.patch(
 					ErrorCodes.FAILED_TO_UPDATE_DOCUMENT
 				);
 			}
-			const updatedActionSequences = await handleActionSequenceUpdateMany({ data: req.body.data });
+			const updatedActionSequences = await handleActionSequenceUpdateMany({ data: req.body.data }, req.accessContext);
 			if (updatedActionSequences.documentStore && updatedActionSequences.documentStore.length > 0)
 				await srvcRevisionCreateMany({ data: updatedActionSequences.documentStore });
 			res.status(200).json({ data: updatedActionSequences.actionSequences, message: "ActionSequences Updated Successfully" });
@@ -400,7 +393,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateActionSequencesDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateActionSequencesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const actionSequences = await srvcActionSequenceReadManyById(req.body.data.ids);

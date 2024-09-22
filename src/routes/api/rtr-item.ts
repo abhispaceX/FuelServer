@@ -24,7 +24,7 @@ import {
 	validateItemsUpdateMany,
 } from "../../middleware/route-validations/rvs-item";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { srvcGatewayUpdate } from "../../core/services/srvc-gateway";
@@ -72,7 +72,7 @@ const router = express.Router({ mergeParams: true });
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [handleAuthRouting, sanitizeAndValidate(validateItemCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		let { item, itemThingGroup, communicationPolicy, itemParamConfigurations } = await handleItemCreate(req.body, req.cluster.id);
@@ -101,7 +101,7 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateItemCrea
 
 router.get(
 	"/read/one/:itemId",
-	[authMiddleware, sanitizeAndValidate(validateItemRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Item Successfully Retrieved: " + req?.item?.id, {
@@ -158,7 +158,7 @@ router.get(
 
 router.patch(
 	"/update/one/:itemId",
-	[authMiddleware, sanitizeAndValidate(validateItemUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.item) throw new ServerError("Invalid Item Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -203,7 +203,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:itemId",
-	[authMiddleware, sanitizeAndValidate(validateItemDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.item) throw new ServerError("Could not find Item. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -283,7 +283,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateItemsCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemsCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -336,7 +336,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateItemsReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateItemsReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let items = await srvcItemReadMany({
@@ -399,7 +399,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateItemsUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemsUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -433,7 +433,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateItemsDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemsDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let items = await srvcItemReadManyById(req.body.data.ids);

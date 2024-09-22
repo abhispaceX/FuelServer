@@ -19,7 +19,7 @@ import {
 	validateSpaceTypesUpdateMany,
 } from "../../middleware/route-validations/rvs-spaceType";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
@@ -74,7 +74,7 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateSpaceTypeCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpaceTypeCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -101,7 +101,7 @@ router.post(
 
 router.get(
 	"/read/one/:spaceTypeId",
-	[authMiddleware, sanitizeAndValidate(validateSpaceTypeRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpaceTypeRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("SpaceType Successfully Retrieved: " + req?.spaceType?.id, {
@@ -152,7 +152,7 @@ router.get(
 
 router.patch(
 	"/update/one/:spaceTypeId",
-	[authMiddleware, sanitizeAndValidate(validateSpaceTypeUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpaceTypeUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -188,7 +188,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:spaceTypeId",
-	[authMiddleware, sanitizeAndValidate(validateSpaceTypeDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpaceTypeDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.spaceType) throw new ServerError("Could not find SpaceType. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -240,7 +240,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateSpaceTypesCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpaceTypesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -253,9 +253,9 @@ router.post(
 			const resp = await handleSpaceTypeCreateMany(req.body.data, req?.cluster?.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						spaceType: srvcSpaceTypeCreateType;
-						spaceTypeThingGroup: CreateThingGroupResponse;
-				  }>[]
+					spaceType: srvcSpaceTypeCreateType;
+					spaceTypeThingGroup: CreateThingGroupResponse;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No SpaceTypeTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "SpaceTypes Created Successfully" });
@@ -284,7 +284,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateSpaceTypesReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateSpaceTypesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const spaceTypes = await srvcSpaceTypeReadMany({
@@ -347,7 +347,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateSpaceTypesUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpaceTypesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -381,7 +381,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateSpaceTypesDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpaceTypesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const spaceTypes = await srvcSpaceTypeReadManyById(req.body.data.ids);

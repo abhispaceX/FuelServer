@@ -21,7 +21,7 @@ import {
 	validateSpacesUpdateMany,
 } from "../../middleware/route-validations/rvs-space";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
@@ -69,7 +69,7 @@ const router = express.Router({ mergeParams: true });
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateSpaceCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [handleAuthRouting, sanitizeAndValidate(validateSpaceCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		const { space } = await handleSpaceCreate(req.body, req?.cluster?.id);
@@ -94,7 +94,7 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateSpaceCre
 
 router.get(
 	"/read/one/:spaceId",
-	[authMiddleware, sanitizeAndValidate(validateSpaceRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpaceRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Space Successfully Retrieved: " + req?.space?.id, {
@@ -146,7 +146,7 @@ router.get(
 
 router.patch(
 	"/update/one/:spaceId",
-	[authMiddleware, sanitizeAndValidate(validateSpaceUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpaceUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -191,7 +191,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:spaceId",
-	[authMiddleware, sanitizeAndValidate(validateSpaceDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpaceDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.space) throw new ServerError("Could not find Space. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -244,7 +244,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateSpacesCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpacesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -257,9 +257,9 @@ router.post(
 			const resp = await handleSpaceCreateMany(req.body.data, req?.cluster?.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						space: srvcSpaceCreateType;
-						spaceThingGroup: CreateThingGroupResponse;
-				  }>[]
+					space: srvcSpaceCreateType;
+					spaceThingGroup: CreateThingGroupResponse;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No SpaceTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Spaces Created Successfully" });
@@ -288,7 +288,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateSpacesReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateSpacesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const spaces = await srvcSpaceReadMany({
@@ -351,7 +351,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateSpacesUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpacesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -386,7 +386,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateSpacesDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateSpacesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const spaces = await srvcSpaceReadManyById(req.body.data.ids);

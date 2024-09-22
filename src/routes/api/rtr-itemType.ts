@@ -26,7 +26,7 @@ import {
 	validateItemTypesUpdateMany,
 } from "@/middleware/route-validations/rvs-itemType";
 
-import authMiddleware from "@/middleware/authentication/mw-auth";
+import handleAuthRouting from "@/middleware/authentication/mw-auth";
 import { cacheRoute } from "@/core/caching/mw-cache";
 import { mongo } from "@/core/prisma";
 import { sanitizeAndValidate } from "@/middleware/route-validations";
@@ -62,7 +62,7 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateItemTypeCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemTypeCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -98,7 +98,7 @@ router.post(
 
 router.get(
 	"/read/one/:itemTypeId",
-	[authMiddleware, sanitizeAndValidate(validateItemTypeRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemTypeRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("ItemType Successfully Read: " + req?.itemType?.id, {
@@ -133,7 +133,7 @@ router.get(
 
 router.patch(
 	"/update/one/:itemTypeId",
-	[authMiddleware, sanitizeAndValidate(validateItemTypeUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemTypeUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Update operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -176,7 +176,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:itemTypeId",
-	[authMiddleware, sanitizeAndValidate(validateItemTypeDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemTypeDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.itemType) throw new ServerError("Could not find ItemType. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -231,7 +231,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateItemTypesCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemTypesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -244,10 +244,10 @@ router.post(
 			let resp = await handleItemTypeCreateMany(req.body.data, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						itemType: ItemType;
-						vendors: srvcVendorReadManyByIdType;
-						thingType: CreateThingTypeResponse;
-				  }>[]
+					itemType: ItemType;
+					vendors: srvcVendorReadManyByIdType;
+					thingType: CreateThingTypeResponse;
+				}>[]
 				| undefined;
 			if (!response)
 				throw {
@@ -298,7 +298,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateItemTypesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
@@ -349,7 +349,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateItemTypesUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemTypesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Update Many operation", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -414,7 +414,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateItemTypesDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateItemTypesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -462,7 +462,7 @@ router.delete(
 	}
 );
 
-router.get("/list", [authMiddleware], async (req: Request, res: Response, next: NextFunction) => {
+router.get("/list", [handleAuthRouting], async (req: Request, res: Response, next: NextFunction) => {
 	const page = parseInt(req.query.page as string) || undefined;
 	const limit = parseInt(req.query.limit as string) || undefined;
 	const skip = page && limit && (page - 1) * limit;

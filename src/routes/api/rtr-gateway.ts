@@ -25,7 +25,7 @@ import {
 	validateGatewaysUpdateMany,
 } from "../../middleware/route-validations/rvs-gateway";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import {
@@ -80,7 +80,7 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateGatewayCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateGatewayCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -127,7 +127,7 @@ router.post(
 
 router.get(
 	"/read/one/:gatewayId",
-	[authMiddleware, sanitizeAndValidate(validateGatewayRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateGatewayRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Gateway Successfully Read: " + req?.gateway?.id, {
@@ -181,7 +181,7 @@ router.get(
 
 router.patch(
 	"/update/one/:gatewayId",
-	[authMiddleware, sanitizeAndValidate(validateGatewayUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateGatewayUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.gateway) throw new ServerError("Invalid Gateway Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -226,7 +226,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:gatewayId",
-	[authMiddleware, sanitizeAndValidate(validateGatewayDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateGatewayDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -270,7 +270,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateGatewaysCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateGatewaysCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -326,7 +326,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateGatewaysReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateGatewaysReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let gateways = await srvcGatewayReadMany({
@@ -389,7 +389,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateGatewaysUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateGatewaysUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -422,7 +422,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateGatewaysDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateGatewaysDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let gateways = await srvcGatewayReadManyById(req.body.data.ids);

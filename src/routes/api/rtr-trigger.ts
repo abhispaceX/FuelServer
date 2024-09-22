@@ -22,7 +22,7 @@ import {
 	validateTriggersUpdateMany,
 } from "../../middleware/route-validations/rvs-trigger";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";
@@ -78,7 +78,7 @@ const router = express.Router({ mergeParams: true });
 
 router.post(
 	"/create/one",
-	[authMiddleware, sanitizeAndValidate(validateTriggerCreate())],
+	[handleAuthRouting, sanitizeAndValidate(validateTriggerCreate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
@@ -105,7 +105,7 @@ router.post(
 
 router.get(
 	"/read/one/:triggerId",
-	[authMiddleware, sanitizeAndValidate(validateTriggerRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateTriggerRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Trigger Successfully Retrieved: " + req?.trigger?.id, {
@@ -160,7 +160,7 @@ router.get(
 
 router.patch(
 	"/update/one/:triggerId",
-	[authMiddleware, sanitizeAndValidate(validateTriggerUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateTriggerUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.trigger) throw new ServerError("Invalid Trigger Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -205,7 +205,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:triggerId",
-	[authMiddleware, sanitizeAndValidate(validateTriggerDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateTriggerDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.trigger) throw new ServerError("Could not find Trigger. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
@@ -261,7 +261,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateTriggersCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateTriggersCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -304,7 +304,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateTriggersReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateTriggersReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const triggers = await srvcTriggerReadMany({
@@ -367,7 +367,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateTriggersUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateTriggersUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -401,7 +401,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateTriggersDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateTriggersDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const triggers = await srvcTriggerReadManyById(req.body.data.ids);
@@ -422,7 +422,7 @@ router.delete(
 
 router.post(
 	"/create/duplicates",
-	[authMiddleware, sanitizeAndValidate(validateTriggerCreateDuplicates())],
+	[handleAuthRouting, sanitizeAndValidate(validateTriggerCreateDuplicates())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req?.body?.utterences && req?.body?.utterences?.length > 20) {

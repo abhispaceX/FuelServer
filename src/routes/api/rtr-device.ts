@@ -39,7 +39,7 @@ import {
 	validateDevicesUpdateMany,
 } from "../../middleware/route-validations/rvs-device";
 
-import authMiddleware from "../../middleware/authentication/mw-auth";
+import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
@@ -78,7 +78,7 @@ const router = express.Router({ mergeParams: true });
  *
  * @throws {Error} If there is an error while handling the action routing.
  */
-router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
+router.post("/create/one", [handleAuthRouting, sanitizeAndValidate(validateDeviceCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 		let { device, components, connectionPolicy } = await handleDeviceCreate(req.body, req.cluster.id);
@@ -110,7 +110,7 @@ router.post("/create/one", [authMiddleware, sanitizeAndValidate(validateDeviceCr
 
 router.get(
 	"/read/one/:deviceId",
-	[authMiddleware, sanitizeAndValidate(validateDeviceRead())],
+	[handleAuthRouting, sanitizeAndValidate(validateDeviceRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Device Successfully Read: " + req?.device?.id, {
@@ -156,7 +156,7 @@ router.get(
 
 router.patch(
 	"/update/one/:deviceId",
-	[authMiddleware, sanitizeAndValidate(validateDeviceUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateDeviceUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -194,7 +194,7 @@ router.patch(
 
 router.patch(
 	"/provision/one/:deviceId",
-	[authMiddleware, sanitizeAndValidate(validateDeviceProvision())],
+	[handleAuthRouting, sanitizeAndValidate(validateDeviceProvision())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -231,7 +231,7 @@ router.patch(
 
 router.patch(
 	"/deprovision/one/:deviceId",
-	[authMiddleware, sanitizeAndValidate(validateDeviceDeProvision())],
+	[handleAuthRouting, sanitizeAndValidate(validateDeviceDeProvision())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -272,7 +272,7 @@ router.patch(
 
 router.delete(
 	"/delete/one/:deviceId",
-	[authMiddleware, sanitizeAndValidate(validateDeviceDelete())],
+	[handleAuthRouting, sanitizeAndValidate(validateDeviceDelete())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.device!.provisionState !== "COMPLETED" && req.device!.provisionState !== "IN_PROGRESS") {
@@ -330,7 +330,7 @@ router.delete(
 
 router.post(
 	"/create/many",
-	[authMiddleware, sanitizeAndValidate(validateDevicesCreateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateDevicesCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.data.length > 20) {
@@ -343,8 +343,8 @@ router.post(
 			let resp = await handleDeviceCreateMany({ data: req.body.data }, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						device: srvcDeviceCreateType;
-				  }>[]
+					device: srvcDeviceCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];
@@ -382,7 +382,7 @@ router.post(
 
 router.post(
 	"/read/many",
-	[authMiddleware, sanitizeAndValidate(validateDevicesReadMany()), cacheRoute()],
+	[handleAuthRouting, sanitizeAndValidate(validateDevicesReadMany()), cacheRoute()],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let devices = await srvcDeviceReadMany({
@@ -436,7 +436,7 @@ router.post(
 
 router.patch(
 	"/update/many",
-	[authMiddleware, sanitizeAndValidate(validateDevicesUpdateMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateDevicesUpdateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let documentStore: any[] = [];
@@ -497,7 +497,7 @@ router.patch(
 
 router.delete(
 	"/delete/many",
-	[authMiddleware, sanitizeAndValidate(validateDevicesDeleteMany())],
+	[handleAuthRouting, sanitizeAndValidate(validateDevicesDeleteMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			let devices = await srvcDeviceReadMany({ where: { id: { in: req.body.data.ids } } });
@@ -532,7 +532,7 @@ router.delete(
 
 router.patch(
 	"/update/one/:deviceId/:componentId",
-	[authMiddleware, sanitizeAndValidate(validateComponentUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateComponentUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.device) throw new ServerError("Invalid Device Id, Could not find Device.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -562,7 +562,7 @@ router.patch(
 
 router.post(
 	"/create/duplicates",
-	[authMiddleware, sanitizeAndValidate(validateDeviceCreateDuplicates())],
+	[handleAuthRouting, sanitizeAndValidate(validateDeviceCreateDuplicates())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (req.body.count > 20) {
@@ -575,8 +575,8 @@ router.post(
 			let resp = await handleDeviceCreateDuplicates(req.body, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						device: srvcDeviceCreateType;
-				  }>[]
+					device: srvcDeviceCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];
@@ -597,7 +597,7 @@ router.post(
 
 router.patch(
 	"/update/one/:deviceId/project/:projectId",
-	[authMiddleware, sanitizeAndValidate(validateDeviceProjectUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateDeviceProjectUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Invalid Cluster Id, Could not find Cluster.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
@@ -623,7 +623,7 @@ router.patch(
 
 router.patch(
 	"/update/one/:deviceId/deviceStatus",
-	[authMiddleware, sanitizeAndValidate(validateDeviceUpdate())],
+	[handleAuthRouting, sanitizeAndValidate(validateDeviceUpdate())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Invalid Cluster Id, Could not find Cluster.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);

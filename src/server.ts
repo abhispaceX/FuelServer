@@ -23,6 +23,16 @@ import toobusy from "toobusy-js";
 import { ErrorCodes, ServerError, handleError } from "./core/utils/errors/errorHandler";
 import { errorHandlerMiddleware } from "./core/middleware/mw-errorHandler";
 import { serverAdapter } from "./core/controllers/event/ctrl-queue";
+import { MongoClient as VanilaMongoClient, Db, ClientSession, WithId } from "mongodb";
+
+export let vanilaMongoClient: Db;
+
+export function getDatabase(): Db {
+	if (!vanilaMongoClient) {
+		throw new ServerError("Invalid Mongo URI or Application", ErrorCodes.MONGODB_NOT_CONFIGURED);
+	}
+	return vanilaMongoClient;
+}
 
 /**
  * Start the server
@@ -101,6 +111,26 @@ export function startServer(): Application | any {
 		 * ? -- Must be initialized after Routers for Next Function
 		 */
 		server.use(errorHandlerMiddleware);
+
+		if (process.env.MONGO_DB_URI && process.env.APPLICATION_CODE) {
+			const uri = process.env.MONGO_DB_URI;
+			const client = new VanilaMongoClient(uri);
+			client
+				.connect()
+				.then(() => {
+					if (process.env.NODE_ENV === "development") {
+						vanilaMongoClient = client.db("dev");
+					}
+					else {
+						vanilaMongoClient = client.db("stg");
+					}
+				})
+				.catch((err) => {
+					handleError({ err, isFatal: true });
+				});
+		} else {
+			throw new ServerError("Invalid Mongo URI or Application", ErrorCodes.MONGODB_NOT_CONFIGURED);
+		}
 
 		/**
 		 * Database Initialization

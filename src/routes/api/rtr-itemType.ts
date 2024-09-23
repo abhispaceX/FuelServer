@@ -26,7 +26,7 @@ import {
 	validateItemTypesUpdateMany,
 } from "@/middleware/route-validations/rvs-itemType";
 
-import handleAuthRouting from "@/middleware/authentication/mw-auth";
+import { handleAuthRouting } from "@/middleware/authentication/mw-auth";
 import { cacheRoute } from "@/core/caching/mw-cache";
 import { mongo } from "@/core/prisma";
 import { sanitizeAndValidate } from "@/middleware/route-validations";
@@ -244,10 +244,10 @@ router.post(
 			let resp = await handleItemTypeCreateMany(req.body.data, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					itemType: ItemType;
-					vendors: srvcVendorReadManyByIdType;
-					thingType: CreateThingTypeResponse;
-				}>[]
+						itemType: ItemType;
+						vendors: srvcVendorReadManyByIdType;
+						thingType: CreateThingTypeResponse;
+				  }>[]
 				| undefined;
 			if (!response)
 				throw {

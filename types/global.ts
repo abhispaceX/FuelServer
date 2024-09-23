@@ -8,6 +8,7 @@ import {
 	srvcActionSequenceReadByIdType,
 	srvcActionTemplateParameterReadByIdType,
 	srvcActionTemplateReadByIdType,
+	srvcAddressReadByIdType,
 	srvcApplicationReadByIdType,
 	srvcApplicationUserReadByIdType,
 	srvcClusterReadByIdType,
@@ -87,6 +88,8 @@ declare global {
 				doNotTrack: boolean;
 			};
 			googleConfig?: srvcGoogleConfigReadByIdType;
+			auth?: AccessContext;
+			address?: srvcAddressReadByIdType;
 		}
 	}
 }

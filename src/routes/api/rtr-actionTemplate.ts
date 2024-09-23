@@ -10,7 +10,7 @@ import {
 	handleActionTemplateUpdate,
 	handleActionTemplateUpdateMany,
 } from "../../core/controllers/api/ctrl-actionTemplate";
-import { srvcDeviceReadById, srvcRevisionCreate, srvcRevisionCreateMany } from "../../core/services";
+import { srvcDeviceReadById, srvcMongoActionTemplateReadFirst, srvcRevisionCreate, srvcRevisionCreateMany } from "../../core/services";
 import {
 	validateActionTemplateCreate,
 	validateActionTemplateDelete,
@@ -51,6 +51,7 @@ import {
 } from "../../core/services/srvc-actionTemplateParameter";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
+import { ObjectId } from "mongodb";
 
 /**
  * This file contains routes related to ActionTemplate API router
@@ -158,16 +159,12 @@ router.post(
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
-			let actionTemplate = await srvcActionTemplateReadFirst({
-				where: {
-					itemId: req.device.Item.id,
+			let actionTemplate = await srvcMongoActionTemplateReadFirst({
+				filter: {
+					itemId: new ObjectId(req.device.Item.id),
 					utterences: {
-						has: req.body.utterence,
+						$in: [req.body.utterence], // Check if the 'utterences' array contains the given utterence
 					},
-				},
-				include: {
-					MessagingPolicy: true,
-					ActionTemplateParameters: true,
 				},
 			});
 			let triggerActionTemplate = await handleActionTemplateTrigger(req.body, actionTemplate, req.device, req.accessContext);

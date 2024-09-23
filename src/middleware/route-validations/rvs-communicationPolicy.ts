@@ -1,5 +1,14 @@
 import { body, param } from "express-validator";
-import { isCommunicationPolicyValid, isItemTypeValid, isMongoId, isParameterValid, isValidPayload, isValidPayloadType, objectFieldCheck, parameterIdsTypeCheck } from ".";
+import {
+	isCommunicationPolicyValid,
+	isItemTypeValid,
+	isMongoId,
+	isParameterValid,
+	isValidPayload,
+	isValidPayloadType,
+	objectFieldCheck,
+	parameterIdsTypeCheck,
+} from ".";
 
 import { $Enums } from "@/core/prisma/generated/mongoClient";
 import { mongo } from "@/core/prisma";
@@ -52,7 +61,12 @@ export const validateCommunicationPoliciesCreateMany = () => {
 		body("data.*.confMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.payloadCentricMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
-		body("data.*.payloadCentricConfMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.payloadCentricConfMessageStructure")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("messageStructure array must not be empty"),
 		body("data.*.payloadCentricTopics").optional().isArray().notEmpty().withMessage("Topics needs to be an array and cannot be empty"),
 		body("data.*.centric").isString().optional().trim().notEmpty().isIn(Object.keys($Enums.Centric)).withMessage("Invalid Centric Type"),
 		body("data.*.messageFormat")
@@ -198,7 +212,12 @@ export const validateCommunicationPoliciesUpdateMany = () => {
 		body("data.*.confMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.defaultConfMessage").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
 		body("data.*.payloadCentricMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
-		body("data.*.payloadCentricConfMessageStructure").optional().isString().trim().notEmpty().withMessage("messageStructure array must not be empty"),
+		body("data.*.payloadCentricConfMessageStructure")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.withMessage("messageStructure array must not be empty"),
 		body("data.*.payloadCentricTopics").optional().isArray().notEmpty().withMessage("Topics needs to be an array and cannot be empty"),
 		body("data.*.centric").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.Centric)).withMessage("Invalid Centric Type"),
 		body("data.*.messageFormat")
@@ -276,11 +295,7 @@ export const validateMessagingPolicyCreate = () => {
 			.withMessage("Payload format is sent Empty!")
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
-		body("confPayloadFormat")
-			.optional()
-			.custom(isValidPayloadType)
-			.custom(isValidPayload)
-			.withMessage("Payload format is Invalid!"),
+		body("confPayloadFormat").optional().custom(isValidPayloadType).custom(isValidPayload).withMessage("Payload format is Invalid!"),
 		body("isPreFilled").optional().isBoolean(),
 		body("headers")
 			.optional()
@@ -345,11 +360,7 @@ export const validateMessagingPolicyCreateMany = () => {
 			.withMessage("Payload format is sent Empty!")
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
-		body("data.*.confPayloadFormat")
-			.optional()
-			.custom(isValidPayloadType)
-			.custom(isValidPayload)
-			.withMessage("Payload format is Invalid!"),
+		body("data.*.confPayloadFormat").optional().custom(isValidPayloadType).custom(isValidPayload).withMessage("Payload format is Invalid!"),
 		body("data.*.isPreFilled").optional().isBoolean(),
 		body("data.*.headers")
 			.optional()
@@ -430,7 +441,10 @@ export const validateMessagingPolicyUpdate = () => {
 		body("QOS").optional().isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("messageType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("policyType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
-		body("parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
+		body("parameterIds")
+			.optional()
+			.custom(parameterIdsTypeCheck)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("payloadFormat")
 			.optional()
 			.isString()
@@ -439,11 +453,7 @@ export const validateMessagingPolicyUpdate = () => {
 			.withMessage("Payload format is sent Empty!")
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
-		body("confPayloadFormat")
-			.optional()
-			.custom(isValidPayloadType)
-			.custom(isValidPayload)
-			.withMessage("Payload format is Invalid!"),
+		body("confPayloadFormat").optional().custom(isValidPayloadType).custom(isValidPayload).withMessage("Payload format is Invalid!"),
 		body("headers")
 			.optional()
 			.isString()
@@ -499,7 +509,10 @@ export const validateMessagingPoliciesUpdateMany = () => {
 		body("data.*.QOS").optional().isInt().isIn([0, 1, 2, 3]).withMessage("QOS Needs to be an Integer 0-3, and is required."),
 		body("data.*.messageType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid MessageType"), // Assuming MessageType is a string enum
 		body("data.*.policyType").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.PolicyType)).withMessage("Invalid PolicyType"), // Assuming PolicyType is a string enum
-		body("data.*.parameterIds").optional().custom(parameterIdsTypeCheck).withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
+		body("data.*.parameterIds")
+			.optional()
+			.custom(parameterIdsTypeCheck)
+			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
 		body("data.*.payloadFormat")
 			.optional()
 			.isString()
@@ -508,12 +521,9 @@ export const validateMessagingPoliciesUpdateMany = () => {
 			.withMessage("Payload format is sent Empty!")
 			.custom(isValidPayload)
 			.withMessage("Payload format is Invalid!"),
-		body("data.*.confPayloadFormat")
-			.optional()
-			.custom(isValidPayloadType)
-			.custom(isValidPayload)
-			.withMessage("Payload format is Invalid!"),
+		body("data.*.confPayloadFormat").optional().custom(isValidPayloadType).custom(isValidPayload).withMessage("Payload format is Invalid!"),
 		body("data.*.headers")
+			.optional()
 			.isString()
 			.trim()
 			.notEmpty()

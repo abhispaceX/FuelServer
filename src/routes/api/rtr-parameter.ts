@@ -30,7 +30,7 @@ import {
 } from "@/middleware/route-validations/rvs-parameter";
 
 import { Parameter } from "@/core/prisma/generated/mongoClient";
-import handleAuthRouting from "@/middleware/authentication/mw-auth";
+import {handleAuthRouting} from "@/middleware/authentication/mw-auth";
 import { cacheRoute } from "@/core/caching/mw-cache";
 import { mongo } from "@/core/prisma";
 import { sanitizeAndValidate } from "@/middleware/route-validations";

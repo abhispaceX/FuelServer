@@ -2,7 +2,7 @@ import { confirmHTTPRule, handleShadowUpdate, validateOta } from "../../core/con
 import express, { NextFunction, Request, Response } from "express";
 import { srvcCommunicationPolicyReadById, srvcDeviceReadById, srvcMessagingPolicyReadById } from "../../core/services";
 
-import { extractData, extractDataFromObjectTemplate, paramRegex, processPublishData, processSpreadOfPayload } from "../../core/controllers/api/action";
+import { parameterDataExtractor, extractDataFromObjectTemplate, paramRegex, processPublishData, processSpreadOfPayload } from "../../core/controllers/api/action";
 import { ServerError } from "../../core/utils/errors/errorHandler";
 
 const router = express.Router();
@@ -17,7 +17,8 @@ router.post("/shadow/:deviceId/reported", async (req, res, next) => {
 			});
 		}
 		else if (req.body.state && req.params.deviceId) {
-			let confTransaction = await handleShadowUpdate(req.body, req.params.deviceId);
+			if(!req.device) throw new ServerError("No Device Found");
+			let confTransaction = await handleShadowUpdate(req.body, req.device);
 			res.status(200).json({
 				message: `${confTransaction} Successfully Created`,
 				data: confTransaction,
@@ -140,7 +141,7 @@ router.post("/payloadCentric/publish/:deviceId/:communicationPolicyId", async (r
 						JSON.parse(communicationPolicyTemplate),
 						JSON.parse(req.body),
 						deviceRegex,
-						extractData
+						parameterDataExtractor
 					);
 				}
 				let topicName = extractedCommunicationPolicyData["topicName"][1];

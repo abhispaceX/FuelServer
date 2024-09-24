@@ -3,6 +3,6 @@ import express from "express";
 
 const router = express.Router();
 
-router.post("/skills/handler", askAdapter.getRequestHandlers());
+// router.post("/skills/handler", askAdapter.getRequestHandlers());
 
 export default router;

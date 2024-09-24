@@ -25,7 +25,7 @@ import cluster from "cluster";
 import { v4 as uuidv4 } from "uuid";
 import { startServer } from "./src/server";
 import { serverLogger } from "./src/core/utils/logger/serverLogger";
-import { initiateDeviceConnections } from "./src/core/controllers/event/ctrl-connection";
+import { deActivateDeviceConnections, initiateDeviceConnections } from "./src/core/controllers/event/ctrl-connection";
 import { sendWEBSOCKETMessage } from "./src/core/controllers/websockets";
 import { uploadFilesRecursivelyToS3 } from "./src/core/utils/logger/archiveLogger";
 
@@ -35,12 +35,13 @@ import { ErrorCodes, ServerError } from "./src/core/utils/errors/errorHandler";
 import { handleLogArchival } from "./src/core/cron/logArchiver";
 import { handleLicenseValidation } from "./src/core/cron/validateLicense";
 import os from "os";
-import { bootLoader } from "./src/core/boot";
-import { initializeRoutineQueues } from "./src/core/controllers/event/ctrl-queue";
+import { bootLoader } from "@/core/boot";
+import { initializeActionQueues, actionWorkers, actionSequenceWorkers } from "@/core/queue/queueHandler";
 
 //Constants for Cluster
 const port = process.env.PORT || 3001;
 const numCPUs = os.cpus().length;
+
 
 try {
 	//Spool Cluster Logic
@@ -258,9 +259,9 @@ try {
 		});
 	}
 } catch (err) {
-	serverLogger.fatal("Process Exited, due to an unknown error.");
+	serverLogger.fatal(`Cluster Process Exited, due to an error: ${err}`);
 } finally {
-	initializeRoutineQueues();
+	initializeActionQueues();
 	initiateDeviceConnections();
 }
 
@@ -353,3 +354,47 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 		throw new ServerError("Invalid worker, message tried to be sent through the master process.", ErrorCodes.INTERNAL_SERVER_ERROR);
 	}
 }
+
+const gracefulShutdown = async (signal: string) => {
+	serverLogger.info(`Received ${signal}, closing server...`);
+	actionWorkers.forEach((worker) => worker.close());
+	actionSequenceWorkers.forEach((worker) => worker.close());
+	await deActivateDeviceConnections();
+	// Any other cleanup operations...
+};
+
+const performGracefulShutdown = async (reason: string) => {
+	serverLogger.fatal(`Initiating graceful shutdown due to: ${reason}`);
+	await gracefulShutdown(reason);
+	serverLogger.fatal(`Graceful shutdown completed for: ${reason}`);
+	process.exit(1);
+};
+
+process.on("unhandledRejection", async (reason: any, promise: Promise<any>) => {
+	serverLogger.fatal(`Cluster Process, Unhandled Rejection at: ${reason}`, { operation: "UNHANDLED_REJECTION", promise, reason });
+	await performGracefulShutdown('unhandledRejection');
+});
+
+process.on("uncaughtException", async (error: Error) => {
+	serverLogger.fatal(`Cluster Process, Uncaught Exception: ${error.message}`, { operation: "UNHANDLED_EXCEPTIONS", error });
+	await performGracefulShutdown('uncaughtException');
+});
+
+/**
+ * Exit Handlers
+ */
+process.on("beforeExit", async (code) => {
+	await performGracefulShutdown(`beforeExit with code: ${code}`);
+});
+
+process.on("exit", (code) => {
+	console.log(`Process exited with code: ${code}`);
+});
+
+process.on('SIGINT', async () => {
+	await performGracefulShutdown('SIGINT');
+});
+
+process.on('SIGTERM', async () => {
+	await performGracefulShutdown('SIGTERM');
+});

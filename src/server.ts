@@ -22,17 +22,8 @@ import setRoutes from "./routes/index";
 import toobusy from "toobusy-js";
 import { ErrorCodes, ServerError, handleError } from "./core/utils/errors/errorHandler";
 import { errorHandlerMiddleware } from "./core/middleware/mw-errorHandler";
-import { serverAdapter } from "./core/controllers/event/ctrl-queue";
-import { MongoClient as VanilaMongoClient, Db, ClientSession, WithId } from "mongodb";
-
-export let vanilaMongoClient: Db;
-
-export function getDatabase(): Db {
-	if (!vanilaMongoClient) {
-		throw new ServerError("Invalid Mongo URI or Application", ErrorCodes.MONGODB_NOT_CONFIGURED);
-	}
-	return vanilaMongoClient;
-}
+import { serverAdapter } from "./core/queue/queueHandler";
+import { MongoClient } from "mongodb";
 
 /**
  * Start the server
@@ -112,32 +103,13 @@ export function startServer(): Application | any {
 		 */
 		server.use(errorHandlerMiddleware);
 
-		if (process.env.MONGO_DB_URI && process.env.APPLICATION_CODE) {
-			const uri = process.env.MONGO_DB_URI;
-			const client = new VanilaMongoClient(uri);
-			client
-				.connect()
-				.then(() => {
-					if (process.env.NODE_ENV === "development") {
-						vanilaMongoClient = client.db("dev");
-					}
-					else {
-						vanilaMongoClient = client.db("stg");
-					}
-				})
-				.catch((err) => {
-					handleError({ err, isFatal: true });
-				});
-		} else {
-			throw new ServerError("Invalid Mongo URI or Application", ErrorCodes.MONGODB_NOT_CONFIGURED);
-		}
-
 		/**
 		 * Database Initialization
 		 **/
+
 		initiatePrismaConnectors()
-			.then(async ({ mongo, postgres }) => {
-				if (mongo && postgres) {
+			.then(async ({ mongo, postgres, vanillaMongo }) => {
+				if (mongo && postgres && vanillaMongo) {
 					if (!redisPool) throw new ServerError("Invalid Setup, No Redis Pool Connection.", ErrorCodes.REDIS_NOT_CONFIGURED);
 					await redisPool.ready();
 					initiateWebsocketServer(server);
@@ -160,33 +132,39 @@ export function startServer(): Application | any {
 		 */
 		server.listen(port, () => serverLogger.trace(`Worker Process started on Port: ${port} || PID: ${process.pid}`));
 
+		const gracefulShutdown = async (signal: string) => {
+			serverLogger.fatal(`Worker PID: ${process.pid}, initiating graceful shutdown on signal: ${signal}`);
+			await drainRedisPool();
+			await mongo.$disconnect();
+			await postgres.$disconnect();
+			// Add any other cleanup logic here
+			serverLogger.fatal(`Worker PID: ${process.pid}, graceful shutdown completed`);
+		};
+
 		/**
 		 * Global Error Handlers
 		 */
-		process.on("unhandledRejection", (reason: any, promise: Promise<any>) => {
-			serverLogger.fatal(`Unhandled Rejection at: ${reason}`, { operation: "UNHANDLED_REJECTION", promise, reason });
-			// Optionally exit the process if the rejection is fatal
+		process.on("unhandledRejection", async (reason: any, promise: Promise<any>) => {
+			serverLogger.fatal(`Unhandled Rejection at:`, { operation: "UNHANDLED_REJECTION", promise, reason });
+			await gracefulShutdown('unhandledRejection');
 			process.exit(1);
 		});
 
-		process.on("uncaughtException", (error: Error) => {
-			serverLogger.fatal(`Uncaught Exception: ${error.message}`, { operation: "UNHANDLED_EXCEPTIONS", error });
-			// Optionally exit the process if the exception is fatal
+		process.on("uncaughtException", async (error: Error) => {
+			serverLogger.fatal(`Uncaught Exception:`, { operation: "UNHANDLED_EXCEPTIONS", error });
+			await gracefulShutdown('uncaughtException');
 			process.exit(1);
 		});
 
 		/**
 		 * Exit Handlers
 		 */
-		process.on("beforeExit", async (signal) => {
-			serverLogger.fatal(`Worked PID: ${process.pid}, before exited on signal: ${signal}`);
+		process.on("beforeExit", async (code) => {
+			await gracefulShutdown(`beforeExit with code: ${code}`);
 		});
-		process.on("exit", (signal) => {
-			drainRedisPool();
-			mongo.$disconnect();
-			postgres.$disconnect();
-			serverLogger.fatal(`Worked PID: ${process.pid}, exited on signal: ${signal}`);
-			// Cleanup logic can be placed here
+
+		process.on("exit", (code) => {
+			console.log(`Process exited with code: ${code}`);
 		});
 
 		if (process.platform === "win32") {
@@ -195,20 +173,20 @@ export function startServer(): Application | any {
 				output: process.stdout,
 			});
 
-			rl.on("SIGINT", () => {
-				process.emit("SIGINT");
-				// Cleanup logic can be placed here
+			rl.on("SIGINT", async () => {
+				await gracefulShutdown('SIGINT (Windows)');
+				process.exit();
 			});
 		}
 
-		process.on("SIGINT", () => {
+		process.on("SIGINT", async () => {
+			await gracefulShutdown('SIGINT');
 			process.exit();
-			// Cleanup logic can be placed here
 		});
 
-		process.on("SIGTERM", () => {
+		process.on("SIGTERM", async () => {
+			await gracefulShutdown('SIGTERM');
 			process.exit();
-			// Cleanup logic can be placed here
 		});
 
 		process.setMaxListeners(100);

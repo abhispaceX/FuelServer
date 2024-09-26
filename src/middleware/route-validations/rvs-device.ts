@@ -372,8 +372,8 @@ export const validateDeviceCreateDuplicates = () => {
 			.custom(isPostgresId)
 			.withMessage("Invalid projectId sent!"),
 		body("serialNumber").isString().trim().notEmpty().withMessage("SerialNumber must be a non-empty string"),
-		body("initialNumber").isInt().trim().notEmpty().withMessage("Initial Number must be a non-empty Integer"),
-		body("count").isInt().trim().notEmpty().withMessage("Count must be a non-empty Integer"),
+		body("initialNumber").isInt().notEmpty().not().isString().withMessage("Initial Number must be a non-empty Integer"),
+		body("count").isInt().notEmpty().not().isString().withMessage("Count must be a non-empty Integer"),
 		body("foreignId").optional().isString().trim().notEmpty().withMessage("ForeignId must be a non-empty string"),
 		body("gatewayForeignId").optional().isString().trim().notEmpty().withMessage("GatewayForeignId must be a string"),
 		body("metadata").optional().isObject().notEmpty().withMessage("Metadata  Value needs to be a Object"),

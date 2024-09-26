@@ -62,7 +62,7 @@ router.post("/create/one", [handleAuthRouting, sanitizeAndValidate(validateActio
 			//! Change this error message later!
 			throw new ServerError("No authentication was sent!", ErrorCodes.AUTHENTICATION_FAILED);
 		}
-		let action: any = await handleActionRouting(req.body, req.accessContext);
+		let action: any = await handleActionRouting(req.body, "ACTION", req.accessContext);
 		res.status(200).json({ data: action[0].value, message: "Action Created Successfully" });
 	} catch (err) {
 		next(err);

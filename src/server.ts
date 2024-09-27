@@ -131,7 +131,9 @@ export function startServer(): Application | any {
 		/**
 		 * Listen on Port
 		 */
-		server.listen(port, () => serverLogger.trace(`Worker Process started on Port: ${port} || PID: ${process.pid}`));
+		server.listen(port, () => {
+			serverLogger.trace(`Worker Process started on Port: ${port} || PID: ${process.pid}`);
+		});
 
 		const gracefulShutdown = async (signal: string) => {
 			serverLogger.fatal(`Worker PID: ${process.pid}, initiating graceful shutdown on signal: ${signal}`);

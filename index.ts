@@ -36,11 +36,88 @@ import { handleLogArchival } from "./src/core/cron/logArchiver";
 import { handleLicenseValidation } from "./src/core/cron/validateLicense";
 import os from "os";
 import { bootLoader } from "@/core/boot";
+import { Application } from "express";
+import path from "path";
+import fs from "fs";
+
+interface RouteInfo {
+	method: string;
+	allow: boolean;
+	params: Record<string, any>;
+}
+
+interface RouteManifest {
+	[path: string]: RouteInfo;
+}
+
+function cleanRoutePath(path: string, layer?: any): string {
+	const keyname = (layer && layer.keys.length > 0) ? `:${layer.keys[0]?.name}` : ''
+	return path
+		.replace(/^\/\^\\\/\^/, '') // Remove leading /^\/^
+		.replace(/\\\/\?\(\?\=\\\/\|\$\)\/i$/, '') // Remove trailing \/?((?=\/|$))/i
+		.replace(/\^\\\//g, '') // Remove ^\/
+		.replace(/\\\//g, '/') // Replace \/ with /
+		.replace(/\/\^/g, '/') // Replace /^ with /
+		.replace(/\(\?:\(([^\)]+)\)\)/g, keyname) // Replace (?:(...)) with :...
+		.replace(/\(([^\)]+)\)/g, keyname) // Replace (...) with :...
+		.replace(/\/+/g, '/') // Replace multiple consecutive slashes with a single slash
+		// .replace(/\/$/, '') // Remove trailing slash
+		.replace(/\?/g, '') // Remove question marks
+		.replace(/\+/g, '') // Remove plus signs
+		.replace(/\*/g, '') // Remove asterisks
+		.replace(/\[|\]/g, ''); // Remove square brackets
+}
+
+function getRoutes(app: Application, basePath: string = ''): RouteManifest {
+	const routes: RouteManifest = {};
+
+	function processLayer(layer: any, parentPath: string = ''): void {
+		if (layer.route) {
+			// This is a route
+			const routePath = cleanRoutePath(parentPath + (layer.route.path || ''));
+			const l = layer.route.stack;
+			Object.keys(layer.route.methods).forEach((method) => {
+				if (layer.route.methods[method]) {
+					routes[routePath] = {
+						method: method.toUpperCase(),
+						allow: true,
+						params: {},
+					};
+				}
+			});
+		} else if (layer.name === 'router') {
+			// This is a nested router
+			const routerPath = cleanRoutePath(parentPath + layer.regexp.toString(), layer);
+			layer.handle.stack.forEach((stackItem: any) => processLayer(stackItem, routerPath));
+		}
+	}
+
+	// Process the main app's stack
+	if (app._router && app._router.stack) {
+		app._router.stack.forEach((layer: any) => processLayer(layer, basePath));
+	}
+
+	return routes;
+}
+
+function generateManifest(app: Application, outputPath: string): void {
+	const manifest = getRoutes(app);
+
+	// Ensure the directory exists
+	const dir = path.dirname(outputPath);
+	if (!fs.existsSync(dir)) {
+		fs.mkdirSync(dir, { recursive: true });
+	}
+
+	// Write the manifest to the specified file
+	fs.writeFileSync(outputPath, JSON.stringify(manifest, null, 2));
+	serverLogger.trace(`API Route Manifest Generated. ${Object.keys(manifest).length} Routes Found.`);
+}
+
 
 //Constants for Cluster
 const port = process.env.PORT || 3001;
 const numCPUs = os.cpus().length;
-
 
 try {
 	//Spool Cluster Logic
@@ -209,12 +286,18 @@ try {
 			serverLogger.fatal(`Cluster Error: ${error}`);
 		});
 	} else {
+		let manifestCount = 0;
 		if (process.env.NODE_ENV === "production") {
 			bootLoader(false)
 				.then(() => {
 					serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
 					// Start server and perform other tasks
-					startServer();
+					let server = startServer();
+					if (manifestCount === 0) {
+						const outputPath = path.resolve(__dirname, './config', 'apiRouteManifest.json');
+						generateManifest(server, outputPath);
+						manifestCount = 1
+					}
 				})
 				.catch((err) => {
 					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);
@@ -224,7 +307,12 @@ try {
 				.then(() => {
 					serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
 					// Start server and perform other tasks
-					startServer();
+					let server = startServer();
+					if (manifestCount === 0) {
+						const outputPath = path.resolve(__dirname, './config', 'apiRouteManifest.json');
+						generateManifest(server, outputPath);
+						manifestCount = 1
+					}
 				})
 				.catch((err) => {
 					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);

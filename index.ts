@@ -36,7 +36,6 @@ import { handleLogArchival } from "./src/core/cron/logArchiver";
 import { handleLicenseValidation } from "./src/core/cron/validateLicense";
 import os from "os";
 import { bootLoader } from "@/core/boot";
-import { initializeActionQueues, actionWorkers, actionSequenceWorkers } from "@/core/queue/queueHandler";
 
 //Constants for Cluster
 const port = process.env.PORT || 3001;
@@ -50,17 +49,17 @@ try {
 		// Fork workers
 		bootLoader(true)
 			.then(async () => {
-				if (process.env.ORGANIZATION) {
-					serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
-						operation: "CONNECT",
-					});
-					for (let i = 0; i < numCPUs; i++) {
-						cluster.fork();
-					}
-				} else {
-					serverLogger.fatal("Something went wrong during initialization of the application, could not Authenticate Organization.");
-					process.exit(1);
+				// if (process.env.ORGANIZATION) {
+				serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
+					operation: "CONNECT",
+				});
+				for (let i = 0; i < numCPUs; i++) {
+					cluster.fork();
 				}
+				// } else {
+				// 	serverLogger.fatal("Something went wrong during initialization of the application, could not Authenticate Organization.");
+				// 	process.exit(1);
+				// }
 			})
 			.catch(() => {
 				serverLogger.fatal("Integrity compromised, process failed, contact Wavefuel Solutions for further help.");
@@ -197,9 +196,9 @@ try {
 			});
 			bootLoader(false)
 				.then(() => {
-					if (process.env.ORGANIZATION) {
-						cluster.fork();
-					}
+					// if (process.env.ORGANIZATION) {
+					cluster.fork();
+					// }
 				})
 				.catch(() => {
 					serverLogger.fatal("Integrity compromised, process failed, contact Wavefuel Solutions for further help.");
@@ -261,7 +260,6 @@ try {
 } catch (err) {
 	serverLogger.fatal(`Cluster Process Exited, due to an error: ${err}`);
 } finally {
-	initializeActionQueues();
 	initiateDeviceConnections();
 }
 
@@ -357,8 +355,6 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 
 const gracefulShutdown = async (signal: string) => {
 	serverLogger.info(`Received ${signal}, closing server...`);
-	actionWorkers.forEach((worker) => worker.close());
-	actionSequenceWorkers.forEach((worker) => worker.close());
 	await deActivateDeviceConnections();
 	// Any other cleanup operations...
 };

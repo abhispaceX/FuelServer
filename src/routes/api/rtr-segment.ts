@@ -21,7 +21,7 @@ import {
 	validateSegmentsUpdateMany,
 } from "../../middleware/route-validations/rvs-segment";
 
-import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
+import { handleAuthRouting } from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";

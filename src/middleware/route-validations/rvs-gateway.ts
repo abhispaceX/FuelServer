@@ -1,7 +1,8 @@
 import { body, param } from "express-validator";
 import { isCommunicationPolicyValid, isItemValid, isVendorValid, objectFieldCheck } from ".";
 
-import { $Enums } from "@/core/prisma/generated/mongoClient";
+import { $Enums } from "../../core/prisma/generated/mongoClient";
+
 import { mongo } from "@/core/prisma";
 
 export const validateGatewayCreate = () => {

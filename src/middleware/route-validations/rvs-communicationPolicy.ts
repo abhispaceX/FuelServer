@@ -10,7 +10,7 @@ import {
 	parameterIdsTypeCheck,
 } from ".";
 
-import { $Enums } from "@/core/prisma/generated/mongoClient";
+import { $Enums } from "../../core/prisma/generated/mongoClient";
 import { mongo } from "@/core/prisma";
 
 export const validateCommunicationPolicyCreate = () => {

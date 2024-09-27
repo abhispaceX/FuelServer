@@ -49,7 +49,7 @@ import {
 	validateSessionConfigRead,
 } from "../../middleware/route-validations/rvs-communicationPolicy";
 
-import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
+import { handleAuthRouting } from "../../middleware/authentication/mw-auth";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";

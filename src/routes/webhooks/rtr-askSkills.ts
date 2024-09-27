@@ -1,4 +1,4 @@
-import { askAdapter } from "../../core/controllers/webhook/skills/ctrl-alexa-skills";
+// import { askAdapter } from "../../core/controllers/webhook/skills/ctrl-alexa-skills";
 import express from "express";
 
 const router = express.Router();

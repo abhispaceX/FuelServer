@@ -7,7 +7,7 @@ import * as controller from "../../core/controllers/mqtt/ctrl-iot-firmware";
 import express, { NextFunction, Request, Response } from "express";
 import { validateDownloadRecent, validateGenerate, validateUpload } from "../../middleware/route-validations/rvs-firmware";
 
-import handleAuthRouting from "../../middleware/authentication/mw-auth-old";
+import { handleAuthRouting } from "../../middleware/authentication/mw-auth";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { srvcDeviceReadById } from "../../core/services";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";

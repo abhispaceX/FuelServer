@@ -23,7 +23,7 @@ import toobusy from "toobusy-js";
 import { ErrorCodes, ServerError, handleError } from "./core/utils/errors/errorHandler";
 import { errorHandlerMiddleware } from "./core/middleware/mw-errorHandler";
 import { serverAdapter } from "./core/queue/queueHandler";
-import { MongoClient } from "mongodb";
+import { initializeActionQueues, actionWorkers, actionSequenceWorkers } from "@/core/queue/queueHandler";
 
 /**
  * Start the server
@@ -113,6 +113,7 @@ export function startServer(): Application | any {
 					if (!redisPool) throw new ServerError("Invalid Setup, No Redis Pool Connection.", ErrorCodes.REDIS_NOT_CONFIGURED);
 					await redisPool.ready();
 					initiateWebsocketServer(server);
+					initializeActionQueues();
 					serverLogger.trace("Database Connectors Instantiated and Connected");
 				} else {
 					throw new ServerError("Database Connectors Unable to Instantiate", ErrorCodes.PRISMA_NOT_CONFIGURED);
@@ -134,6 +135,8 @@ export function startServer(): Application | any {
 
 		const gracefulShutdown = async (signal: string) => {
 			serverLogger.fatal(`Worker PID: ${process.pid}, initiating graceful shutdown on signal: ${signal}`);
+			actionWorkers.forEach((worker) => worker.close());
+			actionSequenceWorkers.forEach((worker) => worker.close());
 			await drainRedisPool();
 			await mongo.$disconnect();
 			await postgres.$disconnect();
@@ -189,7 +192,7 @@ export function startServer(): Application | any {
 			process.exit();
 		});
 
-		process.setMaxListeners(100);
+		process.setMaxListeners(0);
 		global.server = server;
 
 		return server;

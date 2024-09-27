@@ -144,7 +144,7 @@ router.post(
 			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			if (!req.actionTemplate)
 				throw new ServerError("Could not find ActionTemplate. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
-			let actionTemplate = await handleActionTemplateTrigger(req.body, req.actionTemplate, req.device, "ACTION", req.accessContext);
+			let actionTemplate = await handleActionTemplateTrigger(req.body, req.actionTemplate, req.device, "ACTION", req.cluster, req.accessContext);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
 			next(err);
@@ -167,7 +167,7 @@ router.post(
 					},
 				},
 			});
-			let triggerActionTemplate = await handleActionTemplateTrigger(req.body, actionTemplate, req.device, "ACTION", req.accessContext);
+			let triggerActionTemplate = await handleActionTemplateTrigger(req.body, actionTemplate, req.device, "ACTION", req.cluster, req.accessContext);
 			res.status(200).json({ data: triggerActionTemplate, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
 			next(err);

@@ -17,7 +17,7 @@
     "kill": "kill -9 $(lsof -ti:3000)",
     "redis": "redis-stack-server",
     "redis-insight": "redisinsight",
-    "dev": "dotenvx run -f .env.development -- nodemon ./index.ts",
+    "dev": "dotenvx run -f .env.development -- npx nodemon --config nodemon.json",
     "stage": "dotenvx run -f .env.stage -- node compiled/index",
     "prod": "dotenvx run -f dist/.env.production -- node --max_old_space_size=1500 dist/index.js",
     "test": "jest"

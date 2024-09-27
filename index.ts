@@ -49,17 +49,17 @@ try {
 		// Fork workers
 		bootLoader(true)
 			.then(async () => {
-				// if (process.env.ORGANIZATION) {
-				serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
-					operation: "CONNECT",
-				});
-				for (let i = 0; i < numCPUs; i++) {
-					cluster.fork();
+				if (process.env.ORGANIZATION) {
+					serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
+						operation: "CONNECT",
+					});
+					for (let i = 0; i < numCPUs; i++) {
+						cluster.fork();
+					}
+				} else {
+					serverLogger.fatal("Something went wrong during initialization of the application, could not Authenticate Organization.");
+					process.exit(1);
 				}
-				// } else {
-				// 	serverLogger.fatal("Something went wrong during initialization of the application, could not Authenticate Organization.");
-				// 	process.exit(1);
-				// }
 			})
 			.catch(() => {
 				serverLogger.fatal("Integrity compromised, process failed, contact Wavefuel Solutions for further help.");
@@ -196,9 +196,9 @@ try {
 			});
 			bootLoader(false)
 				.then(() => {
-					// if (process.env.ORGANIZATION) {
-					cluster.fork();
-					// }
+					if (process.env.ORGANIZATION) {
+						cluster.fork();
+					}
 				})
 				.catch(() => {
 					serverLogger.fatal("Integrity compromised, process failed, contact Wavefuel Solutions for further help.");

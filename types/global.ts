@@ -47,7 +47,7 @@ declare global {
 			oauthClient?: OauthClient;
 			account?: srvcAccountReadFirstType; // Changed from srvcAccountReadByIdType
 			vendor?: srvcVendorReadByIdType;
-			cluster?: srvcClusterReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[] };
+			cluster?: srvcClusterReadByIdType & { VendorIds: string[]; AccountIds: string[]; ProjectIds: string[]; ApplicationIds: string[] };
 			application?: srvcApplicationReadByIdType | Partial<srvcApplicationReadByIdType>;
 			applicationUser?: srvcApplicationUserReadByIdType | Partial<srvcApplicationUserReadByIdType>;
 			device?: srvcDeviceReadByIdType;

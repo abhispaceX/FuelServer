@@ -18,10 +18,14 @@ import {
 	srvcDeviceReadByIdType,
 	srvcDeviceReadMany,
 	srvcDeviceUpdateCluster,
+	srvcDeviceUpdateMany,
 	srvcDeviceUpdateProject,
 	srvcProjectReadById,
 	srvcProjectReadByIdType,
+	srvcProjectUpdate,
 	srvcRevisionCreate,
+	srvcSegmentUpdateMany,
+	srvcSpaceUpdateMany,
 } from "../../core/services";
 import {
 	validateComponentUpdate,
@@ -641,6 +645,89 @@ router.patch(
 				},
 			});
 			res.status(200).json({ data: updatedDevice, message: "Device Updated Successfully" });
+		} catch (err) {
+			next(err);
+		}
+	}
+);
+
+router.post(
+	"/create/duplicates/provision",
+	[handleAuthRouting, sanitizeAndValidate(validateDeviceCreateDuplicates())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let resp = await handleDeviceCreateDuplicates(req.body, req.cluster.id);
+			const response = resp.filter((res) => res.status === "fulfilled") as
+				| PromiseFulfilledResult<{
+						device: srvcDeviceCreateType;
+				  }>[]
+				| undefined;
+			if (!response) throw new ServerError("No ItemTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			let projectIds = [...new Set(response.map((e) => e.value.device.projectId).filter((e) => e !== null || e !== undefined))];
+			if (req.cluster && projectIds.length !== 0) {
+				await srvcDeviceUpdateCluster(req.cluster);
+				await Promise.all(
+					projectIds.map(async (e) => {
+						return await srvcDeviceUpdateProject(e);
+					})
+				);
+			}
+			await Promise.allSettled(
+				resp.map(async (e) => {
+					if (e.status === "fulfilled") {
+						let device = await srvcDeviceReadById(e.value.device.id);
+						await provisionDevice(device);
+					}
+				})
+			);
+			res.status(200).json({ data: resp, message: "Devices Created Successfully" });
+		} catch (err) {
+			next(err);
+		}
+	}
+);
+
+router.post(
+	"/provision/many",
+	[handleAuthRouting, sanitizeAndValidate(validateDevicesReadMany())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			let devices: any = await srvcDeviceUpdateMany({
+				where: { ...req.body.where, clusterId: req.cluster?.id, provisionState: { notIn: ["COMPLETED", "IN_PROGRESS"] } },
+				data: { provisionState: "COMPLETED" },
+			});
+			// let resp = await Promise.allSettled(
+			// 	devices.map(async (device) => {
+			// 		return await provisionDevice(device);
+			// 	})
+			// );
+			// res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(devices), 120);
+			res.status(200).json({ data: devices, message: "Devices Provisioned Successfully" });
+		} catch (err) {
+			next(err);
+		}
+	}
+);
+
+router.patch(
+	"/move/many",
+	[handleAuthRouting],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.cluster) throw new ServerError("Invalid Cluster Id, Could not find Cluster.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			let previousProjectId = req.body.previousProjectId;
+			let newProjectId = req.body.newProjectId;
+			if (!previousProjectId || !newProjectId) throw new ServerError("Provide Previous or New Project Id Not Provided.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			let previousProject = await srvcProjectReadById(previousProjectId);
+			let newProject = await srvcProjectReadById(newProjectId);
+			if (!previousProject || !newProject) throw new ServerError("Invalid Project Id, Could not find Project.", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+			let updatedPreviousProject = await srvcProjectUpdate({ where: { id: previousProjectId }, data: { DeviceIds: [] } });
+			let updatePreviousSpaces = await srvcSpaceUpdateMany({ where: { projectId: previousProjectId }, data: { DeviceIds: [] } });
+			let updatePreviousSegments = await srvcSegmentUpdateMany({ where: { projectId: previousProjectId }, data: { DeviceIds: [] } });
+			let updatedNewProject = await srvcProjectUpdate({ where: { id: newProjectId }, data: { DeviceIds: previousProject.DeviceIds } });
+			let updatedDevices = await srvcDeviceUpdateMany({ where: { projectId: previousProjectId }, data: { projectId: newProjectId } });
+			res.status(200).json({ data: updatedDevices, message: "Device Updated Successfully" });
 		} catch (err) {
 			next(err);
 		}

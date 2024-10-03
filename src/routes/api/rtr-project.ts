@@ -1,5 +1,6 @@
 import express, { NextFunction, Request, Response } from "express";
 import {
+	srvcDeviceReadMany,
 	srvcProjectCreateType,
 	srvcProjectDelete,
 	srvcProjectDeleteMany,
@@ -7,6 +8,7 @@ import {
 	srvcProjectReadByIdType,
 	srvcProjectReadMany,
 	srvcProjectReadManyById,
+	srvcProjectUpdate,
 } from "../../core/services";
 import {
 	validateProjectCreate,
@@ -250,9 +252,9 @@ router.post(
 			const resp = await handleProjectCreateMany(req.body.data, req?.cluster?.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					project: srvcProjectCreateType;
-					projectThingGroup: CreateThingGroupResponse;
-				}>[]
+						project: srvcProjectCreateType;
+						projectThingGroup: CreateThingGroupResponse;
+				  }>[]
 				| undefined;
 			if (!response) throw new ServerError("No ProjectTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Projects Created Successfully" });
@@ -396,6 +398,24 @@ router.delete(
 		}
 	}
 );
+
+router.get("/update/devices/:projectId", async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+		if (!req.project) throw new ServerError("Invalid Project Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
+		const devices = await srvcDeviceReadMany({ where: { projectId: req.project?.id } });
+		let deviceIds: string[] = [];
+		if (devices && devices.length > 0) {
+			devices.map((device) => {
+				deviceIds.push(device.id);
+			});
+		}
+		const updatedProject = await srvcProjectUpdate({ where: { id: req.project?.id }, data: { DeviceIds: deviceIds } });
+		res.status(200).json({ data: updatedProject, message: "Project Type Updated Successfully" });
+	} catch (err) {
+		next(err);
+	}
+});
 
 /**
  * This is a middleware to retrieve a Project by ID and attach it to the request object.

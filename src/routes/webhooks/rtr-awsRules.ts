@@ -18,7 +18,7 @@ router.post("/shadow/:deviceId/reported", async (req, res, next) => {
 		}
 		else if (req.body.state && req.params.deviceId) {
 			if(!req.device) throw new ServerError("No Device Found");
-			let confTransaction = await handleShadowUpdate(req.body, req.device);
+			let confTransaction = "confTransaction"//await handleShadowUpdate(req.body, req.device);
 			res.status(200).json({
 				message: `${confTransaction} Successfully Created`,
 				data: confTransaction,

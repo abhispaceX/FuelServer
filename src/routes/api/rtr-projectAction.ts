@@ -146,6 +146,7 @@ router.post(
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			if (!req.scene) throw new ServerError("Could not find Scene. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			let scene = await handleSceneTrigger(req.scene, req.cluster, req.accessContext);
+			serverLogger.info("Scene has been triggered with scene id: " + req.scene?.id);
 			res.status(200).json({ data: scene, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
 			next(err);

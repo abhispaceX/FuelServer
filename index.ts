@@ -1,9 +1,11 @@
 //Initialize Context Env Variables
 import dotenv from "dotenv";
+import apm from 'elastic-apm-node';
+
 dotenv.config();
 
 //Initialize APM Service
-require("elastic-apm-node").start({
+apm.start({
 	serverUrl: process.env.HALO_APM_URL,
 	secretToken: process.env.HALO_APM_SECRET,
 	serviceName: `${process.env.APPLICATION_CODE}-${process.env.ORGANIZATION_NAME}-${process.env.SERVER_NAME}`,
@@ -18,7 +20,27 @@ require("elastic-apm-node").start({
 	ignoreUrls: ["/health", "/static"],
 	ignoreUserAgents: ["curl", "pingdom"],
 	serverTimeout: "30s",
+
 });
+
+const transaction = apm.startTransaction('Test Transaction');
+// Simulate some work
+setTimeout(() => {
+	transaction.end();
+}, 1000);
+
+// You can also add custom spans
+const span = apm.startSpan('Test Span');
+// Do some work
+span?.end();
+
+// Add error tracking
+try {
+	throw new Error('Test Error');
+} catch (error) {
+	apm.captureError(error as Error);
+}
+
 
 //Initialize Server Specific Packages
 import cluster from "cluster";

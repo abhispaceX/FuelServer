@@ -3,7 +3,7 @@
 /**
  * Module dependencies.
  */
-import { drainRedisPool, redisPool } from "./core/caching/redisConnectionHandler";
+import { drainRedisPool, initializeRedisPool, redisPool } from "./core/caching/redisConnectionHandler";
 import express, { Application } from "express";
 import { handleMonitors } from "./core/monitors";
 import { initiatePrismaConnectors, mongo, postgres } from "./core/prisma";
@@ -110,8 +110,7 @@ export function startServer(): Application | any {
 		initiatePrismaConnectors()
 			.then(async ({ mongo, postgres, vanillaMongo }) => {
 				if (mongo && postgres && vanillaMongo) {
-					if (!redisPool) throw new ServerError("Invalid Setup, No Redis Pool Connection.", ErrorCodes.REDIS_NOT_CONFIGURED);
-					await redisPool.ready();
+					await initializeRedisPool();
 					initiateWebsocketServer(server);
 					initializeActionQueues();
 					serverLogger.trace("Database Connectors Instantiated and Connected");
@@ -139,7 +138,7 @@ export function startServer(): Application | any {
 			serverLogger.fatal(`Worker PID: ${process.pid}, initiating graceful shutdown on signal: ${signal}`);
 			actionWorkers.forEach((worker) => worker.close());
 			actionSequenceWorkers.forEach((worker) => worker.close());
-			await drainRedisPool();
+			drainRedisPool();
 			await mongo.$disconnect();
 			await postgres.$disconnect();
 			// Add any other cleanup logic here

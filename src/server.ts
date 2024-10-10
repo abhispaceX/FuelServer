@@ -23,7 +23,7 @@ import toobusy from "toobusy-js";
 import { ErrorCodes, ServerError, handleError } from "./core/utils/errors/errorHandler";
 import { errorHandlerMiddleware } from "./core/middleware/mw-errorHandler";
 import { serverAdapter } from "./core/queue/queueHandler";
-import { initializeActionQueues, actionWorkers, actionSequenceWorkers } from "@/core/queue/queueHandler";
+import { initializeActionWorkers, actionWorkers, actionSequenceWorkers } from "@/core/queue/queueHandler";
 
 /**
  * Start the server
@@ -112,7 +112,7 @@ export function startServer(): Application | any {
 				if (mongo && postgres && vanillaMongo) {
 					await initializeRedisPool();
 					initiateWebsocketServer(server);
-					initializeActionQueues();
+					initializeActionWorkers();
 					serverLogger.trace("Database Connectors Instantiated and Connected");
 				} else {
 					throw new ServerError("Database Connectors Unable to Instantiate", ErrorCodes.PRISMA_NOT_CONFIGURED);
@@ -149,7 +149,7 @@ export function startServer(): Application | any {
 		 * Global Error Handlers
 		 */
 		process.on("unhandledRejection", async (reason: any, promise: Promise<any>) => {
-			serverLogger.fatal(`Unhandled Rejection at:`, { operation: "UNHANDLED_REJECTION", promise, reason });
+			serverLogger.fatal(`Unhandled Rejection at: ${reason.message} -- ${reason.stack}`, { operation: "UNHANDLED_REJECTION", promise, reason });
 			await gracefulShutdown('unhandledRejection');
 			process.exit(1);
 		});

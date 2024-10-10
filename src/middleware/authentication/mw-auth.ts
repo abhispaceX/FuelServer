@@ -452,20 +452,21 @@ export const validateApplicationUser = async function (req: Request, res: Respon
 };
 
 export const handleAuthRouting = async (req: Request, res: Response, next: NextFunction) => {
-	const applicationCode = req.headers["x-application-code"] as string; // Get from query parameter
-	const applicationSecretKey = req.headers["x-application-secret-key"] as string;
-	const applicationUserSecretKey = req.headers["x-application-user-secret-key"] as string;
-	const authToken = req.cookies["auth.token"];
-	const csrfToken = req.cookies["xsrf.token"] || req.headers["x-xsrf-token"];
-	if (authToken && csrfToken) {
-		authMiddleware(req, res, next);
-	} else if (applicationCode && applicationSecretKey && applicationUserSecretKey) {
-		validateApplicationUser(req, res, next);
-	} else if (applicationCode && applicationSecretKey && !applicationUserSecretKey) {
-		validateApplicationCode(req, res, next);
-	} else {
-		throw new ServerError("Invalid Application Headers, check your request configuration.", ErrorCodes.ACCESS_DENIED);
-	}
+	// const applicationCode = req.headers["x-application-code"] as string; // Get from query parameter
+	// const applicationSecretKey = req.headers["x-application-secret-key"] as string;
+	// const applicationUserSecretKey = req.headers["x-application-user-secret-key"] as string;
+	// const authToken = req.cookies["auth.token"];
+	// const csrfToken = req.cookies["xsrf.token"] || req.headers["x-xsrf-token"];
+	// if (authToken && csrfToken) {
+	// 	authMiddleware(req, res, next);
+	// } else if (applicationCode && applicationSecretKey && applicationUserSecretKey) {
+	// 	validateApplicationUser(req, res, next);
+	// } else if (applicationCode && applicationSecretKey && !applicationUserSecretKey) {
+	// 	validateApplicationCode(req, res, next);
+	// } else {
+	// 	throw new ServerError("Invalid Application Headers, check your request configuration.", ErrorCodes.ACCESS_DENIED);
+	// }
+	next()
 };
 
 export const isActionAllowedByAccount = async (

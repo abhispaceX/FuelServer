@@ -457,7 +457,7 @@ const performGracefulShutdown = async (reason: string) => {
 };
 
 process.on("unhandledRejection", async (reason: any, promise: Promise<any>) => {
-	serverLogger.fatal(`Cluster Process, Unhandled Rejection at: ${reason}`, { operation: "UNHANDLED_REJECTION", promise, reason });
+	serverLogger.fatal(`Cluster Process, Unhandled Rejection at: ${reason.message} -- ${reason.stack}`, { operation: "UNHANDLED_REJECTION", promise, reason });
 	await performGracefulShutdown('unhandledRejection');
 });
 

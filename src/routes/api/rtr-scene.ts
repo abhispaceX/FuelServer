@@ -79,8 +79,8 @@ const router = express.Router({ mergeParams: true });
 router.post("/create/one", [handleAuthRouting, sanitizeAndValidate(validateSceneCreate())], async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-		const { scene } = await handleSceneCreate(req.body);
-		res.status(200).json({ data: { scene }, message: "Scene Created Successfully" });
+		const { scene, actionSequences } = await handleSceneCreate(req.body);
+		res.status(200).json({ data: { scene, actionSequences }, message: "Scene Created Successfully" });
 	} catch (err) {
 		next(err);
 	}

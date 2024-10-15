@@ -52,6 +52,10 @@ interface RouteManifest {
 	[path: string]: RouteInfo;
 }
 
+interface ParamManifest {
+	[param: string]: string[];
+}
+
 function cleanRoutePath(path: string, layer?: any): string {
 	const keyname = (layer && layer.keys.length > 0) ? `:${layer.keys[0]?.name}` : ''
 	return path
@@ -70,9 +74,9 @@ function cleanRoutePath(path: string, layer?: any): string {
 		.replace(/\[|\]/g, ''); // Remove square brackets
 }
 
-function getRoutes(app: Application, basePath: string = ''): RouteManifest {
+function getRoutes(app: Application, basePath: string = ''): { routes: RouteManifest, params: ParamManifest } {
 	const routes: RouteManifest = {};
-
+	const params: ParamManifest = {};
 	function processLayer(layer: any, parentPath: string = ''): void {
 		if (layer.route) {
 			// This is a route
@@ -80,10 +84,17 @@ function getRoutes(app: Application, basePath: string = ''): RouteManifest {
 			const l = layer.route.stack;
 			Object.keys(layer.route.methods).forEach((method) => {
 				if (layer.route.methods[method]) {
+					const paramMatches = routePath.match(/:\w+(\/|$)/g) || [];
+					const internalRouteParams = {}
+					paramMatches.forEach(param => {
+						const paramName = param.replace(/^:/, '').replace(/\/$/, '');
+						params[paramName] = ["*"];
+						internalRouteParams[paramName] = ["*"];
+					});
 					routes[routePath] = {
 						method: method.toUpperCase(),
 						allow: true,
-						params: {},
+						params: internalRouteParams
 					};
 				}
 			});
@@ -99,12 +110,12 @@ function getRoutes(app: Application, basePath: string = ''): RouteManifest {
 		app._router.stack.forEach((layer: any) => processLayer(layer, basePath));
 	}
 
-	return routes;
+	return { routes, params };
 }
 
 function generateManifest(app: Application, outputPath: string): void {
-	const manifest = getRoutes(app);
-
+	const manifest = getRoutes(app).routes;
+	const params = getRoutes(app).params;
 	// Ensure the directory exists
 	const dir = path.dirname(outputPath);
 	if (!fs.existsSync(dir)) {
@@ -113,6 +124,7 @@ function generateManifest(app: Application, outputPath: string): void {
 
 	// Write the manifest to the specified file
 	fs.writeFileSync(outputPath, JSON.stringify(manifest, null, 2));
+	fs.writeFileSync(outputPath.replace(".json", "-params.json"), JSON.stringify(params));
 	serverLogger.trace(`API Route Manifest Generated. ${Object.keys(manifest).length} Routes Found.`);
 }
 

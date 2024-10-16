@@ -1,26 +1,7 @@
 //Initialize Context Env Variables
 import dotenv from "dotenv";
-import apm from 'elastic-apm-node';
-
 dotenv.config();
-
-//Initialize APM Service
-apm.start({
-	serverUrl: process.env.HALO_APM_URL,
-	secretToken: process.env.HALO_APM_SECRET,
-	serviceName: `${process.env.APPLICATION_CODE}-${process.env.ORGANIZATION_NAME}-${process.env.SERVER_NAME}`,
-	environment: process.env.NODE_ENV || "development",
-	active: true,
-	logLevel: "off",
-	transactionSampleRate: 0.33,
-	captureHeaders: true,
-	captureBody: "errors",
-	disableInstrumentations: ["http2"],
-	captureExceptions: true,
-	ignoreUrls: ["/health", "/static"],
-	ignoreUserAgents: ["curl", "pingdom"],
-	serverTimeout: "30s",
-});
+import './core/elastic/apm';
 
 //Initialize Server Specific Packages
 import cluster from "cluster";
@@ -29,7 +10,6 @@ import { startServer } from "./src/server";
 import { serverLogger } from "./src/core/utils/logger/serverLogger";
 import { deActivateDeviceConnections, initiateDeviceConnections } from "./src/core/controllers/event/ctrl-connection";
 import { sendWEBSOCKETMessage } from "./src/core/controllers/websockets";
-import { uploadFilesRecursivelyToS3 } from "./src/core/utils/logger/archiveLogger";
 
 //Initialize Global Express Types
 import "./types/global";
@@ -38,96 +18,8 @@ import { handleLogArchival } from "./src/core/cron/logArchiver";
 import { handleLicenseValidation } from "./src/core/cron/validateLicense";
 import os from "os";
 import { bootLoader } from "@/core/boot";
-import { Application } from "express";
 import path from "path";
-import fs from "fs";
-
-interface RouteInfo {
-	method: string;
-	allow: boolean;
-	params: Record<string, any>;
-}
-
-interface RouteManifest {
-	[path: string]: RouteInfo;
-}
-
-interface ParamManifest {
-	[param: string]: string[];
-}
-
-function cleanRoutePath(path: string, layer?: any): string {
-	const keyname = (layer && layer.keys.length > 0) ? `:${layer.keys[0]?.name}` : ''
-	return path
-		.replace(/^\/\^\\\/\^/, '') // Remove leading /^\/^
-		.replace(/\\\/\?\(\?\=\\\/\|\$\)\/i$/, '') // Remove trailing \/?((?=\/|$))/i
-		.replace(/\^\\\//g, '') // Remove ^\/
-		.replace(/\\\//g, '/') // Replace \/ with /
-		.replace(/\/\^/g, '/') // Replace /^ with /
-		.replace(/\(\?:\(([^\)]+)\)\)/g, keyname) // Replace (?:(...)) with :...
-		.replace(/\(([^\)]+)\)/g, keyname) // Replace (...) with :...
-		.replace(/\/+/g, '/') // Replace multiple consecutive slashes with a single slash
-		// .replace(/\/$/, '') // Remove trailing slash
-		.replace(/\?/g, '') // Remove question marks
-		.replace(/\+/g, '') // Remove plus signs
-		.replace(/\*/g, '') // Remove asterisks
-		.replace(/\[|\]/g, ''); // Remove square brackets
-}
-
-function getRoutes(app: Application, basePath: string = ''): { routes: RouteManifest, params: ParamManifest } {
-	const routes: RouteManifest = {};
-	const params: ParamManifest = {};
-	function processLayer(layer: any, parentPath: string = ''): void {
-		if (layer.route) {
-			// This is a route
-			const routePath = cleanRoutePath(parentPath + (layer.route.path || ''));
-			const l = layer.route.stack;
-			Object.keys(layer.route.methods).forEach((method) => {
-				if (layer.route.methods[method]) {
-					const paramMatches = routePath.match(/:\w+(\/|$)/g) || [];
-					const internalRouteParams = {}
-					paramMatches.forEach(param => {
-						const paramName = param.replace(/^:/, '').replace(/\/$/, '');
-						params[paramName] = ["*"];
-						internalRouteParams[paramName] = ["*"];
-					});
-					routes[routePath] = {
-						method: method.toUpperCase(),
-						allow: true,
-						params: internalRouteParams
-					};
-				}
-			});
-		} else if (layer.name === 'router') {
-			// This is a nested router
-			const routerPath = cleanRoutePath(parentPath + layer.regexp.toString(), layer);
-			layer.handle.stack.forEach((stackItem: any) => processLayer(stackItem, routerPath));
-		}
-	}
-
-	// Process the main app's stack
-	if (app._router && app._router.stack) {
-		app._router.stack.forEach((layer: any) => processLayer(layer, basePath));
-	}
-
-	return { routes, params };
-}
-
-function generateManifest(app: Application, outputPath: string): void {
-	const manifest = getRoutes(app).routes;
-	const params = getRoutes(app).params;
-	// Ensure the directory exists
-	const dir = path.dirname(outputPath);
-	if (!fs.existsSync(dir)) {
-		fs.mkdirSync(dir, { recursive: true });
-	}
-
-	// Write the manifest to the specified file
-	fs.writeFileSync(outputPath, JSON.stringify(manifest, null, 2));
-	fs.writeFileSync(outputPath.replace(".json", "-params.json"), JSON.stringify(params));
-	serverLogger.trace(`API Route Manifest Generated. ${Object.keys(manifest).length} Routes Found.`);
-}
-
+import { generateManifest } from "./src/core/manifest";
 
 //Constants for Cluster
 const port = process.env.PORT || 3001;

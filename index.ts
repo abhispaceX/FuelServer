@@ -1,7 +1,7 @@
 //Initialize Context Env Variables
 import dotenv from "dotenv";
 dotenv.config();
-import './core/elastic/apm';
+import '@/core/elastic/apm';
 
 //Initialize Server Specific Packages
 import cluster from "cluster";

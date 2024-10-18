@@ -16,11 +16,13 @@ import {
 	srvcAccessContextReadByIdType,
 	srvcApplicationAccessContextReadById,
 	srvcAccountReadById,
+	srvcAccessContextReadById,
 } from "@/core/services";
 import { ErrorCodes, handleError, ServerError } from "@/core/utils/errors/errorHandler";
 import { postgres } from "@/core/prisma";
 import { AccessContext, Account, AccountAccessContext, Cluster, Project, Role } from "@/core/prisma/generated/postgresClient";
 import { ParamsDictionary } from "express-serve-static-core";
+import { decrypt, encrypt } from "@/core/integrity";
 
 export type PassportUserStore = {
 	id: string;
@@ -247,7 +249,7 @@ function parseRequestRoute(req: Request): {
  * @param res - Express Response Object
  * @param next - Next middleware function in the chain
  */
-export const authMiddleware = async function (req: Request, res: Response, next: NextFunction) {
+export const validateAuthToken = async function (req: Request, res: Response, next: NextFunction) {
 	const authToken = req.cookies["auth.token"];
 	const csrfToken = req.cookies["xsrf.token"] || req.headers["x-xsrf-token"];
 	try {
@@ -266,9 +268,9 @@ export const authMiddleware = async function (req: Request, res: Response, next:
 			const currentParams = req.params;
 			let accCtxs: AccessContext = accountAccessContext.AccessContexts.filter((e) => e.isRoot === true)[0];
 			if (req.cluster) {
-				accCtxs = accountAccessContext.AccessContexts.filter((e) => e.clusterId === req.cluster!.id)[0];
+				accCtxs = accountAccessContext.AccessContexts.filter((e) => e.clusterId === req.cluster!.id)[0]; //! This may not be the case always to take the [0] of this array. Since a user may have access to multiple access contexts for the same cluster.
 			}
-			if (!accCtxs || !accCtxs.routes) throw new ServerError("Could not find a Access Context to Validate.");
+			if (!accCtxs || !accCtxs.routes) throw new ServerError("Could not find a Access Context to Validate, or Access context has no specified routes to provide access to.");
 			if (accCtxs.routes[route]) {
 				let requestParameterKeys = Object.keys(currentParams);
 				if (requestParameterKeys.length !== parameterKeys.length) return false;
@@ -282,8 +284,8 @@ export const authMiddleware = async function (req: Request, res: Response, next:
 						throw new ServerError("Could not find a AccessContext to Authenticate", ErrorCodes.AUTHENTICATION_FAILED);
 					if (
 						accCtxs?.routes[route]?.allow ||
-						accCtxs?.params[e]?.includes(currentParams[e]) ||
 						accCtxs?.params[e]?.includes("*") ||
+						accCtxs?.params[e]?.includes(currentParams[e]) ||
 						accCtxs?.routes[route]?.params[e]?.includes(currentParams[e]) ||
 						accCtxs?.routes[route]?.params[e]?.includes("*")
 					)
@@ -451,22 +453,112 @@ export const validateApplicationUser = async function (req: Request, res: Respon
 	}
 };
 
-export const handleAuthRouting = async (req: Request, res: Response, next: NextFunction) => {
-	const applicationCode = req.headers["x-application-code"] as string; // Get from query parameter
-	const applicationSecretKey = req.headers["x-application-secret-key"] as string;
-	const applicationUserSecretKey = req.headers["x-application-user-secret-key"] as string;
-	const authToken = req.cookies["auth.token"];
-	const csrfToken = req.cookies["xsrf.token"] || req.headers["x-xsrf-token"];
-	if (authToken && csrfToken) {
-		authMiddleware(req, res, next);
-	} else if (applicationCode && applicationSecretKey && applicationUserSecretKey) {
-		validateApplicationUser(req, res, next);
-	} else if (applicationCode && applicationSecretKey && !applicationUserSecretKey) {
-		validateApplicationCode(req, res, next);
-	} else {
-		throw new ServerError("Invalid Application Headers, check your request configuration.", ErrorCodes.ACCESS_DENIED);
+export function generateApiToken(accountId: string, accessContextId: string): string {
+	const payload = {
+		accountId,
+		accessContextId,
+		timestamp: Date.now()
+	};
+	return encrypt(JSON.stringify(payload), process.env.AUTH_SECRET!);
+}
+
+// Modify the validateAPIAccess function
+export const validateAPIAccess = async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		const apiToken = req.headers["x-api-access-key"] as string;
+		if (!apiToken) {
+			throw new ServerError("Invalid Request, could not retrieve API Access Key.", ErrorCodes.ACCESS_DENIED);
+		}
+		const decryptedToken = decrypt(apiToken, process.env.AUTH_SECRET!);
+		if (!decryptedToken) {
+			throw new ServerError("Invalid API Access Key.", ErrorCodes.ACCESS_DENIED);
+		}
+		const { accountId, accessContextId, timestamp } = JSON.parse(decryptedToken);
+		const account = await srvcAccountReadById(accountId);
+		if (!account) {
+			throw new ServerError("Account not found.", ErrorCodes.ACCESS_DENIED);
+		}
+		const accessContext = await srvcAccessContextReadById(accessContextId);
+		if (!accessContext) {
+			throw new ServerError("Access context not found.", ErrorCodes.ACCESS_DENIED);
+		}
+		if (accessContext.isRoot || !accessContext.isForAccount || !accessContext.accountAccessContextId) {
+			throw new ServerError("Access denied, invalid Access Context structure.", ErrorCodes.ACCESS_DENIED);
+		}
+		// Check if the token is expired (e.g., 30 days)
+		let tokenAge: Date | null = accessContext.expirationDate;
+		if (!tokenAge) {
+			const tokenAgeLimit = 60 * 24 * 60 * 60 * 1000; // 60 days in milliseconds
+			if (Date.now() - timestamp > tokenAgeLimit) {
+				throw new ServerError("API token has expired.", ErrorCodes.ACCESS_DENIED);
+			}
+			tokenAge = new Date(timestamp + tokenAgeLimit);
+		}
+		if (Date.now() > new Date(tokenAge).getTime()) { // Convert tokenAge to milliseconds
+			throw new ServerError("API token has expired.", ErrorCodes.ACCESS_DENIED);
+		}
+		let { route, parameterKeys, query } = parseRequestRoute(req);
+		if (!accessContext || !accessContext.routes) throw new ServerError("Could not find a Access Context to Validate, or Access context has no specified routes to provide access to.");
+		const currentParams = req.params;
+		if (accessContext.routes[route]) {
+			let requestParameterKeys = Object.keys(currentParams);
+			if (requestParameterKeys.length !== parameterKeys.length) return false;
+			const reqSet = [...requestParameterKeys].sort();
+			const paramKeySet = [...parameterKeys].sort();
+			if (!reqSet.every((element, index) => element === paramKeySet[index])) {
+				throw new ServerError("Invalid Request Route, not found in AccessContext", ErrorCodes.AUTHENTICATION_FAILED);
+			}
+			let isValidParams = requestParameterKeys.map((e, i) => {
+				if (!accessContext || !accessContext.routes || !accessContext.params)
+					throw new ServerError("Could not find a AccessContext to Authenticate", ErrorCodes.AUTHENTICATION_FAILED);
+				if (
+					accessContext?.routes[route]?.allow ||
+					accessContext?.params[e]?.includes("*") ||
+					accessContext?.params[e]?.includes(currentParams[e]) ||
+					accessContext?.routes[route]?.params[e]?.includes(currentParams[e]) ||
+					accessContext?.routes[route]?.params[e]?.includes("*")
+				)
+					return true;
+				return false;
+			});
+			if (isValidParams.includes(false)) {
+				throw new ServerError("Access denied for this route.", ErrorCodes.ACCESS_DENIED);
+			}
+			req.account = account;
+			req.accessContext = accessContext;
+			next();
+		} else {
+			throw new ServerError("Access denied for this route.", ErrorCodes.ACCESS_DENIED);
+		}
+	} catch (err) {
+		next(err);
 	}
-	next()
+};
+
+export const handleAuthRouting = async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		const applicationCode = req.headers["x-application-code"] as string; // Get from query parameter
+		const applicationSecretKey = req.headers["x-application-secret-key"] as string;
+		const applicationUserSecretKey = req.headers["x-application-user-secret-key"] as string;
+		const apiToken = req.headers["x-api-access-key"] as string;
+		const authToken = req.cookies["auth.token"];
+		const csrfToken = req.cookies["xsrf.token"] || req.headers["x-xsrf-token"];
+		if (authToken && csrfToken) {
+			validateAuthToken(req, res, next);
+		} else if (applicationCode && applicationSecretKey && applicationUserSecretKey) {
+			validateApplicationUser(req, res, next);
+		} else if (applicationCode && applicationSecretKey && !applicationUserSecretKey) {
+			validateApplicationCode(req, res, next);
+		} else if (apiToken) {
+			validateAPIAccess(req, res, next);
+		}
+		else {
+			throw new ServerError("Invalid Application Headers, check your request configuration.", ErrorCodes.ACCESS_DENIED);
+		}
+		next()
+	} catch (err) {
+		next(err);
+	}
 };
 
 export const isActionAllowedByAccount = async (
@@ -514,7 +606,7 @@ export const isActionAllowedByAccount = async (
 };
 
 function decryptToken(encryptedToken: string) {
-	const secretKeyHex = process.env.GENESIS_SECRET; // later change it to APPLICATION_SECRET which has 32 byte string
+	const secretKeyHex = process.env.AUTH_SECRET; // later change it to APPLICATION_SECRET which has 32 byte string
 	if (!secretKeyHex) {
 		throw new ServerError("SECRET_KEY environment variable is not set", ErrorCodes.UNIQUE_KEY_VALIDATION);
 	}

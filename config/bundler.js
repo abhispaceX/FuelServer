@@ -128,7 +128,7 @@ const addLicenseComment = async () => {
    *
    * License Signature: ${licenseSignature}  
    * 
-   * Amongst binary phantoms, MrPurple's signature is a silent exploit, a riddle etched in hexadecimal whispers. -- 0xC9F2C9CD04761C0D4F4BA4001
+   * Amongst binary phantoms, MrPurple's signature is a silent exploit, a riddle etched in hexadecimal whispers. -- 0x1431E0FAE6D89C106B6344001
    * 
    */
   `;

@@ -1,6 +1,3 @@
-//Initialize Context Env Variables
-import dotenv from "dotenv";
-dotenv.config();
 import '@/core/elastic/apm';
 
 //Initialize Server Specific Packages
@@ -20,133 +17,94 @@ import os from "os";
 import { bootLoader } from "@/core/boot";
 import path from "path";
 import { generateManifest } from "./src/core/manifest";
+import { drainRedisPool, initializeRedisPool } from '@/core/caching/redisConnectionHandler';
+import { Application } from 'express';
 
 //Constants for Cluster
 const port = process.env.PORT || 3001;
 const numCPUs = os.cpus().length;
+const outputPath = path.resolve(__dirname, './config', 'apiRouteManifest.json');
+let server: Application;
 
 try {
 	//Spool Cluster Logic
-	if (cluster.isPrimary && process.env.NODE_ENV === "production") {
-		cluster.schedulingPolicy = cluster.SCHED_RR;
-		// Fork workers
-		bootLoader(true)
-			.then(async () => {
-				if (process.env.ORGANIZATION) {
-					serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
-						operation: "CONNECT",
-					});
-					for (let i = 0; i < numCPUs; i++) {
-						cluster.fork();
-					}
-				} else {
-					serverLogger.fatal("Something went wrong during initialization of the application, could not Authenticate Organization.");
-					process.exit(1);
-				}
-			})
-			.catch(() => {
-				serverLogger.fatal("Integrity compromised, process failed, contact Wavefuel Solutions for further help.");
-				process.exit(1);
-			});
+	if (process.env.NODE_ENV === "production") {
+		// Track online workers
+		let onlineWorkerCount = 0;
+		if (cluster.isPrimary) {
+			cluster.schedulingPolicy = cluster.SCHED_RR;
+			// Fork workers
+			bootLoader(true)
+				.then(async () => {
+					if (process.env.ORGANIZATION) {
+						serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
+							operation: "CONNECT",
+						});
 
-		// Listen for messages from workers
-		cluster.on("message", async (worker, message) => {
-			if (message.type === "request") {
-				if (!message.receiverPID) {
-					//? Send a message to all the processes.
-					try {
-						const responsePromises = Object.values(cluster.workers!)
-							.filter((e) => e && e.process.pid !== worker.process.pid)
-							.map((otherWorker) => {
-								return new Promise((resolve, reject) => {
-									let timeout: Record<string, any> = {
-										value: undefined,
-									};
-									const messageHandler = (worker: any, response: any) => {
-										if (response.id === message.id) {
-											clearTimeout(timeout.value);
-											cluster!.off("message", messageHandler);
-											resolve(response);
-										}
-									};
-									timeout.value = setTimeout(() => {
-										cluster!.off("message", messageHandler);
-										reject({
-											reason: "No response was received!",
-										});
-									}, 60000);
-									cluster!.on("message", messageHandler);
-									otherWorker?.send(message);
-								});
-							});
-						let responses = await Promise.all(responsePromises);
-						let responseProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === worker.process.pid);
-						if (responseProcess) {
-							responseProcess!.send({
-								pid: process.pid,
-								topic: "response",
-								message: responses,
-								id: message.id,
-							});
+						for (let i = 0; i < numCPUs; i++) {
+							cluster.fork();
 						}
-					} catch (err) {
-						let responseProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === worker.process.pid);
-						if (responseProcess) {
-							responseProcess!.send({
-								pid: process.pid,
-								topic: "error",
-								message: err,
-								id: message.id,
-							});
-						}
+					} else {
+						serverLogger.fatal("Something went wrong during initialization of the application, could not Authenticate Organization.");
+						process.exit(1);
 					}
-				} else {
-					{
-						//? Send a message to a specific processes.
+				})
+				.catch((err) => {
+					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help: ${err.message}`);
+					process.exit(1);
+				}).finally(() => {
+					initializeRedisPool().then(() => {
+						initiateDeviceConnections();
+					}).catch(err => {
+						serverLogger.fatal(`Error initializing Redis Pool: ${err}`);
+						process.exit(1);
+					});
+				});
+
+			// Listen for messages from workers
+			cluster.on("message", async (worker, message) => {
+				if (message.type === "request") {
+					if (!message.receiverPID) {
+						//? Send a message to all the processes.
 						try {
-							let receiverProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === message.receiverPID);
-							if (receiverProcess) {
-								const response: any = await new Promise((resolve, reject) => {
-									let timeout: Record<string, any> = {
-										value: undefined,
-									};
-									const messageHandler = (worker: any, response: any) => {
-										if (response.id === message.id && response.type === "response") {
-											clearTimeout(timeout.value);
+							const responsePromises = Object.values(cluster.workers!)
+								.filter((e) => e && e.process.pid !== worker.process.pid)
+								.map((otherWorker) => {
+									return new Promise((resolve, reject) => {
+										let timeout: Record<string, any> = {
+											value: undefined,
+										};
+										const messageHandler = (worker: any, response: any) => {
+											if (response.id === message.id) {
+												clearTimeout(timeout.value);
+												cluster!.off("message", messageHandler);
+												resolve(response);
+											}
+										};
+										timeout.value = setTimeout(() => {
 											cluster!.off("message", messageHandler);
-											resolve(response);
-										}
-									};
-									timeout.value = setTimeout(() => {
-										cluster!.off("message", messageHandler);
-										reject({
-											reason: "No response was received!",
-										});
-									}, 60000);
-									cluster!.on("message", messageHandler);
-									receiverProcess!.send(message);
-								});
-								let responseProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === worker.process.pid);
-								if (responseProcess) {
-									responseProcess.send({
-										pid: process.pid,
-										topic: "response",
-										message: response.message,
-										id: message.id,
+											reject({
+												reason: "No response was received!",
+											});
+										}, 60000);
+										cluster!.on("message", messageHandler);
+										otherWorker?.send(message);
 									});
-								}
-							} else {
-								worker.send({
+								});
+							let responses = await Promise.all(responsePromises);
+							let responseProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === worker.process.pid);
+							if (responseProcess) {
+								responseProcess!.send({
 									pid: process.pid,
-									topic: "error",
-									message: "The requested process is unavailable",
+									topic: "response",
+									message: responses,
 									id: message.id,
 								});
 							}
 						} catch (err) {
 							let responseProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === worker.process.pid);
 							if (responseProcess) {
-								responseProcess.send({
+								responseProcess!.send({
 									pid: process.pid,
 									topic: "error",
 									message: err,
@@ -154,76 +112,160 @@ try {
 								});
 							}
 						}
+					} else {
+						{
+							//? Send a message to a specific processes.
+							try {
+								let receiverProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === message.receiverPID);
+								if (receiverProcess) {
+									const response: any = await new Promise((resolve, reject) => {
+										let timeout: Record<string, any> = {
+											value: undefined,
+										};
+										const messageHandler = (worker: any, response: any) => {
+											if (response.id === message.id && response.type === "response") {
+												clearTimeout(timeout.value);
+												cluster!.off("message", messageHandler);
+												resolve(response);
+											}
+										};
+										timeout.value = setTimeout(() => {
+											cluster!.off("message", messageHandler);
+											reject({
+												reason: "No response was received!",
+											});
+										}, 60000);
+										cluster!.on("message", messageHandler);
+										receiverProcess!.send(message);
+									});
+									let responseProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === worker.process.pid);
+									if (responseProcess) {
+										responseProcess.send({
+											pid: process.pid,
+											topic: "response",
+											message: response.message,
+											id: message.id,
+										});
+									}
+								} else {
+									worker.send({
+										pid: process.pid,
+										topic: "error",
+										message: "The requested process is unavailable",
+										id: message.id,
+									});
+								}
+							} catch (err) {
+								let responseProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === worker.process.pid);
+								if (responseProcess) {
+									responseProcess.send({
+										pid: process.pid,
+										topic: "error",
+										message: err,
+										id: message.id,
+									});
+								}
+							}
+						}
 					}
 				}
-			}
-		});
-
-		// Track online workers
-		let onlineWorkerCount = 0;
-
-		// When a worker is online, perform post-setup tasks
-		cluster.on("online", (worker) => {
-			onlineWorkerCount++;
-			if (onlineWorkerCount === numCPUs) {
-				handleLicenseValidation();
-				handleLogArchival();
-			}
-		});
-
-		// When a worker exits, fork a new one
-		cluster.on("exit", (worker, code, signal) => {
-			serverLogger.debug(`Worker PID:${worker.process.pid} died. Instantiating another Worker.`, {
-				operation: "CLUSTER",
-				context: { worker: { id: worker.id, pid: worker.process.pid }, code, signal },
+				else if (message.type === "boot_complete") {
+					onlineWorkerCount++;
+					if (onlineWorkerCount === 1) {
+						worker.send({
+							type: "generateManifest",
+						});
+					}
+					if (onlineWorkerCount === numCPUs) {
+						handleLicenseValidation();
+						handleLogArchival();
+						serverLogger.info(`Fuel-Server has been initialized on PORT:${port} with ${onlineWorkerCount} Workers on ${numCPUs} cores.`);
+					}
+				}
 			});
-			bootLoader(false)
-				.then(() => {
-					if (process.env.ORGANIZATION) {
-						cluster.fork();
-					}
-				})
-				.catch(() => {
-					serverLogger.fatal("Integrity compromised, process failed, contact Wavefuel Solutions for further help.");
+			// When a worker exits, fork a new one
+			cluster.on("exit", (worker, code, signal) => {
+				onlineWorkerCount--;
+				serverLogger.debug(`Worker PID:${worker.process.pid} died. Instantiating another Worker.`, {
+					operation: "CLUSTER",
+					context: { worker: { id: worker.id, pid: worker.process.pid }, code, signal },
 				});
-		});
-
-		cluster.on("error", (error) => {
-			serverLogger.fatal(`Cluster Error: ${error}`);
-		});
-	} else {
-		let manifestCount = 0;
-		if (process.env.NODE_ENV === "production") {
-			bootLoader(false)
-				.then(() => {
-					serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
-					// Start server and perform other tasks
-					let server = startServer();
-					if (manifestCount === 0) {
-						const outputPath = path.resolve(__dirname, './config', 'apiRouteManifest.json');
-						generateManifest(server, outputPath);
-						manifestCount = 1
-					}
-				})
-				.catch((err) => {
-					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);
-				});
+				bootLoader(false)
+					.then(() => {
+						if (process.env.ORGANIZATION) {
+							cluster.fork();
+						}
+					})
+					.catch(() => {
+						serverLogger.fatal("Integrity compromised, process failed, contact Wavefuel Solutions for further help.");
+					});
+			});
+			//when a worker has an error, log it
+			cluster.on("error", (error) => {
+				serverLogger.fatal(`Cluster Error: ${error}`);
+			});
 		} else {
-			bootLoader(true)
+			bootLoader(false)
 				.then(() => {
 					serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
 					// Start server and perform other tasks
-					let server = startServer();
-					if (manifestCount === 0) {
-						const outputPath = path.resolve(__dirname, './config', 'apiRouteManifest.json');
-						generateManifest(server, outputPath);
-						manifestCount = 1
-					}
+					cluster["server"] = startServer();
+					cluster.worker!.send({
+						type: "boot_complete",
+					});
 				})
 				.catch((err) => {
 					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);
 				});
+			process.on("message", async (message: any) => {
+				if (message.type === "request") {
+					let response: any = {
+						status: "failed",
+					};
+					if (message.topic === "websocket") {
+						const wsClient = global.webSocketClients.find((e: any) => {
+							return e.id.toString() === message.payload.device?.id;
+						});
+						if (wsClient) {
+							response = {
+								status: "success",
+								response: await sendWEBSOCKETMessage(wsClient.ws, message.payload.message, message.payload.device),
+							};
+						}
+					}
+					if (process.send) {
+						process.send({
+							senderPID: process.pid,
+							type: "response",
+							message: response,
+							id: message.id,
+						});
+					}
+				}
+				else if (message.type === "generateManifest") {
+					generateManifest(cluster["server"], outputPath);
+				}
+			});
 		}
+	} else {
+		bootLoader(true)
+			.then(() => {
+				serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
+				// Start server and perform other tasks
+				let server = startServer();
+				generateManifest(server, outputPath);
+			})
+			.catch((err) => {
+				serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);
+			})
+			.finally(() => {
+				initializeRedisPool().then(() => {
+					initiateDeviceConnections();
+				}).catch(err => {
+					serverLogger.fatal(`Error initializing Redis Pool: ${err}`);
+					process.exit(1);
+				});
+			});
 		process.on("message", async (message: any) => {
 			if (message.type === "request") {
 				let response: any = {
@@ -253,8 +295,6 @@ try {
 	}
 } catch (err) {
 	serverLogger.fatal(`Cluster Process Exited, due to an error: ${err}`);
-} finally {
-	initiateDeviceConnections();
 }
 
 export function generateMessageId(workerId: any) {
@@ -350,6 +390,7 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 const gracefulShutdown = async (signal: string) => {
 	serverLogger.info(`Received ${signal}, closing server...`);
 	await deActivateDeviceConnections();
+	drainRedisPool();
 	// Any other cleanup operations...
 };
 

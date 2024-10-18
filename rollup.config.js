@@ -8,6 +8,21 @@ import pkg from './package.json';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import nodePolyfills from 'rollup-plugin-node-polyfills';
 
+const esModuleFlagPlugin = {
+    name: 'esModuleFlag',
+    renderChunk(code, chunk) {
+        if (chunk.isEntry) {
+            return `
+          if (typeof exports === 'object' && typeof module !== 'undefined') {
+            Object.defineProperty(exports, '__esModule', { value: true });
+          }
+          ${code}
+        `;
+        }
+        return code;
+    }
+};
+
 export default {
     context: 'null', // Set the value of `this` at the top level of modules to `null`
     input: 'compiled/index.js',
@@ -15,18 +30,24 @@ export default {
         dir: './dist',
         format: 'cjs',
         sourcemap: true,
-        exports: 'named',
-        inlineDynamicImports: true
+        exports: 'named',  // Add this line
     }],
     external: [
         ...builtinModules,
         ...Object.keys(pkg.dependencies || {})
     ],
     plugins: [
+        esModuleFlagPlugin,
         nodeResolve({
             preferBuiltins: true,
         }),
-        commonjs(),
+        commonjs({
+            transformMixedEsModules: true,
+            ignoreDynamicRequires: true,
+            // Add these options:
+            strictRequires: true,
+            esmExternals: true,
+        }),
         url({
             // Handle static assets (images, fonts, etc.)
             include: ['**/*.svg', '**/*.png', '**/*.jpg', '**/*.gif', '**/*.wasm'],
@@ -70,7 +91,7 @@ export default {
             mangle: true,
         }),
         json(),
-        nodePolyfills()
+        // nodePolyfills()
         // obfuscator({
         //     compact: true,
         //     controlFlowFlattening: false,

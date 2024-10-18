@@ -4,8 +4,14 @@
   "description": "Wavefuel IOT Network Management Server, Fuel Server is the primary service to connect, translate, and monitor IOT devices.",
   "type": "commonjs",
   "scripts": {
-    "dotenvx": "dotenvx",
+    "encrypt-dev-env": "dotenvx encrypt -f .env.development",
+    "encrypt-stg-env": "dotenvx encrypt -f .env.stage",
+    "encrypt-prod-env": "dotenvx encrypt -f .env.production",
+    "decrypt-dev-env": "dotenvx decrypt -f .env.development",
+    "decrypt-stg-env": "dotenvx decrypt -f .env.stage",
+    "decrypt-prod-env": "dotenvx decrypt -f .env.production",
     "compile": "rimraf compiled/* && tsc -p ./config/tsconfig-cjs.json && tsc-alias && npm run post-compile",
+    "generate-manifest": "node ./config/generateApiManifest.js",
     "post-compile": "copyfiles --all --up 1 --exclude \"./**/*.{ts,tsx}\" \"./src/**/*\" ./compiled/src",
     "rollup": "rimraf dist/* && rollup -c",
     "dist": "rimraf dist/* && node ./config/bundler.js && npm run post-dist",
@@ -32,7 +38,7 @@
     "@aws-sdk/lib-storage": "^3.609.0",
     "@bull-board/api": "^5.21.1",
     "@bull-board/express": "^5.21.1",
-    "@dotenvx/dotenvx": "^0.44.5",
+    "@dotenvx/dotenvx": "^1.19.3",
     "@elastic/elasticsearch": "^8.13.1",
     "@panva/hkdf": "^1.1.1",
     "@prisma/client": "^5.15.0",
@@ -84,6 +90,7 @@
     "ws": "^8.8.0"
   },
   "devDependencies": {
+    "@rollup/plugin-alias": "^5.1.1",
     "@rollup/plugin-commonjs": "^26.0.1",
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^15.2.3",

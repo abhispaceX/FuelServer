@@ -3,7 +3,6 @@
 /**
  * Module dependencies.
  */
-import { drainRedisPool, initializeRedisPool, redisPool } from "./core/caching/redisConnectionHandler";
 import express, { Application } from "express";
 import { handleMonitors } from "./core/monitors";
 import { initiatePrismaConnectors, mongo, postgres } from "./core/prisma";
@@ -12,7 +11,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import { extendResponseJSON } from "./core/middleware/mw-response";
 import helmet from "helmet";
-import { initiateWebsocketServer } from "./core/controllers/event/ctrl-connection";
+import { initiateDeviceConnections, initiateWebsocketServer } from "./core/controllers/event/ctrl-connection";
 import logRequestsAndResponse from "./core/utils/logger/requestResponseLogger";
 import path from "path";
 import rateLimit from "express-rate-limit";
@@ -29,7 +28,7 @@ import { initializeActionWorkers, actionWorkers, actionSequenceWorkers } from "@
  * Start the server
  * @return {Application} Express application instance
  */
-export function startServer(): Application | any {
+export function startServer(): Application {
 	try {
 		const port = process.env.PORT || 3001;
 
@@ -37,9 +36,9 @@ export function startServer(): Application | any {
 		 * Rate Limiter Configuration
 		 */
 		const limiter = rateLimit({
-			windowMs: 1000,
-			limit: 20,
-			message: "Rate Limit Reached: You can only make 1000 requests",
+			windowMs: 60 * 1000, // 1 minute
+			limit: 2000,         // 1000 requests per minute
+			message: "Rate limit reached: Too many requests, please try again later.",
 			validate: {
 				xForwardedForHeader: false,
 				default: true,
@@ -110,7 +109,6 @@ export function startServer(): Application | any {
 		initiatePrismaConnectors()
 			.then(async ({ mongo, postgres, vanillaMongo }) => {
 				if (mongo && postgres && vanillaMongo) {
-					await initializeRedisPool();
 					initiateWebsocketServer(server);
 					initializeActionWorkers();
 					serverLogger.trace("Database Connectors Instantiated and Connected");
@@ -134,11 +132,11 @@ export function startServer(): Application | any {
 			serverLogger.trace(`Worker Process started on Port: ${port} || PID: ${process.pid}`);
 		});
 
+
 		const gracefulShutdown = async (signal: string) => {
 			serverLogger.fatal(`Worker PID: ${process.pid}, initiating graceful shutdown on signal: ${signal}`);
 			actionWorkers.forEach((worker) => worker.close());
 			actionSequenceWorkers.forEach((worker) => worker.close());
-			drainRedisPool();
 			await mongo.$disconnect();
 			await postgres.$disconnect();
 			// Add any other cleanup logic here

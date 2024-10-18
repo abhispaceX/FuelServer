@@ -1,4 +1,4 @@
-import { NextFunction, Request, Response } from "express";
+import { application, NextFunction, Request, Response } from "express";
 import crypto from "crypto";
 import hkdf from "@panva/hkdf";
 import { EncryptJWT, jwtDecrypt, JWTPayload } from "jose";
@@ -17,12 +17,17 @@ import {
 	srvcApplicationAccessContextReadById,
 	srvcAccountReadById,
 	srvcAccessContextReadById,
+	srvcApplicationReadById,
+	srvcProjectReadMany,
+	srvcApplicationUserReadMany,
+	srvcAccessContextReadMany,
 } from "@/core/services";
 import { ErrorCodes, handleError, ServerError } from "@/core/utils/errors/errorHandler";
 import { postgres } from "@/core/prisma";
 import { AccessContext, Account, AccountAccessContext, Cluster, Project, Role } from "@/core/prisma/generated/postgresClient";
 import { ParamsDictionary } from "express-serve-static-core";
 import { decrypt, encrypt } from "@/core/integrity";
+import { access } from "fs";
 
 export type PassportUserStore = {
 	id: string;
@@ -434,17 +439,6 @@ export const validateApplicationUser = async function (req: Request, res: Respon
 			req.applicationUser = applicationUser;
 			req.accessContext = accCtxs;
 			next();
-		} else if (applicationCode === "LHT") {
-			const origin = `${req.protocol}://${req.get("host")}`;
-			const isValidOrigin = origin && (origin.startsWith(`http://localhost:3000`) || origin.startsWith(process.env.CLIENT_URL!));
-
-			if (!isValidOrigin) {
-				throw new ServerError("Invalid origin for LHT application", ErrorCodes.ACCESS_DENIED);
-			}
-			req.application = {
-				applicationCode: "LHT",
-			};
-			next();
 		} else {
 			throw new ServerError("Invalid Application Headers, check your request configuration.", ErrorCodes.ACCESS_DENIED);
 		}
@@ -571,24 +565,46 @@ export const isActionAllowedByAccount = async (
 		if (devices && devices.length > 0 && accessContext) {
 			let deviceIds: string[] = [];
 			let projectIds: string[] = [];
+			let clusterIds: string[] = [];
 			let accessContextProjectIds: string[] = [];
 			if (
 				typeof accessContext?.params === "object" &&
 				(accessContext?.params as Record<string, any>)?.projectId &&
 				(accessContext?.params as Record<string, any>)?.projectId?.includes("*")
 			) {
-				accessContextProjectIds = cluster.Projects.map((e) => e.id);
-			} else if (accessContext.accountAccessContextId) {
-				const accountAccessContext = await srvcAccountAccessContextReadById(accessContext.accountAccessContextId);
-				if (accountAccessContext?.accountId) {
-					const account = await srvcAccountReadById(accountAccessContext?.accountId);
-					if (account) accessContextProjectIds = account.Projects.map((e) => e.id);
+				if (accessContext.accountAccessContextId) {
+					const accountAccessContext = await srvcAccountAccessContextReadById(accessContext.accountAccessContextId);
+					if (accountAccessContext?.accountId) {
+						const account = await srvcAccountReadById(accountAccessContext?.accountId);
+						if (account) accessContextProjectIds = account.Projects.map((e) => e.id);
+					}
+				}
+				else if (accessContext.projectId && accessContext.applicationUserId) {
+					accessContextProjectIds = [accessContext.projectId];
+				}
+				else if (accessContext.applicationAccessContextId && accessContext.isRoot) {
+					const accessContexts = await srvcAccessContextReadMany({
+						where: {
+							applicationAccessContextId: accessContext.applicationAccessContextId,
+							projectId: { not: null },
+							applicationUserId: { not: null }
+						},
+						select: {
+							projectId: true
+						}
+					});
+					accessContextProjectIds = accessContexts.map((e) => e.projectId).filter((e) => e !== null);
 				}
 			}
+			else if (typeof accessContext?.params === "object" &&
+				(accessContext?.params as Record<string, any>)?.projectId) {
+				accessContextProjectIds = (accessContext?.params as Record<string, any>)?.projectId;
+			}
 			devices.forEach((e) => {
-				if (e && e.id && e.projectId) {
+				if (e && e.id && e.projectId && e.clusterId) {
 					deviceIds.push(e.id);
 					projectIds.push(e.projectId);
+					clusterIds.push(e.clusterId);
 				}
 			});
 			let accessContextProjects = await srvcProjectReadManyById(accessContextProjectIds);
@@ -596,7 +612,7 @@ export const isActionAllowedByAccount = async (
 				.map((e) => e?.DeviceIds)
 				.flat()
 				.filter((e) => e !== null && e !== undefined);
-			if (projectIds.every((value) => accessContextProjectIds.includes(value)) && deviceIds.every((value) => projectDeviceIds.includes(value)))
+			if (projectIds.every((value) => accessContextProjectIds.includes(value)) && deviceIds.every((value) => projectDeviceIds.includes(value)) && clusterIds.every((value) => cluster.id === value))
 				return true;
 			else return false;
 		} else return false;

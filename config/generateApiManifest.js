@@ -1,57 +1,68 @@
-const fs = require('fs');
-const path = require('path');
+const express = require("express");
+const fs = require("fs");
+const path = require("path");
+const { startServer } = require("../compiled/src/server");
+
+function cleanRoutePath(path, layer) {
+  const keyname = (layer && layer.keys && layer.keys.length > 0) ? `:${layer.keys[0].name}` : '';
+  return path
+    .replace(/^\/\^\\\/\^/, '') // Remove leading /^\/^
+    .replace(/\\\/\?\(\?\=\\\/\|\$\)\/i$/, '') // Remove trailing \/?((?=\/|$))/i
+    .replace(/\^\\\//g, '') // Remove ^\/
+    .replace(/\\\//g, '/') // Replace \/ with /
+    .replace(/\/\^/g, '/') // Replace /^ with /
+    .replace(/\(\?:\(([^\)]+)\)\)/g, keyname) // Replace (?:(...)) with :...
+    .replace(/\(([^\)]+)\)/g, keyname) // Replace (...) with :...
+    .replace(/\/+/g, '/') // Replace multiple consecutive slashes with a single slash
+    // .replace(/\/$/, '') // Remove trailing slash
+    .replace(/\?/g, '') // Remove question marks
+    .replace(/\+/g, '') // Remove plus signs
+    .replace(/\*/g, '') // Remove asterisks
+    .replace(/\[|\]/g, ''); // Remove square brackets
+}
 
 function getRoutes(app, basePath = '') {
-  const routes = [];
-
+  const routes = {};
+  const params = {};
   function processLayer(layer, parentPath = '') {
     if (layer.route) {
       // This is a route
-      const path = parentPath + (layer.route.path || '');
+      const routePath = cleanRoutePath(parentPath + (layer.route.path || ''));
+      const l = layer.route.stack;
       Object.keys(layer.route.methods).forEach((method) => {
         if (layer.route.methods[method]) {
-          routes.push({
-            path,
-            method: method.toUpperCase(),
-            middleware: layer.route.stack.map((handler) => handler.name || 'anonymous'),
+          const paramMatches = routePath.match(/:\w+(\/|$)/g) || [];
+          const internalRouteParams = {};
+          paramMatches.forEach(param => {
+            const paramName = param.replace(/^:/, '').replace(/\/$/, '');
+            params[paramName] = ["*"];
+            internalRouteParams[paramName] = ["*"];
           });
+          routes[routePath] = {
+            method: method.toUpperCase(),
+            allow: true,
+            params: internalRouteParams
+          };
         }
       });
     } else if (layer.name === 'router') {
       // This is a nested router
-      const routerPath = parentPath + (layer.regexp.toString() === '/^\\/?(?=\\/|$)/i' ? '' : layer.regexp.toString().replace(/^\\\/\^/, '').replace(/\\\/\?\(\?\=\\\/\|\$\)\/i$/, '').replace(/\\\//g, '/'));
+      const routerPath = cleanRoutePath(parentPath + layer.regexp.toString(), layer);
       layer.handle.stack.forEach((stackItem) => processLayer(stackItem, routerPath));
-    } else if (layer.name !== 'bound dispatch') {
-      // This is middleware
-      routes.push({
-        path: parentPath + (layer.regexp.toString() === '/^\\/?(?=\\/|$)/i' ? '*' : layer.regexp.toString().replace(/^\\\/\^/, '').replace(/\\\/\?\(\?\=\\\/\|\$\)\/i$/, '').replace(/\\\//g, '/')),
-        method: 'MIDDLEWARE',
-        middleware: [layer.name || 'anonymous'],
-      });
     }
   }
 
   // Process the main app's stack
-  app._router.stack.forEach((layer) => processLayer(layer, basePath));
-
-  return routes;
-}
-
-function generateManifest(serverFilePath, outputPath) {
-  // Dynamically import the server file
-  const serverModule = require(serverFilePath);
-
-  // Check if startServer function exists
-  if (typeof serverModule.startServer !== 'function') {
-    throw new Error('startServer function not found in the server file');
+  if (app._router && app._router.stack) {
+    app._router.stack.forEach((layer) => processLayer(layer, basePath));
   }
 
-  // Call startServer to get the Express application instance
-  const app = serverModule.startServer();
+  return { routes, params };
+}
 
-  // Generate the routes manifest
-  const manifest = getRoutes(app);
-
+function generateManifest(app, outputPath) {
+  const manifest = getRoutes(app).routes;
+  const params = getRoutes(app).params;
   // Ensure the directory exists
   const dir = path.dirname(outputPath);
   if (!fs.existsSync(dir)) {
@@ -60,21 +71,10 @@ function generateManifest(serverFilePath, outputPath) {
 
   // Write the manifest to the specified file
   fs.writeFileSync(outputPath, JSON.stringify(manifest, null, 2));
-  console.log(`Route manifest has been written to ${outputPath}`);
-
-  // Cleanup: Close server and database connections
-  if (app.listen && typeof app.listen === 'function') {
-    const server = app.listen();
-    server.close();
-  }
-
-  // You might need to add more cleanup steps here, like closing database connections
-  // This depends on how your application is structured
+  fs.writeFileSync(outputPath.replace(".json", "-params.json"), JSON.stringify(params));
 }
 
-// Usage
-const serverFilePath = path.resolve(__dirname, '../src/server.ts'); // Adjust this path to where your server.js file is located
-const outputPath = path.resolve(__dirname, 'apiRouteManifest.json');
-generateManifest(serverFilePath, outputPath);
+const outputPath = path.resolve(__dirname, '../compiled/config', 'apiRouteManifest.json');
 
-module.exports = { generateManifest };
+const server = startServer();
+generateManifest(server, outputPath);

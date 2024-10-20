@@ -104,7 +104,7 @@ router.post(
 
 router.get(
 	"/read/one/:actionSequenceId",
-	[handleAuthRouting, sanitizeAndValidate(validateActionSequenceRead())],
+	[handleAuthRouting, cacheRoute(), sanitizeAndValidate(validateActionSequenceRead())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("ActionSequence Successfully Retrieved: " + req?.actionSequence?.id, {

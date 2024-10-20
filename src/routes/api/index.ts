@@ -7,7 +7,6 @@ import { srvcAccountReadMany, srvcClusterReadById, srvcClusterReadByIdType, srvc
 
 import actionRouter from "./rtr-action";
 import actionSequenceRouter from "./rtr-actionSequence";
-import projectActionRouter from "./rtr-projectAction";
 import sceneRouter from "./rtr-scene";
 import triggerRouter from "./rtr-trigger";
 import protectedRouter from "./protected";
@@ -18,7 +17,6 @@ const router = express.Router();
 router.use("/cluster/protected/:clusterId", protectedRouter);
 router.use("/cluster/action/:clusterId", actionRouter);
 router.use("/cluster/actionSequence/:clusterId", actionSequenceRouter);
-router.use("/cluster/project/:clusterId", projectActionRouter);
 router.use("/cluster/scene/:clusterId", sceneRouter);
 router.use("/cluster/trigger/:clusterId", triggerRouter);
 

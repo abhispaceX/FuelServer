@@ -596,9 +596,12 @@ export const isActionAllowedByAccount = async (
 					accessContextProjectIds = accessContexts.map((e) => e.projectId).filter((e) => e !== null);
 				}
 			}
-			else if (typeof accessContext?.params === "object" &&
-				(accessContext?.params as Record<string, any>)?.projectId) {
-				accessContextProjectIds = (accessContext?.params as Record<string, any>)?.projectId;
+			else if (typeof accessContext?.params === "object" && (accessContext?.params as Record<string, any>)?.projectId) {
+				if (Array.isArray((accessContext?.params as Record<string, any>)?.projectId)) {
+					accessContextProjectIds = (accessContext?.params as Record<string, any>)?.projectId;
+				} else {
+					accessContextProjectIds = [(accessContext?.params as Record<string, any>)?.projectId];
+				}
 			}
 			devices.forEach((e) => {
 				if (e && e.id && e.projectId && e.clusterId) {

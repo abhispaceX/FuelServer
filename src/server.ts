@@ -132,11 +132,10 @@ export function startServer(): Application {
 			serverLogger.trace(`Worker Process started on Port: ${port} || PID: ${process.pid}`);
 		});
 
-
 		const gracefulShutdown = async (signal: string) => {
 			serverLogger.fatal(`Worker PID: ${process.pid}, initiating graceful shutdown on signal: ${signal}`);
-			actionWorkers.forEach((worker) => worker.close());
-			actionSequenceWorkers.forEach((worker) => worker.close());
+			await Promise.all(actionWorkers.map(async (worker) => await worker.close()));
+			await Promise.all(actionSequenceWorkers.map(async (worker) => await worker.close()));
 			await mongo.$disconnect();
 			await postgres.$disconnect();
 			// Add any other cleanup logic here

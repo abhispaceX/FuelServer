@@ -389,9 +389,15 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 
 const gracefulShutdown = async (signal: string) => {
 	serverLogger.info(`Received ${signal}, closing server...`);
-	await deActivateDeviceConnections();
-	drainRedisPool();
-	// Any other cleanup operations...
+
+	try {
+		await deActivateDeviceConnections();
+		drainRedisPool();
+		serverLogger.info(`Graceful shutdown completed for: ${signal}`);
+	}
+	catch (err) {
+		serverLogger.error(`Error during graceful shutdown: ${err}`);
+	}
 };
 
 const performGracefulShutdown = async (reason: string) => {

@@ -10,7 +10,7 @@ import dataRouter from './rtr-data'
 
 const router = express.Router();
 
-router.use('/data', dataRouter);
+// router.use('/data', dataRouter);
 // router.use('/generator', generatorRouter);
 
 export default router;

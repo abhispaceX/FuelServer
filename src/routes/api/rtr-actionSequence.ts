@@ -214,7 +214,7 @@ router.delete(
 					spaceId: actionSequence?.spaceId,
 				},
 			});
-			await deleteActionSequenceJob(actionSequence);
+			await deleteActionSequenceJob(actionSequence.id);
 			res.status(200).json({ data: actionSequence, message: "ActionSequence Type Deleted Successfully" });
 		} catch (err) {
 			next(err);

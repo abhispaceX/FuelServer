@@ -1,7 +1,7 @@
 import { body, param } from "express-validator";
 import { objectFieldCheck, isDeviceValid } from ".";
-import { mongo } from "../../core/prisma";
-import { $Enums } from "../../core/prisma/generated/mongoClient";
+import { postgres } from "@/core/prisma";
+import { $Enums } from "@/core/prisma/generated";
 
 export const validateComponentCreate = () => {
 	return [
@@ -80,7 +80,7 @@ export const validateComponentsCreateMany = () => {
 };
 
 export const validateComponentsReadMany = () => {
-	let componentFields = mongo.component.fields;
+	let componentFields = postgres.component.fields;
 	let validFields = Object.keys(componentFields);
 	return [
 		body("where")

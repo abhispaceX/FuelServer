@@ -27,7 +27,11 @@
   "/protocol/mqtt/things/certificates/delete/:certificateId": {
     "method": "GET",
     "allow": true,
-    "params": {}
+    "params": {
+      "certificateId": [
+        "*"
+      ]
+    }
   },
   "/protocol/mqtt/things/certificates/register": {
     "method": "POST",
@@ -47,7 +51,11 @@
   "/protocol/mqtt/rule/get/:ruleName": {
     "method": "GET",
     "allow": true,
-    "params": {}
+    "params": {
+      "ruleName": [
+        "*"
+      ]
+    }
   },
   "/protocol/mqtt/rule/get": {
     "method": "POST",
@@ -72,454 +80,22 @@
   "/protocol/mqtt/getShadow/:thingName": {
     "method": "GET",
     "allow": true,
-    "params": {}
+    "params": {
+      "thingName": [
+        "*"
+      ]
+    }
   },
   "/protocol/mqtt/getRetainedMessages/:topic": {
     "method": "GET",
     "allow": true,
-    "params": {}
+    "params": {
+      "topic": [
+        "*"
+      ]
+    }
   },
   "/protocol/mqtt/publish": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/action/create": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/action/createMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/action/readMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/action/read": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/action/readFirst": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/action/readFirstorThrow": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/action/readById/:actionId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/action/readManyById": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/action/update": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/action/delete": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/action/updateMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/action/deleteMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/communicationPolicy/create": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/communicationPolicy/createMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/communicationPolicy/readMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/communicationPolicy/read": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/communicationPolicy/readFirst": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/communicationPolicy/readFirstorThrow": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/communicationPolicy/readById/:communicationPolicyId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/communicationPolicy/readManyById": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/communicationPolicy/update": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/communicationPolicy/delete": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/communicationPolicy/updateMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/communicationPolicy/deleteMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/device/create": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/device/createMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/device/readMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/device/read": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/device/readFirst": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/device/readFirstorThrow": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/device/readById/:deviceId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/device/readManyById": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/device/update": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/device/delete": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/device/updateMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/device/deleteMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/item/create": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/item/createMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/item/readMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/item/read": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/item/readFirst": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/item/readFirstorThrow": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/item/readById/:itemId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/item/readManyById": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/item/update": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/item/delete": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/item/updateMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/item/deleteMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/itemType/create": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/itemType/createMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/itemType/readMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/itemType/read": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/itemType/readFirst": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/itemType/readFirstorThrow": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/itemType/readById/:itemTypeId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/itemType/readManyById": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/itemType/update": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/itemType/delete": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/itemType/updateMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/itemType/deleteMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/messagingPolicy/create": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/messagingPolicy/createMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/messagingPolicy/readMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/messagingPolicy/read": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/messagingPolicy/readFirst": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/messagingPolicy/readFirstorThrow": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/messagingPolicy/readById/:messagingPolicyId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/messagingPolicy/readManyById": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/messagingPolicy/update": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/messagingPolicy/delete": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/messagingPolicy/updateMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/messagingPolicy/deleteMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/transaction/create": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/transaction/createMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/transaction/readMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/transaction/read": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/transaction/readFirst": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/transaction/readFirstorThrow": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/transaction/readById/:transactionId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/transaction/readManyById": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/transaction/update": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/transaction/delete": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/transaction/updateMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/protected/:clusterId/data/transaction/deleteMany": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/firmware/:clusterId/generate/one/:deviceId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/firmware/:clusterId/download/recent/code/:deviceId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/firmware/:clusterId/download/recent/bin/:deviceId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/firmware/:clusterId/upload/bin/:deviceId": {
     "method": "POST",
     "allow": true,
     "params": {}
@@ -527,752 +103,446 @@
   "/api/cluster/action/:clusterId/create/one": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/action/:clusterId/read/one/:actionId": {
     "method": "GET",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "actionId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/action/:clusterId/update/one/:actionId": {
     "method": "PATCH",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "actionId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/action/:clusterId/delete/one/:actionId": {
     "method": "DELETE",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "actionId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/action/:clusterId/create/many": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/action/:clusterId/read/many": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/action/:clusterId/update/many": {
     "method": "PATCH",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/action/:clusterId/delete/many": {
     "method": "DELETE",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
-  "/api/cluster/parameter/:clusterId/create/one": {
+  "/api/cluster/action/:clusterId/actionTemplate/activate/:deviceId/:actionTemplateId": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "deviceId": [
+        "*"
+      ],
+      "actionTemplateId": [
+        "*"
+      ]
+    }
   },
-  "/api/cluster/parameter/:clusterId/read/one/:parameterId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/parameter/:clusterId/update/one/:parameterId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/parameter/:clusterId/delete/one/:parameterId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/parameter/:clusterId/create/many": {
+  "/api/cluster/action/:clusterId/actionTemplate/activate/:deviceId": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "deviceId": [
+        "*"
+      ]
+    }
   },
-  "/api/cluster/parameter/:clusterId/read/many": {
+  "/api/cluster/action/:clusterId/project/:projectId/create/one": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "projectId": [
+        "*"
+      ]
+    }
   },
-  "/api/cluster/parameter/:clusterId/update/many": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/parameter/:clusterId/delete/many": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/parameter/:clusterId/list": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/itemType/:clusterId/create/one": {
+  "/api/cluster/action/:clusterId/project/:projectId/create/many": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "projectId": [
+        "*"
+      ]
+    }
   },
-  "/api/cluster/itemType/:clusterId/read/one/:itemTypeId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/itemType/:clusterId/update/one/:itemTypeId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/itemType/:clusterId/delete/one/:itemTypeId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/itemType/:clusterId/create/many": {
+  "/api/cluster/action/:clusterId/project/:projectId/actionTemplate/activate/:deviceId/:actionTemplateId": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "projectId": [
+        "*"
+      ],
+      "deviceId": [
+        "*"
+      ],
+      "actionTemplateId": [
+        "*"
+      ]
+    }
   },
-  "/api/cluster/itemType/:clusterId/read/many": {
+  "/api/cluster/action/:clusterId/project/:projectId/actionTemplate/activate/:deviceId": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "projectId": [
+        "*"
+      ],
+      "deviceId": [
+        "*"
+      ]
+    }
   },
-  "/api/cluster/itemType/:clusterId/update/many": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/itemType/:clusterId/delete/many": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/itemType/:clusterId/list": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/item/:clusterId/create/one": {
+  "/api/cluster/action/:clusterId/project/:projectId/scene/activate/:sceneId": {
     "method": "POST",
     "allow": true,
-    "params": {}
-  },
-  "/api/cluster/item/:clusterId/read/one/:itemId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/item/:clusterId/update/one/:itemId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/item/:clusterId/delete/one/:itemId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/item/:clusterId/create/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/item/:clusterId/read/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/item/:clusterId/update/many": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/item/:clusterId/delete/many": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/create/one": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/read/one/:communicationPolicyId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/update/one/:communicationPolicyId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/delete/one/:communicationPolicyId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/create/one/:communicationPolicyId/messagingPolicy": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/read/one/:communicationPolicyId/:messagingPolicyId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/update/one/:communicationPolicyId/:messagingPolicyId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/delete/one/:communicationPolicyId/:messagingPolicyId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/create/one/:communicationPolicyId/sessionConfig": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/read/one/:communicationPolicyId/sessionConfig/:sessionConfigId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/delete/one/:communicationPolicyId/sessionConfig/:sessionConfigId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/create/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/read/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/update/many": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/delete/many": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/create/many/:communicationPolicyId/messagingPolicy": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/update/many/:communicationPolicyId/messagingPolicy": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/communicationPolicy/:clusterId/delete/many/:communicationPolicyId/messagingPolicy": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/create/one": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/read/one/:deviceId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/update/one/:deviceId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/provision/one/:deviceId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/deprovision/one/:deviceId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/delete/one/:deviceId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/create/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/read/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/update/many": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/delete/many": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/update/one/:deviceId/:componentId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/create/duplicates": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/update/one/:deviceId/project/:projectId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/update/one/:deviceId/deviceStatus": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/create/duplicates/provision": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/provision/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/device/:clusterId/move/many": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/gateway/:clusterId/create/one": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/gateway/:clusterId/read/one/:gatewayId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/gateway/:clusterId/update/one/:gatewayId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/gateway/:clusterId/delete/one/:gatewayId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/gateway/:clusterId/create/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/gateway/:clusterId/read/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/gateway/:clusterId/update/many": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/gateway/:clusterId/delete/many": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/create/one": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/read/one/:actionTemplateId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/update/one/:actionTemplateId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/delete/one/:actionTemplateId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/trigger/one/:deviceId/:actionTemplateId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/trigger/one/:deviceId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/create/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/read/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/update/many": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/delete/many": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/create/one/:actionTemplateId/actionTemplateParameter": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/read/one/:actionTemplateId/:actionTemplateParameterId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/update/one/:actionTemplateId/:actionTemplateParameterId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/delete/one/:actionTemplateId/:actionTemplateParameterId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/create/many/:actionTemplateId/actionTemplateParameter": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/update/many/:actionTemplateId/actionTemplateParameter": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/read/many/:actionTemplateId/actionTemplateParameter": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/actionTemplate/:clusterId/delete/many/:actionTemplateId/actionTemplateParameter": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "projectId": [
+        "*"
+      ],
+      "sceneId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/actionSequence/:clusterId/create/one": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/actionSequence/:clusterId/read/one/:actionSequenceId": {
     "method": "GET",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "actionSequenceId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/actionSequence/:clusterId/update/one/:actionSequenceId": {
     "method": "PATCH",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "actionSequenceId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/actionSequence/:clusterId/delete/one/:actionSequenceId": {
     "method": "DELETE",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "actionSequenceId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/actionSequence/:clusterId/create/many": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/actionSequence/:clusterId/read/many": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/actionSequence/:clusterId/update/many": {
     "method": "PATCH",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/actionSequence/:clusterId/delete/many": {
     "method": "DELETE",
     "allow": true,
-    "params": {}
-  },
-  "/api/cluster/project/:clusterId/action/:projectId/create/one": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/project/:clusterId/action/:projectId/create/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/project/:clusterId/actionTemplate/:projectId/trigger/one/:deviceId/:actionTemplateId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/project/:clusterId/actionTemplate/:projectId/trigger/one/:deviceId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/project/:clusterId/scene/:projectId/trigger/one/:sceneId": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/space/:clusterId/create/one": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/space/:clusterId/read/one/:spaceId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/space/:clusterId/update/one/:spaceId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/space/:clusterId/delete/one/:spaceId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/space/:clusterId/create/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/space/:clusterId/read/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/space/:clusterId/update/many": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/space/:clusterId/delete/many": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/spaceType/:clusterId/create/one": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/spaceType/:clusterId/read/one/:spaceTypeId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/spaceType/:clusterId/update/one/:spaceTypeId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/spaceType/:clusterId/delete/one/:spaceTypeId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/spaceType/:clusterId/create/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/spaceType/:clusterId/read/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/spaceType/:clusterId/update/many": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/spaceType/:clusterId/delete/many": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/segment/:clusterId/create/one": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/segment/:clusterId/read/one/:segmentId": {
-    "method": "GET",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/segment/:clusterId/update/one/:segmentId": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/segment/:clusterId/delete/one/:segmentId": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/segment/:clusterId/create/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/segment/:clusterId/read/many": {
-    "method": "POST",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/segment/:clusterId/update/many": {
-    "method": "PATCH",
-    "allow": true,
-    "params": {}
-  },
-  "/api/cluster/segment/:clusterId/delete/many": {
-    "method": "DELETE",
-    "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/scene/:clusterId/create/one": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/scene/:clusterId/read/one/:sceneId": {
     "method": "GET",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "sceneId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/scene/:clusterId/update/one/:sceneId": {
     "method": "PATCH",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "sceneId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/scene/:clusterId/delete/one/:sceneId": {
     "method": "DELETE",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "sceneId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/scene/:clusterId/create/many": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/scene/:clusterId/read/many": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/scene/:clusterId/update/many": {
     "method": "PATCH",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/scene/:clusterId/delete/many": {
     "method": "DELETE",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/scene/:clusterId/trigger/one/:sceneId": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "sceneId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/trigger/:clusterId/create/one": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/trigger/:clusterId/read/one/:triggerId": {
     "method": "GET",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "triggerId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/trigger/:clusterId/update/one/:triggerId": {
     "method": "PATCH",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "triggerId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/trigger/:clusterId/delete/one/:triggerId": {
     "method": "DELETE",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ],
+      "triggerId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/trigger/:clusterId/create/many": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/trigger/:clusterId/read/many": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/trigger/:clusterId/update/many": {
     "method": "PATCH",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/trigger/:clusterId/delete/many": {
     "method": "DELETE",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/api/cluster/trigger/:clusterId/create/duplicates": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "clusterId": [
+        "*"
+      ]
+    }
   },
   "/hooks/google/intent/handler": {
     "method": "POST",
@@ -1282,42 +552,80 @@
   "/hooks/aws/rule/shadow/:deviceId/reported": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "deviceId": [
+        "*"
+      ]
+    }
   },
   "/hooks/aws/rule/shadow/:deviceId": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "deviceId": [
+        "*"
+      ]
+    }
   },
   "/hooks/aws/rule/publish/:deviceId": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "deviceId": [
+        "*"
+      ]
+    }
   },
   "/hooks/aws/rule/publish/:deviceId/:messagingPolicyId": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "deviceId": [
+        "*"
+      ],
+      "messagingPolicyId": [
+        "*"
+      ]
+    }
   },
   "/hooks/aws/rule/payloadCentric/publish/:deviceId": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "deviceId": [
+        "*"
+      ]
+    }
   },
   "/hooks/aws/rule/payloadCentric/publish/:deviceId/:communicationPolicyId": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "deviceId": [
+        "*"
+      ],
+      "communicationPolicyId": [
+        "*"
+      ]
+    }
   },
   "/hooks/vendor/oauth2/fetch/token/:vendorId": {
     "method": "GET",
     "allow": true,
-    "params": {}
+    "params": {
+      "vendorId": [
+        "*"
+      ]
+    }
   },
   "/hooks/vendor/register/gateway/:deviceId": {
     "method": "POST",
     "allow": true,
-    "params": {}
+    "params": {
+      "deviceId": [
+        "*"
+      ]
+    }
   },
   "/metrics": {
     "method": "GET",

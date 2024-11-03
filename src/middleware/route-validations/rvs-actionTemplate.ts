@@ -1,8 +1,8 @@
 import { body, param } from "express-validator";
 import { isItemValid, isParameterValid, objectFieldCheck } from ".";
 
-import { $Enums } from "../../core/prisma/generated/mongoClient";
-import { mongo } from "../../core/prisma";
+import { $Enums } from "@/core/prisma/generated";
+import { postgres } from "@/core/prisma";
 import { isDeviceValid } from "./index";
 
 export const validateActionTemplateCreate = () => {
@@ -191,7 +191,7 @@ export const validateActionTemplatesCreateMany = () => {
 };
 
 export const validateActionTemplatesReadMany = () => {
-	let itemFields = mongo.item.fields;
+	let itemFields = postgres.item.fields;
 	let validFields = Object.keys(itemFields);
 	return [
 		body("where")
@@ -269,7 +269,7 @@ export const validateActionTemplatesUpdateMany = () => {
 };
 
 export const validateActionTemplatesDeleteMany = () => {
-	let itemFields = mongo.item.fields;
+	let itemFields = postgres.item.fields;
 	let validFields = Object.keys(itemFields);
 	return [
 		body("data.ids").isArray().notEmpty().withMessage("Where needs to be an array and cannot be empty"),
@@ -400,7 +400,7 @@ export const validateActionTemplateParametersUpdateMany = () => {
 };
 
 export const validateActionTemplateParametersReadMany = () => {
-	let itemFields = mongo.item.fields;
+	let itemFields = postgres.item.fields;
 	let validFields = Object.keys(itemFields);
 	return [
 		body("where")
@@ -441,7 +441,7 @@ export const validateActionTemplateParametersReadMany = () => {
 };
 
 export const validateActionTemplateParametersDeleteMany = () => {
-	let itemFields = mongo.item.fields;
+	let itemFields = postgres.item.fields;
 	let validFields = Object.keys(itemFields);
 	return [
 		body("data.ids").isArray().notEmpty().withMessage("Where needs to be an array and cannot be empty"),

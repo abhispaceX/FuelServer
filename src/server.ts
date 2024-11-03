@@ -5,7 +5,7 @@
  */
 import express, { Application } from "express";
 import { handleMonitors } from "./core/monitors";
-import { initiatePrismaConnectors, mongo, postgres } from "./core/prisma";
+import { initiatePrismaConnectors, postgres } from "./core/prisma";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -107,8 +107,8 @@ export function startServer(): Application {
 		 **/
 
 		initiatePrismaConnectors()
-			.then(async ({ mongo, postgres, vanillaMongo }) => {
-				if (mongo && postgres && vanillaMongo) {
+			.then(async ({ postgres }) => {
+				if (postgres) {
 					initiateWebsocketServer(server);
 					initializeActionWorkers();
 					serverLogger.trace("Database Connectors Instantiated and Connected");
@@ -136,7 +136,6 @@ export function startServer(): Application {
 			serverLogger.fatal(`Worker PID: ${process.pid}, initiating graceful shutdown on signal: ${signal}`);
 			await Promise.all(actionWorkers.map(async (worker) => await worker.close()));
 			await Promise.all(actionSequenceWorkers.map(async (worker) => await worker.close()));
-			await mongo.$disconnect();
 			await postgres.$disconnect();
 			// Add any other cleanup logic here
 			serverLogger.fatal(`Worker PID: ${process.pid}, graceful shutdown completed`);

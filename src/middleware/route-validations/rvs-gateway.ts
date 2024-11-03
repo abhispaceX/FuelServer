@@ -1,9 +1,9 @@
 import { body, param } from "express-validator";
 import { isCommunicationPolicyValid, isItemValid, isVendorValid, objectFieldCheck } from ".";
 
-import { $Enums } from "../../core/prisma/generated/mongoClient";
+import { $Enums } from "@/core/prisma/generated";
 
-import { mongo } from "@/core/prisma";
+import { postgres } from "@/core/prisma";
 
 export const validateGatewayCreate = () => {
 	return [
@@ -159,7 +159,7 @@ export const validateGatewaysCreateMany = () => {
 };
 
 export const validateGatewaysReadMany = () => {
-	let itemFields = mongo.item.fields;
+	let itemFields = postgres.item.fields;
 	let validFields = Object.keys(itemFields);
 	return [
 		body("where")
@@ -241,7 +241,7 @@ export const validateGatewaysUpdateMany = () => {
 };
 
 export const validateGatewaysDeleteMany = () => {
-	let itemFields = mongo.item.fields;
+	let itemFields = postgres.item.fields;
 	let validFields = Object.keys(itemFields);
 	return [
 		body("data.ids").isArray().notEmpty().withMessage("Where needs to be an array and cannot be empty"),

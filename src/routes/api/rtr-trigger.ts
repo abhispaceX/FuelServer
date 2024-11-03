@@ -116,8 +116,8 @@ router.get(
 				ref: {
 					name: req?.trigger?.name,
 					order: req?.trigger?.order,
-					DeviceId: req?.trigger?.DeviceId,
-					ActionTemplateId: req?.trigger?.ActionTemplateId,
+					deviceId: req?.trigger?.deviceId,
+					actionTemplateId: req?.trigger?.actionTemplateId,
 					actionSequenceId: req?.trigger?.actionSequenceId,
 				},
 			});
@@ -218,8 +218,8 @@ router.delete(
 				ref: {
 					name: trigger?.name,
 					order: trigger?.order,
-					DeviceId: trigger?.DeviceId,
-					ActionTemplateId: trigger?.ActionTemplateId,
+					DeviceId: trigger?.deviceId,
+					ActionTemplateId: trigger?.actionTemplateId,
 					actionSequenceId: trigger?.actionSequenceId,
 				},
 			});

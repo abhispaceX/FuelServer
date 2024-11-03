@@ -10,8 +10,8 @@ import {
 	parameterIdsTypeCheck,
 } from ".";
 
-import { $Enums } from "../../core/prisma/generated/mongoClient";
-import { mongo } from "@/core/prisma";
+import { $Enums } from "@/core/prisma/generated";
+import { postgres } from "@/core/prisma";
 
 export const validateCommunicationPolicyCreate = () => {
 	return [
@@ -94,7 +94,7 @@ export const validateCommunicationPolicyRead = () => {
 };
 
 export const validateCommunicationPoliciesReadMany = () => {
-	let communicationPolicyFields = mongo.communicationPolicy.fields;
+	let communicationPolicyFields = postgres.communicationPolicy.fields;
 	let validFields = Object.keys(communicationPolicyFields);
 	return [
 		body("where")
@@ -135,7 +135,7 @@ export const validateCommunicationPoliciesReadMany = () => {
 };
 
 export const validateCommunicationPolicyUpdate = () => {
-	let communicationPolicyFields = mongo.communicationPolicy.fields;
+	let communicationPolicyFields = postgres.communicationPolicy.fields;
 	let validFields = Object.keys(communicationPolicyFields);
 	return [
 		param("communicationPolicyId")
@@ -177,7 +177,7 @@ export const validateCommunicationPolicyUpdate = () => {
 };
 
 export const validateCommunicationPoliciesUpdateMany = () => {
-	let communicationPolicyFields = mongo.communicationPolicy.fields;
+	let communicationPolicyFields = postgres.communicationPolicy.fields;
 	let validFields = Object.keys(communicationPolicyFields);
 	return [
 		body("data").isArray().notEmpty().withMessage("CommunicationPolicies Array must not be Empty"),
@@ -231,7 +231,7 @@ export const validateCommunicationPoliciesUpdateMany = () => {
 };
 
 export const validateCommunicationPolicyDelete = () => {
-	let communicationPolicyFields = mongo.communicationPolicy.fields;
+	let communicationPolicyFields = postgres.communicationPolicy.fields;
 	let validFields = Object.keys(communicationPolicyFields);
 	return [
 		param("communicationPolicyId")
@@ -247,7 +247,7 @@ export const validateCommunicationPolicyDelete = () => {
 };
 
 export const validateCommunicationPoliciesDeleteMany = () => {
-	let communicationPolicyFields = mongo.communicationPolicy.fields;
+	let communicationPolicyFields = postgres.communicationPolicy.fields;
 	let validFields = Object.keys(communicationPolicyFields);
 	return [
 		body("data.ids").isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
@@ -472,7 +472,7 @@ export const validateMessagingPolicyUpdate = () => {
 };
 
 export const validateMessagingPolicyDelete = () => {
-	let messagingPolicyFields = mongo.messagingPolicy.fields;
+	let messagingPolicyFields = postgres.messagingPolicy.fields;
 	let validFields = Object.keys(messagingPolicyFields);
 	return [
 		param("messagingPolicyId")
@@ -540,7 +540,7 @@ export const validateMessagingPoliciesUpdateMany = () => {
 };
 
 export const validateMessagingPoliciesDeleteMany = () => {
-	let messagingPolicyFields = mongo.messagingPolicy.fields;
+	let messagingPolicyFields = postgres.messagingPolicy.fields;
 	let validFields = Object.keys(messagingPolicyFields);
 	return [
 		param("communicationPolicyId")

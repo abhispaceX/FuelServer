@@ -1,8 +1,8 @@
 import { body, param } from "express-validator";
 import { isDeviceValid, isPostgresId, objectFieldCheck } from ".";
 
-import { postgres } from "../../core/prisma";
-import { $Enums } from "../../core/prisma/generated/postgresClient";
+import { postgres } from "@/core/prisma";
+import { $Enums } from "@/core/prisma/generated";
 
 export const validateClusterCreate = () => {
 	return [

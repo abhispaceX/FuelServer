@@ -1,8 +1,5 @@
-import { AccessContext, Account, AccountAccessContext, Cluster, OauthClient, Organization, Project, Role } from "../src/core/prisma/generated/postgresClient";
+import { AccessContext, OauthClient, Organization } from "../src/core/prisma/generated";
 import {
-	srvcAccessContextReadByIdType,
-	srvcAccountAccessContextReadByIdType,
-	srvcAccountReadByIdType,
 	srvcAccountReadFirstType,
 	srvcActionReadByIdType,
 	srvcActionSequenceReadByIdType,

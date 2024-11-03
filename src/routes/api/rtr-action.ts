@@ -4,7 +4,7 @@
 
 import express, { NextFunction, Request, Response } from "express";
 import { handleActionRouting, handleMultipleActionRouting } from "../../core/controllers/api/action";
-import { srvcActionDelete, srvcActionDeleteMany, srvcActionReadById, srvcActionReadMany, srvcActionTemplateParameterReadById, srvcActionTemplateReadById, srvcActionTemplateReadByIdType, srvcActionTemplateReadFirst, srvcActionUpdate, srvcDeviceReadById, srvcMongoActionTemplateReadFirst, srvcProjectReadById, srvcSceneReadById, srvcSceneReadByIdType } from "../../core/services";
+import { srvcActionDelete, srvcActionDeleteMany, srvcActionReadById, srvcActionReadMany, srvcActionTemplateParameterReadById, srvcActionTemplateReadById, srvcActionTemplateReadByIdType, srvcActionTemplateReadFirst, srvcActionUpdate, srvcDeviceReadById, srvcProjectReadById, srvcSceneReadById, srvcSceneReadByIdType } from "../../core/services";
 import {
 	validateActionCreate,
 	validateActionDelete,
@@ -100,9 +100,11 @@ router.get(
 					isAutomated: req?.action?.isAutomated,
 					isUserGenerated: req?.action?.isUserGenerated,
 					actionType: req?.action?.actionType,
-					callerId: req?.action?.callerId,
+					accountId: req?.action?.accountId,
+					applicationId: req?.action?.applicationId,
+					applicationUserId: req?.action?.applicationUserId,
 					callerType: req?.action?.callerType,
-					deviceIds: req?.action?.deviceIds,
+					deviceIds: req?.action?.Devices.map((e) => e.id),
 				},
 				context: { devices: req?.action?.Devices },
 			});
@@ -160,9 +162,11 @@ router.patch(
 					isAutomated: action?.isAutomated,
 					isUserGenerated: action?.isUserGenerated,
 					actionType: action?.actionType,
-					callerId: action?.callerId,
-					callerType: action?.callerType,
-					deviceIds: action?.deviceIds,
+					accountId: req?.action?.accountId,
+					applicationId: req?.action?.applicationId,
+					applicationUserId: req?.action?.applicationUserId,
+					callerType: req?.action?.callerType,
+					deviceIds: req?.action?.Devices.map((e) => e.id),
 				},
 				context: { devices: action?.Devices },
 			});
@@ -205,9 +209,11 @@ router.delete(
 					isAutomated: action?.isAutomated,
 					isUserGenerated: action?.isUserGenerated,
 					actionType: action?.actionType,
-					callerId: action?.callerId,
-					callerType: action?.callerType,
-					deviceIds: action?.deviceIds,
+					accountId: req?.action?.accountId,
+					applicationId: req?.action?.applicationId,
+					applicationUserId: req?.action?.applicationUserId,
+					callerType: req?.action?.callerType,
+					deviceIds: req?.action?.Devices.map((e) => e.id),
 				},
 				context: { devices: action?.Devices },
 			});
@@ -367,9 +373,11 @@ router.patch(
 								isAutomated: updatedAction?.isAutomated,
 								isUserGenerated: updatedAction?.isUserGenerated,
 								actionType: updatedAction?.actionType,
-								callerId: updatedAction?.callerId,
-								callerType: updatedAction?.callerType,
-								deviceIds: updatedAction?.deviceIds,
+								accountId: req?.action?.accountId,
+								applicationId: req?.action?.applicationId,
+								applicationUserId: req?.action?.applicationUserId,
+								callerType: req?.action?.callerType,
+								deviceIds: req?.action?.Devices.map((e) => e.id),
 							},
 							context: { devices: action?.Devices },
 						});
@@ -443,7 +451,7 @@ router.post(
 			let actionTemplate = await srvcActionTemplateReadFirst({
 				where: {
 					itemId: req.device.Item.id,
-					utterences: {
+					utterances: {
 						has: req.body.utterence,
 					},
 				},
@@ -534,11 +542,11 @@ router.post(
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
-			let actionTemplate = await srvcMongoActionTemplateReadFirst({
-				filter: {
-					itemId: new ObjectId(req.device.Item.id),
-					utterences: {
-						$in: [req.body.utterence], // Check if the 'utterences' array contains the given utterence
+			let actionTemplate = await srvcActionTemplateReadFirst({
+				where: {
+					itemId: req.device.Item.id,
+					utterances: {
+						has: req.body.utterence, // Check if the 'utterences' array contains the given utterence
 					},
 				},
 			});

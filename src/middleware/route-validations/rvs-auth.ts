@@ -1,6 +1,6 @@
 import { body } from "express-validator";
 
-import { postgres } from "../../core/prisma";
+import { postgres } from "@/core/prisma";
 import { ServerError } from "../../core/utils/errors/errorHandler";
 
 export const validateAdminSignup = () => {

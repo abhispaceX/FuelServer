@@ -1,7 +1,7 @@
 import { body, param } from "express-validator";
 import { isParameterValid, isPostgresId, isVendorValid, objectFieldCheck, parameterIdsTypeCheck, isProjectValid, isDeviceValid } from ".";
 
-import { postgres } from "../../core/prisma";
+import { postgres } from "@/core/prisma";
 
 export const validateSpaceCreate = () => {
 	return [

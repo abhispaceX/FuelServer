@@ -1,7 +1,7 @@
 import { body, param } from "express-validator";
 import { isItemTypeValid, isParameterValid, isPostgresId, isVendorValid, objectFieldCheck, parameterIdsTypeCheck } from ".";
 
-import { mongo } from "@/core/prisma";
+import { postgres } from "@/core/prisma";
 
 export const validateItemTypeCreate = () => {
 	return [
@@ -105,7 +105,7 @@ export const validateItemTypesCreateMany = () => {
 };
 
 export const validateItemTypesReadMany = () => {
-	let itemTypeFields = mongo.itemType.fields;
+	let itemTypeFields = postgres.itemType.fields;
 	let validFields = Object.keys(itemTypeFields);
 	return [
 		body("where")
@@ -175,7 +175,7 @@ export const validateItemTypesUpdateMany = () => {
 };
 
 export const validateItemTypesDeleteMany = () => {
-	let itemTypeFields = mongo.itemType.fields;
+	let itemTypeFields = postgres.itemType.fields;
 	let validFields = Object.keys(itemTypeFields);
 	return [
 		body("data.ids").isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),

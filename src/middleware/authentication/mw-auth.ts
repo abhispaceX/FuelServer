@@ -24,7 +24,7 @@ import {
 } from "@/core/services";
 import { ErrorCodes, handleError, ServerError } from "@/core/utils/errors/errorHandler";
 import { postgres } from "@/core/prisma";
-import { AccessContext, Account, AccountAccessContext, Cluster, Project, Role } from "@/core/prisma/generated/postgresClient";
+import { AccessContext } from "@/core/prisma/generated";
 import { ParamsDictionary } from "express-serve-static-core";
 import { decrypt, encrypt } from "@/core/integrity";
 import { access } from "fs";
@@ -612,7 +612,7 @@ export const isActionAllowedByAccount = async (
 			});
 			let accessContextProjects = await srvcProjectReadManyById(accessContextProjectIds);
 			let projectDeviceIds = accessContextProjects
-				.map((e) => e?.DeviceIds)
+				.map((e) => e?.Devices.map((e) => e.id))
 				.flat()
 				.filter((e) => e !== null && e !== undefined);
 			if (projectIds.every((value) => accessContextProjectIds.includes(value)) && deviceIds.every((value) => projectDeviceIds.includes(value)) && clusterIds.every((value) => cluster.id === value))

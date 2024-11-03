@@ -1,6 +1,6 @@
 import { body, param } from "express-validator";
 import { isPostgresId, objectFieldCheck } from ".";
-import { postgres } from "../../core/prisma";
+import { postgres } from "@/core/prisma";
 
 export const validateSpaceTypeCreate = () => {
 	return [body("name").isString().notEmpty().withMessage("Space Type name must be a non-empty string").trim()];

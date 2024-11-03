@@ -1,8 +1,8 @@
 // import { body, param } from "express-validator";
 // import { isItemValid, isParameterValid, objectFieldCheck } from ".";
 
-// import { mongo } from "../../core/prisma";
-// import { $Enums } from "../../core/prisma/generated/mongoClient";
+// import { postgres } from "@/core/prisma";
+// import { $Enums } from "@/core/prisma/generated";
 
 // export const validateGoogleConfigCreate = () => {
 // 	return [
@@ -138,7 +138,7 @@
 // };
 
 // export const validateGoogleConfigsReadMany = () => {
-// 	const googleConfigFields = mongo.googleConfig.fields;
+// 	const googleConfigFields = postgres.googleConfig.fields;
 // 	const validFields = Object.keys(googleConfigFields);
 // 	return [
 // 		body("where")

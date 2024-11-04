@@ -12,7 +12,7 @@ export const validateTriggerCreate = () => {
 			.notEmpty()
 			.withMessage("Device Id must be a non-empty string")
 			.trim()
-			.isMongoId()
+
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Invalid Device Id, This Device Does not exist within Cluster"),
@@ -21,7 +21,7 @@ export const validateTriggerCreate = () => {
 			.notEmpty()
 			.withMessage("ActionTemplate Id must be a non-empty string")
 			.trim()
-			.isMongoId()
+
 			.withMessage("ActionTemplate Id needs to be a Database ID Key"),
 		body("actionSequenceId")
 			.isString()
@@ -60,7 +60,7 @@ export const validateTriggerUpdate = () => {
 			.notEmpty()
 			.withMessage("Device Id must be a non-empty string")
 			.trim()
-			.isMongoId()
+
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Invalid Device Id, This Device Does not exist within Cluster"),
@@ -70,7 +70,7 @@ export const validateTriggerUpdate = () => {
 			.notEmpty()
 			.withMessage("ActionTemplate Id must be a non-empty string")
 			.trim()
-			.isMongoId()
+
 			.withMessage("ActionTemplate Id needs to be a Database ID Key"),
 		body("actionSequenceId")
 			.optional()
@@ -105,7 +105,7 @@ export const validateTriggersCreateMany = () => {
 			.notEmpty()
 			.withMessage("Device Id must be a non-empty string")
 			.trim()
-			.isMongoId()
+
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Invalid Device Id, This Device Does not exist within Cluster"),
@@ -114,7 +114,7 @@ export const validateTriggersCreateMany = () => {
 			.notEmpty()
 			.withMessage("ActionTemplate Id must be a non-empty string")
 			.trim()
-			.isMongoId()
+
 			.withMessage("ActionTemplate Id needs to be a Database ID Key"),
 		body("data.*.actionSequenceId")
 			.isString()
@@ -186,7 +186,7 @@ export const validateTriggersUpdateMany = () => {
 			.notEmpty()
 			.withMessage("Device Id must be a non-empty string")
 			.trim()
-			.isMongoId()
+
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Invalid Device Id, This Device Does not exist within Cluster"),
@@ -196,7 +196,7 @@ export const validateTriggersUpdateMany = () => {
 			.notEmpty()
 			.withMessage("ActionTemplate Id must be a non-empty string")
 			.trim()
-			.isMongoId()
+
 			.withMessage("ActionTemplate Id needs to be a Database ID Key"),
 		body("data.*.actionSequenceId")
 			.optional()
@@ -231,7 +231,7 @@ export const validateTriggerCreateDuplicates = () => {
 			.notEmpty()
 			.withMessage("Device Id must be a non-empty string")
 			.trim()
-			.isMongoId()
+
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Invalid Device Id, This Device Does not exist within Cluster"),

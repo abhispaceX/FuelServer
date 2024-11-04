@@ -19,7 +19,7 @@ export const validateItemTypeCreate = () => {
 		body("parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
 		body("parameterIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -35,7 +35,7 @@ export const validateItemTypeRead = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("ItemType Id Parameter must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("ItemType Id needs to be a Database ID Key")
 			.trim()
 			.custom(isItemTypeValid)
@@ -69,7 +69,7 @@ export const validateItemTypeDelete = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("ItemType Id Parameter must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("ItemType Id needs to be a Database ID Key")
 			.trim()
 			.custom(isItemTypeValid)
@@ -94,7 +94,7 @@ export const validateItemTypesCreateMany = () => {
 		body("data.*.parameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
 		body("data.*.parameterIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -150,7 +150,7 @@ export const validateItemTypesUpdateMany = () => {
 		body("data").isArray().notEmpty().withMessage("Item Type Array must not be Empty"),
 		body("data.*.id")
 			.isString()
-			.isMongoId()
+
 			.notEmpty()
 			.withMessage("Item Type Id must be a non-empty string")
 			.trim()
@@ -181,9 +181,9 @@ export const validateItemTypesDeleteMany = () => {
 		body("data.ids").isArray().notEmpty().withMessage("Ids needs to be an array and cannot be empty"),
 		body("data.ids.*")
 			.isString()
-			.isMongoId()
+
 			.notEmpty()
-			.isMongoId()
+
 			.withMessage("Invalid Item Id in Ids Array")
 			.custom(isItemTypeValid)
 			.withMessage("Unauthorized Request: Invalid ItemType Id, This ItemType Does not exist within Cluster"),

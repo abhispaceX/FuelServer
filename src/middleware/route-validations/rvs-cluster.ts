@@ -22,7 +22,7 @@ export const validateClusterCreate = () => {
 		body("DeviceIds").optional().isArray().withMessage("Device Ids must be a non-empty Array"),
 		body("DeviceIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -30,7 +30,7 @@ export const validateClusterCreate = () => {
 		body("ItemIds").optional().isArray().withMessage("Item Ids must be a non-empty Array"),
 		body("ItemIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -38,7 +38,7 @@ export const validateClusterCreate = () => {
 		body("ItemTypeIds").optional().isArray().withMessage("Item Type Ids must be a non-empty Array"),
 		body("ItemTypeIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -46,7 +46,7 @@ export const validateClusterCreate = () => {
 		body("CommunicationPolicyIds").optional().isArray().withMessage("Communication Policy Ids must be a non-empty Array"),
 		body("CommunicationPolicyIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -54,7 +54,7 @@ export const validateClusterCreate = () => {
 		body("ParameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
 		body("ParameterIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -104,7 +104,7 @@ export const validateClusterUpdate = () => {
 		body("DeviceIds").optional().isArray().withMessage("Device Ids must be a non-empty Array"),
 		body("DeviceIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -112,7 +112,7 @@ export const validateClusterUpdate = () => {
 		body("ItemIds").optional().isArray().withMessage("Item Ids must be a non-empty Array"),
 		body("ItemIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -120,7 +120,7 @@ export const validateClusterUpdate = () => {
 		body("ItemTypeIds").optional().isArray().withMessage("Item Type Ids must be a non-empty Array"),
 		body("ItemTypeIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -128,7 +128,7 @@ export const validateClusterUpdate = () => {
 		body("CommunicationPolicyIds").optional().isArray().withMessage("Communication Policy Ids must be a non-empty Array"),
 		body("CommunicationPolicyIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -136,7 +136,7 @@ export const validateClusterUpdate = () => {
 		body("ParameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
 		body("ParameterIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -180,7 +180,7 @@ export const validateClustersCreateMany = () => {
 		body("data.*.DeviceIds").optional().isArray().withMessage("Device Ids must be a non-empty Array"),
 		body("data.*.DeviceIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -188,7 +188,7 @@ export const validateClustersCreateMany = () => {
 		body("data.*.ItemIds").optional().isArray().withMessage("Item Ids must be a non-empty Array"),
 		body("data.*.ItemIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -196,7 +196,7 @@ export const validateClustersCreateMany = () => {
 		body("data.*.ItemTypeIds").optional().isArray().withMessage("Item Type Ids must be a non-empty Array"),
 		body("data.*.ItemTypeIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -204,7 +204,7 @@ export const validateClustersCreateMany = () => {
 		body("data.*.CommunicationPolicyIds").optional().isArray().withMessage("Communication Policy Ids must be a non-empty Array"),
 		body("data.*.CommunicationPolicyIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -212,7 +212,7 @@ export const validateClustersCreateMany = () => {
 		body("data.*.ParameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
 		body("data.*.ParameterIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -300,7 +300,7 @@ export const validateClustersUpdateMany = () => {
 		body("data.*.DeviceIds").optional().isArray().withMessage("Device Ids must be a non-empty Array"),
 		body("data.*.DeviceIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -308,7 +308,7 @@ export const validateClustersUpdateMany = () => {
 		body("data.*.ItemIds").optional().isArray().withMessage("Item Ids must be a non-empty Array"),
 		body("data.*.ItemIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -316,7 +316,7 @@ export const validateClustersUpdateMany = () => {
 		body("data.*.ItemTypeIds").optional().isArray().withMessage("Item Type Ids must be a non-empty Array"),
 		body("data.*.ItemTypeIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -324,7 +324,7 @@ export const validateClustersUpdateMany = () => {
 		body("data.*.CommunicationPolicyIds").optional().isArray().withMessage("Communication Policy Ids must be a non-empty Array"),
 		body("data.*.CommunicationPolicyIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -332,7 +332,7 @@ export const validateClustersUpdateMany = () => {
 		body("data.*.ParameterIds").optional().isArray().withMessage("Parameter Ids must be a non-empty Array"),
 		body("data.*.ParameterIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()

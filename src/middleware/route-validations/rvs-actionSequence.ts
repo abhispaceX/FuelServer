@@ -53,7 +53,7 @@ export const validateActionSequenceCreate = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("ParameterId must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Parameter Id should be a valid Mongo"),
 		body("condition.rangeMin").optional().isInt().withMessage("rangeMin must be a non-empty integer"),
 		body("condition.rangeMax").optional().isInt().withMessage("rangeMax must be a non-empty integer"),
@@ -130,7 +130,7 @@ export const validateActionSequenceUpdate = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("ParameterId must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Parameter Id should be a valid Mongo"),
 		body("condition.rangeMin").optional().isInt().withMessage("rangeMin must be a non-empty integer"),
 		body("condition.rangeMax").optional().isInt().withMessage("rangeMax must be a non-empty integer"),
@@ -200,7 +200,7 @@ export const validateActionSequencesCreateMany = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("ParameterId must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Parameter Id should be a valid Mongo"),
 		body("data.*.condition.rangeMin").optional().isInt().withMessage("rangeMin must be a non-empty integer"),
 		body("data.*.condition.rangeMax").optional().isInt().withMessage("rangeMax must be a non-empty integer"),
@@ -308,7 +308,7 @@ export const validateActionSequencesUpdateMany = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("ParameterId must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Parameter Id should be a valid Mongo"),
 		body("data.*.condition.rangeMin").optional().isInt().withMessage("rangeMin must be a non-empty integer"),
 		body("data.*.condition.rangeMax").optional().isInt().withMessage("rangeMax must be a non-empty integer"),

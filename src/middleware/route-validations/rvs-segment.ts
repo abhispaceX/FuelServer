@@ -15,7 +15,7 @@ export const validateSegmentCreate = () => {
 		body("DeviceIds").optional().isArray().withMessage("Device Ids must be a non-empty Array"),
 		body("DeviceIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -47,7 +47,7 @@ export const validateSegmentUpdate = () => {
 		body("DeviceIds").optional().isArray().withMessage("Device Ids must be a non-empty Array"),
 		body("DeviceIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -85,7 +85,7 @@ export const validateSegmentsCreateMany = () => {
 		body("data.*.DeviceIds").optional().isArray().withMessage("Device Ids must be a non-empty Array"),
 		body("data.*.DeviceIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()
@@ -154,7 +154,7 @@ export const validateSegmentsUpdateMany = () => {
 		body("data.*.DeviceIds").optional().isArray().withMessage("Device Ids must be a non-empty Array"),
 		body("data.*.DeviceIds.*")
 			.optional()
-			.isMongoId()
+
 			.isString()
 			.notEmpty()
 			.trim()

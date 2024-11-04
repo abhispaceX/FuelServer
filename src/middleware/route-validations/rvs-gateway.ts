@@ -14,7 +14,7 @@ export const validateGatewayCreate = () => {
 			.isString()
 			.trim()
 			.withMessage("Primary Item Id must be a string")
-			.isMongoId()
+
 			.withMessage("Invalid Item Id")
 			.custom(isItemValid)
 			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
@@ -23,7 +23,7 @@ export const validateGatewayCreate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
@@ -54,7 +54,7 @@ export const validateGatewayUpdate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Gateway Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Gateway Id needs to be a Database ID Key")
 			.withMessage("Unauthorized Request: Invalid Gateway Id, This Gateway Does not exist within Cluster"),
 		body("name").optional().isString().trim().notEmpty().withMessage("Gateway Name must be a non-empty string"),
@@ -64,7 +64,7 @@ export const validateGatewayUpdate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
@@ -96,7 +96,7 @@ export const validateGatewayRead = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Gateway Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Gateway Id needs to be a Database ID Key")
 			.withMessage("Unauthorized Request: Invalid Gateway Id, This Gateway Does not exist within Cluster"),
 	];
@@ -109,7 +109,7 @@ export const validateGatewayDelete = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Gateway Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Gateway Id needs to be a Database ID Key")
 			.withMessage("Unauthorized Request: Invalid Gateway Id, This Gateway Does not exist within Cluster"),
 	];
@@ -125,7 +125,7 @@ export const validateGatewaysCreateMany = () => {
 			.isString()
 			.trim()
 			.withMessage("Primary Item Id must be a string")
-			.isMongoId()
+
 			.withMessage("Invalid Item Id")
 			.custom(isItemValid)
 			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
@@ -134,7 +134,7 @@ export const validateGatewaysCreateMany = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
@@ -209,7 +209,7 @@ export const validateGatewaysUpdateMany = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
@@ -248,7 +248,7 @@ export const validateGatewaysDeleteMany = () => {
 		body("data.ids.*")
 			.isString()
 			.notEmpty()
-			.isMongoId()
+
 			.withMessage("Invalid Gateway Id in Ids Array")
 			.withMessage("Unauthorized Request: Invalid Gateway Id, This Gateway Does not exist within Cluster"),
 	];

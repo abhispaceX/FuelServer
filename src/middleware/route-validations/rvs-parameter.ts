@@ -30,7 +30,7 @@ export const validateParameterRead = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("Parameter Id Parameter must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Parameter Id needs to be a Database ID Key")
 			.trim()
 			.custom(isParameterValid)
@@ -44,7 +44,7 @@ export const validateParameterUpdate = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("Parameter Id Parameter must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Parameter Id needs to be a Database ID Key")
 			.trim()
 			.custom(isParameterValid)
@@ -72,7 +72,7 @@ export const validateParameterDelete = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("Parameter Id Parameter must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Parameter Id needs to be a Database ID Key")
 			.trim()
 			.custom(isParameterValid)
@@ -147,7 +147,7 @@ export const validateParametersUpdateMany = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("ParameterId Parameter must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Parameter Id needs to be a Database ID Key")
 			.trim()
 			.custom(isParameterValid)
@@ -177,7 +177,7 @@ export const validateParametersDeleteMany = () => {
 		body("data.ids.*")
 			.isString()
 			.notEmpty()
-			.isMongoId()
+
 			.withMessage("Invalid Parameter Id in Ids Array")
 			.custom(isParameterValid)
 			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),

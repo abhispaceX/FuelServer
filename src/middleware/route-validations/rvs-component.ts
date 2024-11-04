@@ -10,7 +10,7 @@ export const validateComponentCreate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("deviceId must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid DeviceId sent!")
 			.custom(isDeviceValid)
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
@@ -29,7 +29,7 @@ export const validateComponentRead = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("Component ID parameter must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Component ID must be a valid Mongo ID")
 			.trim(),
 	];
@@ -52,7 +52,7 @@ export const validateComponentDelete = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("Component ID parameter must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Component ID must be a valid Mongo ID")
 			.trim(),
 	];
@@ -66,7 +66,7 @@ export const validateComponentsCreateMany = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("deviceId must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid DeviceId sent!")
 			.custom(isDeviceValid)
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
@@ -127,7 +127,7 @@ export const validateComponentsUpdateMany = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("Component ID must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Component ID must be a valid Mongo ID")
 			.trim(),
 		body("data.*.componentNumber").optional().isInt().notEmpty().withMessage("Component Number must be a Integer"),
@@ -146,7 +146,7 @@ export const validateComponentsDeleteMany = () => {
 			.isString()
 			.notEmpty()
 			.withMessage("Each Component ID must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Each Component ID must be a valid Mongo ID"),
 	];
 };

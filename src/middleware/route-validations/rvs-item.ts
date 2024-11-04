@@ -13,7 +13,7 @@ export const validateItemCreate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
@@ -56,7 +56,7 @@ export const validateItemCreate = () => {
 			.isString()
 			.trim()
 			.notEmpty()
-			.isMongoId()
+
 			.withMessage("Invalid Parameter Id in Parameter Configuration")
 			.custom(isParameterValid)
 			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
@@ -85,7 +85,7 @@ export const validateItemUpdate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Item Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Item Id needs to be a Database ID Key")
 			.custom(isItemValid)
 			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
@@ -96,7 +96,7 @@ export const validateItemUpdate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
@@ -140,7 +140,7 @@ export const validateItemUpdate = () => {
 			.isString()
 			.trim()
 			.notEmpty()
-			.isMongoId()
+
 			.withMessage("Invalid Parameter Id in Parameter Configuration")
 			.custom(isParameterValid)
 			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
@@ -169,7 +169,7 @@ export const validateItemRead = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Item Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Item Id needs to be a Database ID Key")
 			.custom(isItemValid)
 			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
@@ -183,7 +183,7 @@ export const validateItemDelete = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Item Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Item Id needs to be a Database ID Key")
 			.custom(isItemValid)
 			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
@@ -199,7 +199,7 @@ export const validateItemsCreateMany = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
@@ -242,7 +242,7 @@ export const validateItemsCreateMany = () => {
 			.isString()
 			.trim()
 			.notEmpty()
-			.isMongoId()
+
 			.withMessage("Invalid Parameter Id in Parameter Configuration")
 			.custom(isParameterValid)
 			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
@@ -315,7 +315,7 @@ export const validateItemsUpdateMany = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("CommunicationPolicy Id must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid Communication Policy Id")
 			.custom(isCommunicationPolicyValid)
 			.withMessage("Unauthorized Request: Invalid CommunicationPolicy Id, This Communication Policy Does not exist within Cluster"),
@@ -359,7 +359,7 @@ export const validateItemsUpdateMany = () => {
 			.isString()
 			.trim()
 			.notEmpty()
-			.isMongoId()
+
 			.withMessage("Invalid Parameter Id in Parameter Configuration")
 			.custom(isParameterValid)
 			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
@@ -389,7 +389,7 @@ export const validateItemsDeleteMany = () => {
 		body("data.ids.*")
 			.isString()
 			.notEmpty()
-			.isMongoId()
+
 			.withMessage("Invalid Item Id in Ids Array")
 			.custom(isItemValid)
 			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),

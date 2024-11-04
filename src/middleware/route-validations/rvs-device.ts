@@ -12,7 +12,7 @@ export const validateDeviceCreate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("ItemId must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid ItemId sent!")
 			.custom(isItemValid)
 			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
@@ -49,7 +49,7 @@ export const validateDeviceRead = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Device Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
@@ -63,7 +63,7 @@ export const validateDeviceUpdate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Item Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Item Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
@@ -122,7 +122,7 @@ export const validateDeviceDelete = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Item Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Item Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
@@ -138,7 +138,7 @@ export const validateDevicesCreateMany = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("ItemId must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid ItemId sent!")
 			.custom(isItemValid)
 			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
@@ -216,7 +216,7 @@ export const validateDevicesUpdateMany = () => {
 		body("data").isArray().notEmpty().withMessage("Item Type Array must not be Empty"),
 		body("data.*.id")
 			.isString()
-			.isMongoId()
+
 			.notEmpty()
 			.withMessage("Device id must be a non-empty string")
 			.trim()
@@ -279,7 +279,7 @@ export const validateDevicesDeleteMany = () => {
 			.isString()
 			.trim()
 			.notEmpty()
-			.isMongoId()
+
 			.withMessage("Invalid Item Id in Ids Array")
 			.custom(isDeviceValid)
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
@@ -293,7 +293,7 @@ export const validateDeviceProvision = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Device Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
@@ -307,7 +307,7 @@ export const validateDeviceDeProvision = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Device Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
@@ -321,7 +321,7 @@ export const validateComponentUpdate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Device Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
@@ -330,7 +330,7 @@ export const validateComponentUpdate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Component Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Component Id needs to be a Database ID Key"),
 		body("associationType")
 			.optional()
@@ -351,7 +351,7 @@ export const validateDeviceCreateDuplicates = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("ItemId must be a non-empty string")
-			.isMongoId()
+
 			.withMessage("Invalid ItemId sent!")
 			.custom(isItemValid)
 			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
@@ -396,7 +396,7 @@ export const validateDeviceProjectUpdate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Item Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Item Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),

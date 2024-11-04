@@ -37,7 +37,7 @@ export const validateActionRead = () => {
 			.trim()
 			.isString()
 			.withMessage("ActionId Parameter must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Action Id needs to be a Database ID Key"),
 	];
 };
@@ -49,7 +49,7 @@ export const validateActionUpdate = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("Action Id must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("Action Id needs to be a Database ID Key"),
 		body("status").optional().isBoolean().withMessage("status must be a boolean"),
 		body("isUserGenerated").optional().isBoolean().withMessage("isUserGenerated must be a boolean"),
@@ -66,7 +66,7 @@ export const validateActionDelete = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("actionId Parameter must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("actionId needs to be a Database ID Key"),
 	];
 };
@@ -152,7 +152,7 @@ export const validateActionsUpdateMany = () => {
 			.trim()
 			.notEmpty()
 			.withMessage("ActionId must be a string, and cannot be empty")
-			.isMongoId()
+
 			.withMessage("ActionId Id needs to be a Database ID Key"),
 		body("data.*.status").optional().isBoolean().withMessage("status must be a boolean"),
 		body("data.*.isUserGenerated").optional().isBoolean().withMessage("isUserGenerated must be a boolean"),
@@ -167,6 +167,6 @@ export const validateActionsDeleteMany = () => {
 	let validFields = Object.keys(actionFields);
 	return [
 		body("data.ids").isArray().notEmpty().withMessage("Where needs to be an array and cannot be empty"),
-		body("data.ids.*").isString().trim().notEmpty().isMongoId().withMessage("Invalid Action Id in Ids Array"),
+		body("data.ids.*").isString().trim().notEmpty().withMessage("Invalid Action Id in Ids Array"),
 	];
 };

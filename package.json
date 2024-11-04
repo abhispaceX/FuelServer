@@ -38,7 +38,7 @@
     "@aws-sdk/lib-storage": "^3.609.0",
     "@bull-board/api": "^5.21.1",
     "@bull-board/express": "^5.21.1",
-    "@dotenvx/dotenvx": "^1.19.3",
+    "@dotenvx/dotenvx": "^1.21.1",
     "@elastic/elasticsearch": "^8.13.1",
     "@panva/hkdf": "^1.1.1",
     "@prisma/client": "^5.15.0",

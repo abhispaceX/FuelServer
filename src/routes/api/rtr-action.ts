@@ -25,7 +25,6 @@ import { validateActionTemplateTrigger, validateDeviceTrigger } from "@/middlewa
 import { handleActionTemplateTrigger } from "@/core/controllers/api/ctrl-actionTemplate";
 import { handleSceneTrigger } from "@/core/controllers/api/ctrl-scene";
 import { validateSceneTrigger } from "@/middleware/route-validations/rvs-scene";
-import { ObjectId } from "mongodb";
 
 const router = express.Router({ mergeParams: true });
 

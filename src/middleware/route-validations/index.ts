@@ -128,15 +128,6 @@ export const isPostgresId = (value: any) => {
 	return value.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/g);
 };
 
-export const isMongoId = (value: any) => {
-	if (typeof value === "object") {
-		value = JSON.stringify(value);
-	} else if (typeof value !== "string") {
-		value = "" + value;
-	}
-	return value.match(/^[0-9a-fA-F]{24}$/g);
-};
-
 export const isValidPayload = (string: string) => {
 	try {
 		if (string !== null) {

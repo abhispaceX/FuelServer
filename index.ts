@@ -1,4 +1,4 @@
-import '@/core/elastic/apm';
+import "@/core/elastic/apm";
 
 //Initialize Server Specific Packages
 import cluster from "cluster";
@@ -17,13 +17,14 @@ import os from "os";
 import { bootLoader } from "@/core/boot";
 import path from "path";
 import { generateManifest } from "./src/core/manifest";
-import { drainRedisPool, initializeRedisPool } from '@/core/caching/redisConnectionHandler';
-import { Application } from 'express';
+import { drainRedisPool, initializeRedisPool } from "@/core/caching/redisConnectionHandler";
+import { Application } from "express";
+import { createIoTRuleWithHttpAction, getIoTRule } from "@/core/controllers/mqtt/ctrl-iot-rule";
 
 //Constants for Cluster
 const port = process.env.PORT || 3001;
 const numCPUs = os.cpus().length;
-const outputPath = path.resolve(__dirname, './config', 'apiRouteManifest.json');
+const outputPath = path.resolve(__dirname, "./config", "apiRouteManifest.json");
 let server: Application;
 
 try {
@@ -52,13 +53,29 @@ try {
 				.catch((err) => {
 					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help: ${err.message}`);
 					process.exit(1);
-				}).finally(() => {
-					initializeRedisPool().then(() => {
-						initiateDeviceConnections();
-					}).catch(err => {
-						serverLogger.fatal(`Error initializing Redis Pool: ${err}`);
-						process.exit(1);
-					});
+				})
+				.finally(() => {
+					initializeRedisPool()
+						.then(async () => {
+							initiateDeviceConnections();
+							let httpsRule = await getIoTRule("https_handle_publish_rule");
+							if (!httpsRule) {
+								await createIoTRuleWithHttpAction({
+									ruleType: "url",
+									ruleName: `https_handle_publish_rule`,
+									sql: `SELECT topic() as topicName, * FROM '#'`,
+									url: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
+									confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
+									roleArn: "",
+									description: "IOT Rule which the devices send message to.",
+									targetTopic: undefined,
+								});
+							}
+						})
+						.catch((err) => {
+							serverLogger.fatal(`Error initializing Redis Pool: ${err}`);
+							process.exit(1);
+						});
 				});
 
 			// Listen for messages from workers
@@ -168,8 +185,7 @@ try {
 							}
 						}
 					}
-				}
-				else if (message.type === "boot_complete") {
+				} else if (message.type === "boot_complete") {
 					onlineWorkerCount++;
 					if (onlineWorkerCount === 1) {
 						worker.send({
@@ -241,8 +257,7 @@ try {
 							id: message.id,
 						});
 					}
-				}
-				else if (message.type === "generateManifest") {
+				} else if (message.type === "generateManifest") {
 					generateManifest(cluster["server"], outputPath);
 				}
 			});
@@ -259,12 +274,14 @@ try {
 				serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);
 			})
 			.finally(() => {
-				initializeRedisPool().then(() => {
-					initiateDeviceConnections();
-				}).catch(err => {
-					serverLogger.fatal(`Error initializing Redis Pool: ${err}`);
-					process.exit(1);
-				});
+				initializeRedisPool()
+					.then(() => {
+						initiateDeviceConnections();
+					})
+					.catch((err) => {
+						serverLogger.fatal(`Error initializing Redis Pool: ${err}`);
+						process.exit(1);
+					});
 			});
 		process.on("message", async (message: any) => {
 			if (message.type === "request") {
@@ -394,8 +411,7 @@ const gracefulShutdown = async (signal: string) => {
 		await deActivateDeviceConnections();
 		drainRedisPool();
 		serverLogger.info(`Graceful shutdown completed for: ${signal}`);
-	}
-	catch (err) {
+	} catch (err) {
 		serverLogger.error(`Error during graceful shutdown: ${err}`);
 	}
 };
@@ -408,13 +424,17 @@ const performGracefulShutdown = async (reason: string) => {
 };
 
 process.on("unhandledRejection", async (reason: any, promise: Promise<any>) => {
-	serverLogger.fatal(`Cluster Process, Unhandled Rejection at: ${reason.message} -- ${reason.stack}`, { operation: "UNHANDLED_REJECTION", promise, reason });
-	await performGracefulShutdown('unhandledRejection');
+	serverLogger.fatal(`Cluster Process, Unhandled Rejection at: ${reason.message} -- ${reason.stack}`, {
+		operation: "UNHANDLED_REJECTION",
+		promise,
+		reason,
+	});
+	await performGracefulShutdown("unhandledRejection");
 });
 
 process.on("uncaughtException", async (error: Error) => {
 	serverLogger.fatal(`Cluster Process, Uncaught Exception: ${error.message}`, { operation: "UNHANDLED_EXCEPTIONS", error });
-	await performGracefulShutdown('uncaughtException');
+	await performGracefulShutdown("uncaughtException");
 });
 
 /**
@@ -428,10 +448,10 @@ process.on("exit", (code) => {
 	console.log(`Process exited with code: ${code}`);
 });
 
-process.on('SIGINT', async () => {
-	await performGracefulShutdown('SIGINT');
+process.on("SIGINT", async () => {
+	await performGracefulShutdown("SIGINT");
 });
 
-process.on('SIGTERM', async () => {
-	await performGracefulShutdown('SIGTERM');
+process.on("SIGTERM", async () => {
+	await performGracefulShutdown("SIGTERM");
 });

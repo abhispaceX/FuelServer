@@ -16,7 +16,7 @@ import {
 	validateActionsUpdateMany,
 } from "../../middleware/route-validations/rvs-action";
 
-import { handleAuthRouting } from "../../middleware/authentication/mw-auth";
+import { handleAuthRouting } from "@/core/middleware/authentication/mw-auth";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";

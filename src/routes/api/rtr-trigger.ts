@@ -22,7 +22,7 @@ import {
 	validateTriggersUpdateMany,
 } from "../../middleware/route-validations/rvs-trigger";
 
-import { handleAuthRouting } from "../../middleware/authentication/mw-auth";
+import { handleAuthRouting } from "@/core/middleware/authentication/mw-auth";
 import { cacheRoute } from "../../core/caching/mw-cache";
 import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError } from "../../core/utils/errors/errorHandler";

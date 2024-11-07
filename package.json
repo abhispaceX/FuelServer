@@ -43,7 +43,7 @@
     "@panva/hkdf": "^1.1.1",
     "@prisma/client": "^5.15.0",
     "@prisma/extension-accelerate": "^1.1.0",
-    "@prisma/extension-optimize": "^0.8.0",
+    "@prisma/extension-optimize": "^1.0.1",
     "ask-sdk": "^2.14.0",
     "ask-sdk-core": "^2.14.0",
     "ask-sdk-express-adapter": "^2.14.0",

@@ -1,5 +1,6 @@
 import { AccessContext, OauthClient, Organization } from "../src/core/prisma/generated";
 import {
+	srvcAccountAccessContextReadByIdType,
 	srvcAccountReadFirstType,
 	srvcActionReadByIdType,
 	srvcActionSequenceReadByIdType,
@@ -68,6 +69,7 @@ declare global {
 			spaceType?: srvcSpaceTypeReadByIdType;
 			segment?: srvcSegmentReadByIdType;
 			accessContext?: AccessContext;
+			accountAccessContext?: srvcAccountAccessContextReadByIdType;
 			markdown?: srvcMarkdownReadByIdType;
 			workspace?: srvcWorkspaceReadByIdType;
 			folder?: srvcFolderReadByIdType;

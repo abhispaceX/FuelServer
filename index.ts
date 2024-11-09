@@ -54,28 +54,28 @@ try {
 					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help: ${err.message}`);
 					process.exit(1);
 				})
-				.finally(() => {
+				.finally(async () => {
 					initializeRedisPool()
-						.then(async () => {
+						.then(() => {
 							initiateDeviceConnections();
-							let httpsRule = await getIoTRule("https_handle_publish_rule");
-							if (!httpsRule) {
-								await createIoTRuleWithHttpAction({
-									ruleType: "url",
-									ruleName: `https_handle_publish_rule`,
-									sql: `SELECT topic() as topicName, * FROM '#'`,
-									url: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
-									confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
-									roleArn: "",
-									description: "IOT Rule which the devices send message to.",
-									targetTopic: undefined,
-								});
-							}
 						})
 						.catch((err) => {
 							serverLogger.fatal(`Error initializing Redis Pool: ${err}`);
 							process.exit(1);
 						});
+					let httpsRule = await getIoTRule("https_handle_publish_rule");
+					if (!httpsRule) {
+						await createIoTRuleWithHttpAction({
+							ruleType: "url",
+							ruleName: `https_handle_publish_rule`,
+							sql: `SELECT topic() as topicName, * FROM '#'`,
+							url: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
+							confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
+							roleArn: "",
+							description: "IOT Rule which the devices send message to.",
+							targetTopic: undefined,
+						});
+					}
 				});
 
 			// Listen for messages from workers
@@ -273,7 +273,7 @@ try {
 			.catch((err) => {
 				serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);
 			})
-			.finally(() => {
+			.finally(async () => {
 				initializeRedisPool()
 					.then(() => {
 						initiateDeviceConnections();
@@ -282,6 +282,19 @@ try {
 						serverLogger.fatal(`Error initializing Redis Pool: ${err}`);
 						process.exit(1);
 					});
+				let httpsRule = await getIoTRule("https_handle_publish_rule");
+				if (!httpsRule) {
+					await createIoTRuleWithHttpAction({
+						ruleType: "url",
+						ruleName: `https_handle_publish_rule`,
+						sql: `SELECT topic() as topicName, * FROM '#'`,
+						url: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
+						confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
+						roleArn: "",
+						description: "IOT Rule which the devices send message to.",
+						targetTopic: undefined,
+					});
+				}
 			});
 		process.on("message", async (message: any) => {
 			if (message.type === "request") {

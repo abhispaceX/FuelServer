@@ -19,13 +19,114 @@ import path from "path";
 import { generateManifest } from "./src/core/manifest";
 import { drainRedisPool, initializeRedisPool } from "@/core/caching/redisConnectionHandler";
 import { Application } from "express";
-import { createIoTRuleWithHttpAction, getIoTRule } from "@/core/controllers/mqtt/ctrl-iot-rule";
+import { createIoTRuleWithHttpAction, createRuleDestination, getIoTRule } from "@/core/controllers/mqtt/ctrl-iot-rule";
 
 //Constants for Cluster
 const port = process.env.PORT || 3001;
 const numCPUs = os.cpus().length;
 const outputPath = path.resolve(__dirname, "./config", "apiRouteManifest.json");
 let server: Application;
+
+async function initializeHttpIOTRules() {
+	try {
+		serverLogger.info("Initializing IOT rule started!");
+		let httpsRule = await getIoTRule("https_handle_shadow_update_rule");
+		if (!httpsRule) {
+			// Shadow Updates Rule
+			await createIoTRuleWithHttpAction({
+				ruleType: "url",
+				ruleName: `https_handle_shadow_update_rule`,
+				sql: `SELECT 
+						topic() as topicName,
+						regexp_replace(
+							topic(),
+							'^\\$aws\\/things\\/([^\\/]+)\\/shadow\\/update$',
+							'$1'
+						) as thingId,
+						* 
+					FROM '$aws/things/+/shadow/update'`,
+				url: process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/reported",
+				confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/shadow",
+				roleArn: "",
+				description: "IOT Rule which handles device shadow updates.",
+				targetTopic: undefined,
+			});
+			try {
+				await createRuleDestination(process.env.FUELSERVERURL + "/hooks/aws/rule/shadow");
+			} catch (err) {
+				serverLogger.error(`Rule Destination already exists: ${process.env.FUELSERVERURL + "/hooks/aws/rule/shadow"}`);
+			}
+		}
+
+		let firmwareMessagesRule = await getIoTRule("https_handle_firmware_messages_rule");
+		if (!firmwareMessagesRule) {
+			// Catch-all Rule
+			await createIoTRuleWithHttpAction({
+				ruleType: "url",
+				ruleName: `https_handle_firmware_messages_rule`,
+				sql: `	
+						SELECT 
+							topic() as topicName,
+							regexp_replace(
+								topic(),
+								'^\\$aws\\/things\\/([^\\/]+)\\/.+$',
+								'$1'
+							) as thingId,
+							* 
+						FROM '$aws/things/+/ota/validate, $aws/things/+/publish/#'
+					`,
+				url: process.env.FUELSERVERURL + "/hooks/aws/rule/publish/handle",
+				confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/publish",
+				roleArn: "",
+				description: "IOT Rule which handles all other device messages.",
+				targetTopic: undefined,
+			});
+
+			try {
+				await createRuleDestination(process.env.FUELSERVERURL + "/hooks/aws/rule/publish");
+			} catch (err) {
+				serverLogger.error(`Rule Destination already exists: ${process.env.FUELSERVERURL + "/hooks/aws/rule/publish"}`);
+			}
+		}
+
+		let otherMessagesRule = await getIoTRule("https_handle_other_messages_rule");
+		if (!otherMessagesRule) {
+			// Catch-all Rule
+			await createIoTRuleWithHttpAction({
+				ruleType: "url",
+				ruleName: `https_handle_other_messages_rule`,
+				sql: `
+						SELECT 
+							topic() as topicName,
+							regexp_replace(
+								topic(),
+								'^\\$aws\\/things\\/([^\\/]+)\\/.+$',
+								'$1'
+							) as thingId,
+							* 
+						FROM '#'
+						WHERE NOT regexp_matches(topic(), '\\$aws/things/.+/ota/validate') 
+							AND NOT regexp_matches(topic(), '\\$aws/things/.+/publish.*')
+							AND NOT regexp_matches(topic(), '\\$aws/things/.+/shadow/update')
+    				`,
+				url: process.env.FUELSERVERURL + "/hooks/aws/rule/process/handle",
+				confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
+				roleArn: "",
+				description: "IOT Rule which handles all other device messages.",
+				targetTopic: undefined,
+			});
+
+			try {
+				await createRuleDestination(process.env.FUELSERVERURL + "/hooks/aws/rule/process");
+			} catch (err) {
+				serverLogger.error(`Rule Destination already exists: ${process.env.FUELSERVERURL + "/hooks/aws/rule/process"}`);
+			}
+		}
+		serverLogger.info("Initializing IOT rule ended!");
+	} catch (err) {
+		serverLogger.info(`Error occured while initializing IOT rule!, ${err}`);
+	}
+}
 
 try {
 	//Spool Cluster Logic
@@ -63,19 +164,7 @@ try {
 							serverLogger.fatal(`Error initializing Redis Pool: ${err}`);
 							process.exit(1);
 						});
-					let httpsRule = await getIoTRule("https_handle_publish_rule");
-					if (!httpsRule) {
-						await createIoTRuleWithHttpAction({
-							ruleType: "url",
-							ruleName: `https_handle_publish_rule`,
-							sql: `SELECT topic() as topicName, * FROM '#'`,
-							url: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
-							confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
-							roleArn: "",
-							description: "IOT Rule which the devices send message to.",
-							targetTopic: undefined,
-						});
-					}
+					await initializeHttpIOTRules();
 				});
 
 			// Listen for messages from workers
@@ -282,19 +371,7 @@ try {
 						serverLogger.fatal(`Error initializing Redis Pool: ${err}`);
 						process.exit(1);
 					});
-				let httpsRule = await getIoTRule("https_handle_publish_rule");
-				if (!httpsRule) {
-					await createIoTRuleWithHttpAction({
-						ruleType: "url",
-						ruleName: `https_handle_publish_rule`,
-						sql: `SELECT topic() as topicName, * FROM '#'`,
-						url: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
-						confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
-						roleArn: "",
-						description: "IOT Rule which the devices send message to.",
-						targetTopic: undefined,
-					});
-				}
+				await initializeHttpIOTRules();
 			});
 		process.on("message", async (message: any) => {
 			if (message.type === "request") {

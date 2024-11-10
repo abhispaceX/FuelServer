@@ -508,7 +508,12 @@ const gracefulShutdown = async (signal: string) => {
 
 const performGracefulShutdown = async (reason: string) => {
 	serverLogger.fatal(`Initiating graceful shutdown due to: ${reason}`);
+	const forceExitTimeout = setTimeout(() => {
+		serverLogger.fatal(`Worker PID: ${process.pid}, forcing exit after 30s timeout`);
+		process.exit(1);
+	}, 30000);
 	await gracefulShutdown(reason);
+	clearTimeout(forceExitTimeout);
 	serverLogger.fatal(`Graceful shutdown completed for: ${reason}`);
 	process.exit(1);
 };

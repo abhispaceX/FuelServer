@@ -30,40 +30,13 @@ let server: Application;
 async function initializeHttpIOTRules() {
 	try {
 		serverLogger.info("Initializing IOT rule started!");
-		let httpsRule = await getIoTRule("https_handle_shadow_update_rule");
-		if (!httpsRule) {
-			// Shadow Updates Rule
-			await createIoTRuleWithHttpAction({
-				ruleType: "url",
-				ruleName: `https_handle_shadow_update_rule`,
-				sql: `SELECT 
-						topic() as topicName,
-						regexp_replace(
-							topic(),
-							'^\\$aws\\/things\\/([^\\/]+)\\/shadow\\/update$',
-							'$1'
-						) as thingId,
-						* 
-					FROM '$aws/things/+/shadow/update'`,
-				url: process.env.FUELSERVERURL + "/hooks/aws/rule/shadow/reported",
-				confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/shadow",
-				roleArn: "",
-				description: "IOT Rule which handles device shadow updates.",
-				targetTopic: undefined,
-			});
-			try {
-				await createRuleDestination(process.env.FUELSERVERURL + "/hooks/aws/rule/shadow");
-			} catch (err) {
-				serverLogger.error(`Rule Destination already exists: ${process.env.FUELSERVERURL + "/hooks/aws/rule/shadow"}`);
-			}
-		}
 
-		let firmwareMessagesRule = await getIoTRule("https_handle_firmware_messages_rule");
-		if (!firmwareMessagesRule) {
+		let internalDeviceRule = await getIoTRule("https_handle_internal_device_messages_rule");
+		if (!internalDeviceRule) {
 			// Catch-all Rule
 			await createIoTRuleWithHttpAction({
 				ruleType: "url",
-				ruleName: `https_handle_firmware_messages_rule`,
+				ruleName: `https_handle_internal_device_messages_rule`,
 				sql: `	
 						SELECT 
 							topic() as topicName,
@@ -73,7 +46,7 @@ async function initializeHttpIOTRules() {
 								'$1'
 							) as thingId,
 							* 
-						FROM '$aws/things/+/ota/validate, $aws/things/+/publish/#'
+						FROM '$aws/things/#'
 					`,
 				url: process.env.FUELSERVERURL + "/hooks/aws/rule/publish/handle",
 				confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/publish",
@@ -89,25 +62,18 @@ async function initializeHttpIOTRules() {
 			}
 		}
 
-		let otherMessagesRule = await getIoTRule("https_handle_other_messages_rule");
-		if (!otherMessagesRule) {
+		let thirdPartyRule = await getIoTRule("https_handle_third_party_messages_rule");
+		if (!thirdPartyRule) {
 			// Catch-all Rule
 			await createIoTRuleWithHttpAction({
 				ruleType: "url",
-				ruleName: `https_handle_other_messages_rule`,
+				ruleName: `https_handle_third_party_messages_rule`,
 				sql: `
 						SELECT 
 							topic() as topicName,
-							regexp_replace(
-								topic(),
-								'^\\$aws\\/things\\/([^\\/]+)\\/.+$',
-								'$1'
-							) as thingId,
 							* 
 						FROM '#'
-						WHERE NOT regexp_matches(topic(), '\\$aws/things/.+/ota/validate') 
-							AND NOT regexp_matches(topic(), '\\$aws/things/.+/publish.*')
-							AND NOT regexp_matches(topic(), '\\$aws/things/.+/shadow/update')
+						WHERE NOT regexp_matches(topic(), '\\$aws/#')
     				`,
 				url: process.env.FUELSERVERURL + "/hooks/aws/rule/process/handle",
 				confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
@@ -122,6 +88,37 @@ async function initializeHttpIOTRules() {
 				serverLogger.error(`Rule Destination already exists: ${process.env.FUELSERVERURL + "/hooks/aws/rule/process"}`);
 			}
 		}
+
+		// let otherMessagesRule = await getIoTRule("https_handle_boot_messages_rule");
+		// if (!otherMessagesRule) {
+		// 	// Catch-all Rule
+		// 	await createIoTRuleWithHttpAction({
+		// 		ruleType: "url",
+		// 		ruleName: `https_handle_boot_messages_rule`,
+		// 		sql: `
+		// 				SELECT 
+		// 					topic() as topicName,
+		// 					regexp_replace(
+		// 						topic(),
+		// 						'^\\$aws\\/things\\/([^\\/]+)\\/.+$',
+		// 						'$1'
+		// 					) as thingId,
+		// 					* 
+		// 				FROM '#'
+    	// 			`,
+		// 		url: process.env.FUELSERVERURL + "/hooks/aws/rule/publish/handle",
+		// 		confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/publish",
+		// 		roleArn: "",
+		// 		description: "IOT Rule which handles all other device messages.",
+		// 		targetTopic: undefined,
+		// 	});
+
+		// 	try {
+		// 		await createRuleDestination(process.env.FUELSERVERURL + "/hooks/aws/rule/publish");
+		// 	} catch (err) {
+		// 		serverLogger.error(`Rule Destination already exists: ${process.env.FUELSERVERURL + "/hooks/aws/rule/process"}`);
+		// 	}
+		// }
 		serverLogger.info("Initializing IOT rule ended!");
 	} catch (err) {
 		serverLogger.info(`Error occured while initializing IOT rule!, ${err}`);

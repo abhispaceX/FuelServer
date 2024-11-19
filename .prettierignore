@@ -4,7 +4,11 @@ node_modules/
 .env.development
 .env.stage
 .env.production
-src/core/
+src/core/prisma/generated/
+src/core/prisma/dist/
+src/core/prisma/schema/
+src/core/graphql/
+src/core/monitors/
 coverage/
 config/
 logs/

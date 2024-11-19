@@ -1,0 +1,10 @@
+dist/
+node_modules/
+.env
+.env.development
+.env.stage
+.env.production
+src/core/
+coverage/
+config/
+logs/

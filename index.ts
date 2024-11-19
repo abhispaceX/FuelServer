@@ -96,16 +96,16 @@ async function initializeHttpIOTRules() {
 		// 		ruleType: "url",
 		// 		ruleName: `https_handle_boot_messages_rule`,
 		// 		sql: `
-		// 				SELECT 
+		// 				SELECT
 		// 					topic() as topicName,
 		// 					regexp_replace(
 		// 						topic(),
 		// 						'^\\$aws\\/things\\/([^\\/]+)\\/.+$',
 		// 						'$1'
 		// 					) as thingId,
-		// 					* 
+		// 					*
 		// 				FROM '#'
-    	// 			`,
+		// 			`,
 		// 		url: process.env.FUELSERVERURL + "/hooks/aws/rule/publish/handle",
 		// 		confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/publish",
 		// 		roleArn: "",

@@ -81,12 +81,7 @@ export const isItemTypeValid = (val: string, request: Meta) => {
 };
 
 export const isItemValid = (val: string, request: Meta) => {
-	if (
-		request.req.cluster &&
-		request.req.cluster.ItemIds &&
-		request.req.cluster.ItemIds.length > 0 &&
-		request.req.cluster.ItemIds.includes(val)
-	) {
+	if (request.req.cluster && request.req.cluster.ItemIds && request.req.cluster.ItemIds.length > 0 && request.req.cluster.ItemIds.includes(val)) {
 		return true;
 	} else {
 		return false;

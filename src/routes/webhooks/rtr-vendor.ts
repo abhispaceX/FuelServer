@@ -18,7 +18,7 @@ router.get("/oauth2/fetch/token/:vendorId", async (req, res, next) => {
 			data: resp,
 		});
 	} catch (err: any) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -30,7 +30,7 @@ router.post("/register/gateway/:deviceId", async (req, res, next) => {
 		let action = await registerDevice(req.device, req);
 		res.status(200).json(JSON.parse(action[0]?.value[0]?.value?.confMessage));
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -43,7 +43,7 @@ router.param("vendorId", async (req: Request, res: Response, next: NextFunction)
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -56,7 +56,7 @@ router.param("deviceId", async (req: Request, res: Response, next: NextFunction)
 			next();
 		}
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 

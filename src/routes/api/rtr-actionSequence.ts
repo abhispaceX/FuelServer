@@ -180,7 +180,6 @@ router.patch(
 	}
 );
 
-
 /**
  * This is a router which is used to perform a delete operation on ActionSequence and return it in response.
  *
@@ -266,8 +265,8 @@ router.post(
 			const resp = await handleActionSequenceCreateMany(req.body.data, req.accessContext);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					actionSequence: srvcActionSequenceCreateType;
-				}>[]
+						actionSequence: srvcActionSequenceCreateType;
+				  }>[]
 				| undefined;
 			if (!response) throw new ServerError("No ActionSequenceTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "ActionSequences Created Successfully" });

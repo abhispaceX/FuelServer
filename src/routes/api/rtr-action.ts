@@ -4,7 +4,21 @@
 
 import express, { NextFunction, Request, Response } from "express";
 import { handleActionRouting, handleMultipleActionRouting } from "../../core/controllers/api/action";
-import { srvcActionDelete, srvcActionDeleteMany, srvcActionReadById, srvcActionReadMany, srvcActionTemplateParameterReadById, srvcActionTemplateReadById, srvcActionTemplateReadByIdType, srvcActionTemplateReadFirst, srvcActionUpdate, srvcDeviceReadById, srvcProjectReadById, srvcSceneReadById, srvcSceneReadByIdType } from "../../core/services";
+import {
+	srvcActionDelete,
+	srvcActionDeleteMany,
+	srvcActionReadById,
+	srvcActionReadMany,
+	srvcActionTemplateParameterReadById,
+	srvcActionTemplateReadById,
+	srvcActionTemplateReadByIdType,
+	srvcActionTemplateReadFirst,
+	srvcActionUpdate,
+	srvcDeviceReadById,
+	srvcProjectReadById,
+	srvcSceneReadById,
+	srvcSceneReadByIdType,
+} from "../../core/services";
 import {
 	validateActionCreate,
 	validateActionDelete,
@@ -59,19 +73,23 @@ const router = express.Router({ mergeParams: true });
  *
  * @throws {Error} If there is an error while handling the action routing.
  */
-router.post("/create/one", [handleAuthRouting, sanitizeAndValidate(validateActionCreate())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-		if (!req.accessContext) {
-			//! Change this error message later!
-			throw new ServerError("No authentication was sent!", ErrorCodes.AUTHENTICATION_FAILED);
+router.post(
+	"/create/one",
+	[handleAuthRouting, sanitizeAndValidate(validateActionCreate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.accessContext) {
+				//! Change this error message later!
+				throw new ServerError("No authentication was sent!", ErrorCodes.AUTHENTICATION_FAILED);
+			}
+			let action: any = await handleActionRouting(req.body, "ACTION", req.cluster, req.accessContext);
+			res.status(200).json({ data: action[0].value, message: "Action Created Successfully" });
+		} catch (err) {
+			next(err);
 		}
-		let action: any = await handleActionRouting(req.body, "ACTION", req.cluster, req.accessContext);
-		res.status(200).json({ data: action[0].value, message: "Action Created Successfully" });
-	} catch (err) {
-		next(err);
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a read operation on Action and return it in response.
@@ -432,7 +450,14 @@ router.post(
 			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			if (!req.actionTemplate)
 				throw new ServerError("Could not find ActionTemplate. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
-			let actionTemplate = await handleActionTemplateTrigger(req.body, req.actionTemplate, req.device, "ACTION", req.cluster, req.accessContext);
+			let actionTemplate = await handleActionTemplateTrigger(
+				req.body,
+				req.actionTemplate,
+				req.device,
+				"ACTION",
+				req.cluster,
+				req.accessContext
+			);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
 			next(err);
@@ -459,14 +484,20 @@ router.post(
 					ActionTemplateParameters: true,
 				},
 			});
-			let triggerActionTemplate = await handleActionTemplateTrigger(req.body, actionTemplate, req.device, "ACTION", req.cluster, req.accessContext);
+			let triggerActionTemplate = await handleActionTemplateTrigger(
+				req.body,
+				actionTemplate,
+				req.device,
+				"ACTION",
+				req.cluster,
+				req.accessContext
+			);
 			res.status(200).json({ data: triggerActionTemplate, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
 			next(err);
 		}
 	}
 );
-
 
 router.post(
 	"/project/:projectId/create/one",

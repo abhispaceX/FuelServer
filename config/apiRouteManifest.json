@@ -549,65 +549,25 @@
     "allow": true,
     "params": {}
   },
-  "/hooks/aws/rule/shadow/:deviceId/reported": {
+  "/hooks/aws/rule/process": {
     "method": "POST",
     "allow": true,
-    "params": {
-      "deviceId": [
-        "*"
-      ]
-    }
+    "params": {}
   },
-  "/hooks/aws/rule/shadow/:deviceId": {
+  "/hooks/aws/rule/process/handle": {
     "method": "POST",
     "allow": true,
-    "params": {
-      "deviceId": [
-        "*"
-      ]
-    }
+    "params": {}
   },
-  "/hooks/aws/rule/publish/:deviceId": {
+  "/hooks/aws/rule/publish": {
     "method": "POST",
     "allow": true,
-    "params": {
-      "deviceId": [
-        "*"
-      ]
-    }
+    "params": {}
   },
-  "/hooks/aws/rule/publish/:deviceId/:messagingPolicyId": {
+  "/hooks/aws/rule/publish/handle": {
     "method": "POST",
     "allow": true,
-    "params": {
-      "deviceId": [
-        "*"
-      ],
-      "messagingPolicyId": [
-        "*"
-      ]
-    }
-  },
-  "/hooks/aws/rule/payloadCentric/publish/:deviceId": {
-    "method": "POST",
-    "allow": true,
-    "params": {
-      "deviceId": [
-        "*"
-      ]
-    }
-  },
-  "/hooks/aws/rule/payloadCentric/publish/:deviceId/:communicationPolicyId": {
-    "method": "POST",
-    "allow": true,
-    "params": {
-      "deviceId": [
-        "*"
-      ],
-      "communicationPolicyId": [
-        "*"
-      ]
-    }
+    "params": {}
   },
   "/hooks/vendor/oauth2/fetch/token/:vendorId": {
     "method": "GET",

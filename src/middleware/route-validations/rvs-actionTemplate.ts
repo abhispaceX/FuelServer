@@ -126,7 +126,7 @@ export const validateActionTemplateTrigger = () => {
 
 			.withMessage("DeviceId Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster")
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
 	];
 };
 
@@ -139,7 +139,7 @@ export const validateDeviceTrigger = () => {
 
 			.withMessage("DeviceId Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster")
+			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
 	];
 };
 
@@ -170,7 +170,13 @@ export const validateActionTemplatesCreateMany = () => {
 			.notEmpty()
 			.isIn(Object.keys($Enums.ActionTemplateType))
 			.withMessage("Invalid actionTemplateType"),
-		body("data.*.type").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ParameterType)).withMessage("type must be a non-empty string"),
+		body("data.*.type")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.isIn(Object.keys($Enums.ParameterType))
+			.withMessage("type must be a non-empty string"),
 		body("data.*.componentNumbers").optional().isArray().notEmpty().withMessage("componentNumbers needs to be an array and cannot be empty"),
 		body("data.*.actionTemplateParameters").optional().isArray().withMessage("actionTemplateParameters should be an array"),
 		body("data.*.actionTemplateParameters.*.parameterId")
@@ -263,7 +269,13 @@ export const validateActionTemplatesUpdateMany = () => {
 			.notEmpty()
 			.isIn(Object.keys($Enums.ActionTemplateType))
 			.withMessage("Invalid actionTemplateType"),
-		body("data.*.type").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ParameterType)).withMessage("type must be a non-empty string"),
+		body("data.*.type")
+			.optional()
+			.isString()
+			.trim()
+			.notEmpty()
+			.isIn(Object.keys($Enums.ParameterType))
+			.withMessage("type must be a non-empty string"),
 		body("data.*.componentNumbers").optional().isArray().notEmpty().withMessage("componentNumbers needs to be an array and cannot be empty"),
 	];
 };

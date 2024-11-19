@@ -37,7 +37,7 @@ export function startServer(): Application {
 		 */
 		const limiter = rateLimit({
 			windowMs: 60 * 1000, // 1 minute
-			limit: 2000,         // 1000 requests per minute
+			limit: 2000, // 1000 requests per minute
 			message: "Rate limit reached: Too many requests, please try again later.",
 			validate: {
 				xForwardedForHeader: false,
@@ -146,13 +146,13 @@ export function startServer(): Application {
 		 */
 		process.on("unhandledRejection", async (reason: any, promise: Promise<any>) => {
 			serverLogger.fatal(`Unhandled Rejection at: ${reason.message} -- ${reason.stack}`, { operation: "UNHANDLED_REJECTION", promise, reason });
-			await gracefulShutdown('unhandledRejection');
+			await gracefulShutdown("unhandledRejection");
 			process.exit(1);
 		});
 
 		process.on("uncaughtException", async (error: Error) => {
 			serverLogger.fatal(`Uncaught Exception:`, { operation: "UNHANDLED_EXCEPTIONS", error });
-			await gracefulShutdown('uncaughtException');
+			await gracefulShutdown("uncaughtException");
 			process.exit(1);
 		});
 
@@ -174,18 +174,18 @@ export function startServer(): Application {
 			});
 
 			rl.on("SIGINT", async () => {
-				await gracefulShutdown('SIGINT (Windows)');
+				await gracefulShutdown("SIGINT (Windows)");
 				process.exit();
 			});
 		}
 
 		process.on("SIGINT", async () => {
-			await gracefulShutdown('SIGINT');
+			await gracefulShutdown("SIGINT");
 			process.exit();
 		});
 
 		process.on("SIGTERM", async () => {
-			await gracefulShutdown('SIGTERM');
+			await gracefulShutdown("SIGTERM");
 			process.exit();
 		});
 

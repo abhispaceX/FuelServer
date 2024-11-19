@@ -20,7 +20,7 @@ router.post("/things/list", async (req: Request, res: Response, next: NextFuncti
 			data: things,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -32,7 +32,7 @@ router.post("/things/types/list", async (req: Request, res: Response, next: Next
 			data: thingTypes,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -44,7 +44,7 @@ router.post("/things/groups/list", cacheRoute(), async (req: Request, res: Respo
 			data: thingGroups,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -56,7 +56,7 @@ router.post("/things/groups/dynamic/create", async (req: Request, res: Response,
 			data: thingGroupARN,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -68,7 +68,7 @@ router.get("/things/certificates/create", async (req: Request, res: Response, ne
 			data: certificate,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -80,10 +80,9 @@ router.get("/things/certificates/delete/:certificateId", async (req: Request, re
 			data: null,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
-
 
 router.post("/things/certificates/register", async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -93,7 +92,7 @@ router.post("/things/certificates/register", async (req: Request, res: Response,
 			data: certificate,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -105,7 +104,7 @@ router.post("/things/certificates/list", async (req: Request, res: Response, nex
 			data: certificates,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -117,7 +116,7 @@ router.post("/things/certificates/attach", async (req: Request, res: Response, n
 			data: null,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -131,7 +130,7 @@ router.get("/rule/get/:ruleName", async (req: Request, res: Response, next: Next
 			data: null,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -143,7 +142,7 @@ router.post("/rule/get", async (req: Request, res: Response, next: NextFunction)
 			data: null,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -155,7 +154,7 @@ router.post("/rule/update", async (req: Request, res: Response, next: NextFuncti
 			data: null,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -169,7 +168,7 @@ router.post("/policy/attach", async (req: Request, res: Response, next: NextFunc
 			data: null,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -181,7 +180,7 @@ router.post("/policy/update", async (req: Request, res: Response, next: NextFunc
 			data: null,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -195,7 +194,7 @@ router.get("/getShadow/:thingName", async (req: Request, res: Response, next: Ne
 			data: shadow,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -207,7 +206,7 @@ router.get("/getRetainedMessages/:topic", async (req: Request, res: Response, ne
 			data: shadow,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 
@@ -219,7 +218,7 @@ router.post("/publish", async (req: Request, res: Response, next: NextFunction) 
 			data: publish,
 		});
 	} catch (err) {
-		next(err)
+		next(err);
 	}
 });
 

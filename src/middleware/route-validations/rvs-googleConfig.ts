@@ -13,7 +13,7 @@
 // 			.notEmpty()
 // 			.withMessage("Parameter Id must be a non-empty string")
 // 			.trim()
-// 			
+//
 // 			.withMessage("Parameter Id needs to be a Database ID Key")
 // 			.custom(isParameterValid)
 // 			.withMessage("Invalid Parameter Id, This Parameter Does not exist within Cluster"),
@@ -22,14 +22,14 @@
 // 			.notEmpty()
 // 			.withMessage("ActionTemplate Id must be a non-empty string")
 // 			.trim()
-// 			
+//
 // 			.withMessage("ActionTemplate Id needs to be a Database ID Key"),
 // 		body("itemId")
 // 			.isString()
 // 			.notEmpty()
 // 			.withMessage("Item Id Id must be a non-empty string")
 // 			.trim()
-// 			
+//
 // 			.withMessage("Item Id needs to be a Database ID Key")
 // 			.custom(isItemValid)
 // 			.withMessage("Item Id should be a valid mongoId"),
@@ -43,7 +43,7 @@
 // 			.notEmpty()
 // 			.withMessage("GoogleConfig Id GoogleConfig must be a string, and cannot be empty")
 // 			.trim()
-// 			
+//
 // 			.withMessage("GoogleConfig Id should be a valid mongoId"),
 // 	];
 // };
@@ -55,7 +55,7 @@
 // 			.notEmpty()
 // 			.withMessage("GoogleConfig Id GoogleConfig must be a string, and cannot be empty")
 // 			.trim()
-// 			
+//
 // 			.withMessage("GoogleConfig Id should be a valid mongoId"),
 // 		body("value").optional().isString().notEmpty().withMessage("GoogleConfig value must be a non-empty string").trim(),
 // 		body("trait").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.GoogleTrait)).withMessage("Invalid Variable Trait"),
@@ -65,7 +65,7 @@
 // 			.notEmpty()
 // 			.withMessage("Parameter Id must be a non-empty string")
 // 			.trim()
-// 			
+//
 // 			.withMessage("Parameter Id needs to be a Database ID Key")
 // 			.custom(isParameterValid)
 // 			.withMessage("Invalid Parameter Id, This Parameter Does not exist within Cluster"),
@@ -75,7 +75,7 @@
 // 			.notEmpty()
 // 			.withMessage("ActionTemplate Id must be a non-empty string")
 // 			.trim()
-// 			
+//
 // 			.withMessage("ActionTemplate Id needs to be a Database ID Key"),
 // 		body("itemId")
 // 			.optional()
@@ -83,7 +83,7 @@
 // 			.notEmpty()
 // 			.withMessage("Item Id Id must be a non-empty string")
 // 			.trim()
-// 			
+//
 // 			.withMessage("Item Id needs to be a Database ID Key")
 // 			.custom(isItemValid)
 // 			.withMessage("Item Id should be a valid mongoId")
@@ -98,7 +98,7 @@
 // 			.notEmpty()
 // 			.withMessage("GoogleConfig Id GoogleConfig must be a string, and cannot be empty")
 // 			.trim()
-// 			
+//
 // 			.withMessage("GoogleConfig Id should be a valid mongoId"),
 // 	];
 // };
@@ -113,7 +113,7 @@
 // 			.notEmpty()
 // 			.withMessage("Parameter Id must be a non-empty string")
 // 			.trim()
-// 			
+//
 // 			.withMessage("Parameter Id needs to be a Database ID Key")
 // 			.custom(isParameterValid)
 // 			.withMessage("Invalid Parameter Id, This Parameter Does not exist within Cluster"),
@@ -122,14 +122,14 @@
 // 			.notEmpty()
 // 			.withMessage("ActionTemplate Id must be a non-empty string")
 // 			.trim()
-// 			
+//
 // 			.withMessage("ActionTemplate Id needs to be a Database ID Key"),
 // 		body("data.*.itemId")
 // 			.isString()
 // 			.notEmpty()
 // 			.withMessage("Item Id Id must be a non-empty string")
 // 			.trim()
-// 			
+//
 // 			.withMessage("Item Id needs to be a Database ID Key")
 // 			.custom(isItemValid)
 // 			.withMessage("Item Id should be a valid mongoId")
@@ -187,7 +187,7 @@
 // 			.notEmpty()
 // 			.withMessage("GoogleConfigId GoogleConfig must be a string, and cannot be empty")
 // 			.trim()
-// 			
+//
 // 			.withMessage("GoogleConfig Id should be a valid mongoId"),
 // 		body("data.*.value").optional().isString().notEmpty().withMessage("GoogleConfig value must be a non-empty string").trim(),
 // 		body("data.*.trait").optional().isString().notEmpty().trim().isIn(Object.keys($Enums.GoogleTrait)).withMessage("Invalid Variable Trait"),
@@ -197,7 +197,7 @@
 // 			.notEmpty()
 // 			.withMessage("Parameter Id must be a non-empty string")
 // 			.trim()
-// 			
+//
 // 			.withMessage("Parameter Id needs to be a Database ID Key")
 // 			.custom(isParameterValid)
 // 			.withMessage("Invalid Parameter Id, This Parameter Does not exist within Cluster"),
@@ -207,7 +207,7 @@
 // 			.notEmpty()
 // 			.withMessage("ActionTemplate Id must be a non-empty string")
 // 			.trim()
-// 			
+//
 // 			.withMessage("ActionTemplate Id needs to be a Database ID Key"),
 // 		body("data.*.itemId")
 // 			.optional()
@@ -215,7 +215,7 @@
 // 			.notEmpty()
 // 			.withMessage("Item Id Id must be a non-empty string")
 // 			.trim()
-// 			
+//
 // 			.withMessage("Item Id needs to be a Database ID Key")
 // 			.custom(isItemValid)
 // 			.withMessage("Item Id should be a valid mongoId")
@@ -231,7 +231,7 @@
 // 			.notEmpty()
 // 			.withMessage("Invalid GoogleConfig Id in Ids Array")
 // 			.trim()
-// 			
+//
 // 			.withMessage("GoogleConfig Id should be a valid mongoId"),
 // 	];
 // };

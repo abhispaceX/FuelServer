@@ -76,15 +76,19 @@ const router = express.Router({ mergeParams: true });
  * @throws {Error} If there is an error while handling the action routing.
  */
 
-router.post("/create/one", [handleAuthRouting, sanitizeAndValidate(validateSceneCreate())], async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-		const { scene, actionSequences } = await handleSceneCreate(req.body);
-		res.status(200).json({ data: { scene, actionSequences }, message: "Scene Created Successfully" });
-	} catch (err) {
-		next(err);
+router.post(
+	"/create/one",
+	[handleAuthRouting, sanitizeAndValidate(validateSceneCreate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			const { scene, actionSequences } = await handleSceneCreate(req.body);
+			res.status(200).json({ data: { scene, actionSequences }, message: "Scene Created Successfully" });
+		} catch (err) {
+			next(err);
+		}
 	}
-});
+);
 
 /**
  * This is a router which is used to perform a read operation on Scene and return it in response.
@@ -267,9 +271,9 @@ router.post(
 			const resp = await handleSceneCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-					scene: srvcSceneCreateType;
-					sceneThingGroup: CreateThingGroupResponse;
-				}>[]
+						scene: srvcSceneCreateType;
+						sceneThingGroup: CreateThingGroupResponse;
+				  }>[]
 				| undefined;
 			if (!response) throw new ServerError("No SceneTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Scenes Created Successfully" });

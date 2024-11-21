@@ -7,7 +7,8 @@
     "ignore": [
         "logs/**/*",
         "config/**/*",
-        "src/**/*.spec.ts"
+        "src/**/*.spec.ts",
+        "src/core/manifest/*.json"
     ],
     "exec": "ts-node -r tsconfig-paths/register index.ts"
 }

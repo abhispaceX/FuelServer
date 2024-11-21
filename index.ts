@@ -19,111 +19,11 @@ import path from "path";
 import { generateManifest } from "./src/core/manifest";
 import { drainRedisPool, initializeRedisPool } from "@/core/caching/redisConnectionHandler";
 import { Application } from "express";
-import { createIoTRuleWithHttpAction, createRuleDestination, getIoTRule } from "@/core/controllers/mqtt/ctrl-iot-rule";
-
+import { initializeHttpIOTRules } from "./src/core/controllers/mqtt/ctrl-iot-rule";
 //Constants for Cluster
 const port = process.env.PORT || 3001;
 const numCPUs = os.cpus().length;
-const outputPath = path.resolve(__dirname, "./config", "apiRouteManifest.json");
-let server: Application;
-
-async function initializeHttpIOTRules() {
-	try {
-		serverLogger.info("Initializing IOT rule started!");
-
-		let internalDeviceRule = await getIoTRule("https_handle_internal_device_messages_rule");
-		if (!internalDeviceRule) {
-			// Catch-all Rule
-			await createIoTRuleWithHttpAction({
-				ruleType: "url",
-				ruleName: `https_handle_internal_device_messages_rule`,
-				sql: `	
-						SELECT 
-							topic() as topicName,
-							regexp_replace(
-								topic(),
-								'^\\$aws\\/things\\/([^\\/]+)\\/.+$',
-								'$1'
-							) as thingId,
-							* 
-						FROM '$aws/things/#'
-					`,
-				url: process.env.FUELSERVERURL + "/hooks/aws/rule/publish/handle",
-				confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/publish",
-				roleArn: "",
-				description: "IOT Rule which handles all other device messages.",
-				targetTopic: undefined,
-			});
-
-			try {
-				await createRuleDestination(process.env.FUELSERVERURL + "/hooks/aws/rule/publish");
-			} catch (err) {
-				serverLogger.error(`Rule Destination already exists: ${process.env.FUELSERVERURL + "/hooks/aws/rule/publish"}`);
-			}
-		}
-
-		let thirdPartyRule = await getIoTRule("https_handle_third_party_messages_rule");
-		if (!thirdPartyRule) {
-			// Catch-all Rule
-			await createIoTRuleWithHttpAction({
-				ruleType: "url",
-				ruleName: `https_handle_third_party_messages_rule`,
-				sql: `
-						SELECT 
-							topic() as topicName,
-							* 
-						FROM '#'
-						WHERE NOT regexp_matches(topic(), '\\$aws/#')
-    				`,
-				url: process.env.FUELSERVERURL + "/hooks/aws/rule/process/handle",
-				confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/process",
-				roleArn: "",
-				description: "IOT Rule which handles all other device messages.",
-				targetTopic: undefined,
-			});
-
-			try {
-				await createRuleDestination(process.env.FUELSERVERURL + "/hooks/aws/rule/process");
-			} catch (err) {
-				serverLogger.error(`Rule Destination already exists: ${process.env.FUELSERVERURL + "/hooks/aws/rule/process"}`);
-			}
-		}
-
-		// let otherMessagesRule = await getIoTRule("https_handle_boot_messages_rule");
-		// if (!otherMessagesRule) {
-		// 	// Catch-all Rule
-		// 	await createIoTRuleWithHttpAction({
-		// 		ruleType: "url",
-		// 		ruleName: `https_handle_boot_messages_rule`,
-		// 		sql: `
-		// 				SELECT
-		// 					topic() as topicName,
-		// 					regexp_replace(
-		// 						topic(),
-		// 						'^\\$aws\\/things\\/([^\\/]+)\\/.+$',
-		// 						'$1'
-		// 					) as thingId,
-		// 					*
-		// 				FROM '#'
-		// 			`,
-		// 		url: process.env.FUELSERVERURL + "/hooks/aws/rule/publish/handle",
-		// 		confirmationUrl: process.env.FUELSERVERURL + "/hooks/aws/rule/publish",
-		// 		roleArn: "",
-		// 		description: "IOT Rule which handles all other device messages.",
-		// 		targetTopic: undefined,
-		// 	});
-
-		// 	try {
-		// 		await createRuleDestination(process.env.FUELSERVERURL + "/hooks/aws/rule/publish");
-		// 	} catch (err) {
-		// 		serverLogger.error(`Rule Destination already exists: ${process.env.FUELSERVERURL + "/hooks/aws/rule/process"}`);
-		// 	}
-		// }
-		serverLogger.info("Initializing IOT rule ended!");
-	} catch (err) {
-		serverLogger.info(`Error occured while initializing IOT rule!, ${err}`);
-	}
-}
+const outputPath = path.resolve(__dirname, "./src/core/manifest", `${process.env.APPLICATION_CODE}-apiRouteManifest.json`);
 
 try {
 	//Spool Cluster Logic

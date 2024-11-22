@@ -476,7 +476,7 @@ router.post(
 				where: {
 					itemId: req.device.Item.id,
 					utterances: {
-						has: req.body.utterence,
+						has: req.body.utterance,
 					},
 				},
 				include: {
@@ -576,7 +576,7 @@ router.post(
 				where: {
 					itemId: req.device.Item.id,
 					utterances: {
-						has: req.body.utterence, // Check if the 'utterences' array contains the given utterence
+						has: req.body.utterance, // Check if the 'utterances' array contains the given utterance
 					},
 				},
 			});

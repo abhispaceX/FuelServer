@@ -425,7 +425,7 @@ router.post(
 	[handleAuthRouting, sanitizeAndValidate(validateTriggerCreateDuplicates())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			if (req?.body?.utterences && req?.body?.utterences?.length > 20) {
+			if (req?.body?.utterances && req?.body?.utterances?.length > 20) {
 				throw new ServerError(
 					"Max Limit Breach: No More than 20 Documents can be created at one time.",
 					ErrorCodes.FAILED_TO_CREATE_DOCUMENT

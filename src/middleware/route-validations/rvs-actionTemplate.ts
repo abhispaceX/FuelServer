@@ -8,7 +8,7 @@ import { isDeviceValid } from "./index";
 export const validateActionTemplateCreate = () => {
 	return [
 		body("name").isString().trim().notEmpty().withMessage("ActionTemplate Name must be a non-empty string"),
-		body("utterences").isArray().notEmpty().withMessage("Utterences needs to be an array and cannot be empty"),
+		body("utterances").isArray().notEmpty().withMessage("Utterances needs to be an array and cannot be empty"),
 		body("messagingPolicyId")
 			.isString()
 			.trim()
@@ -54,7 +54,7 @@ export const validateActionTemplateCreate = () => {
 export const validateActionTemplateUpdate = () => {
 	return [
 		body("name").optional().isString().trim().notEmpty().withMessage("ActionTemplate Name must be a non-empty string"),
-		body("utterences").optional().isArray().notEmpty().withMessage("Utterences needs to be an array and cannot be empty"),
+		body("utterances").optional().isArray().notEmpty().withMessage("Utterances needs to be an array and cannot be empty"),
 		body("messagingPolicyId")
 			.optional()
 			.isString()
@@ -147,7 +147,7 @@ export const validateActionTemplatesCreateMany = () => {
 	return [
 		body("data").isArray().notEmpty().withMessage("Item Array must not be Empty"),
 		body("data.*.name").isString().trim().notEmpty().withMessage("ActionTemplate Name must be a non-empty string"),
-		body("data.*.utterences").isArray().notEmpty().withMessage("Utterences needs to be an array and cannot be empty"),
+		body("data.*.utterances").isArray().notEmpty().withMessage("Utterances needs to be an array and cannot be empty"),
 		body("data.*.messagingPolicyId")
 			.isString()
 			.trim()
@@ -242,7 +242,7 @@ export const validateActionTemplatesUpdateMany = () => {
 		body("data").isArray().notEmpty().withMessage("Item Array must not be Empty"),
 		body("data.*.id").isString().trim().notEmpty().withMessage("ActionTemplate Name must be a non-empty string"),
 		body("data.*.name").optional().isString().trim().notEmpty().withMessage("ActionTemplate Name must be a non-empty string"),
-		body("data.*.utterences").optional().isArray().notEmpty().withMessage("Utterences needs to be an array and cannot be empty"),
+		body("data.*.utterances").optional().isArray().notEmpty().withMessage("Utterances needs to be an array and cannot be empty"),
 		body("data.*.isParamsPredefined").optional().isBoolean().notEmpty().withMessage("isParamsPredefined needs to be boolean and cannot be empty"),
 		body("data.*.messagingPolicyId")
 			.optional()

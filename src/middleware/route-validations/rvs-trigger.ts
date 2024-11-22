@@ -235,8 +235,8 @@ export const validateTriggerCreateDuplicates = () => {
 			.withMessage("Device Id needs to be a Database ID Key")
 			.custom(isDeviceValid)
 			.withMessage("Invalid Device Id, This Device Does not exist within Cluster"),
-		body("utterences").isArray().withMessage("Utterences must be a non-empty Array."),
-		body("utterences.*").isString().notEmpty().trim().withMessage("The values in Utterences must be a string."),
+		body("utterances").isArray().withMessage("Utterances must be a non-empty Array."),
+		body("utterances.*").isString().notEmpty().trim().withMessage("The values in Utterances must be a string."),
 		body("actionSequenceId")
 			.isString()
 			.notEmpty()

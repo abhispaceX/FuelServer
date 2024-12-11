@@ -120,5 +120,13 @@ export default {
         }
         // Use default for everything else
         warn(warning);
-    }
+    },
+    treeshake: {
+        moduleSideEffects: false,
+        propertyReadSideEffects: false,
+        tryCatchDeoptimization: false
+    },
+
+    strictDeprecations: true,
+    preserveEntrySignatures: 'strict'
 };

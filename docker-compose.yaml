@@ -15,7 +15,7 @@ services:
         extra_hosts:
             - "host.docker.internal:host-gateway"
         volumes:
-            - ./src/monitors/prometheus:/etc/prometheus
+            - ./src/core/monitors/prometheus:/etc/prometheus
             - prometheus_data:/prometheus
         ports:
             - 9001:9090
@@ -35,7 +35,7 @@ services:
             dockerfile: ./DOCKERFILE-GRF
         volumes:
             - grafana_data:/var/lib/grafana
-            - ./src/monitors/grafana/provisioning:/etc/grafana/provisioning
+            - ./src/core/monitors/grafana/provisioning:/etc/grafana/provisioning
         environment:
             - GF_AUTH_DISABLE_LOGIN_FORM=false
             - GF_AUTH_ANONYMOUS_ENABLED=false
@@ -60,8 +60,6 @@ services:
         image: fuel-server-stage:latest
         extra_hosts:
             - "host.docker.internal:host-gateway"
-        env_file:
-            - .env.stage
         ports:
             - "8000:8000"
             - "8080:8080"

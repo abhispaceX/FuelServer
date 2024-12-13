@@ -1,8 +1,10 @@
 # Step 1: Build Stage
-FROM node:18-alpine as builder
+FROM node:20-alpine AS builder
 
 # Set working directory
 WORKDIR /fuelserver
+
+RUN apk add --no-cache openssl
 
 # Copy package.json and package-lock.json
 COPY package.json package-lock.json* ./
@@ -11,16 +13,20 @@ COPY package.json package-lock.json* ./
 RUN npm ci --only=production
 
 # Copy the rest of the application
-COPY dist dist
+COPY . .
 
 # Step 2: Final Stage
-FROM node:18-alpine
+FROM node:20-alpine
+
+RUN apk add --no-cache openssl
+
+RUN curl -sfS https://dotenvx.sh/install.sh | sh
 
 # Set working directory
 WORKDIR /fuelserver
 
 # Copy built files from the builder stage
-COPY --from=builder /fuelserver/dist ./dist
+COPY --from=builder /fuelserver ./
 COPY --from=builder /fuelserver/node_modules ./node_modules
 
 # Run as a non-root user for security
@@ -35,4 +41,4 @@ COPY --from=builder /fuelserver/node_modules ./node_modules
 # USER fususer
 
 # Start the application
-CMD ["npm", "run", "stage"]
+CMD ["npm", "run", "start"]

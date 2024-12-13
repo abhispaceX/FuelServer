@@ -21,8 +21,9 @@ import setRoutes from "./routes/index";
 import toobusy from "toobusy-js";
 import { ErrorCodes, ServerError, handleError } from "./core/utils/errors/errorHandler";
 import { errorHandlerMiddleware } from "./core/middleware/mw-errorHandler";
-import { serverAdapter } from "./core/queue/queueHandler";
+import { gracefulShutdownQueueWorkers, serverAdapter } from "./core/queue/queueHandler";
 import { initializeActionWorkers, actionWorkers, actionSequenceWorkers } from "@/core/queue/queueHandler";
+import { drainRedisPool, initializeRedisPool } from "./core/caching/redisConnectionHandler";
 
 /**
  * Start the server
@@ -109,8 +110,9 @@ export function startServer(): Application {
 		initiatePrismaConnectors()
 			.then(async ({ postgres }) => {
 				if (postgres) {
-					initiateWebsocketServer(server);
-					initializeActionWorkers();
+					await initializeRedisPool()
+					await initiateWebsocketServer(server);
+					await initializeActionWorkers();
 					serverLogger.trace("Database Connectors Instantiated and Connected");
 				} else {
 					throw new ServerError("Database Connectors Unable to Instantiate", ErrorCodes.PRISMA_NOT_CONFIGURED);
@@ -134,9 +136,11 @@ export function startServer(): Application {
 
 		const gracefulShutdown = async (signal: string) => {
 			serverLogger.fatal(`Worker PID: ${process.pid}, initiating graceful shutdown on signal: ${signal}`);
-			await Promise.all(actionWorkers.map(async (worker) => await worker.close()));
-			await Promise.all(actionSequenceWorkers.map(async (worker) => await worker.close()));
-			await postgres.$disconnect();
+			await Promise.all([
+				await gracefulShutdownQueueWorkers(),
+				drainRedisPool(),
+				await postgres.$disconnect(),
+			]);
 			// Add any other cleanup logic here
 			serverLogger.fatal(`Worker PID: ${process.pid}, graceful shutdown completed`);
 		};

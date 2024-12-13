@@ -57,7 +57,7 @@ const createPackageJson = async () => {
                 prune: 'docker image prune -f',
                 profile: 'node --inspect index.js',
                 siege: 'siege -c 100 -r 1000 http://localhost:3000/',
-                start: 'dotenvx run -f .env.production -- node --max_old_space_size=1500 index.js',
+                start: 'dotenvx run -f .env.production -- node --max_old_space_size=4096 index.js',
             },
             dependencies: {
                 ...pkg.dependencies || {},

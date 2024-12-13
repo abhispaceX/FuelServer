@@ -54,7 +54,7 @@ router.post("/process/handle", async (req, res, next) => {
 		} else {
 			if (req.body.topicName) {
 				const resp = await processTopic(req.body.topicName, req.body);
-				res.status(200).json(resp);
+				res.status(200).json({ data: resp, message: "Shadow Successfully Confirmed" });
 			} else {
 				throw new ServerError("Invalid Body Parameters");
 			}
@@ -91,7 +91,7 @@ router.post("/publish/handle", async (req, res, next) => {
 		} else {
 			if (req.body.topicName) {
 				const resp = await processTopic(req.body.topicName, req.body);
-				res.status(200).json(resp);
+				res.status(200).json({ data: resp, message: "Shadow Successfully Confirmed" });
 			} else {
 				throw new ServerError("Invalid Body Parameters");
 			}

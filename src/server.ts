@@ -24,7 +24,7 @@ import { errorHandlerMiddleware } from "./core/middleware/mw-errorHandler";
 import { gracefulShutdownQueueWorkers, serverAdapter } from "./core/queue/queueHandler";
 import { initializeActionWorkers, actionWorkers, actionSequenceWorkers } from "@/core/queue/queueHandler";
 import { drainRedisPool, initializeRedisPool } from "./core/caching/redisConnectionHandler";
-
+import { configureLoadMonitoring, loadMonitoringMiddleware } from "./core/loadMonitor";
 /**
  * Start the server
  * @return {Application} Express application instance
@@ -36,9 +36,10 @@ export function startServer(): Application {
 		/**
 		 * Rate Limiter Configuration
 		 */
+		// Lenient configuration
 		const limiter = rateLimit({
 			windowMs: 60 * 1000, // 1 minute
-			limit: 2000, // 1000 requests per minute
+			limit: 5000, // 5000 requests per minute
 			message: "Rate limit reached: Too many requests, please try again later.",
 			validate: {
 				xForwardedForHeader: false,
@@ -48,7 +49,7 @@ export function startServer(): Application {
 
 		// Initialize express application
 		const server = express();
-
+		configureLoadMonitoring();
 		/**
 		 * Initialize Pre Middlewares
 		 */
@@ -64,6 +65,8 @@ export function startServer(): Application {
 		server.use(compression());
 		server.use(limiter);
 		server.use(cors());
+		// Add load monitoring here, after basic middleware but before routes
+		server.use(loadMonitoringMiddleware);
 		server.use("/routines/manager", serverAdapter.getRouter());
 		/**
 		 * CORS Configuration
@@ -74,21 +77,25 @@ export function startServer(): Application {
 			res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
 			next();
 		});
+		// Auto-scaling trigger monitoring
+		setInterval(() => {
+			const currentLag = toobusy.lag();
+			const maxLag = toobusy.maxLag();
 
-		server.use(function (req, res, next) {
-			try {
-				if (toobusy())
-					throw new ServerError(
-						"Network Overload, please wait a few minutes since the server is experiencing a high volume of requests.",
-						ErrorCodes.SERVICE_UNAVAILABLE
-					);
-				else next();
-			} catch (error) {
-				handleError({ err: error, metadata: { ip: req.ip, url: req.url }, isFatal: true });
-				next(error); // Pass the error to the error-handling middleware
+			if (currentLag > (maxLag * 0.8)) { // If using 80% of max lag
+				serverLogger.warn('High load sustained - consider scaling', {
+					metrics: {
+						currentLag,
+						maxLag,
+						connectedDevices: global.connectedDevicesCount,
+						memoryUsage: process.memoryUsage(),
+						cpuUsage: process.cpuUsage()
+					},
+					operation: 'SCALE_ALERT',
+					indexPrefix: 'SYSTEM'
+				});
 			}
-		});
-
+		}, 5 * 60 * 1000); // Check every 5 minutes
 		server.use("/docs", express.static(path.join(process.cwd(), "./src/docs")));
 
 		/**

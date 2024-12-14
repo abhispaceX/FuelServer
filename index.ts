@@ -36,19 +36,22 @@ try {
 			// Fork workers
 			bootLoader(true)
 				.then(async () => {
-					// if (process.env.ORGANIZATION) {
-					serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
-						operation: "BOOT",
-						indexPrefix: "SYSTEM",
-					});
+					if (process.env.ORGANIZATION) {
+						serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
+							operation: "BOOT",
+							indexPrefix: "SYSTEM",
+						});
 
-					for (let i = 0; i < numCPUs; i++) {
-						cluster.fork();
+						for (let i = 0; i < numCPUs; i++) {
+							cluster.fork();
+						}
+					} else {
+						serverLogger.fatal("Something went wrong during initialization of the application, could not Authenticate Organization.", {
+							operation: "BOOT",
+							indexPrefix: "SYSTEM",
+						});
+						process.exit(1);
 					}
-					// } else {
-					// 	serverLogger.fatal("Something went wrong during initialization of the application, could not Authenticate Organization.");
-					// 	process.exit(1);
-					// }
 				})
 				.catch((err) => {
 					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help: ${err.message}`, {
@@ -188,7 +191,7 @@ try {
 						});
 					}
 					if (onlineWorkerCount === numCPUs) {
-						// handleLicenseValidation();
+						handleLicenseValidation();
 						if (process.env.LOG_FILE_TRANSPORT && process.env.LOG_FILE_TRANSPORT === "true") {
 							handleLogArchival();
 						}
@@ -209,9 +212,9 @@ try {
 				});
 				bootLoader(false)
 					.then(() => {
-						// if (process.env.ORGANIZATION) {
-						cluster.fork();
-						// }
+						if (process.env.ORGANIZATION) {
+							cluster.fork();
+						}
 					})
 					.catch(() => {
 						serverLogger.fatal("Integrity compromised, process failed, contact Wavefuel Solutions for further help.", {

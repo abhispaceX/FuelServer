@@ -82,7 +82,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			const { scene, actionSequences } = await handleSceneCreate(req.body);
+			const { scene, actionSequences } = await handleSceneCreate(req.body, req.accessContext, req.cluster.id);
 			res.status(200).json({ data: { scene, actionSequences }, message: "Scene Created Successfully" });
 		} catch (err) {
 			next(err);
@@ -109,6 +109,7 @@ router.get(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Scene Successfully Retrieved: " + req?.scene?.id, {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentId: req?.scene?.id,
 				documentName: req?.scene?.name,
 				documentType: "SCENE",
@@ -163,7 +164,7 @@ router.patch(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.scene) throw new ServerError("Invalid Scene Id", ErrorCodes.FAILED_TO_UPDATE_DOCUMENT);
-			const updatedScene = await handleSceneUpdate({ scene: req.scene, data: req.body }, req.accessContext);
+			const updatedScene = await handleSceneUpdate({ scene: req.scene, data: req.body }, req.accessContext, req?.cluster?.id);
 			await srvcRevisionCreate({
 				data: {
 					documentId: updatedScene.id,
@@ -209,6 +210,7 @@ router.delete(
 			if (!req.scene) throw new ServerError("Could not find Scene. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			const scene = await srvcSceneDelete({ where: { id: req.scene?.id } });
 			serverLogger.info("Scene Successfully Deleted: " + scene?.id, {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentId: scene?.id,
 				documentName: scene?.name,
 				documentType: "SCENE",
@@ -271,9 +273,9 @@ router.post(
 			const resp = await handleSceneCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						scene: srvcSceneCreateType;
-						sceneThingGroup: CreateThingGroupResponse;
-				  }>[]
+					scene: srvcSceneCreateType;
+					sceneThingGroup: CreateThingGroupResponse;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No SceneTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Scenes Created Successfully" });
@@ -314,6 +316,7 @@ router.post(
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(scenes), 90);
 			serverLogger.info("Scenes Successfully Retrieved.", {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentType: "SCENE",
 				operation: "READMANY",
 				context: {
@@ -407,6 +410,7 @@ router.delete(
 				await srvcSceneDeleteMany({ where: { id: { in: req.body.data.ids } } });
 			}
 			serverLogger.info("Scenes Successfully Deleted", {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentIds: req.body.data.ids,
 				documentType: "SCENE",
 				operation: "DELETEMANY",

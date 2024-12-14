@@ -109,6 +109,7 @@ router.get(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info(`Action Successfully Retrieved: ${req?.action?.id}`, {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentId: req?.action?.id,
 				operation: "READ",
 				documentType: "ACTION",
@@ -171,6 +172,7 @@ router.patch(
 				},
 			});
 			serverLogger.info(`Action Successfully Updated: ${action?.id}`, {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentId: action?.id,
 				operation: "UPDATE",
 				documentType: "ACTION",
@@ -218,6 +220,7 @@ router.delete(
 		try {
 			let action = await srvcActionDelete({ where: { id: req.action?.id } });
 			serverLogger.info(`Action Successfully Deleted: ${action?.id}`, {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentId: action?.id,
 				operation: "DELETE",
 				documentType: "ACTION",
@@ -320,6 +323,7 @@ router.post(
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actions), 90);
 			serverLogger.info(`Actions Successfully Retrieved`, {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				operation: "READMANY",
 				documentType: "ACTION",
 				context: {
@@ -382,6 +386,7 @@ router.patch(
 							},
 						});
 						serverLogger.info(`Action Successfully Updated: ${updatedAction?.id}`, {
+							indexPrefix: req?.cluster?.id || "SYSTEM",
 							documentId: updatedAction?.id,
 							operation: "UPDATE",
 							documentType: "ACTION",
@@ -430,6 +435,7 @@ router.delete(
 		try {
 			let action = await srvcActionDeleteMany({ where: { id: { in: req.body.data.ids } } });
 			serverLogger.info(`Actions Successfully Deleted`, {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentIds: req.body.data.ids,
 				operation: "DELETEMANY",
 				documentType: "ACTION",
@@ -603,7 +609,17 @@ router.post(
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			if (!req.scene) throw new ServerError("Could not find Scene. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
 			let scene = await handleSceneTrigger(req.scene, req.cluster, req.accessContext);
-			serverLogger.info("Scene has been triggered with scene id: " + req.scene?.id);
+			serverLogger.info("Scene has been triggered with scene id: " + req.scene?.id, {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
+				operation: "ACTION",
+				documentId: req.scene?.id,
+				documentType: "SCENE",
+				ref: {
+					id: req.scene?.id,
+					sceneId: req.scene?.id,
+					spaceId: req.scene?.spaceId,
+				},
+			});
 			res.status(200).json({ data: scene, message: "ActionTemplate Triggered Successfully" });
 		} catch (err) {
 			next(err);

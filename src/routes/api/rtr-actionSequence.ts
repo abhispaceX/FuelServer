@@ -108,6 +108,7 @@ router.get(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("ActionSequence Successfully Retrieved: " + req?.actionSequence?.id, {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentId: req?.actionSequence?.id,
 				documentName: req?.actionSequence?.name,
 				documentType: "ACTIONSEQUENCE",
@@ -202,6 +203,7 @@ router.delete(
 				throw new ServerError("Could not find ActionSequence. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			const actionSequence = await srvcActionSequenceDelete({ where: { id: req.actionSequence?.id } });
 			serverLogger.info("ActionSequence Successfully Deleted: " + actionSequence?.id, {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentId: actionSequence?.id,
 				// documentName: actionSequence?.name,
 				documentType: "ACTIONSEQUENCE",
@@ -265,8 +267,8 @@ router.post(
 			const resp = await handleActionSequenceCreateMany(req.body.data, req.accessContext);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						actionSequence: srvcActionSequenceCreateType;
-				  }>[]
+					actionSequence: srvcActionSequenceCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No ActionSequenceTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "ActionSequences Created Successfully" });
@@ -307,6 +309,7 @@ router.post(
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(actionSequences), 90);
 			serverLogger.info("ActionSequences Successfully Retrieved.", {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentType: "ACTIONSEQUENCE",
 				operation: "READMANY",
 				context: {
@@ -401,6 +404,7 @@ router.delete(
 			}
 			await deleteManyActionSequenceJobs(actionSequences);
 			serverLogger.info("ActionSequences Successfully Deleted", {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentIds: req.body.data.ids,
 				documentType: "ACTIONSEQUENCE",
 				operation: "DELETEMANY",

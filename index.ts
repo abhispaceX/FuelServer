@@ -38,7 +38,8 @@ try {
 				.then(async () => {
 					// if (process.env.ORGANIZATION) {
 					serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
-						operation: "CONNECT",
+						operation: "BOOT",
+						indexPrefix: "SYSTEM",
 					});
 
 					for (let i = 0; i < numCPUs; i++) {
@@ -50,7 +51,10 @@ try {
 					// }
 				})
 				.catch((err) => {
-					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help: ${err.message}`);
+					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help: ${err.message}`, {
+						operation: "BOOT",
+						indexPrefix: "SYSTEM",
+					});
 					process.exit(1);
 				})
 				.finally(async () => {
@@ -59,7 +63,10 @@ try {
 							initiateDeviceConnections();
 						})
 						.catch((err) => {
-							serverLogger.fatal(`Error initializing Redis Pool: ${err}`);
+							serverLogger.fatal(`Error initializing Redis Pool: ${err}`, {
+								indexPrefix: "SYSTEM",
+								operation: "REDIS",
+							});
 							process.exit(1);
 						});
 					await initializeHttpIOTRules();
@@ -182,8 +189,13 @@ try {
 					}
 					if (onlineWorkerCount === numCPUs) {
 						// handleLicenseValidation();
-						handleLogArchival();
-						serverLogger.info(`Fuel-Server has been initialized on PORT:${port} with ${onlineWorkerCount} Workers on ${numCPUs} cores.`);
+						if (process.env.LOG_FILE_TRANSPORT && process.env.LOG_FILE_TRANSPORT === "true") {
+							handleLogArchival();
+						}
+						serverLogger.info(`Fuel-Server has been initialized on PORT:${port} with ${onlineWorkerCount} Workers on ${numCPUs} cores.`, {
+							indexPrefix: "SYSTEM",
+							operation: "BOOT",
+						});
 					}
 				}
 			});
@@ -191,7 +203,8 @@ try {
 			cluster.on("exit", (worker, code, signal) => {
 				onlineWorkerCount--;
 				serverLogger.debug(`Worker PID:${worker.process.pid} died. Instantiating another Worker.`, {
-					operation: "CLUSTER",
+					indexPrefix: "SYSTEM",
+					operation: "BOOT",
 					context: { worker: { id: worker.id, pid: worker.process.pid }, code, signal },
 				});
 				bootLoader(false)
@@ -201,17 +214,26 @@ try {
 						// }
 					})
 					.catch(() => {
-						serverLogger.fatal("Integrity compromised, process failed, contact Wavefuel Solutions for further help.");
+						serverLogger.fatal("Integrity compromised, process failed, contact Wavefuel Solutions for further help.", {
+							operation: "BOOT",
+							indexPrefix: "SYSTEM",
+						});
 					});
 			});
 			//when a worker has an error, log it
 			cluster.on("error", (error) => {
-				serverLogger.fatal(`Cluster Error: ${error}`);
+				serverLogger.fatal(`Cluster Error: ${error}`, {
+					indexPrefix: "SYSTEM",
+					operation: "BOOT",
+				});
 			});
 		} else {
 			bootLoader(false)
 				.then(async () => {
-					serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
+					serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`, {
+						indexPrefix: "SYSTEM",
+						operation: "BOOT",
+					});
 
 					// Start server and perform other tasks
 					cluster["server"] = startServer();
@@ -220,7 +242,10 @@ try {
 					});
 				})
 				.catch((err) => {
-					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);
+					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`, {
+						indexPrefix: "SYSTEM",
+						operation: "BOOT",
+					});
 				});
 			process.on("message", async (message: any) => {
 				if (message.type === "request") {
@@ -254,13 +279,19 @@ try {
 	} else {
 		bootLoader(true)
 			.then(() => {
-				serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`);
+				serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`, {
+					operation: "BOOT",
+					indexPrefix: "SYSTEM",
+				});
 				// Start server and perform other tasks
 				let server = startServer();
 				generateManifest(server, outputPath);
 			})
 			.catch((err) => {
-				serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`);
+				serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`, {
+					operation: "BOOT",
+					indexPrefix: "SYSTEM",
+				});
 			})
 			.finally(async () => {
 				initializeRedisPool()
@@ -268,7 +299,10 @@ try {
 						initiateDeviceConnections();
 					})
 					.catch((err) => {
-						serverLogger.fatal(`Error initializing Redis Pool: ${err}`);
+						serverLogger.fatal(`Error initializing Redis Pool: ${err}`, {
+							indexPrefix: "REDIS",
+							operation: "BOOT",
+						});
 						process.exit(1);
 					});
 				await initializeHttpIOTRules();
@@ -301,7 +335,10 @@ try {
 		});
 	}
 } catch (err) {
-	serverLogger.fatal(`Cluster Process Exited, due to an error: ${err}`);
+	serverLogger.fatal(`Cluster Process Exited, due to an error: ${err}`, {
+		indexPrefix: "SYSTEM",
+		operation: "BOOT",
+	});
 }
 
 export function generateMessageId(workerId: any) {
@@ -343,6 +380,7 @@ export async function sendAndAwaitForResponseFromAllProcesses(message: any) {
 				id: msgId.value,
 			});
 			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to all Workers in Cluster.`, {
+				indexPrefix: "SYSTEM",
 				operation: "CLUSTER",
 				context: { pid: process.pid },
 			});
@@ -385,7 +423,10 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 				payload: message,
 				id: msgId.value,
 			});
-			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to Workers: ${receiverPID}.`, { operation: "CLUSTER" });
+			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to Workers: ${receiverPID}.`, {
+				indexPrefix: "SYSTEM",
+				operation: "CLUSTER",
+			});
 		});
 
 		return await responsePromises;
@@ -395,7 +436,10 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 }
 
 const gracefulShutdown = async (signal: string) => {
-	serverLogger.info(`Received ${signal}, closing server...`);
+	serverLogger.info(`Received ${signal}, closing server...`, {
+		indexPrefix: "SYSTEM",
+		operation: "SHUTDOWN",
+	});
 
 	try {
 		await Promise.all([
@@ -403,26 +447,42 @@ const gracefulShutdown = async (signal: string) => {
 			await deActivateDeviceConnections(),
 			drainRedisPool(),
 		]);
-		serverLogger.info(`Graceful shutdown completed for: ${signal}`);
+		serverLogger.info(`Graceful shutdown completed for: ${signal}`, {
+			indexPrefix: "SYSTEM",
+			operation: "SHUTDOWN",
+		});
 	} catch (err) {
-		serverLogger.error(`Error during graceful shutdown: ${err}`);
+		serverLogger.error(`Error during graceful shutdown: ${err}`, {
+			indexPrefix: "SYSTEM",
+			operation: "ERROR",
+		});
 	}
 };
 
 const performGracefulShutdown = async (reason: string) => {
-	serverLogger.fatal(`Initiating graceful shutdown due to: ${reason}`);
+	serverLogger.fatal(`Initiating graceful shutdown due to: ${reason}`, {
+		indexPrefix: "SYSTEM",
+		operation: "SHUTDOWN",
+	});
 	const forceExitTimeout = setTimeout(() => {
-		serverLogger.fatal(`Worker PID: ${process.pid}, forcing exit after 30s timeout`);
+		serverLogger.fatal(`Worker PID: ${process.pid}, forcing exit after 30s timeout`, {
+			indexPrefix: "SYSTEM",
+			operation: "SHUTDOWN",
+		});
 		process.exit(1);
 	}, 30000);
 	await gracefulShutdown(reason);
 	clearTimeout(forceExitTimeout);
-	serverLogger.fatal(`Graceful shutdown completed for: ${reason}`);
+	serverLogger.fatal(`Graceful shutdown completed for: ${reason}`, {
+		indexPrefix: "SYSTEM",
+		operation: "SHUTDOWN",
+	});
 	process.exit(1);
 };
 
 process.on("unhandledRejection", async (reason: any, promise: Promise<any>) => {
 	serverLogger.fatal(`Cluster Process, Unhandled Rejection at: ${reason.message} -- ${reason.stack}`, {
+		indexPrefix: "SYSTEM",
 		operation: "UNHANDLED_REJECTION",
 		promise,
 		reason,
@@ -431,7 +491,11 @@ process.on("unhandledRejection", async (reason: any, promise: Promise<any>) => {
 });
 
 process.on("uncaughtException", async (error: Error) => {
-	serverLogger.fatal(`Cluster Process, Uncaught Exception: ${error.message}`, { operation: "UNHANDLED_EXCEPTIONS", error });
+	serverLogger.fatal(`Cluster Process, Uncaught Exception: ${error.message}`, {
+		indexPrefix: "SYSTEM",
+		operation: "UNHANDLED_EXCEPTIONS",
+		error,
+	});
 	await performGracefulShutdown("uncaughtException");
 });
 

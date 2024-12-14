@@ -109,6 +109,7 @@ router.get(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			serverLogger.info("Trigger Successfully Retrieved: " + req?.trigger?.id, {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentId: req?.trigger?.id,
 				documentName: req?.trigger?.name,
 				documentType: "TRIGGER",
@@ -211,6 +212,7 @@ router.delete(
 			if (!req.trigger) throw new ServerError("Could not find Trigger. Invalid Read operation", ErrorCodes.FAILED_TO_DELETE_DOCUMENT);
 			const trigger = await srvcTriggerDelete({ where: { id: req.trigger?.id } });
 			serverLogger.info("Trigger Successfully Deleted: " + trigger?.id, {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentId: trigger?.id,
 				documentName: trigger?.name,
 				documentType: "TRIGGER",
@@ -274,8 +276,8 @@ router.post(
 			const resp = await handleTriggerCreateMany(req.body.data);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						trigger: srvcTriggerCreateType;
-				  }>[]
+					trigger: srvcTriggerCreateType;
+				}>[]
 				| undefined;
 			if (!response) throw new ServerError("No TriggerTypes were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
 			res.status(200).json({ data: resp, message: "Triggers Created Successfully" });
@@ -316,6 +318,7 @@ router.post(
 			});
 			res.locals.cacheModule.addToCache(res.locals.cacheKey, Date.now(), JSON.stringify(triggers), 90);
 			serverLogger.info("Triggers Successfully Retrieved.", {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentType: "TRIGGER",
 				operation: "READMANY",
 				context: {
@@ -409,6 +412,7 @@ router.delete(
 				await srvcTriggerDeleteMany({ where: { id: { in: req.body.data.ids } } });
 			}
 			serverLogger.info("Triggers Successfully Deleted", {
+				indexPrefix: req?.cluster?.id || "SYSTEM",
 				documentIds: req.body.data.ids,
 				documentType: "TRIGGER",
 				operation: "DELETEMANY",
@@ -435,8 +439,8 @@ router.post(
 			const resp = await handleTriggerCreateDuplicates(req.body);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
-						trigger: srvcTriggerCreateType;
-				  }>[]
+					trigger: srvcTriggerCreateType;
+				}>[]
 				| undefined;
 			if (!response || response.length === 0)
 				throw new ServerError("No Triggers were created, something went wrong.", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);

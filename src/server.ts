@@ -113,7 +113,10 @@ export function startServer(): Application {
 					await initializeRedisPool()
 					await initiateWebsocketServer(server);
 					await initializeActionWorkers();
-					serverLogger.trace("Database Connectors Instantiated and Connected");
+					serverLogger.trace("Database Connectors Instantiated and Connected", {
+						operation: "CONNECT",
+						indexPrefix: "SYSTEM",
+					});
 				} else {
 					throw new ServerError("Database Connectors Unable to Instantiate", ErrorCodes.PRISMA_NOT_CONFIGURED);
 				}
@@ -131,31 +134,40 @@ export function startServer(): Application {
 		 * Listen on Port
 		 */
 		server.listen(port, () => {
-			serverLogger.trace(`Worker Process started on Port: ${port} || PID: ${process.pid}`);
+			serverLogger.trace(`Worker Process started on Port: ${port} || PID: ${process.pid}`, {
+				operation: "LISTEN",
+				indexPrefix: "SYSTEM",
+			});
 		});
 
 		const gracefulShutdown = async (signal: string) => {
-			serverLogger.fatal(`Worker PID: ${process.pid}, initiating graceful shutdown on signal: ${signal}`);
+			serverLogger.fatal(`Worker PID: ${process.pid}, initiating graceful shutdown on signal: ${signal}`, {
+				operation: "SHUTDOWN",
+				indexPrefix: "SYSTEM",
+			});
 			await Promise.all([
 				await gracefulShutdownQueueWorkers(),
 				drainRedisPool(),
 				await postgres.$disconnect(),
 			]);
 			// Add any other cleanup logic here
-			serverLogger.fatal(`Worker PID: ${process.pid}, graceful shutdown completed`);
+			serverLogger.fatal(`Worker PID: ${process.pid}, graceful shutdown completed`, {
+				operation: "SHUTDOWN",
+				indexPrefix: "SYSTEM",
+			});
 		};
 
 		/**
 		 * Global Error Handlers
 		 */
 		process.on("unhandledRejection", async (reason: any, promise: Promise<any>) => {
-			serverLogger.fatal(`Unhandled Rejection at: ${reason.message} -- ${reason.stack}`, { operation: "UNHANDLED_REJECTION", promise, reason });
+			serverLogger.fatal(`Unhandled Rejection at: ${reason.message} -- ${reason.stack}`, { operation: "UNHANDLED_REJECTION", promise, reason, indexPrefix: "SYSTEM" });
 			await gracefulShutdown("unhandledRejection");
 			process.exit(1);
 		});
 
 		process.on("uncaughtException", async (error: Error) => {
-			serverLogger.fatal(`Uncaught Exception:`, { operation: "UNHANDLED_EXCEPTIONS", error });
+			serverLogger.fatal(`Uncaught Exception:`, { operation: "UNHANDLED_EXCEPTIONS", error, indexPrefix: "SYSTEM" });
 			await gracefulShutdown("uncaughtException");
 			process.exit(1);
 		});

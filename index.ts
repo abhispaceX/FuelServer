@@ -1,4 +1,4 @@
-import "@/core/elastic/apm";
+import { apmService } from "@/core/elastic/apm";
 
 //Initialize Server Specific Packages
 import cluster from "cluster";
@@ -26,6 +26,9 @@ const port = process.env.PORT || 3001;
 const numCPUs = os.cpus().length;
 const outputPath = path.resolve(__dirname, "./src/core/manifest", `${process.env.APPLICATION_CODE}-apiRouteManifest.json`);
 
+// At the top of the file, add a shutdown flag for the primary process
+let isClusterShuttingDown = false;
+
 try {
 	//Spool Cluster Logic
 	if (process.env.NODE_ENV === "production") {
@@ -36,22 +39,22 @@ try {
 			// Fork workers
 			bootLoader(true)
 				.then(async () => {
-					if (process.env.ORGANIZATION) {
-						serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
-							operation: "BOOT",
-							indexPrefix: "SYSTEM",
-						});
+					// if (process.env.ORGANIZATION) {
+					serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
+						operation: "BOOT",
+						indexPrefix: "SYSTEM",
+					});
 
-						for (let i = 0; i < numCPUs; i++) {
-							cluster.fork();
-						}
-					} else {
-						serverLogger.fatal("Something went wrong during initialization of the application, could not Authenticate Organization.", {
-							operation: "BOOT",
-							indexPrefix: "SYSTEM",
-						});
-						process.exit(1);
+					for (let i = 0; i < numCPUs; i++) {
+						cluster.fork();
 					}
+					// } else {
+					// 	serverLogger.fatal("Something went wrong during initialization of the application, could not Authenticate Organization.", {
+					// 		operation: "BOOT",
+					// 		indexPrefix: "SYSTEM",
+					// 	});
+					// 	process.exit(1);
+					// }
 				})
 				.catch((err) => {
 					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help: ${err.message}`, {
@@ -191,7 +194,7 @@ try {
 						});
 					}
 					if (onlineWorkerCount === numCPUs) {
-						handleLicenseValidation();
+						//handleLicenseValidation();
 						if (process.env.LOG_FILE_TRANSPORT && process.env.LOG_FILE_TRANSPORT === "true") {
 							handleLogArchival();
 						}
@@ -204,15 +207,26 @@ try {
 			});
 			// When a worker exits, fork a new one
 			cluster.on("exit", (worker, code, signal) => {
+				// Don't spawn new workers if we're shutting down
+				if (isClusterShuttingDown) {
+					serverLogger.info(`Worker ${worker.process.pid} exited during shutdown`, {
+						indexPrefix: "SYSTEM",
+						operation: "SHUTDOWN",
+						context: { worker: { id: worker.id, pid: worker.process.pid }, code, signal },
+					});
+					return;
+				}
+
 				onlineWorkerCount--;
 				serverLogger.debug(`Worker PID:${worker.process.pid} died. Instantiating another Worker.`, {
 					indexPrefix: "SYSTEM",
 					operation: "BOOT",
 					context: { worker: { id: worker.id, pid: worker.process.pid }, code, signal },
 				});
+
 				bootLoader(false)
 					.then(() => {
-						if (process.env.ORGANIZATION) {
+						if (!isClusterShuttingDown) {  // Double check before forking
 							cluster.fork();
 						}
 					})
@@ -238,11 +252,27 @@ try {
 						operation: "BOOT",
 					});
 
-					// Start server and perform other tasks
-					cluster["server"] = startServer();
-					cluster.worker!.send({
-						type: "boot_complete",
-					});
+					try {
+						// Start server and perform other tasks
+						cluster["server"] = startServer();
+						if (cluster.worker && !global.isShuttingDown) {
+							try {
+								cluster.worker.send({
+									type: "boot_complete",
+								});
+							} catch (err: any) {
+								// Ignore EPIPE errors during shutdown
+								if (err.code !== 'EPIPE') {
+									throw err;
+								}
+							}
+						}
+					} catch (err) {
+						serverLogger.error(`Error during worker initialization: ${err}`, {
+							indexPrefix: "SYSTEM",
+							operation: "BOOT",
+						});
+					}
 				})
 				.catch((err) => {
 					serverLogger.fatal(`Integrity compromised, process failed, contact Wavefuel Solutions for further help. ${err}`, {
@@ -449,6 +479,7 @@ const gracefulShutdown = async (signal: string) => {
 			await gracefulShutdownQueueWorkers(),
 			await deActivateDeviceConnections(),
 			drainRedisPool(),
+			apmService.flush()
 		]);
 		serverLogger.info(`Graceful shutdown completed for: ${signal}`, {
 			indexPrefix: "SYSTEM",
@@ -520,3 +551,65 @@ process.on("SIGINT", async () => {
 process.on("SIGTERM", async () => {
 	await performGracefulShutdown("SIGTERM");
 });
+
+if (cluster.isPrimary) {
+	const shutdownPrimary = async (signal: string) => {
+		isClusterShuttingDown = true;  // Set shutdown flag
+
+		serverLogger.info(`Primary process received ${signal}, shutting down workers...`, {
+			indexPrefix: "SYSTEM",
+			operation: "SHUTDOWN"
+		});
+
+		// Notify all workers to stop accepting new connections
+		for (const id in cluster.workers) {
+			const worker = cluster.workers[id];
+			try {
+				worker?.send({ type: 'shutdown' });
+			} catch (err: any) {
+				// Ignore EPIPE errors during shutdown
+				if (err.code !== 'EPIPE') {
+					serverLogger.error(`Error sending shutdown to worker ${id}:`, {
+						indexPrefix: "SYSTEM",
+						operation: "SHUTDOWN",
+						error: err
+					});
+				}
+			}
+		}
+
+		// Wait for workers to exit gracefully
+		await new Promise<void>((resolve) => {
+			const timeout = setTimeout(() => {
+				serverLogger.warn('Force killing workers after timeout', {
+					indexPrefix: "SYSTEM",
+					operation: "SHUTDOWN"
+				});
+				for (const id in cluster.workers) {
+					cluster.workers[id]?.kill('SIGKILL');
+				}
+				resolve();
+			}, 31000); // Slightly longer than worker timeout
+
+			cluster.on('exit', (worker, code, signal) => {
+				if (Object.keys(cluster.workers || {}).length === 0) {
+					clearTimeout(timeout);
+					resolve();
+				}
+			});
+		});
+
+		// Perform primary process cleanup
+		await Promise.all([
+			gracefulShutdownQueueWorkers(),
+			deActivateDeviceConnections(),
+			drainRedisPool(),
+			apmService.flush()
+		]);
+
+		process.exit(0);
+	};
+
+	process.on('SIGTERM', () => shutdownPrimary('SIGTERM'));
+	process.on('SIGINT', () => shutdownPrimary('SIGINT'));
+}

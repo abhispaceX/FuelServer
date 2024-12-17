@@ -148,21 +148,44 @@ export function startServer(): Application {
 		});
 
 		const gracefulShutdown = async (signal: string) => {
-			serverLogger.fatal(`Worker PID: ${process.pid}, initiating graceful shutdown on signal: ${signal}`, {
-				operation: "SHUTDOWN",
-				indexPrefix: "SYSTEM",
+			let isShuttingDown = true;
+
+			// Stop accepting new connections
+			server.on("close", () => {
+				serverLogger.info(`Worker ${process.pid} stopped accepting connections`, {
+					indexPrefix: "SYSTEM",
+					operation: "SHUTDOWN"
+				});
 			});
-			await Promise.all([
-				await gracefulShutdownQueueWorkers(),
-				drainRedisPool(),
-				await postgres.$disconnect(),
-			]);
-			// Add any other cleanup logic here
-			serverLogger.fatal(`Worker PID: ${process.pid}, graceful shutdown completed`, {
-				operation: "SHUTDOWN",
-				indexPrefix: "SYSTEM",
-			});
+
+			try {
+				await Promise.all([
+					gracefulShutdownQueueWorkers(),
+					drainRedisPool(),
+					postgres.$disconnect()
+				]);
+
+				serverLogger.info(`Worker ${process.pid} cleanup completed`, {
+					indexPrefix: "SYSTEM",
+					operation: "SHUTDOWN"
+				});
+
+				process.exit(0);
+			} catch (error) {
+				serverLogger.error(`Worker ${process.pid} shutdown error: ${error}`, {
+					indexPrefix: "SYSTEM",
+					operation: "SHUTDOWN"
+				});
+				process.exit(1);
+			}
 		};
+
+		// Add handler for shutdown message from primary
+		process.on('message', (msg: any) => {
+			if (msg.type === 'shutdown') {
+				gracefulShutdown('shutdown message');
+			}
+		});
 
 		/**
 		 * Global Error Handlers

@@ -1,12 +1,15 @@
 import { Meta, ValidationChain, validationResult } from "express-validator";
 import { NextFunction, Request, Response } from "express";
 
-import { extractNestedStrings } from "../../core/controllers/api/action/utils";
+import { extractNestedStrings } from "@/core/controllers/api/action/utils";
+import { ErrorCodes, ServerError } from "@/core/utils/errors/errorHandler";
 
 export const objectFieldCheck = (object: any, validFields: any) => {
+	const relationalKeys = ["AND", "OR", "NOT"];
 	let keys = Object.keys(object);
 	let validatorArray = keys.map((e: any) => {
 		if (validFields.includes(e)) return true;
+		else if (relationalKeys.includes(e)) return true;
 		else {
 			return false;
 		}
@@ -16,99 +19,104 @@ export const objectFieldCheck = (object: any, validFields: any) => {
 };
 
 export const isAccountValid = (val: string, request: Meta) => {
-	if (
-		request.req.cluster &&
-		request.req.cluster.AccoundIds &&
-		request.req.cluster.AccoundIds.length > 0 &&
-		request.req.cluster.AccoundIds.includes(val)
-	) {
-		return true;
+	if (request.req.cluster && request.req.cluster.Accounts && request.req.cluster.Accounts.length > 0) {
+		const accountIds = request.req.cluster.Accounts.map((account) => account.id);
+		if (accountIds.includes(val)) {
+			return true;
+		} else {
+			return false;
+		}
 	} else {
 		return false;
 	}
 };
 
 export const isVendorValid = (val: string, request: Meta) => {
-	if (
-		request.req.cluster &&
-		request.req.cluster.VendorIds &&
-		request.req.cluster.VendorIds.length > 0 &&
-		request.req.cluster.VendorIds.includes(val)
-	) {
-		return true;
+	if (request.req.cluster && request.req.cluster.Vendors && request.req.cluster.Vendors.length > 0) {
+		const vendorIds = request.req.cluster.Vendors.map((vendor) => vendor.id);
+		if (vendorIds.includes(val)) {
+			return true;
+		} else {
+			return false;
+		}
 	} else {
 		return false;
 	}
 };
 
 export const isProjectValid = (val: string, request: Meta) => {
-	if (
-		request.req.cluster &&
-		request.req.cluster.ProjectIds &&
-		request.req.cluster.ProjectIds.length > 0 &&
-		request.req.cluster.ProjectIds.includes(val)
-	) {
-		return true;
+	if (request.req.cluster && request.req.cluster.Projects && request.req.cluster.Projects.length > 0) {
+		const projectIds = request.req.cluster.Projects.map((project) => project.id);
+		if (projectIds.includes(val)) {
+			return true;
+		} else {
+			return false;
+		}
 	} else {
 		return false;
 	}
 };
 
 export const isParameterValid = (val: string, request: Meta) => {
-	if (
-		request.req.cluster &&
-		request.req.cluster.ParameterIds &&
-		request.req.cluster.ParameterIds.length > 0 &&
-		request.req.cluster.ParameterIds.includes(val)
-	) {
-		return true;
+	if (request.req.cluster && request.req.cluster.Parameters && request.req.cluster.Parameters.length > 0) {
+		const parameterIds = request.req.cluster.Parameters.map((parameter) => parameter.id);
+		if (parameterIds.includes(val)) {
+			return true;
+		} else {
+			return false;
+		}
 	} else {
 		return false;
 	}
 };
 
 export const isItemTypeValid = (val: string, request: Meta) => {
-	if (
-		request.req.cluster &&
-		request.req.cluster.ItemTypeIds &&
-		request.req.cluster.ItemTypeIds.length > 0 &&
-		request.req.cluster.ItemTypeIds.includes(val)
-	) {
-		return true;
+	if (request.req.cluster && request.req.cluster.ItemTypes && request.req.cluster.ItemTypes.length > 0) {
+		const itemTypeIds = request.req.cluster.ItemTypes.map((itemType) => itemType.id);
+		if (itemTypeIds.includes(val)) {
+			return true;
+		} else {
+			return false;
+		}
 	} else {
 		return false;
 	}
 };
 
 export const isItemValid = (val: string, request: Meta) => {
-	if (request.req.cluster && request.req.cluster.ItemIds && request.req.cluster.ItemIds.length > 0 && request.req.cluster.ItemIds.includes(val)) {
-		return true;
+	if (request.req.cluster && request.req.cluster.Items && request.req.cluster.Items.length > 0) {
+		const itemIds = request.req.cluster.Items.map((item) => item.id);
+		if (itemIds.includes(val)) {
+			return true;
+		} else {
+			return false;
+		}
 	} else {
 		return false;
 	}
 };
 
 export const isCommunicationPolicyValid = (val: string, request: Meta) => {
-	if (
-		request.req.cluster &&
-		request.req.cluster.CommunicationPolicyIds &&
-		request.req.cluster.CommunicationPolicyIds.length > 0 &&
-		request.req.cluster.CommunicationPolicyIds.includes(val)
-	) {
-		return true;
+	if (request.req.cluster && request.req.cluster.CommunicationPolicies && request.req.cluster.CommunicationPolicies.length > 0) {
+		const communicationPolicyIds = request.req.cluster.CommunicationPolicies.map((communicationPolicy) => communicationPolicy.id);
+		if (communicationPolicyIds.includes(val)) {
+			return true;
+		} else {
+			return false;
+		}
 	} else {
 		return false;
 	}
 };
 
 export const isDeviceValid = (val: string, request: Meta) => {
-	if (
-		request.req.cluster &&
-		request.req.cluster.DeviceIds &&
-		request.req.cluster.DeviceIds.length > 0 &&
-		request.req.cluster.DeviceIds.includes(val)
-	) {
-		return true;
+	if (request.req.cluster && request.req.cluster.Devices && request.req.cluster.Devices.length > 0) {
+		const deviceIds = request.req.cluster.Devices.map((device) => device.id);
+		if (deviceIds.includes(val)) {
+			return true;
+		} else {
+			return false;
+		}
 	} else {
 		return false;
 	}
@@ -167,6 +175,13 @@ export const isS3Url = (value: string) => {
 	return true;
 };
 
+export const isS3ImageUrl = (value: string) => {
+	//lht-cluster-images.s3.amazonaws.com/
+	const s3ImageUrlRegex = /^https:\/\/lht-cluster-images\.s3\.amazonaws\.com\//;
+	if (!s3ImageUrlRegex.test(value)) return false;
+	return true;
+};
+
 export const sanitizeAndValidate = (validations: ValidationChain[]) => {
 	return async (req: Request, res: Response, next: NextFunction) => {
 		for (let validation of validations) {
@@ -176,17 +191,22 @@ export const sanitizeAndValidate = (validations: ValidationChain[]) => {
 
 		const errors = validationResult(req);
 		if (!errors.isEmpty()) {
-			return res.status(400).json({ errors: errors.array() });
+			let err = new ServerError(
+				"Request is not appropriately structured for this Route. Review the API Documents.",
+				ErrorCodes.REQUEST_INVALID_STRUCTURE,
+				errors.array()
+			);
+			next(err);
+			// return res.status(422).json({
+			// 	error: errors.array(),
+			// 	message: "Request is not appropriately structured for this Route. Review the API Documents.",
+			// 	data: null,
+			// 	cache: false,
+			// });
 		}
 		if (errors.isEmpty()) {
-			return next();
+			next();
 		}
-		res.status(422).json({
-			error: errors.array(),
-			message: "Request is not appropriately structured for this Route. Review the API Documents.",
-			data: null,
-			cache: false,
-		});
 	};
 };
 
@@ -222,4 +242,14 @@ export const parameterIdsTypeCheck = (parameters: string[] | { push?: string[]; 
 		});
 	}
 	return result;
+};
+
+export const urlOrEmpty = (value) => {
+	if (value === "" || value === undefined) return true;
+	try {
+		new URL(value);
+		return true;
+	} catch (error) {
+		return false;
+	}
 };

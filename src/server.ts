@@ -84,7 +84,7 @@ export function startServer(): Application {
 
 			if (currentLag > (maxLag * 0.8)) { // If using 80% of max lag
 				serverLogger.warn('High load sustained - consider scaling', {
-					metrics: {
+					ref: {
 						currentLag,
 						maxLag,
 						connectedDevices: global.connectedDevicesCount,

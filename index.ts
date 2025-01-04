@@ -37,7 +37,7 @@ try {
 		if (cluster.isPrimary) {
 			cluster.schedulingPolicy = cluster.SCHED_RR;
 			// Fork workers
-			bootLoader(true)
+			bootLoader(true, "fus")
 				.then(async () => {
 					// if (process.env.ORGANIZATION) {
 					serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
@@ -224,7 +224,7 @@ try {
 					context: { worker: { id: worker.id, pid: worker.process.pid }, code, signal },
 				});
 
-				bootLoader(false)
+				bootLoader(false, "fus")
 					.then(() => {
 						if (!isClusterShuttingDown) {  // Double check before forking
 							cluster.fork();
@@ -245,7 +245,7 @@ try {
 				});
 			});
 		} else {
-			bootLoader(false)
+			bootLoader(false, "fus")
 				.then(async () => {
 					serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`, {
 						indexPrefix: "SYSTEM",
@@ -310,7 +310,7 @@ try {
 			});
 		}
 	} else {
-		bootLoader(true)
+		bootLoader(true, "fus")
 			.then(() => {
 				serverLogger.trace(`Fuel-Server Process is running on PORT:${port} | PID:${process.pid}.`, {
 					operation: "BOOT",

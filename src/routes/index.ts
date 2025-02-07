@@ -19,6 +19,9 @@ const setRoutes = (server: Application): void => {
 	server.use("/protocol", protocolRouter);
 	server.use("/api", apiRouter);
 	server.use("/hooks", webHookRouter);
+	server.use("/healthz", (req, res) => {
+		res.status(200).send("FuelServer is healthy.");
+	});
 };
 
 export default setRoutes;

@@ -48,6 +48,7 @@ export const validateSceneUpdate = () => {
 			.custom(isPostgresId)
 			.withMessage("Space Id should be a valid PostgresId"),
 		body("metadata").optional().isObject().withMessage("Metadata must be an object"),
+		body("actionSequences").optional().isArray().withMessage("ActionSequences must be an array"),
 	];
 };
 

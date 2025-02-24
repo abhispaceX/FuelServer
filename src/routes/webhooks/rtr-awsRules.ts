@@ -1,28 +1,8 @@
 import {
-	communicationPolicyPublish,
 	confirmHTTPRule,
-	handleShadowUpdate,
-	messagingPolicyPublish,
 	processTopic,
-	validateOta,
 } from "../../core/controllers/webhook/ctrl-awsRule";
-import express, { NextFunction, Request, Response } from "express";
-import {
-	srvcCommunicationPolicyReadById,
-	srvcDeviceCommunicationPolicyReadFirst,
-	srvcDeviceReadById,
-	srvcMessagingPolicyCache,
-	srvcMessagingPolicyRead,
-	srvcMessagingPolicyReadById,
-} from "../../core/services";
-
-import {
-	parameterDataExtractor,
-	extractDataFromObjectTemplate,
-	paramRegex,
-	processPublishData,
-	processSpreadOfPayload,
-} from "../../core/controllers/api/action";
+import express from "express";
 import { ServerError } from "../../core/utils/errors/errorHandler";
 
 const router = express.Router();

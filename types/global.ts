@@ -74,6 +74,7 @@ declare global {
 			workspace?: srvcWorkspaceReadByIdType;
 			folder?: srvcFolderReadByIdType;
 			file?: srvcFileReadByIdType;
+			useragent?: any;
 			clientInfo?: {
 				browser: string;
 				version: string;
@@ -93,4 +94,4 @@ declare global {
 	}
 }
 
-export {};
+export { };

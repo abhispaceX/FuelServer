@@ -25,6 +25,9 @@ import { gracefulShutdownQueueWorkers, serverAdapter } from "./core/queue/queueH
 import { initializeActionWorkers, actionWorkers, actionSequenceWorkers } from "@/core/queue/queueHandler";
 import { drainRedisPool, initializeRedisPool } from "./core/caching/redisConnectionHandler";
 import { configureLoadMonitoring, loadMonitoringMiddleware } from "./core/loadMonitor";
+import useragent from "express-useragent";
+import moment from "moment-timezone";
+import acceptLanguage from "accept-language";
 /**
  * Start the server
  * @return {Application} Express application instance
@@ -37,15 +40,19 @@ export function startServer(): Application {
 		 * Rate Limiter Configuration
 		 */
 		// Lenient configuration
-		const limiter = rateLimit({
-			windowMs: 60 * 1000, // 1 minute
-			limit: 5000, // 5000 requests per minute
-			message: "Rate limit reached: Too many requests, please try again later.",
-			validate: {
-				xForwardedForHeader: false,
-				default: true,
-			},
-		});
+		const limiter = process.env.NODE_ENV === "production"
+			? rateLimit({
+				windowMs: 15 * 60 * 1000, // 15 minutes
+				limit: 100, // Limit each IP to 100 requests per windowMs
+				message: "Too many requests, please try again later.",
+				standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
+				legacyHeaders: false, // Disable the `X-RateLimit-*` headers
+				handler: (req, res, next, options) => {
+					serverLogger.warn(`Rate limit exceeded for IP ${req.ip}`, { operation: "RATE_LIMIT", indexPrefix: "SYSTEM" });
+					res.status(options.statusCode).send(options.message);
+				},
+			})
+			: undefined;
 
 		// Initialize express application
 		const server = express();
@@ -57,24 +64,142 @@ export function startServer(): Application {
 		server.use(express.json());
 		server.use(express.urlencoded({ extended: true }));
 		server.use(extendResponseJSON);
-		server.use(helmet());
+
+		const allowedOrigins =
+			process.env.NODE_ENV === "production"
+				? [process.env.LHT_URL, process.env.PSM_URL] // Add your production frontend URL here
+				: [];
+
+		// CORS configuration
+		const corsOptions = {
+			origin: function (origin, callback) {
+				if (!origin || allowedOrigins.indexOf(origin) !== -1) {
+					callback(null, true);
+				} else {
+					callback(new Error("Not allowed by CORS"));
+				}
+			},
+			credentials: true,
+			methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+			allowedHeaders: [
+				"Content-Type",
+				"Accept",
+				"Accept-Language",
+				"Authorization",
+				"X-XSRF-TOKEN",
+				"X-APPLICATION-CODE",
+				"X-CLIENT-ID",
+				"X-ACCESS_KEY",
+				"X-TIMEZONE",
+				"X-Frame-Options",
+				"X-ACCESS-TOKEN"
+			],
+		};
+
+		server.use(cors(corsOptions));
+
+		server.use(
+			helmet({
+				crossOriginResourcePolicy: { policy: "cross-origin" },
+				contentSecurityPolicy: process.env.NODE_ENV === "production" ? {
+					directives: {
+						defaultSrc: ["'self'"],
+						frameAncestors: ["'self'"],
+						frameSrc: ["'self'"],
+						connectSrc: ["'self'"],
+						imgSrc: ["'self'", 'data:', 'blob:'],
+						scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+						styleSrc: ["'self'", "'unsafe-inline'"],
+					}
+				} : false,
+				frameguard: false
+			})
+		);
 		server.use(helmet.noSniff());
 		server.use(helmet.xssFilter());
-		server.use(helmet.frameguard());
+		//server.use(helmet.frameguard());
 		server.use(logRequestsAndResponse);
 		server.use(compression());
-		server.use(limiter);
-		server.use(cors());
-		// Add load monitoring here, after basic middleware but before routes
+		if (limiter) server.use(limiter);
+
+		acceptLanguage.languages(["en"]); // Add or remove languages as needed
 		server.use(loadMonitoringMiddleware);
 		server.use("/routines/manager", serverAdapter.getRouter());
-		/**
-		 * CORS Configuration
-		 */
+		server.use(useragent.express());
 		server.use((req, res, next) => {
-			res.header("Access-Control-Allow-Origin", "*");
-			res.header("Access-Control-Allow-Headers", "x-access-token, Origin, Content-Type, Accept");
-			res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
+			const clientInfo: any = {};
+
+			// Request-specific information
+			clientInfo.method = req.method;
+			clientInfo.url = req.originalUrl || req.url;
+			clientInfo.endpoint = req.path;
+			clientInfo.query = req.query;
+			clientInfo.headers = req.headers;
+
+			// IP Address
+			clientInfo.ipAddress = req.ip;
+
+			// User Agent information
+			if (req.useragent) {
+				clientInfo.browser = req.useragent.browser;
+				clientInfo.version = req.useragent.version;
+				clientInfo.os = req.useragent.os;
+				clientInfo.platform = req.useragent.platform;
+				clientInfo.isMobile = req.useragent.isMobile;
+			}
+
+			// Language Preferences
+			clientInfo.language = acceptLanguage.get(req.headers["accept-language"] as string) || "en";
+
+			// Referrer
+			clientInfo.referrer = req.headers.referer || req.headers.referrer;
+
+			// Do Not Track
+			clientInfo.doNotTrack = req.headers.dnt === "1";
+
+			// Time Zone (if sent from client)
+			const timezone = req.header("X-Timezone");
+			if (timezone && moment.tz.zone(timezone)) {
+				clientInfo.timezone = timezone;
+			} else {
+				clientInfo.timezone = "UTC"; // Default to UTC if no valid timezone provided
+			}
+
+			// Attach to request object
+			req.clientInfo = clientInfo;
+			// Log the request with more context
+			serverLogger.trace(`Incoming ${req.method} request to ${req.path}`, {
+				operation: "RUM",
+				indexPrefix: "SYSTEM",
+				ref: {
+					timestamp: new Date().toISOString(),
+					method: req.method,
+					path: req.path,
+					query: req.query,
+					body: req.method !== "GET" ? req.body : undefined, // Optional: log request body for non-GET requests
+				},
+				context: clientInfo,
+			});
+			res.on("finish", () => {
+				serverLogger.trace(`Outgoing ${req.method} response for ${req.path} to ${req.ip}`, {
+					operation: "RUM",
+					indexPrefix: "SYSTEM",
+					ref: {
+						timestamp: new Date().toISOString(),
+						statusCode: res.statusCode,
+						contentLength: res.get("Content-Length"),
+						contentType: res.get("Content-Type"),
+						cacheHit: res.get("X-Cache") || false,
+						correlationId: req.headers["x-correlation-id"],
+						userAgent: req.useragent?.source,
+						route: {
+							path: req.route?.path,
+							baseUrl: req.baseUrl,
+							originalUrl: req.originalUrl,
+						},
+					},
+				});
+			});
 			next();
 		});
 		// Auto-scaling trigger monitoring
@@ -131,11 +256,6 @@ export function startServer(): Application {
 			.catch((err) => {
 				handleError({ err, isFatal: true });
 			});
-
-		/**
-		 * Server Monitoring
-		 */
-		handleMonitors(server);
 
 		/**
 		 * Listen on Port

@@ -37,7 +37,25 @@ declare global {
 	var wssDict: Record<string, any>;
 	var webSocketClients: any[];
 	var server: any;
-
+	namespace NodeJS {
+		interface Global {
+			totalWorkers?: number;
+			clusterStats?: {
+				totalWorkers: number;
+				workerInfo?: Array<{
+					id: number;
+					pid: number;
+					state: string;
+					isDead: boolean;
+					isConnected: boolean;
+				}>;
+				primaryPid?: number;
+				uptime?: number;
+				memoryUsage?: any;
+				cpuUsage?: any;
+			};
+		}
+	}
 	namespace Express {
 		interface Request {
 			isCached?: boolean;

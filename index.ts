@@ -203,6 +203,23 @@ try {
 							operation: "BOOT",
 						});
 					}
+				} else if (message.type === "clusterStatsRequest") {
+					worker.send({
+						type: "clusterStatsResponse",
+						stats: {
+							totalWorkers: Object.keys(cluster.workers || {}).length || 0,
+							workerInfo: Object.values(cluster.workers || {}).map(worker => ({
+								id: worker?.id,
+								pid: worker?.process.pid,
+								isDead: worker?.isDead(),
+								isConnected: worker?.isConnected()
+							})),
+							primaryPid: process.pid,
+							uptime: process.uptime(),
+							memoryUsage: process.memoryUsage(),
+							cpuUsage: process.cpuUsage()
+						}
+					});
 				}
 			});
 			// When a worker exits, fork a new one
@@ -306,6 +323,18 @@ try {
 					}
 				} else if (message.type === "generateManifest") {
 					generateManifest(cluster["server"], outputPath);
+				} else if (message.type === "clusterStatsResponse") {
+					global.clusterStats = message.stats;
+				} else if (message.type === "clusterStatsUpdate") {
+					// Store the latest stats in global for health checker to access
+					global.clusterStats = message.stats;
+				} else if (message.type === "shutdown") {
+					// Set global shutdown flag to prevent accepting new connections
+					global.isShuttingDown = true;
+					serverLogger.info(`Worker ${process.pid} received shutdown signal`, {
+						indexPrefix: "SYSTEM",
+						operation: "SHUTDOWN"
+					});
 				}
 			});
 		}
@@ -612,4 +641,119 @@ if (cluster.isPrimary) {
 
 	process.on('SIGTERM', () => shutdownPrimary('SIGTERM'));
 	process.on('SIGINT', () => shutdownPrimary('SIGINT'));
+
+	// Add a function to broadcast cluster stats to all workers periodically
+	function broadcastClusterStats() {
+		if (!isClusterShuttingDown && cluster.isPrimary) {
+			const stats = {
+				totalWorkers: Object.keys(cluster.workers || {}).length || 0,
+				workerInfo: Object.values(cluster.workers || {}).map(worker => ({
+					id: worker?.id,
+					pid: worker?.process.pid,
+					isDead: worker?.isDead(),
+					isConnected: worker?.isConnected()
+				})),
+				primaryPid: process.pid,
+				uptime: process.uptime(),
+				memoryUsage: process.memoryUsage(),
+				cpuUsage: process.cpuUsage(),
+				timestamp: Date.now()
+			};
+
+			// Send to all workers
+			Object.values(cluster.workers || {}).forEach(worker => {
+				try {
+					worker?.send({
+						type: "clusterStatsUpdate",
+						stats: stats
+					});
+				} catch (err: any) {
+					// Ignore EPIPE errors during shutdown
+					if (err.code !== 'EPIPE') {
+						serverLogger.error(`Error sending stats to worker ${worker?.id}`, {
+							indexPrefix: "SYSTEM",
+							operation: "CLUSTER_STATS"
+						});
+					}
+				}
+			});
+
+			// Schedule next update
+			setTimeout(broadcastClusterStats, 5000); // Update every 5 seconds
+		}
+	}
+
+	// Start broadcasting stats after cluster is ready
+	if (cluster.isPrimary) {
+		cluster.on("online", (worker) => {
+			serverLogger.debug(`Worker ${worker.process.pid} is online`, {
+				indexPrefix: "SYSTEM",
+				operation: "BOOT"
+			});
+
+			// Start broadcasting stats once we have at least one worker
+			if (Object.keys(cluster.workers || {}).length === 1) {
+				broadcastClusterStats();
+			}
+		});
+	}
+}
+
+// Add a function to get cluster stats from any worker
+export async function getClusterStats() {
+	// If we already have stats cached and they're recent (less than 10 seconds old)
+	if (global.clusterStats &&
+		global.clusterStats.timestamp &&
+		(Date.now() - global.clusterStats.timestamp) < 10000) {
+		return global.clusterStats;
+	}
+
+	// Otherwise request fresh stats from primary
+	if (cluster.isWorker) {
+		return new Promise((resolve, reject) => {
+			const msgId = generateMessageId(cluster.worker!.id);
+			const timeout = setTimeout(() => {
+				process.off("message", messageHandler);
+				reject(new Error("Cluster stats request timed out"));
+			}, 5000);
+
+			const messageHandler = (response: any) => {
+				if (response.type === "clusterStatsResponse") {
+					clearTimeout(timeout);
+					process.off("message", messageHandler);
+					global.clusterStats = response.stats;
+					resolve(response.stats);
+				}
+			};
+
+			process.on("message", messageHandler);
+
+			try {
+				cluster.worker!.send({
+					type: "clusterStatsRequest",
+					id: msgId
+				});
+			} catch (err) {
+				clearTimeout(timeout);
+				process.off("message", messageHandler);
+				reject(err);
+			}
+		});
+	} else {
+		// If called from primary, just return stats directly
+		return {
+			totalWorkers: Object.keys(cluster.workers || {}).length || 0,
+			workerInfo: Object.values(cluster.workers || {}).map(worker => ({
+				id: worker?.id,
+				pid: worker?.process.pid,
+				isDead: worker?.isDead(),
+				isConnected: worker?.isConnected()
+			})),
+			primaryPid: process.pid,
+			uptime: process.uptime(),
+			memoryUsage: process.memoryUsage(),
+			cpuUsage: process.cpuUsage(),
+			timestamp: Date.now()
+		};
+	}
 }

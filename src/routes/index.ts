@@ -2,10 +2,12 @@
  * Sets up routes for the provided Express application
  */
 
-import { Application } from "express";
+import { Application, Request, Response, NextFunction } from "express";
 import apiRouter from "./api";
 import protocolRouter from "./protocol";
 import webHookRouter from "./webhooks";
+import healthCheckMonitor from "@/core/monitors/healthCheckMonitor";
+import { serverLogger } from "@/core/utils/logger/serverLogger";
 
 /**
  * Sets up routes for the provided Express application
@@ -19,8 +21,19 @@ const setRoutes = (server: Application): void => {
 	server.use("/protocol", protocolRouter);
 	server.use("/api", apiRouter);
 	server.use("/hooks", webHookRouter);
-	server.use("/healthz", (req, res) => {
-		res.status(200).send("FuelServer is healthy.");
+	server.get("/healthz", async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			const healthStatus = await healthCheckMonitor(req, res);
+			// Set appropriate status code based on health status
+			serverLogger.info(`Health Check Status: ${healthStatus.isHealthy}`, {
+				indexPrefix: "SYSTEM",
+				operation: "HEALTH_CHECK",
+				ref: healthStatus
+			});
+			res.status(healthStatus.isHealthy ? 200 : 503).json(healthStatus);
+		} catch (err) {
+			next(err);
+		}
 	});
 };
 

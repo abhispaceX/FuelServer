@@ -4,7 +4,6 @@
  * Module dependencies.
  */
 import express, { Application } from "express";
-import { handleMonitors } from "./core/monitors";
 import { initiatePrismaConnectors, postgres } from "./core/prisma";
 import compression from "compression";
 import cookieParser from "cookie-parser";
@@ -24,7 +23,7 @@ import { errorHandlerMiddleware } from "./core/middleware/mw-errorHandler";
 import { gracefulShutdownQueueWorkers, serverAdapter } from "./core/queue/queueHandler";
 import { initializeActionWorkers, actionWorkers, actionSequenceWorkers } from "@/core/queue/queueHandler";
 import { drainRedisPool, initializeRedisPool } from "./core/caching/redisConnectionHandler";
-import { configureLoadMonitoring, loadMonitoringMiddleware } from "./core/loadMonitor";
+import { configureLoadMonitoring, loadMonitoringMiddleware } from "./core/monitors/loadMonitor";
 import useragent from "express-useragent";
 import moment from "moment-timezone";
 import acceptLanguage from "accept-language";

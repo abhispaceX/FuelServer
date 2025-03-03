@@ -302,7 +302,7 @@ export function startServer(): Application {
 		// Add handler for shutdown message from primary
 		process.on('message', (msg: any) => {
 			if (msg.type === 'shutdown') {
-				gracefulShutdown('shutdown message');
+				gracefulShutdown(`Worker ${process.pid} Shutting down...`);
 			}
 		});
 

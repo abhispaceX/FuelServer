@@ -40,7 +40,7 @@ try {
 			bootLoader(true, "fus")
 				.then(async () => {
 					// if (process.env.ORGANIZATION) {
-					serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
+					await serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
 						operation: "BOOT",
 						indexPrefix: "SYSTEM",
 					});
@@ -679,20 +679,15 @@ if (cluster.isPrimary) {
 			});
 
 			// Schedule next update
-			setTimeout(broadcastClusterStats, 5000); // Update every 5 seconds
+			setTimeout(broadcastClusterStats, 300000); // Update every 5 seconds
 		}
 	}
 
 	// Start broadcasting stats after cluster is ready
 	if (cluster.isPrimary) {
 		cluster.on("online", (worker) => {
-			serverLogger.debug(`Worker ${worker.process.pid} is online`, {
-				indexPrefix: "SYSTEM",
-				operation: "BOOT"
-			});
-
 			// Start broadcasting stats once we have at least one worker
-			if (Object.keys(cluster.workers || {}).length === 1) {
+			if (Object.keys(cluster.workers || {}).length >= 1) {
 				broadcastClusterStats();
 			}
 		});

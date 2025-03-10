@@ -1,3 +1,4 @@
+import { config } from "@/core/boot/configValidator";
 import { apmService } from "@/core/elastic/apm";
 
 //Initialize Server Specific Packages
@@ -20,18 +21,18 @@ import { generateManifest } from "./src/core/manifest";
 import { drainRedisPool, initializeRedisPool } from "@/core/caching/redisConnectionHandler";
 import { Application } from "express";
 import { initializeHttpIOTRules } from "./src/core/controllers/mqtt/ctrl-iot-rule";
-import { gracefulShutdownQueueWorkers, initializeActionWorkers } from "@/core/queue/queueHandler";
+import { gracefulShutdownQueueWorkers, initializeQueueSystem } from "@/core/queue/queueHandler";
 //Constants for Cluster
-const port = process.env.PORT || 3001;
+const port = config.PORT || 3001;
 const numCPUs = os.cpus().length;
-const outputPath = path.resolve(__dirname, "./src/core/manifest", `${process.env.APPLICATION_CODE}-apiRouteManifest.json`);
+const outputPath = path.resolve(__dirname, "./src/core/manifest", `${config.WAVEFUEL.APPLICATION_CODE}-apiRouteManifest.json`);
 
 // At the top of the file, add a shutdown flag for the primary process
 let isClusterShuttingDown = false;
 
 try {
 	//Spool Cluster Logic
-	if (process.env.NODE_ENV === "production") {
+	if (config.NODE_ENV === "production") {
 		// Track online workers
 		let onlineWorkerCount = 0;
 		if (cluster.isPrimary) {
@@ -39,7 +40,7 @@ try {
 			// Fork workers
 			bootLoader(true, "fus")
 				.then(async () => {
-					// if (process.env.ORGANIZATION) {
+					// if (config.ORGANIZATION) {
 					await serverLogger.trace(`Fuel-Server Master Process is running on PORT:${port} | PID:${process.pid}, on ${numCPUs} CPU Cores.`, {
 						operation: "BOOT",
 						indexPrefix: "SYSTEM",
@@ -76,9 +77,18 @@ try {
 							process.exit(1);
 						});
 					await initializeHttpIOTRules();
-					await initializeActionWorkers();
+					await initializeQueueSystem().then(async () => {
+						serverLogger.trace("Queue System Instantiated and Connected", { operation: "QUEUE", indexPrefix: "SYSTEM" });
+					}).catch(err => {
+						serverLogger.error(`Failed to initialize queue system: ${err.message}`, {
+							operation: "QUEUE",
+							indexPrefix: "SYSTEM",
+							error: err
+						});
+						// Continue server startup even if queue initialization fails
+						// The queue functions will throw appropriate errors when used
+					});
 				});
-
 			// Listen for messages from workers
 			cluster.on("message", async (worker, message) => {
 				if (message.type === "request") {
@@ -195,7 +205,7 @@ try {
 					}
 					if (onlineWorkerCount === numCPUs) {
 						//handleLicenseValidation();
-						if (process.env.LOG_FILE_TRANSPORT && process.env.LOG_FILE_TRANSPORT === "true") {
+						if (!config.HALO.DISABLE_LOG_FILE_TRANSPORT) {
 							handleLogArchival();
 						}
 						serverLogger.info(`Fuel-Server has been initialized on PORT:${port} with ${onlineWorkerCount} Workers on ${numCPUs} cores.`, {

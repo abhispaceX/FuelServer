@@ -3,6 +3,7 @@
 /**
  * Module dependencies.
  */
+import { config } from "@/core/boot/configValidator";
 import express, { Application } from "express";
 import { initiatePrismaConnectors, postgres } from "./core/prisma";
 import compression from "compression";
@@ -20,8 +21,8 @@ import setRoutes from "./routes/index";
 import toobusy from "toobusy-js";
 import { ErrorCodes, ServerError, handleError } from "./core/utils/errors/errorHandler";
 import { errorHandlerMiddleware } from "./core/middleware/mw-errorHandler";
-import { gracefulShutdownQueueWorkers, serverAdapter } from "./core/queue/queueHandler";
-import { initializeActionWorkers, actionWorkers, actionSequenceWorkers } from "@/core/queue/queueHandler";
+import { gracefulShutdownQueueWorkers, initializeQueueSystem, serverAdapter } from "./core/queue/queueHandler";
+import { actionWorkers, actionSequenceWorkers } from "@/core/queue/queueHandler";
 import { drainRedisPool, initializeRedisPool } from "./core/caching/redisConnectionHandler";
 import { configureLoadMonitoring, loadMonitoringMiddleware } from "./core/monitors/loadMonitor";
 import useragent from "express-useragent";
@@ -33,16 +34,16 @@ import acceptLanguage from "accept-language";
  */
 export function startServer(): Application {
 	try {
-		const port = process.env.PORT || 3001;
+		const port = config.PORT || 3001;
 
 		/**
 		 * Rate Limiter Configuration
 		 */
 		// Lenient configuration
-		const limiter = process.env.NODE_ENV === "production"
+		const limiter = config.NODE_ENV === "production"
 			? rateLimit({
-				windowMs: 15 * 60 * 1000, // 15 minutes
-				limit: 100, // Limit each IP to 100 requests per windowMs
+				windowMs: config.SERVER.RATE_LIMIT_WINDOW_MS, // 15 minutes
+				limit: config.SERVER.RATE_LIMIT, // Limit each IP to 100 requests per windowMs
 				message: "Too many requests, please try again later.",
 				standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
 				legacyHeaders: false, // Disable the `X-RateLimit-*` headers
@@ -65,8 +66,8 @@ export function startServer(): Application {
 		server.use(extendResponseJSON);
 
 		const allowedOrigins =
-			process.env.NODE_ENV === "production"
-				? [process.env.LHT_URL, process.env.PSM_URL] // Add your production frontend URL here
+			config.NODE_ENV === "production"
+				? [config.WAVEFUEL.LIGHTHOUSEURL, config.WAVEFUEL.PRISMURL] // Add your production frontend URL here
 				: [];
 
 		// CORS configuration
@@ -100,7 +101,7 @@ export function startServer(): Application {
 		server.use(
 			helmet({
 				crossOriginResourcePolicy: { policy: "cross-origin" },
-				contentSecurityPolicy: process.env.NODE_ENV === "production" ? {
+				contentSecurityPolicy: config.NODE_ENV === "production" ? {
 					directives: {
 						defaultSrc: ["'self'"],
 						frameAncestors: ["'self'"],
@@ -206,7 +207,7 @@ export function startServer(): Application {
 			const currentLag = toobusy.lag();
 			const maxLag = toobusy.maxLag();
 
-			if (currentLag > (maxLag * 0.8)) { // If using 80% of max lag
+			if (currentLag > (maxLag * config.SERVER.SCALE_ALERT_LAG_THRESHOLD)) { // If using 80% of max lag
 				serverLogger.warn('High load sustained - consider scaling', {
 					ref: {
 						currentLag,
@@ -219,7 +220,7 @@ export function startServer(): Application {
 					indexPrefix: 'SYSTEM'
 				});
 			}
-		}, 5 * 60 * 1000); // Check every 5 minutes
+		}, config.SERVER.SCALE_ALERT_INTERVAL); // Check every 5 minutes
 		server.use("/docs", express.static(path.join(process.cwd(), "./src/docs")));
 
 		/**
@@ -243,7 +244,17 @@ export function startServer(): Application {
 				if (postgres) {
 					await initializeRedisPool()
 					await initiateWebsocketServer(server);
-					await initializeActionWorkers();
+					await initializeQueueSystem().then(async () => {
+						serverLogger.trace("Queue System Instantiated and Connected", { operation: "QUEUE", indexPrefix: "SYSTEM" });
+					}).catch(err => {
+						serverLogger.error(`Failed to initialize queue system: ${err.message}`, {
+							operation: "QUEUE",
+							indexPrefix: "SYSTEM",
+							error: err
+						});
+						// Continue server startup even if queue initialization fails
+						// The queue functions will throw appropriate errors when used
+					});
 					serverLogger.trace("Database Connectors Instantiated and Connected", {
 						operation: "CONNECT",
 						indexPrefix: "SYSTEM",

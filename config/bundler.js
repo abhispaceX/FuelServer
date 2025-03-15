@@ -319,6 +319,7 @@ const main = async () => {
         } catch (error) {
             completedTasks++;
             spinner.fail(chalk.default.red(`${task.title} failed: ${error.stderr} [${completedTasks}/${totalTasks}]`));
+            console.log(error);
             process.exit(1);
         }
     }

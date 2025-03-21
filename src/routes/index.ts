@@ -8,7 +8,7 @@ import protocolRouter from "./protocol";
 import webHookRouter from "./webhooks";
 import healthCheckMonitor from "@/core/monitors/healthCheckMonitor";
 import { serverLogger } from "@/core/utils/logger/serverLogger";
-
+import { config } from '@/core/boot/configValidator'
 /**
  * Sets up routes for the provided Express application
  *
@@ -23,7 +23,7 @@ const setRoutes = (server: Application): void => {
 	server.use("/hooks", webHookRouter);
 	server.get("/healthz", async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			const healthStatus = await healthCheckMonitor(req, res);
+			const healthStatus = await healthCheckMonitor(config.WAVEFUEL.APPLICATION_CODE);
 			// Set appropriate status code based on health status
 			serverLogger.info(`Health Check Status: ${healthStatus.isHealthy}`, {
 				indexPrefix: "SYSTEM",

@@ -56,6 +56,9 @@ export function startServer(): Application {
 
 		// Initialize express application
 		const server = express();
+
+		server.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
+
 		configureLoadMonitoring();
 		/**
 		 * Initialize Pre Middlewares

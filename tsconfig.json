@@ -129,7 +129,8 @@
 		"src/core/prisma/utils/**/*",
 		"src/core/utils/zod/**/*",
 		"node_modules",
-		"bundle/**/*"
+		"bundle/**/*",
+		"src/core/mcp/**/*"
 	],
 	"include": ["**/*", "package.json", "logs", "types/**/*"],
 	"compileOnSave": false

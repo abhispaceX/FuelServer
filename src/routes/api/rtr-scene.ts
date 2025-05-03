@@ -83,7 +83,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			const { scene, actionSequences } = await handleSceneCreate(req.body, req.accessContext, req.cluster.id);
+			const { scene, actionSequences } = await handleSceneCreate(req.body, req.cluster.id, req.accessContext);
 			res.status(200).json({ data: { scene, actionSequences }, message: "Scene Created Successfully" });
 		} catch (err) {
 			next(err);
@@ -271,7 +271,7 @@ router.post(
 				);
 			}
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			const resp = await handleSceneCreateMany(req.body.data);
+			const resp = await handleSceneCreateMany(req.body.data, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						scene: srvcSceneCreateType;
@@ -463,7 +463,7 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			const { scene, actionSequences } = await handleSceneCreate(req.body, req.accessContext, req.cluster.id);
+			const { scene, actionSequences } = await handleSceneCreate(req.body, req.cluster.id, req.accessContext);
 			res.status(200).json({ data: { scene, actionSequences }, message: "Scene Created Successfully" });
 		} catch (err) {
 			next(err);
@@ -651,7 +651,7 @@ router.post(
 				);
 			}
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
-			const resp = await handleSceneCreateMany(req.body.data);
+			const resp = await handleSceneCreateMany(req.body.data, req.cluster.id);
 			const response = resp.filter((res) => res.status === "fulfilled") as
 				| PromiseFulfilledResult<{
 						scene: srvcSceneCreateType;

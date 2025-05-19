@@ -250,10 +250,10 @@ export function startServer(): Application {
 					await initializeQueueSystem().then(async () => {
 						serverLogger.trace("Queue System Instantiated and Connected", { operation: "QUEUE", indexPrefix: "SYSTEM" });
 					}).catch(err => {
-						serverLogger.error(`Failed to initialize queue system: ${err.message}`, {
+						serverLogger.error(`Failed to initialize queue system: ${err?.message}`, {
 							operation: "QUEUE",
 							indexPrefix: "SYSTEM",
-							error: err
+							...(err?.message ? { errorMessage: err.message } : { error: err }),
 						});
 						// Continue server startup even if queue initialization fails
 						// The queue functions will throw appropriate errors when used

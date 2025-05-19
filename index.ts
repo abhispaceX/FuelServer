@@ -83,7 +83,7 @@ try {
 						serverLogger.error(`Failed to initialize queue system: ${err.message}`, {
 							operation: "QUEUE",
 							indexPrefix: "SYSTEM",
-							error: err
+							...(err?.message ? { errorMessage: err.message } : { error: err }),
 						});
 						// Continue server startup even if queue initialization fails
 						// The queue functions will throw appropriate errors when used
@@ -611,7 +611,7 @@ if (cluster.isPrimary) {
 					serverLogger.error(`Error sending shutdown to worker ${id}:`, {
 						indexPrefix: "SYSTEM",
 						operation: "SHUTDOWN",
-						error: err
+						...(err?.message ? { errorMessage: err.message } : { error: err }),
 					});
 				}
 			}

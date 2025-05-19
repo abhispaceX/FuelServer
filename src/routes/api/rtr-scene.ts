@@ -463,6 +463,8 @@ router.post(
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.project) throw new ServerError("Could not find Project. Invalid Read operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			req.body.projectId = req.project?.id;
 			const { scene, actionSequences } = await handleSceneCreate(req.body, req.cluster.id, req.accessContext);
 			res.status(200).json({ data: { scene, actionSequences }, message: "Scene Created Successfully" });
 		} catch (err) {

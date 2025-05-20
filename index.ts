@@ -77,20 +77,30 @@ try {
 							process.exit(1);
 						});
 					await initializeHttpIOTRules();
-					await initializeQueueSystem().then(async () => {
-						serverLogger.trace("Queue System Instantiated and Connected", { operation: "QUEUE", indexPrefix: "SYSTEM" });
-					}).catch(err => {
-						serverLogger.error(`Failed to initialize queue system: ${err.message}`, {
-							operation: "QUEUE",
-							indexPrefix: "SYSTEM",
-							...(err?.message ? { errorMessage: err.message } : { error: err }),
+					await initializeQueueSystem()
+						.then(async () => {
+							serverLogger.trace("Queue System Instantiated and Connected", { operation: "QUEUE", indexPrefix: "SYSTEM" });
+						})
+						.catch((err) => {
+							serverLogger.error(`Failed to initialize queue system: ${err.message}`, {
+								operation: "QUEUE",
+								indexPrefix: "SYSTEM",
+								...(err?.message ? { errorMessage: err.message } : { error: err }),
+							});
+							// Continue server startup even if queue initialization fails
+							// The queue functions will throw appropriate errors when used
 						});
-						// Continue server startup even if queue initialization fails
-						// The queue functions will throw appropriate errors when used
-					});
 				});
 			// Listen for messages from workers
 			cluster.on("message", async (worker, message) => {
+				serverLogger.debug(`Worker ${worker.process.pid} received message:`, {
+					operation: "CLUSTER",
+					indexPrefix: "SYSTEM",
+					messageType: message.type,
+					messageTopic: message.topic,
+					messageId: message.id,
+				});
+
 				if (message.type === "request") {
 					if (!message.receiverPID) {
 						//? Send a message to all the processes.
@@ -102,23 +112,64 @@ try {
 										let timeout: Record<string, any> = {
 											value: undefined,
 										};
-										const messageHandler = (worker: any, response: any) => {
-											if (response.id === message.id) {
+										const messageHandler = (responseWorker: any, response: any) => {
+											// Check if this response is from the worker we're waiting for
+											if (responseWorker.id === otherWorker?.id && response.id === message.id) {
 												clearTimeout(timeout.value);
 												cluster!.off("message", messageHandler);
 												resolve(response);
 											}
 										};
+										
 										timeout.value = setTimeout(() => {
+											serverLogger.warn(`Timeout waiting for response from worker:`, {
+												operation: "CLUSTER",
+												indexPrefix: "SYSTEM",
+												workerPid: otherWorker?.process.pid,
+												messageId: message.id
+											});
 											cluster!.off("message", messageHandler);
-											reject({
-												reason: "No response was received!",
+											// Resolve with a failed status instead of rejecting
+											resolve({
+												senderPID: otherWorker?.process.pid,
+												type: "response",
+												message: { status: "failed", reason: "timeout" },
+												id: message.id
 											});
 										}, 60000);
+
 										cluster!.on("message", messageHandler);
-										otherWorker?.send(message);
+										
+										if (otherWorker && otherWorker.isConnected()) {
+											try {
+												otherWorker.send(message);
+											} catch (err) {
+												serverLogger.error(`Failed to send message to worker`, {
+													operation: "CLUSTER",
+													indexPrefix: "SYSTEM",
+													workerPid: otherWorker.process.pid,
+													error: err
+												});
+												// Resolve with error instead of rejecting
+												resolve({
+													senderPID: otherWorker.process.pid,
+													type: "response",
+													message: { status: "failed", reason: "send_error" },
+													id: message.id
+												});
+											}
+										} else {
+											// Resolve with unavailable status instead of rejecting
+											resolve({
+												senderPID: otherWorker?.process.pid,
+												type: "response",
+												message: { status: "failed", reason: "worker_unavailable" },
+												id: message.id
+											});
+										}
 									});
 								});
+							// Wait for ALL responses
 							let responses = await Promise.all(responsePromises);
 							let responseProcess = Object.values(cluster.workers!).find((e) => e && e.process.pid === worker.process.pid);
 							if (responseProcess) {
@@ -218,17 +269,17 @@ try {
 						type: "clusterStatsResponse",
 						stats: {
 							totalWorkers: Object.keys(cluster.workers || {}).length || 0,
-							workerInfo: Object.values(cluster.workers || {}).map(worker => ({
+							workerInfo: Object.values(cluster.workers || {}).map((worker) => ({
 								id: worker?.id,
 								pid: worker?.process.pid,
 								isDead: worker?.isDead(),
-								isConnected: worker?.isConnected()
+								isConnected: worker?.isConnected(),
 							})),
 							primaryPid: process.pid,
 							uptime: process.uptime(),
 							memoryUsage: process.memoryUsage(),
-							cpuUsage: process.cpuUsage()
-						}
+							cpuUsage: process.cpuUsage(),
+						},
 					});
 				}
 			});
@@ -253,7 +304,8 @@ try {
 
 				bootLoader(false, "fus")
 					.then(() => {
-						if (!isClusterShuttingDown) {  // Double check before forking
+						if (!isClusterShuttingDown) {
+							// Double check before forking
 							cluster.fork();
 						}
 					})
@@ -289,7 +341,7 @@ try {
 								});
 							} catch (err: any) {
 								// Ignore EPIPE errors during shutdown
-								if (err.code !== 'EPIPE') {
+								if (err.code !== "EPIPE") {
 									throw err;
 								}
 							}
@@ -308,6 +360,22 @@ try {
 					});
 				});
 			process.on("message", async (message: any) => {
+				serverLogger.debug(
+					`Worker ${process.pid} received message: ${JSON.stringify(
+						{
+							messageType: message.type,
+							messageTopic: message.topic,
+							messageId: message.id,
+						},
+						null,
+						2
+					)}`,
+					{
+						operation: "CLUSTER",
+						indexPrefix: "SYSTEM",
+					}
+				);
+
 				if (message.type === "request") {
 					let response: any = {
 						status: "failed",
@@ -316,6 +384,23 @@ try {
 						const wsClient = global.webSocketClients.find((e: any) => {
 							return e.id.toString() === message.payload.device?.id;
 						});
+
+						// Add debug log for websocket client check
+						serverLogger.debug(
+							`Checking websocket client in worker ${process.pid}: ${JSON.stringify(
+								{
+									deviceId: message.payload.device?.id,
+									found: !!wsClient,
+								},
+								null,
+								2
+							)}`,
+							{
+								operation: "CLUSTER",
+								indexPrefix: "SYSTEM",
+							}
+						);
+
 						if (wsClient) {
 							response = {
 								status: "success",
@@ -323,6 +408,23 @@ try {
 							};
 						}
 					}
+
+					// Add debug log before sending response
+					serverLogger.debug(
+						`Worker ${process.pid} sending response: ${JSON.stringify(
+							{
+								responseStatus: response.status,
+								messageId: message.id,
+							},
+							null,
+							2
+						)}`,
+						{
+							operation: "CLUSTER",
+							indexPrefix: "SYSTEM",
+						}
+					);
+
 					if (process.send) {
 						process.send({
 							senderPID: process.pid,
@@ -343,7 +445,7 @@ try {
 					global.isShuttingDown = true;
 					serverLogger.info(`Worker ${process.pid} received shutdown signal`, {
 						indexPrefix: "SYSTEM",
-						operation: "SHUTDOWN"
+						operation: "SHUTDOWN",
 					});
 				}
 			});
@@ -380,6 +482,22 @@ try {
 				await initializeHttpIOTRules();
 			});
 		process.on("message", async (message: any) => {
+			serverLogger.debug(
+				`Worker ${process.pid} received message: ${JSON.stringify(
+					{
+						messageType: message.type,
+						messageTopic: message.topic,
+						messageId: message.id,
+					},
+					null,
+					2
+				)}`,
+				{
+					operation: "CLUSTER",
+					indexPrefix: "SYSTEM",
+				}
+			);
+
 			if (message.type === "request") {
 				let response: any = {
 					status: "failed",
@@ -388,6 +506,15 @@ try {
 					const wsClient = global.webSocketClients.find((e: any) => {
 						return e.id.toString() === message.payload.device?.id;
 					});
+
+					// Add debug log for websocket client check
+					serverLogger.debug(`Checking websocket client in worker ${process.pid}:`, {
+						operation: "CLUSTER",
+						indexPrefix: "SYSTEM",
+						deviceId: message.payload.device?.id,
+						found: !!wsClient,
+					});
+
 					if (wsClient) {
 						response = {
 							status: "success",
@@ -395,6 +522,27 @@ try {
 						};
 					}
 				}
+
+				// Add debug log before sending response
+				serverLogger.debug(
+					`Worker ${process.pid} sending response: ${JSON.stringify(
+						{
+							senderPID: process.pid,
+							type: "response",
+							message: response,
+							id: message.id,
+						},
+						null,
+						2
+					)}`,
+					{
+						operation: "CLUSTER",
+						indexPrefix: "SYSTEM",
+						responseStatus: response.status,
+						messageId: message.id,
+					}
+				);
+
 				if (process.send) {
 					process.send({
 						senderPID: process.pid,
@@ -419,9 +567,8 @@ export function generateMessageId(workerId: any) {
 	return `${workerId}-${timestamp}-${uuid}`;
 }
 
-export async function sendAndAwaitForResponseFromAllProcesses(message: any) {
+export async function sendAndAwaitForResponseFromAllProcesses(message: any, topic: string = "websocket") {
 	if (cluster.isWorker) {
-		// Wait for responses from all workers
 		const responsePromises = new Promise((resolve, reject) => {
 			let timeout: Record<string, any> = {
 				value: undefined,
@@ -429,6 +576,8 @@ export async function sendAndAwaitForResponseFromAllProcesses(message: any) {
 			let msgId: Record<string, any> = {
 				value: generateMessageId(cluster.worker!.id),
 			};
+
+			// Register message handler FIRST
 			const messageHandler = (response: any) => {
 				if (response.topic === "response" && response.id === msgId.value) {
 					clearTimeout(timeout.value);
@@ -436,27 +585,37 @@ export async function sendAndAwaitForResponseFromAllProcesses(message: any) {
 					resolve(response);
 				}
 			};
+
+			// Register handler before sending message
+			process!.on("message", messageHandler);
+
+			// THEN set timeout
 			timeout.value = setTimeout(() => {
 				process!.off("message", messageHandler);
 				reject({
 					reason: "No response was received!",
 				});
 			}, 65000);
-			process!.on("message", messageHandler);
-			cluster.worker!.send({
-				senderPID: process.pid,
-				topic: "websocket",
-				receiverPID: null,
-				type: "request",
-				payload: message,
-				id: msgId.value,
-			});
-			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to all Workers in Cluster.`, {
-				indexPrefix: "SYSTEM",
-				operation: "CLUSTER",
-				context: { pid: process.pid },
-			});
+
+			// Add small delay before sending message to ensure handler is registered
+			setTimeout(() => {
+				cluster.worker!.send({
+					senderPID: process.pid,
+					topic: topic || "websocket",
+					receiverPID: null,
+					type: "request",
+					payload: message,
+					id: msgId.value,
+				});
+
+				serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to all Workers in Cluster.`, {
+					indexPrefix: "SYSTEM",
+					operation: "CLUSTER",
+					context: { pid: process.pid },
+				});
+			}, 0);
 		});
+
 		return await responsePromises;
 	} else {
 		throw new ServerError("Invalid worker, message tried to be sent through the master process.", ErrorCodes.INTERNAL_SERVER_ERROR);
@@ -545,7 +704,6 @@ export async function checkWebsocketConnectionAcrossWorkers(deviceId: string) {
 	}
 }
 
-
 const gracefulShutdown = async (signal: string) => {
 	serverLogger.info(`Received ${signal}, closing server...`, {
 		indexPrefix: "SYSTEM",
@@ -553,12 +711,7 @@ const gracefulShutdown = async (signal: string) => {
 	});
 
 	try {
-		await Promise.all([
-			await gracefulShutdownQueueWorkers(),
-			await deActivateDeviceConnections(),
-			drainRedisPool(),
-			apmService.flush()
-		]);
+		await Promise.all([await gracefulShutdownQueueWorkers(), await deActivateDeviceConnections(), drainRedisPool(), apmService.flush()]);
 		serverLogger.info(`Graceful shutdown completed for: ${signal}`, {
 			indexPrefix: "SYSTEM",
 			operation: "SHUTDOWN",
@@ -632,21 +785,21 @@ process.on("SIGTERM", async () => {
 
 if (cluster.isPrimary) {
 	const shutdownPrimary = async (signal: string) => {
-		isClusterShuttingDown = true;  // Set shutdown flag
+		isClusterShuttingDown = true; // Set shutdown flag
 
 		serverLogger.info(`Primary process received ${signal}, shutting down workers...`, {
 			indexPrefix: "SYSTEM",
-			operation: "SHUTDOWN"
+			operation: "SHUTDOWN",
 		});
 
 		// Notify all workers to stop accepting new connections
 		for (const id in cluster.workers) {
 			const worker = cluster.workers[id];
 			try {
-				worker?.send({ type: 'shutdown' });
+				worker?.send({ type: "shutdown" });
 			} catch (err: any) {
 				// Ignore EPIPE errors during shutdown
-				if (err.code !== 'EPIPE') {
+				if (err.code !== "EPIPE") {
 					serverLogger.error(`Error sending shutdown to worker ${id}:`, {
 						indexPrefix: "SYSTEM",
 						operation: "SHUTDOWN",
@@ -659,17 +812,17 @@ if (cluster.isPrimary) {
 		// Wait for workers to exit gracefully
 		await new Promise<void>((resolve) => {
 			const timeout = setTimeout(() => {
-				serverLogger.warn('Force killing workers after timeout', {
+				serverLogger.warn("Force killing workers after timeout", {
 					indexPrefix: "SYSTEM",
-					operation: "SHUTDOWN"
+					operation: "SHUTDOWN",
 				});
 				for (const id in cluster.workers) {
-					cluster.workers[id]?.kill('SIGKILL');
+					cluster.workers[id]?.kill("SIGKILL");
 				}
 				resolve();
 			}, 31000); // Slightly longer than worker timeout
 
-			cluster.on('exit', (worker, code, signal) => {
+			cluster.on("exit", (worker, code, signal) => {
 				if (Object.keys(cluster.workers || {}).length === 0) {
 					clearTimeout(timeout);
 					resolve();
@@ -678,50 +831,45 @@ if (cluster.isPrimary) {
 		});
 
 		// Perform primary process cleanup
-		await Promise.all([
-			gracefulShutdownQueueWorkers(),
-			deActivateDeviceConnections(),
-			drainRedisPool(),
-			apmService.flush()
-		]);
+		await Promise.all([gracefulShutdownQueueWorkers(), deActivateDeviceConnections(), drainRedisPool(), apmService.flush()]);
 
 		process.exit(0);
 	};
 
-	process.on('SIGTERM', () => shutdownPrimary('SIGTERM'));
-	process.on('SIGINT', () => shutdownPrimary('SIGINT'));
+	process.on("SIGTERM", () => shutdownPrimary("SIGTERM"));
+	process.on("SIGINT", () => shutdownPrimary("SIGINT"));
 
 	// Add a function to broadcast cluster stats to all workers periodically
 	function broadcastClusterStats() {
 		if (!isClusterShuttingDown && cluster.isPrimary) {
 			const stats = {
 				totalWorkers: Object.keys(cluster.workers || {}).length || 0,
-				workerInfo: Object.values(cluster.workers || {}).map(worker => ({
+				workerInfo: Object.values(cluster.workers || {}).map((worker) => ({
 					id: worker?.id,
 					pid: worker?.process.pid,
 					isDead: worker?.isDead(),
-					isConnected: worker?.isConnected()
+					isConnected: worker?.isConnected(),
 				})),
 				primaryPid: process.pid,
 				uptime: process.uptime(),
 				memoryUsage: process.memoryUsage(),
 				cpuUsage: process.cpuUsage(),
-				timestamp: Date.now()
+				timestamp: Date.now(),
 			};
 
 			// Send to all workers
-			Object.values(cluster.workers || {}).forEach(worker => {
+			Object.values(cluster.workers || {}).forEach((worker) => {
 				try {
 					worker?.send({
 						type: "clusterStatsUpdate",
-						stats: stats
+						stats: stats,
 					});
 				} catch (err: any) {
 					// Ignore EPIPE errors during shutdown
-					if (err.code !== 'EPIPE') {
+					if (err.code !== "EPIPE") {
 						serverLogger.error(`Error sending stats to worker ${worker?.id}`, {
 							indexPrefix: "SYSTEM",
-							operation: "CLUSTER_STATS"
+							operation: "CLUSTER_STATS",
 						});
 					}
 				}
@@ -746,9 +894,7 @@ if (cluster.isPrimary) {
 // Add a function to get cluster stats from any worker
 export async function getClusterStats() {
 	// If we already have stats cached and they're recent (less than 10 seconds old)
-	if (global.clusterStats &&
-		global.clusterStats.timestamp &&
-		(Date.now() - global.clusterStats.timestamp) < 10000) {
+	if (global.clusterStats && global.clusterStats.timestamp && Date.now() - global.clusterStats.timestamp < 10000) {
 		return global.clusterStats;
 	}
 
@@ -775,7 +921,7 @@ export async function getClusterStats() {
 			try {
 				cluster.worker!.send({
 					type: "clusterStatsRequest",
-					id: msgId
+					id: msgId,
 				});
 			} catch (err) {
 				clearTimeout(timeout);
@@ -787,17 +933,17 @@ export async function getClusterStats() {
 		// If called from primary, just return stats directly
 		return {
 			totalWorkers: Object.keys(cluster.workers || {}).length || 0,
-			workerInfo: Object.values(cluster.workers || {}).map(worker => ({
+			workerInfo: Object.values(cluster.workers || {}).map((worker) => ({
 				id: worker?.id,
 				pid: worker?.process.pid,
 				isDead: worker?.isDead(),
-				isConnected: worker?.isConnected()
+				isConnected: worker?.isConnected(),
 			})),
 			primaryPid: process.pid,
 			uptime: process.uptime(),
 			memoryUsage: process.memoryUsage(),
 			cpuUsage: process.cpuUsage(),
-			timestamp: Date.now()
+			timestamp: Date.now(),
 		};
 	}
 }

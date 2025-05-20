@@ -24,7 +24,7 @@ import { initializeHttpIOTRules } from "./src/core/controllers/mqtt/ctrl-iot-rul
 import { gracefulShutdownQueueWorkers, initializeQueueSystem } from "@/core/queue/queueHandler";
 //Constants for Cluster
 const port = config.PORT || 3001;
-const numCPUs = os.cpus().length;
+const numCPUs = config.NODE_COUNT ? Math.min(config.NODE_COUNT, os.cpus().length) : os.cpus().length;
 const outputPath = path.resolve(__dirname, "./src/core/manifest", `${config.WAVEFUEL.APPLICATION_CODE}-apiRouteManifest.json`);
 
 // At the top of the file, add a shutdown flag for the primary process
@@ -506,6 +506,45 @@ export async function sendAndAwaitForResponseFromSingleProcess(message: any, rec
 		throw new ServerError("Invalid worker, message tried to be sent through the master process.", ErrorCodes.INTERNAL_SERVER_ERROR);
 	}
 }
+
+export async function checkWebsocketConnectionAcrossWorkers(deviceId: string) {
+	if (config.NODE_ENV === "production") {
+		if (cluster.isWorker) {
+			// Wait for responses from all workers
+			const responses: any = await sendAndAwaitForResponseFromAllProcesses({
+				topic: "checkWebsocket",
+				deviceId: deviceId,
+			});
+
+			// Analyze responses from all workers
+			if (responses && responses.message) {
+				const connectedWorkers = responses.message
+					.filter((response: any) => response.message.isConnected)
+					.map((response: any) => response.message.workerPid);
+
+				return {
+					isConnected: connectedWorkers.length > 0,
+					connectedWorkers: connectedWorkers,
+					totalWorkers: responses.message.length,
+				};
+			}
+
+			return {
+				isConnected: false,
+				connectedWorkers: [],
+				totalWorkers: 0,
+			};
+		} else {
+			throw new ServerError("Invalid worker, message tried to be sent through the master process.", ErrorCodes.INTERNAL_SERVER_ERROR);
+		}
+	} else {
+		return {
+			isConnected: false,
+			connectedWorkers: [],
+		};
+	}
+}
+
 
 const gracefulShutdown = async (signal: string) => {
 	serverLogger.info(`Received ${signal}, closing server...`, {

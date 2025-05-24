@@ -4,20 +4,6 @@ import { NextFunction, Request, Response } from "express";
 import { extractNestedStrings } from "@/core/controllers/api/action/utils";
 import { ErrorCodes, ServerError } from "@/core/utils/errors/errorHandler";
 
-export const objectFieldCheck = (object: any, validFields: any) => {
-	const relationalKeys = ["AND", "OR", "NOT"];
-	let keys = Object.keys(object);
-	let validatorArray = keys.map((e: any) => {
-		if (validFields.includes(e)) return true;
-		else if (relationalKeys.includes(e)) return true;
-		else {
-			return false;
-		}
-	});
-	if (validatorArray.includes(false)) return false;
-	return true;
-};
-
 export const isAccountValid = (val: string, request: Meta) => {
 	if (request.req.cluster && request.req.cluster.Accounts && request.req.cluster.Accounts.length > 0) {
 		const accountIds = request.req.cluster.Accounts.map((account) => account.id);
@@ -122,66 +108,6 @@ export const isDeviceValid = (val: string, request: Meta) => {
 	}
 };
 
-export const isPostgresId = (value: any) => {
-	if (typeof value === "object") {
-		value = JSON.stringify(value);
-	} else if (typeof value !== "string") {
-		value = "" + value;
-	}
-	return value.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/g);
-};
-
-export const isValidPayload = (string: string) => {
-	try {
-		if (string !== null) {
-			let matches = extractNestedStrings(string.trim());
-
-			for (let i = 0; i < matches.length; ++i) {
-				if ((matches[i].split("@{").length === 2 || matches[i].split("${").length === 2) && matches[i].split("}").length >= 2) {
-					let result = i + "";
-					for (let j = i + 1; j < matches.length; ++j) {
-						while (matches[j].includes(matches[i])) {
-							matches[j] = matches[j].replace(matches[i], result);
-						}
-					}
-					while (string.includes(matches[i])) {
-						string = string.replace(matches[i], result);
-					}
-				}
-			}
-			string = string.replace(/\.\.\./g, "");
-			JSON.parse(string);
-		}
-		return true;
-	} catch (err) {
-		return false;
-	}
-};
-
-export const isValidPayloadType = (value: string) => {
-	if (value === null || typeof value === "string") {
-		return true;
-	} else {
-		return false;
-	}
-};
-
-export const isS3Url = (value: string) => {
-	// S3 URL format: https://s3.amazonaws.com/bucket/key
-	const s3UrlRegex = /^https:\/\/s3\.amazonaws\.com\/[\w-]+\/[\w-]+$/;
-	if (!s3UrlRegex.test(value)) {
-		return false;
-	}
-	return true;
-};
-
-export const isS3ImageUrl = (value: string) => {
-	//lht-cluster-images.s3.amazonaws.com/
-	const s3ImageUrlRegex = /^https:\/\/lht-cluster-images\.s3\.amazonaws\.com\//;
-	if (!s3ImageUrlRegex.test(value)) return false;
-	return true;
-};
-
 export const sanitizeAndValidate = (validations: ValidationChain[]) => {
 	return async (req: Request, res: Response, next: NextFunction) => {
 		for (let validation of validations) {
@@ -244,12 +170,4 @@ export const parameterIdsTypeCheck = (parameters: string[] | { push?: string[]; 
 	return result;
 };
 
-export const urlOrEmpty = (value) => {
-	if (value === "" || value === undefined) return true;
-	try {
-		new URL(value);
-		return true;
-	} catch (error) {
-		return false;
-	}
-};
+export * from "@/core/utils/route-validations";

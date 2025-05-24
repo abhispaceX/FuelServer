@@ -3,7 +3,6 @@ import { apmService } from "@/core/elastic/apm";
 
 //Initialize Server Specific Packages
 import cluster from "cluster";
-import { v4 as uuidv4 } from "uuid";
 import { startServer } from "./src/server";
 import { serverLogger } from "./src/core/utils/logger/serverLogger";
 import { deActivateDeviceConnections, initiateDeviceConnections } from "./src/core/controllers/event/ctrl-connection";
@@ -22,6 +21,8 @@ import { drainRedisPool, initializeRedisPool } from "@/core/caching/redisConnect
 import { Application } from "express";
 import { initializeHttpIOTRules } from "./src/core/controllers/mqtt/ctrl-iot-rule";
 import { gracefulShutdownQueueWorkers, initializeQueueSystem } from "@/core/queue/queueHandler";
+import { generateMessageId } from "@/core/utils/nodejs-clusters";
+
 //Constants for Cluster
 const port = config.PORT || 3001;
 const numCPUs = config.NODE_COUNT ? Math.min(config.NODE_COUNT, os.cpus().length) : os.cpus().length;
@@ -120,13 +121,13 @@ try {
 												resolve(response);
 											}
 										};
-										
+
 										timeout.value = setTimeout(() => {
 											serverLogger.warn(`Timeout waiting for response from worker:`, {
 												operation: "CLUSTER",
 												indexPrefix: "SYSTEM",
 												workerPid: otherWorker?.process.pid,
-												messageId: message.id
+												messageId: message.id,
 											});
 											cluster!.off("message", messageHandler);
 											// Resolve with a failed status instead of rejecting
@@ -134,12 +135,12 @@ try {
 												senderPID: otherWorker?.process.pid,
 												type: "response",
 												message: { status: "failed", reason: "timeout" },
-												id: message.id
+												id: message.id,
 											});
 										}, 60000);
 
 										cluster!.on("message", messageHandler);
-										
+
 										if (otherWorker && otherWorker.isConnected()) {
 											try {
 												otherWorker.send(message);
@@ -148,14 +149,14 @@ try {
 													operation: "CLUSTER",
 													indexPrefix: "SYSTEM",
 													workerPid: otherWorker.process.pid,
-													error: err
+													error: err,
 												});
 												// Resolve with error instead of rejecting
 												resolve({
 													senderPID: otherWorker.process.pid,
 													type: "response",
 													message: { status: "failed", reason: "send_error" },
-													id: message.id
+													id: message.id,
 												});
 											}
 										} else {
@@ -164,7 +165,7 @@ try {
 												senderPID: otherWorker?.process.pid,
 												type: "response",
 												message: { status: "failed", reason: "worker_unavailable" },
-												id: message.id
+												id: message.id,
 											});
 										}
 									});
@@ -561,149 +562,6 @@ try {
 	});
 }
 
-export function generateMessageId(workerId: any) {
-	const timestamp = Date.now(); // Current timestamp in milliseconds
-	const uuid = uuidv4(); // Generate a UUID
-	return `${workerId}-${timestamp}-${uuid}`;
-}
-
-export async function sendAndAwaitForResponseFromAllProcesses(message: any, topic: string = "websocket") {
-	if (cluster.isWorker) {
-		const responsePromises = new Promise((resolve, reject) => {
-			let timeout: Record<string, any> = {
-				value: undefined,
-			};
-			let msgId: Record<string, any> = {
-				value: generateMessageId(cluster.worker!.id),
-			};
-
-			// Register message handler FIRST
-			const messageHandler = (response: any) => {
-				if (response.topic === "response" && response.id === msgId.value) {
-					clearTimeout(timeout.value);
-					process!.off("message", messageHandler);
-					resolve(response);
-				}
-			};
-
-			// Register handler before sending message
-			process!.on("message", messageHandler);
-
-			// THEN set timeout
-			timeout.value = setTimeout(() => {
-				process!.off("message", messageHandler);
-				reject({
-					reason: "No response was received!",
-				});
-			}, 65000);
-
-			// Add small delay before sending message to ensure handler is registered
-			setTimeout(() => {
-				cluster.worker!.send({
-					senderPID: process.pid,
-					topic: topic || "websocket",
-					receiverPID: null,
-					type: "request",
-					payload: message,
-					id: msgId.value,
-				});
-
-				serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to all Workers in Cluster.`, {
-					indexPrefix: "SYSTEM",
-					operation: "CLUSTER",
-					context: { pid: process.pid },
-				});
-			}, 0);
-		});
-
-		return await responsePromises;
-	} else {
-		throw new ServerError("Invalid worker, message tried to be sent through the master process.", ErrorCodes.INTERNAL_SERVER_ERROR);
-	}
-}
-
-export async function sendAndAwaitForResponseFromSingleProcess(message: any, receiverPID: any) {
-	if (cluster.isWorker) {
-		// Wait for responses from all workers
-		const responsePromises = new Promise((resolve, reject) => {
-			let timeout: Record<string, any> = {
-				value: undefined,
-			};
-			let msgId: Record<string, any> = {
-				value: generateMessageId(cluster.worker!.id),
-			};
-			const messageHandler = (response: any) => {
-				if (response.topic === "response" && response.id === msgId.value) {
-					clearTimeout(timeout.value);
-					process!.off("message", messageHandler);
-					resolve(response);
-				}
-			};
-			timeout.value = setTimeout(() => {
-				process!.off("message", messageHandler);
-				reject({
-					reason: "No response was received!",
-				});
-			}, 65000);
-			process!.on("message", messageHandler);
-			cluster.worker!.send({
-				senderPID: process.pid,
-				receiverPID: receiverPID,
-				topic: "websocket",
-				type: "request",
-				payload: message,
-				id: msgId.value,
-			});
-			serverLogger.trace(`Message forwarded from Worker: ${process.pid}, to Workers: ${receiverPID}.`, {
-				indexPrefix: "SYSTEM",
-				operation: "CLUSTER",
-			});
-		});
-
-		return await responsePromises;
-	} else {
-		throw new ServerError("Invalid worker, message tried to be sent through the master process.", ErrorCodes.INTERNAL_SERVER_ERROR);
-	}
-}
-
-export async function checkWebsocketConnectionAcrossWorkers(deviceId: string) {
-	if (config.NODE_ENV === "production") {
-		if (cluster.isWorker) {
-			// Wait for responses from all workers
-			const responses: any = await sendAndAwaitForResponseFromAllProcesses({
-				topic: "checkWebsocket",
-				deviceId: deviceId,
-			});
-
-			// Analyze responses from all workers
-			if (responses && responses.message) {
-				const connectedWorkers = responses.message
-					.filter((response: any) => response.message.isConnected)
-					.map((response: any) => response.message.workerPid);
-
-				return {
-					isConnected: connectedWorkers.length > 0,
-					connectedWorkers: connectedWorkers,
-					totalWorkers: responses.message.length,
-				};
-			}
-
-			return {
-				isConnected: false,
-				connectedWorkers: [],
-				totalWorkers: 0,
-			};
-		} else {
-			throw new ServerError("Invalid worker, message tried to be sent through the master process.", ErrorCodes.INTERNAL_SERVER_ERROR);
-		}
-	} else {
-		return {
-			isConnected: false,
-			connectedWorkers: [],
-		};
-	}
-}
-
 const gracefulShutdown = async (signal: string) => {
 	serverLogger.info(`Received ${signal}, closing server...`, {
 		indexPrefix: "SYSTEM",
@@ -947,3 +805,5 @@ export async function getClusterStats() {
 		};
 	}
 }
+
+export * from "@/core/utils/nodejs-clusters";

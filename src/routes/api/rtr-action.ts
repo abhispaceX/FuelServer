@@ -585,6 +585,9 @@ router.post(
 						has: req.body.utterance, // Check if the 'utterances' array contains the given utterance
 					},
 				},
+				include: {
+					ActionTemplateParameters: true,
+				}
 			});
 			let triggerActionTemplate = await handleActionTemplateTrigger(
 				req.body,

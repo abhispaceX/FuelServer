@@ -11,7 +11,7 @@ const router = express.Router();
 router.get("/oauth2/fetch/token/:vendorId", async (req, res, next) => {
 	try {
 		if (!req.vendor) throw new ServerError("Error: Invalid URL. Invalid Vendor Id Provided");
-		const authorizationCode: string | ParsedQs | string[] | QueryString.ParsedQs[] | undefined = req.query.code;
+		const authorizationCode: string | ParsedQs | string[] | QueryString.ParsedQs[] | undefined | (string | ParsedQs)[] = req.query.code;
 		let resp = await handleVendorOAuth(req.vendor, "OAUTH2", authorizationCode);
 		res.status(200).json({
 			message: `Vendor Authorized Successfully`,

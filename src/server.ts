@@ -243,8 +243,8 @@ export function startServer(): Application {
 		 **/
 
 		initiatePrismaConnectors()
-			.then(async ({ postgres }) => {
-				if (postgres) {
+			.then(async ({ postgres, postgresCache }) => {
+				if (postgres && postgresCache) {
 					await initializeRedisPool()
 					await initiateWebsocketServer(server);
 					await initializeQueueSystem().then(async () => {

@@ -122,6 +122,7 @@
 		"compiled/**/*",
 		"test/**/*",
 		"config/**/*",
+		"src/core/controllers/api/ctrl-invitation.ts",
 		"src/core/prisma/dist/**",
 		"src/core/graphql/**/*",
 		"src/core/prisma/generated/**",

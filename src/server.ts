@@ -68,23 +68,23 @@ export function startServer(): Application {
 		server.use(express.urlencoded({ extended: true }));
 		server.use(extendResponseJSON);
 
-		const allowedOrigins =
-			config.NODE_ENV === "production"
-				? [config.WAVEFUEL.LIGHTHOUSEURL, config.WAVEFUEL.PRISMURL] // Add your production frontend URL here
-				: [];
+		// Define allowed origins dynamically from config
+		const corsOriginConfig = config.SERVER.CORS_ORIGIN;
+		const allowedOrigins = corsOriginConfig
+			? corsOriginConfig.split(",").map(origin => origin.trim())
+			: config.NODE_ENV === "production"
+				? [] // No origins allowed in production if not configured
+				: ["*"]; // Allow all in development if not configured
 
-		// CORS configuration
-		const corsOptions = {
-			origin: function (origin, callback) {
-				if (!origin || allowedOrigins.indexOf(origin) !== -1) {
-					callback(null, true);
-				} else {
-					callback(new Error("Not allowed by CORS"));
-				}
-			},
-			credentials: true,
-			methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-			allowedHeaders: [
+		// CORS methods from config or defaults
+		const corsMethods = config.SERVER.CORS_METHODS
+			? config.SERVER.CORS_METHODS.split(",").map(method => method.trim())
+			: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"];
+
+		// CORS allowed headers from config or defaults
+		const corsAllowedHeaders = config.SERVER.CORS_ALLOWED_HEADERS
+			? config.SERVER.CORS_ALLOWED_HEADERS.split(",").map(header => header.trim())
+			: [
 				"Content-Type",
 				"Accept",
 				"Accept-Language",
@@ -95,8 +95,22 @@ export function startServer(): Application {
 				"X-ACCESS_KEY",
 				"X-TIMEZONE",
 				"X-Frame-Options",
-				"X-ACCESS-TOKEN"
-			],
+			];
+
+		// CORS configuration
+		const corsOptions = {
+			origin: function (origin, callback) {
+				// If no origin (same-origin requests) or origin is in allowed list
+				if (!origin || allowedOrigins.includes("*") || allowedOrigins.indexOf(origin) !== -1) {
+					callback(null, true);
+				} else {
+					callback(new Error("Not allowed by CORS"));
+				}
+			},
+			credentials: config.SERVER.CORS_CREDENTIALS,
+			methods: corsMethods,
+			allowedHeaders: corsAllowedHeaders,
+			maxAge: config.SERVER.CORS_MAX_AGE,
 		};
 
 		server.use(cors(corsOptions));

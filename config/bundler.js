@@ -286,11 +286,11 @@ const main = async () => {
             successMessage: 'Package.json created successfully.',
             task: async () => await createPackageJson(),
         },
-        {
-            title: 'Installing production dependencies...',
-            successMessage: 'Production dependencies installed successfully.',
-            task: async () => await installDependencies(),
-        },
+        // {
+        //     title: 'Installing production dependencies...',
+        //     successMessage: 'Production dependencies installed successfully.',
+        //     task: async () => await installDependencies(),
+        // },
         {
             title: 'Adding license signature to index.js...',
             successMessage: 'License signature added successfully.',

@@ -2217,6 +2217,11 @@
     kleur "4.1.5"
     zod "3.23.8"
 
+"@prisma/extension-read-replicas@^0.4.1":
+  version "0.4.1"
+  resolved "https://registry.yarnpkg.com/@prisma/extension-read-replicas/-/extension-read-replicas-0.4.1.tgz#0c92a612fee72de9bc7f437632e386d220a4d7dd"
+  integrity sha512-mCMDloqUKUwx2o5uedTs1FHX3Nxdt1GdRMoeyp1JggjiwOALmIYWhxfIN08M2BZ0w8SKwvJqicJZMjkQYkkijw==
+
 "@prisma/fetch-engine@3.16.0-49.da41d2bb3406da22087b849f0e911199ba4fbf11":
   version "3.16.0-49.da41d2bb3406da22087b849f0e911199ba4fbf11"
   resolved "https://registry.yarnpkg.com/@prisma/fetch-engine/-/fetch-engine-3.16.0-49.da41d2bb3406da22087b849f0e911199ba4fbf11.tgz#0496a12de4d91ffb28765c09b4c947f419f8e3fd"

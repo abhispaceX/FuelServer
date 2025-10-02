@@ -1,0 +1,64 @@
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: fuelserver-vpa
+  namespace: alpha
+  labels:
+    app: fuelserver-server
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: fuelserver-server
+
+  # Update policy - how VPA applies recommendations
+  updatePolicy:
+    updateMode: "Auto" # Options: "Off", "Initial", "Recreate", "Auto"
+    # "Auto" = VPA will automatically restart pods when recommendations change significantly
+    # "Initial" = VPA only sets resources on pod creation
+    # "Recreate" = VPA will evict and recreate pods to apply recommendations
+    # "Off" = VPA only generates recommendations, doesn't apply them
+
+  # Resource policy - constraints on resource recommendations
+  resourcePolicy:
+    containerPolicies:
+      - containerName: fuelserver-server
+        # Minimum allowed resources
+        minAllowed:
+          cpu: 250m
+          memory: 512Mi
+
+        # Maximum allowed resources
+        maxAllowed:
+          cpu: 4000m # 4 cores max
+          memory: 8Gi # 8GB max
+
+        # Controlled resources - which resources VPA should manage
+        controlledResources:
+          - cpu
+          - memory
+
+        # Controlled values - what VPA should update
+        controlledValues: RequestsAndLimits # Options: RequestsAndLimits, RequestsOnly
+
+        # Mode for this container
+        mode: Auto # Options: Auto, Off
+
+  # Recommender policy - how VPA calculates recommendations
+  recommenders:
+    - name: default
+
+---
+# Optional: PodDisruptionBudget to ensure availability during VPA updates
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fuelserver-pdb
+  namespace: alpha
+  labels:
+    app: fuelserver-server
+spec:
+  minAvailable: 0 # Since we only have 1 replica, allow VPA to restart it
+  selector:
+    matchLabels:
+      app: fuelserver-server

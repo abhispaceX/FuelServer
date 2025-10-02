@@ -1,0 +1,94 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fuelserver-config
+  namespace: alpha
+data:
+  # Basic Environment
+  NODE_ENV: "production"
+  PORT: "8000"
+  WEBSOCKET_PORT: "8080"
+  NODE_COUNT: "2"
+
+  # Organization & Application Configuration
+  ORGANIZATION_NAME: "ACS"
+  APPLICATION_CODE: "FUS"
+
+  # Non-sensitive URLs and Configuration
+  FUELSERVERURL: "https://fus.iotiqinnovations.com"
+  LIGHTHOUSE_URL: "https://lht.iotiqinnovations.com"
+
+  # Server Configuration
+  SERVER_NAME: "ALEPH-PROD"
+
+  # Halo/Elasticsearch Configuration (non-sensitive)
+  HALO_SERVER_ES_INDEX_PREFIX: "logs-aleph-prod-acs-server-fus"
+  HALO_SERVER_ES_INDEX_DEVICE_PREFIX: "logs-aleph-prod-acs-device"
+  HALO_ANALYTICS_ES_INDEX_PREFIX: "db-aleph-prod-acs"
+  HALO_SERVER_LOG_MAX_SEVERITY: "2"
+  HALO_DEVICE_LOG_MAX_SEVERITY: "4"
+  ELASTICSEARCH_USERNAME: "aleph-admin"
+
+  # AWS Configuration (non-sensitive)
+  AWS_DEFAULT_REGION: "ap-south-1"
+  AWS_IOT_POLICY_NAME: "aleph-stack-iot-policy"
+
+  # S3 Bucket Names
+  IOT_DATA_BUCKET: "aleph-iotiq-device-firmware"
+  CERTIFICATES_BUCKET: "aleph-iotiq-device-certificates"
+  FIRMWARE_BUCKET: "aleph-iotiq-device-firmware-bin"
+  IMAGE_BUCKET: "aleph-iotiq-lht-cluster-images"
+  DOCUMENT_BUCKET: "aleph-iotiq-lht-cluster-documents"
+
+  # Redis Configuration (non-sensitive)
+  REDIS_HOST: "redis.alpha.svc.cluster.local"
+  REDIS_PORT: "6379"
+  REDIS_USERNAME: "ACSADMIN"
+  REDIS_MAX_MESSAGE_SIZE: "5242880"
+  REDIS_EXPIRE_TIME: "600"
+  REDIS_MIN_POOL_SIZE: "5"
+  REDIS_MAX_POOL_SIZE: "20"
+  REDIS_IDLE_TIMEOUT_MS: "60000"
+  REDIS_HIGH_LOAD_THRESHOLD: "0.8"
+  REDIS_SCALE_UP_THRESHOLD: "0.7"
+  REDIS_SCALE_UP_DELAY: "10000"
+  REDIS_CHECK_OPERATIONS_THRESHOLD: "100"
+  REDIS_TIME_BASED_CHECK_INTERVAL: "120000"
+  REDIS_RECONNECT_DELAY: "300000"
+  REDIS_MAX_RECONNECT_ATTEMPTS: "5"
+
+  # Load-Toobusy Configuration
+  LOAD_LAG_THRESHOLD: "70"
+  LOAD_CHECK_INTERVAL_MS: "250"
+  LOAD_STARTUP_GRACE_PERIOD: "15000"
+  LOAD_SMOOTHING_FACTOR: "0.3"
+  LOAD_STATS_SAMPLE_RATE: "0.0005"
+
+  # Query Configuration
+  QUERY_LOG_QUERIES: "false"
+
+  # Queue Configuration
+  QUEUE_MAX_WORKERS: "8"
+  QUEUE_MIN_WORKERS: "4"
+  QUEUE_SIZE_LIMIT: "1000"
+  QUEUE_WORKER_CONCURRENCY: "40"
+  QUEUE_MAX_CONN_RETRY: "10"
+  QUEUE_MAX_RETRY_DELAY: "300000"
+  QUEUE_ERROR_COOLDOWN: "300000"
+  QUEUE_ENABLE_ACTION_WORKERS: "true"
+
+  # Server Configuration
+  SERVER_RATE_LIMIT_WINDOW_MS: "300000"
+  SERVER_RATE_LIMIT: "5000"
+  SERVER_SCALE_ALERT_LAG_THRESHOLD: "0.75"
+  SERVER_SCALE_ALERT_INTERVAL: "300000"
+  SERVER_SESSION_CHECK_PERIOD: "900000"
+  SERVER_SESSION_MAX_AGE: "604800000"
+  SERVER_CORS_ORIGIN: "http://lht.iotiqinnovations.com,https://lht.iotiqinnovations.com,https://psm.iotiqinnovations.com,http://fus.iotiqinnovations.com,https://fus.iotiqinnovations.com"
+  SERVER_CORS_METHODS: "GET,POST,PUT,DELETE,PATCH,OPTIONS"
+  SERVER_CORS_ALLOWED_HEADERS: "Content-Type,Accept,Accept-Language,Authorization,X-XSRF-TOKEN,X-APPLICATION-CODE,X-CLIENT-ID,X-ACCESS_KEY,X-TIMEZONE,X-Frame-Options"
+  SERVER_CORS_CREDENTIALS: "true"
+  SERVER_CORS_MAX_AGE: "86400"
+
+  # MQTT Endpoint (non-sensitive)
+  MQTT_ENDPOINT: "a1r6z29mxc63px-ats.iot.ap-south-1.amazonaws.com"

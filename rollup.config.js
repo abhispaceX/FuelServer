@@ -31,22 +31,27 @@ export default {
         format: 'cjs',
         sourcemap: true,
         exports: 'named',  // Add this line
+        esModule: true,
+        interop: 'auto',
     }],
     external: [
         ...builtinModules,
-        ...Object.keys(pkg.dependencies || {})
+        ...Object.keys(pkg.dependencies || {}),
+        'fs', 'path', 'stream', 'archiver', 'graceful-fs',
+        'elastic-apm-node' // Explicitly mark elastic-apm-node as external        
     ],
     plugins: [
         esModuleFlagPlugin,
         nodeResolve({
             preferBuiltins: true,
+            mainFields: ['module', 'main'],
         }),
         commonjs({
             transformMixedEsModules: true,
             ignoreDynamicRequires: true,
-            // Add these options:
-            strictRequires: true,
+            strictRequires: false,
             esmExternals: true,
+            exclude: ['node_modules/graceful-fs/**', 'node_modules/archiver/**']
         }),
         url({
             // Handle static assets (images, fonts, etc.)
@@ -91,7 +96,13 @@ export default {
             mangle: true,
         }),
         json(),
-        // nodePolyfills()
+        nodePolyfills({
+            exclude: ['fs', 'stream', 'path'],
+            globals: {
+                Buffer: true,
+                process: 'rollup-plugin-node-polyfills/polyfills/process-es6'
+            }
+        }),
         // obfuscator({
         //     compact: true,
         //     controlFlowFlattening: false,

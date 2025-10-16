@@ -1,7 +1,7 @@
 import { body, param } from "express-validator";
 import { isAccountValid, objectFieldCheck } from ".";
 
-import { $Enums } from "@/core/prisma/generated";
+import { $Enums } from "@/core/prisma/generated/client";
 import { postgres } from "@/core/prisma";
 
 export const validateActionCreate = () => {

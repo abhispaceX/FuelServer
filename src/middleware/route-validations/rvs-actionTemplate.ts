@@ -1,7 +1,7 @@
 import { body, param } from "express-validator";
 import { isItemValid, isParameterValid, objectFieldCheck } from ".";
 
-import { $Enums } from "@/core/prisma/generated";
+import { $Enums } from "@/core/prisma/generated/client";
 import { postgres } from "@/core/prisma";
 import { isDeviceValid } from "./index";
 

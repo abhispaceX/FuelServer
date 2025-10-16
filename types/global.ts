@@ -1,4 +1,4 @@
-import { AccessContext, OauthClient, Organization } from "../src/core/prisma/generated";
+import { AccessContextModel as AccessContext, OauthClientModel as OauthClient, OrganizationModel as Organization } from "../src/core/prisma/generated/models";
 import {
 	srvcAccountAccessContextReadByIdType,
 	srvcAccountReadFirstType,

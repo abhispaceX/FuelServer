@@ -23,13 +23,10 @@ router.use("/cluster/trigger/:clusterId", triggerRouter);
 router.param("clusterId", async (req, res, next) => {
 	try {
 		let cluster: srvcClusterReadByIdType = await srvcClusterReadById(req.params.clusterId);
+
 		if (!cluster) throw new ServerError("Could not find Cluster. Check your url parameters.");
 		else {
-			let vendors: string[] = cluster.Vendors && cluster.Vendors.length > 0 ? cluster.Vendors.map((e) => e.id) : [];
-			let accountIds: string[] = cluster.Accounts.map((e) => e.id);
-			let projectIds: string[] = cluster.Projects.map((e) => e.id);
-			let applicationIds: string[] = cluster.Applications && cluster.Applications.length > 0 ? cluster.Applications.map((e) => e.id) : [];
-			req.cluster = { ...cluster, VendorIds: vendors, AccountIds: accountIds, ProjectIds: projectIds, ApplicationIds: applicationIds };
+			req.cluster = cluster;
 			next();
 		}
 	} catch (err) {

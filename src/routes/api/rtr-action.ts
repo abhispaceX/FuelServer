@@ -5,6 +5,7 @@
 import express, { NextFunction, Request, Response } from "express";
 import { handleActionRouting, handleMultipleActionRouting } from "../../core/controllers/api/action";
 import {
+	srvcAccountSessionReadMany,
 	srvcActionDelete,
 	srvcActionDeleteMany,
 	srvcActionReadById,
@@ -14,6 +15,7 @@ import {
 	srvcActionTemplateReadByIdType,
 	srvcActionTemplateReadFirst,
 	srvcActionUpdate,
+	srvcClusterReadFirst,
 	srvcDeviceReadById,
 	srvcProjectReadById,
 	srvcSceneReadById,
@@ -314,8 +316,19 @@ router.post(
 	[handleAuthRouting, cacheRoute(), sanitizeAndValidate(validateActionsReadMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
 		try {
+			let cluster = await srvcClusterReadFirst({
+				where: {
+					id: req.cluster?.id,
+				},
+				include: {
+					Accounts: {
+						select: { id: true },
+					},
+				},
+			});
+			let accountIds = cluster?.Accounts?.map((e) => e.id) || [];
 			let actions = await srvcActionReadMany({
-				where: { ...req.body.where, accountId: { in: req.cluster?.AccountIds } },
+				where: { ...req.body.where, accountId: { in: accountIds } },
 				select: req.body.select,
 				orderBy: req.body.orderBy,
 				skip: req.body.skip,
@@ -328,7 +341,7 @@ router.post(
 				documentType: "ACTION",
 				context: {
 					query: JSON.stringify({
-						where: { ...req.body.where, accountId: { in: req.cluster?.AccountIds } },
+						where: { ...req.body.where, accountId: { in: accountIds } },
 						select: req.body.select,
 						orderBy: req.body.orderBy,
 						skip: req.body.skip,

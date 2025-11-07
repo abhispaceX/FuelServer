@@ -1,5 +1,5 @@
 import { body, param } from "express-validator";
-import { isAccountValid, objectFieldCheck } from ".";
+import { objectFieldCheck } from ".";
 
 import { $Enums } from "@/core/prisma/generated/client";
 import { postgres } from "@/core/prisma";
@@ -22,9 +22,7 @@ export const validateActionCreate = () => {
 			.optional()
 			.isString()
 			.withMessage("AccountId must be a string")
-			.trim()
-			.custom(isAccountValid)
-			.withMessage("Unauthorized Request: Invalid Account Id, This Account Does not exist within Cluster"),
+			.trim(),
 		body("actionType").optional().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid ActionType"),
 		body("metadata").optional().isObject().withMessage("Invalid Meta Data for Action."),
 	];
@@ -90,9 +88,7 @@ export const validateActionsCreateMany = () => {
 			.optional()
 			.isString()
 			.withMessage("AccountId must be a string")
-			.trim()
-			.custom(isAccountValid)
-			.withMessage("Unauthorized Request: Invalid Account Id, This Account Does not exist within Cluster"),
+			.trim(),
 		body("data.*.actionType").optional().isIn(Object.keys($Enums.MessageType)).withMessage("Invalid ActionType"),
 		body("data.*.metadata").optional().isObject().withMessage("Invalid Meta Data for Action."),
 	];

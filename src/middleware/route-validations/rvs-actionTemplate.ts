@@ -1,9 +1,8 @@
 import { body, param } from "express-validator";
-import { isItemValid, isParameterValid, objectFieldCheck } from ".";
+import { objectFieldCheck } from ".";
 
 import { $Enums } from "@/core/prisma/generated/client";
 import { postgres } from "@/core/prisma";
-import { isDeviceValid } from "./index";
 
 export const validateActionTemplateCreate = () => {
 	return [
@@ -22,9 +21,7 @@ export const validateActionTemplateCreate = () => {
 			.notEmpty()
 			.withMessage("Item Id must be a non-empty string")
 
-			.withMessage("Invalid Item Id")
-			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
+			.withMessage("Invalid Item Id"),
 		body("type").optional().isString().trim().notEmpty().isIn(Object.keys($Enums.ParameterType)).withMessage("type must be a non-empty string"),
 		body("componentNumbers").optional().isArray().notEmpty().withMessage("componentNumbers needs to be an array and cannot be empty"),
 		body("actionTemplateType")
@@ -39,9 +36,7 @@ export const validateActionTemplateCreate = () => {
 			.trim()
 			.notEmpty()
 
-			.withMessage("Invalid Parameter Id in actionTemplateParameters")
-			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
+			.withMessage("Invalid Parameter Id in actionTemplateParameters"),
 		body("actionTemplateParameters.*.name").optional().isString().withMessage("Name must be a string").trim(),
 		body("actionTemplateParameters.*.value").optional(),
 		body("actionTemplateParameters.*.isParamsPredefined")
@@ -70,9 +65,7 @@ export const validateActionTemplateUpdate = () => {
 			.notEmpty()
 			.withMessage("Item Id must be a non-empty string")
 
-			.withMessage("Invalid Item Id")
-			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
+			.withMessage("Invalid Item Id"),
 		body("actionTemplateType")
 			.optional()
 			.isString()
@@ -124,9 +117,7 @@ export const validateActionTemplateTrigger = () => {
 			.notEmpty()
 			.withMessage("deviceId must be in string format")
 
-			.withMessage("DeviceId Id needs to be a Database ID Key")
-			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
+			.withMessage("DeviceId Id needs to be a Database ID Key"),
 	];
 };
 
@@ -137,9 +128,7 @@ export const validateDeviceTrigger = () => {
 			.notEmpty()
 			.withMessage("deviceId must be in string format")
 
-			.withMessage("DeviceId Id needs to be a Database ID Key")
-			.custom(isDeviceValid)
-			.withMessage("Unauthorized Request: Invalid Device Id, This Device Does not exist within Cluster"),
+			.withMessage("DeviceId Id needs to be a Database ID Key"),
 	];
 };
 
@@ -161,9 +150,7 @@ export const validateActionTemplatesCreateMany = () => {
 			.notEmpty()
 			.withMessage("Item Id must be a non-empty string")
 
-			.withMessage("Invalid Item Id")
-			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
+			.withMessage("Invalid Item Id"),
 		body("data.*.actionTemplateType")
 			.isString()
 			.trim()
@@ -184,9 +171,7 @@ export const validateActionTemplatesCreateMany = () => {
 			.trim()
 			.notEmpty()
 
-			.withMessage("Invalid Parameter Id in actionTemplateParameters")
-			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
+			.withMessage("Invalid Parameter Id in actionTemplateParameters"),
 		body("data.*.actionTemplateParameters.*.name").optional().isString().withMessage("Name must be a string").trim(),
 		body("data.*.actionTemplateParameters.*.value").optional(),
 		body("data.*.actionTemplateParameters.*.isParamsPredefined")
@@ -259,9 +244,7 @@ export const validateActionTemplatesUpdateMany = () => {
 			.notEmpty()
 			.withMessage("Item Id must be a non-empty string")
 
-			.withMessage("Invalid Item Id")
-			.custom(isItemValid)
-			.withMessage("Unauthorized Request: Invalid Item Id, This Item Does not exist within Cluster"),
+			.withMessage("Invalid Item Id"),
 		body("data.*.actionTemplateType")
 			.optional()
 			.isString()
@@ -303,9 +286,7 @@ export const validateActionTemplateParameterCreate = () => {
 			.trim()
 			.notEmpty()
 
-			.withMessage("Invalid Parameter Id in actionTemplateParameters")
-			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
+			.withMessage("Invalid Parameter Id in actionTemplateParameters"),
 		body("name").optional().isString().withMessage("Name must be a string").trim(),
 		body("value").optional(),
 		body("isParamsPredefined").isBoolean().notEmpty().withMessage("isParamsPredefined needs to be boolean and cannot be empty"),
@@ -327,9 +308,7 @@ export const validateActionTemplateParameterUpdate = () => {
 			.trim()
 			.notEmpty()
 
-			.withMessage("Invalid Parameter Id in actionTemplateParameters")
-			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
+			.withMessage("Invalid Parameter Id in actionTemplateParameters"),
 		body("name").optional().isString().withMessage("Name must be a string").trim(),
 		body("value").optional(),
 		body("isParamsPredefined").optional().isBoolean().notEmpty().withMessage("isParamsPredefined needs to be boolean and cannot be empty"),
@@ -377,9 +356,7 @@ export const validateActionTemplateParametersCreateMany = () => {
 			.trim()
 			.notEmpty()
 
-			.withMessage("Invalid Parameter Id in actionTemplateParameters")
-			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
+			.withMessage("Invalid Parameter Id in actionTemplateParameters"),
 		body("data.*.name").optional().isString().withMessage("Name must be a string").trim(),
 		body("data.*.value").optional(),
 		body("data.*.isParamsPredefined").isBoolean().notEmpty().withMessage("isParamsPredefined needs to be boolean and cannot be empty"),
@@ -402,9 +379,7 @@ export const validateActionTemplateParametersUpdateMany = () => {
 			.trim()
 			.notEmpty()
 
-			.withMessage("Invalid Parameter Id in actionTemplateParameters")
-			.custom(isParameterValid)
-			.withMessage("Unauthorized Request: Invalid Parameter Id, This Parameter Does not exist within Cluster"),
+			.withMessage("Invalid Parameter Id in actionTemplateParameters"),
 		body("data.*.name").optional().isString().withMessage("Name must be a string").trim(),
 		body("data.*.value").optional(),
 		body("data.*.isParamsPredefined").optional().isBoolean().notEmpty().withMessage("isParamsPredefined needs to be boolean and cannot be empty"),

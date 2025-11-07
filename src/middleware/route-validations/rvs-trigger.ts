@@ -1,5 +1,5 @@
 import { body, param } from "express-validator";
-import { isDeviceValid, isPostgresId, objectFieldCheck } from ".";
+import { isPostgresId, objectFieldCheck } from ".";
 
 import { postgres } from "@/core/prisma";
 
@@ -13,9 +13,7 @@ export const validateTriggerCreate = () => {
 			.withMessage("Device Id must be a non-empty string")
 			.trim()
 
-			.withMessage("Device Id needs to be a Database ID Key")
-			.custom(isDeviceValid)
-			.withMessage("Invalid Device Id, This Device Does not exist within Cluster"),
+			.withMessage("Device Id needs to be a Database ID Key"),
 		body("ActionTemplateId")
 			.isString()
 			.notEmpty()
@@ -61,9 +59,7 @@ export const validateTriggerUpdate = () => {
 			.withMessage("Device Id must be a non-empty string")
 			.trim()
 
-			.withMessage("Device Id needs to be a Database ID Key")
-			.custom(isDeviceValid)
-			.withMessage("Invalid Device Id, This Device Does not exist within Cluster"),
+			.withMessage("Device Id needs to be a Database ID Key"),
 		body("ActionTemplateId")
 			.optional()
 			.isString()
@@ -106,9 +102,7 @@ export const validateTriggersCreateMany = () => {
 			.withMessage("Device Id must be a non-empty string")
 			.trim()
 
-			.withMessage("Device Id needs to be a Database ID Key")
-			.custom(isDeviceValid)
-			.withMessage("Invalid Device Id, This Device Does not exist within Cluster"),
+			.withMessage("Device Id needs to be a Database ID Key"),
 		body("data.*.ActionTemplateId")
 			.isString()
 			.notEmpty()
@@ -187,9 +181,7 @@ export const validateTriggersUpdateMany = () => {
 			.withMessage("Device Id must be a non-empty string")
 			.trim()
 
-			.withMessage("Device Id needs to be a Database ID Key")
-			.custom(isDeviceValid)
-			.withMessage("Invalid Device Id, This Device Does not exist within Cluster"),
+			.withMessage("Device Id needs to be a Database ID Key"),
 		body("data.*.ActionTemplateId")
 			.optional()
 			.isString()
@@ -232,9 +224,7 @@ export const validateTriggerCreateDuplicates = () => {
 			.withMessage("Device Id must be a non-empty string")
 			.trim()
 
-			.withMessage("Device Id needs to be a Database ID Key")
-			.custom(isDeviceValid)
-			.withMessage("Invalid Device Id, This Device Does not exist within Cluster"),
+			.withMessage("Device Id needs to be a Database ID Key"),
 		body("utterances").isArray().withMessage("Utterances must be a non-empty Array."),
 		body("utterances.*").isString().notEmpty().trim().withMessage("The values in Utterances must be a string."),
 		body("actionSequenceId")

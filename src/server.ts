@@ -32,6 +32,7 @@ import acceptLanguage from "accept-language";
  * Start the server
  * @return {Application} Express application instance
  */
+import { initializePreliminaryDBChecks } from "@/core/boot/preflight";
 export function startServer(): Application {
 	try {
 		const port = config.PORT || 3001;
@@ -276,6 +277,9 @@ export function startServer(): Application {
 						operation: "CONNECT",
 						indexPrefix: "SYSTEM",
 					});
+
+					// Preliminary checks (extensible)
+					await initializePreliminaryDBChecks();
 				} else {
 					throw new ServerError("Database Connectors Unable to Instantiate", ErrorCodes.PRISMA_NOT_CONFIGURED);
 				}
@@ -296,14 +300,6 @@ export function startServer(): Application {
 
 		const gracefulShutdown = async (signal: string) => {
 			let isShuttingDown = true;
-
-			// Stop accepting new connections
-			server.on("close", () => {
-				serverLogger.info(`Worker ${process.pid} stopped accepting connections`, {
-					indexPrefix: "SYSTEM",
-					operation: "SHUTDOWN"
-				});
-			});
 
 			try {
 				await Promise.all([

@@ -537,6 +537,42 @@ router.post(
 );
 
 router.post(
+	"/space/:spaceId/create/one",
+	[handleAuthRouting, sanitizeAndValidate(validateActionCreate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.accessContext) {
+				//! Change this error message later!
+				throw new ServerError("No authentication was sent!", ErrorCodes.AUTHENTICATION_FAILED);
+			}
+			let action: any = await handleActionRouting(req.body, "ACTION", req.cluster, req.accessContext);
+			res.status(200).json({ data: action[0].value, message: "Action Created Successfully" });
+		} catch (err) {
+			next(err);
+		}
+	}
+);
+
+router.post(
+	"/project/:projectId/space/:spaceId/create/one",
+	[handleAuthRouting, sanitizeAndValidate(validateActionCreate())],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Create operation", ErrorCodes.FAILED_TO_CREATE_DOCUMENT);
+			if (!req.accessContext) {
+				//! Change this error message later!
+				throw new ServerError("No authentication was sent!", ErrorCodes.AUTHENTICATION_FAILED);
+			}
+			let action: any = await handleActionRouting(req.body, "ACTION", req.cluster, req.accessContext);
+			res.status(200).json({ data: action[0].value, message: "Action Created Successfully" });
+		} catch (err) {
+			next(err);
+		}
+	}
+);
+
+router.post(
 	"/project/:projectId/create/many",
 	[handleAuthRouting, sanitizeAndValidate(validateActionsCreateMany())],
 	async (req: Request, res: Response, next: NextFunction) => {
@@ -600,7 +636,7 @@ router.post(
 				},
 				include: {
 					ActionTemplateParameters: true,
-				}
+				},
 			});
 			let triggerActionTemplate = await handleActionTemplateTrigger(
 				req.body,

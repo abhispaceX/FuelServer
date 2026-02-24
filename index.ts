@@ -19,7 +19,7 @@ import path from "path";
 import { generateManifest } from "./src/core/manifest";
 import { drainRedisPool, initializeRedisPool } from "@/core/caching/redisConnectionHandler";
 import { Application } from "express";
-import { initializeHttpIOTRules } from "./src/core/controllers/mqtt/ctrl-iot-rule";
+// initializeHttpIOTRules removed — replaced by direct MQTT listener (mqttListener.init() in server.ts)
 import { gracefulShutdownQueueWorkers, initializeQueueSystem } from "@/core/queue/queueHandler";
 import { generateMessageId } from "@/core/utils/nodejs-clusters";
 
@@ -77,7 +77,7 @@ try {
 							});
 							process.exit(1);
 						});
-					await initializeHttpIOTRules();
+					// await initializeHttpIOTRules();
 					await initializeQueueSystem()
 						.then(async () => {
 							serverLogger.trace("Queue System Instantiated and Connected", { operation: "QUEUE", indexPrefix: "SYSTEM" });
@@ -480,7 +480,7 @@ try {
 						});
 						process.exit(1);
 					});
-				await initializeHttpIOTRules();
+				// await initializeHttpIOTRules();
 			});
 		process.on("message", async (message: any) => {
 			serverLogger.debug(

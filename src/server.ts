@@ -33,6 +33,7 @@ import acceptLanguage from "accept-language";
  * @return {Application} Express application instance
  */
 import { initializePreliminaryDBChecks } from "@/core/boot/preflight";
+import { mqttListener } from "@/core/controllers/mqtt/mqtt-listener";
 export function startServer(): Application {
 	try {
 		const port = config.PORT || 3001;
@@ -280,6 +281,9 @@ export function startServer(): Application {
 
 					// Preliminary checks (extensible)
 					await initializePreliminaryDBChecks();
+
+					// Start MQTT Listener — replaces HTTP webhook rules
+					await mqttListener.init();
 				} else {
 					throw new ServerError("Database Connectors Unable to Instantiate", ErrorCodes.PRISMA_NOT_CONFIGURED);
 				}
@@ -305,7 +309,8 @@ export function startServer(): Application {
 				await Promise.all([
 					gracefulShutdownQueueWorkers(),
 					drainRedisPool(),
-					postgres.$disconnect()
+					postgres.$disconnect(),
+					mqttListener.disconnect(),
 				]);
 
 				serverLogger.info(`Worker ${process.pid} cleanup completed`, {

@@ -38,7 +38,7 @@ import { sanitizeAndValidate } from "../../middleware/route-validations";
 import { ErrorCodes, ServerError, handleError } from "../../core/utils/errors/errorHandler";
 import { serverLogger } from "../../core/utils/logger/serverLogger";
 import { validateActionTemplateTrigger, validateDeviceTrigger } from "@/middleware/route-validations/rvs-actionTemplate";
-import { handleActionTemplateTrigger } from "@/core/controllers/api/ctrl-actionTemplate";
+import { handleActionTemplateTrigger, handleActionTemplateBlueprint, handleDeviceBluetoothBlueprints } from "@/core/controllers/api/ctrl-actionTemplate";
 import { handleSceneTrigger } from "@/core/controllers/api/ctrl-scene";
 import { validateSceneTrigger } from "@/middleware/route-validations/rvs-scene";
 
@@ -614,6 +614,43 @@ router.post(
 				req.accessContext
 			);
 			res.status(200).json({ data: actionTemplate, message: "ActionTemplate Triggered Successfully" });
+		} catch (err) {
+			next(err);
+		}
+	}
+);
+
+router.get(
+	"/project/:projectId/actionTemplate/blueprint/:deviceId/:actionTemplateId",
+	[handleAuthRouting],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+			if (!req.actionTemplate)
+				throw new ServerError("Could not find ActionTemplate. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+
+			let blueprint = await handleActionTemplateBlueprint(
+				req.actionTemplate,
+				req.device
+			);
+			res.status(200).json({ data: blueprint, message: "ActionTemplate Blueprint Generated Successfully" });
+		} catch (err) {
+			next(err);
+		}
+	}
+);
+
+router.get(
+	"/project/:projectId/actionTemplate/bluetooth-blueprints/:deviceId",
+	// [handleAuthRouting],
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			if (!req.cluster) throw new ServerError("Could not find Cluster. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+			if (!req.device) throw new ServerError("Could not find Device. Invalid Read operation", ErrorCodes.FAILED_TO_READ_DOCUMENT);
+
+			let blueprints = await handleDeviceBluetoothBlueprints(req.device);
+			res.status(200).json({ data: blueprints, message: "ActionTemplate Bluetooth Blueprints Retrieved Successfully" });
 		} catch (err) {
 			next(err);
 		}

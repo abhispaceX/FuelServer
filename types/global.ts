@@ -1,3 +1,4 @@
+import { RequestContext } from "@mastra/core/di";
 import { AccessContextModel as AccessContext, OauthClientModel as OauthClient, OrganizationModel as Organization } from "../src/core/prisma/generated/models";
 import {
 	srvcAccountAccessContextReadByIdType,
@@ -32,6 +33,7 @@ import {
 	srvcVendorReadByIdType,
 	srvcWorkspaceReadByIdType,
 } from "../src/core/services";
+import { Mastra } from "@mastra/core";
 
 declare global {
 	var wssDict: Record<string, any>;
@@ -93,6 +95,9 @@ declare global {
 			folder?: srvcFolderReadByIdType;
 			file?: srvcFileReadByIdType;
 			useragent?: any;
+			echo?: Mastra;
+			echoRequestContext?: RequestContext<{ accountId: string; clusterId: string; clusterName: string }>;
+			echoResourceId?: string;
 			clientInfo?: {
 				browser: string;
 				version: string;

@@ -1,3 +1,6 @@
 [submodule "src/core"]
 	path = src/core
 	url = https://github.com/Wavefuel/wf-core.git
+[submodule "src/mastra"]
+	path = src/mastra
+	url = https://github.com/Wavefuel/echo-core.git

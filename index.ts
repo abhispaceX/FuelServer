@@ -67,9 +67,6 @@ try {
 				})
 				.finally(async () => {
 					initializeRedisPool()
-						.then(() => {
-							initiateDeviceConnections();
-						})
 						.catch((err) => {
 							serverLogger.fatal(`Error initializing Redis Pool: ${err}`, {
 								indexPrefix: "SYSTEM",
@@ -470,9 +467,6 @@ try {
 			})
 			.finally(async () => {
 				initializeRedisPool()
-					.then(() => {
-						initiateDeviceConnections();
-					})
 					.catch((err) => {
 						serverLogger.fatal(`Error initializing Redis Pool: ${err}`, {
 							indexPrefix: "REDIS",

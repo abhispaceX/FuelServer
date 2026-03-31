@@ -65,6 +65,7 @@ export default {
                 // { src: 'package-lock.json', dest: 'dist' },
                 { src: 'README.md', dest: 'dist' },
                 { src: '.env.production', dest: 'dist' },
+                { src: 'yarn.lock', dest: 'dist' },
                 { src: '.env.keys', dest: 'dist' },
                 { src: 'LICENSE', dest: 'dist' },
                 { src: 'docker-compose.yaml', dest: 'dist' },

@@ -4,13 +4,15 @@ FROM node:22.13.0-alpine AS builder
 # Set working directory
 WORKDIR /fuelserver
 
-RUN apk add --no-cache openssl
+# Install build dependencies for native modules (canvas, etc.)
+RUN apk add --no-cache openssl python3 make g++ pkgconfig \
+    cairo-dev pango-dev jpeg-dev giflib-dev librsvg-dev pixman-dev
 
-# Copy package.json and package-lock.json
-COPY package.json package-lock.json* ./
+# Copy package.json and yarn.lock
+COPY package.json yarn.lock ./
 
 # Install dependencies
-RUN npm ci --only=production
+RUN yarn install --frozen-lockfile --production
 
 # Copy the rest of the application
 COPY . .
@@ -18,7 +20,8 @@ COPY . .
 # Step 2: Final Stage
 FROM node:22.13.0-alpine
 
-RUN apk add --no-cache openssl
+# Runtime libs for canvas native module
+RUN apk add --no-cache openssl curl cairo pango jpeg giflib librsvg pixman
 
 RUN curl -sfS https://dotenvx.sh/install.sh | sh
 
